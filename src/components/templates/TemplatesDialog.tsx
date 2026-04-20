@@ -1,0 +1,67 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TEMPLATES } from "./templateDefinitions";
+import { useWorkflowStore } from "@/store/workflowStore";
+import { ArrowRight, Clock } from "lucide-react";
+import { toast } from "sonner";
+
+interface Props {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}
+
+export function TemplatesDialog({ open, onOpenChange }: Props) {
+  const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="!max-w-6xl h-[80vh] overflow-y-auto p-0">
+        <DialogHeader className="border-b p-6 pb-4">
+          <DialogTitle className="text-2xl font-bold">Galeria de Modelos Quick Start</DialogTitle>
+          <p className="text-sm text-muted-foreground">
+            Escolha um fluxo pré-montado e comece a automatizar em minutos.
+          </p>
+        </DialogHeader>
+        <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
+          {TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => {
+                loadTemplate(tpl.nodes, tpl.edges, tpl.title);
+                onOpenChange(false);
+                toast.success(`Template "${tpl.title}" carregado`, {
+                  description: "Personalize os módulos no canvas.",
+                });
+              }}
+              className="group relative flex flex-col rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
+            >
+              <div className="text-3xl">{tpl.emoji}</div>
+              <h3 className="mt-3 text-lg font-semibold text-foreground">{tpl.title}</h3>
+              <p className="mt-1 flex-1 text-sm text-muted-foreground">{tpl.description}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                {tpl.flow.map((step, i) => (
+                  <div key={step} className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                      {step}
+                    </span>
+                    {i < tpl.flow.length - 1 && (
+                      <ArrowRight className="size-3 text-muted-foreground" />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="size-3" /> Setup: {tpl.setupTime}
+                </span>
+                <span className="text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                  Usar template →
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
