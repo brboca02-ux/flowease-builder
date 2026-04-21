@@ -1,254 +1,231 @@
 
 
-# AutoFlow Agenda v3 — Nível SaaS Premium
+# AutoFlow v4 — Execução Real Mínima + Engine de Verdade
 
-Refinamentos finais sobre o v2. Foco: **veracidade absoluta de status**, **validação de mídia compatível com Instagram**, **inteligência real de conteúdo**, **produção em massa** e **observabilidade**.
+Plano focado: **execução real** RSS → OpenAI → Webhook (sem OAuth, sem mentira), engine com fila e retry, e os refinamentos críticos que você apontou. Mantém tudo do v4 anterior, mas troca "Produção (em breve)" por **"Produção (beta)"** funcional.
 
-> **Nota:** rate limiting fica de fora — o backend ainda não tem primitivos próprios para isso.
+> **Premissa honesta:** só liberamos execução real para os 3 nós que conseguimos rodar 100% no Worker SSR sem OAuth: **RSS** (fetch público), **OpenAI** (via Lovable AI Gateway, já configurado), **Webhook** (POST HTTP). Buffer/Sheets/Instagram continuam só em simulação até termos OAuth e fila dedicada.
 
-## 1. Status com confirmação assíncrona + timeout
+## 1. Execução real — Fase 1 (RSS → OpenAI → Webhook)
 
-Nova máquina de estados:
+### Engine
+
+Server function `executeWorkflow({ workflowId, mode })`:
 
 ```text
-draft → scheduled → publishing → sent_to_buffer → awaiting_confirmation → posted
-                         │             │                    │
-                         └─► error     └─► (timeout 30min) ─┴─► unknown
+1. lock por workflow (advisory lock no Postgres)
+2. carregar nodes/edges + topological sort
+3. preflightCheck() — bloqueia se inválido
+4. para cada node em ordem:
+     a. validar credencial (chamada real de teste se nunca validada)
+     b. executar handler do tipo
+     c. salvar execution_steps (input, output, duração, erro)
+     d. se erro: aplicar política do node (parar | continuar | retry)
+5. encerrar execution + métricas
+6. liberar lock
 ```
 
-Schema delta em `instagram_posts`:
-- `awaiting_since timestamptz` (marca quando virou `awaiting_confirmation`)
-- `status` enum ganha `awaiting_confirmation` e `unknown`
+### Handlers reais (apenas estes na Fase 1)
 
-Cron `check-buffer-status` (5min):
-- Promove `sent_to_buffer → awaiting_confirmation` após 1ª verificação sem `service_update_id`.
-- Se `awaiting_since < now() - 30min` → status `unknown` + evento + alerta no dashboard ("Resolver" abre modal de reconciliação manual).
-
-## 2. Reconciliação diária
-
-Novo cron `reconcile-buffer-daily` (1x/dia, 03:00 UTC):
-- Busca todos os posts em `sent_to_buffer | awaiting_confirmation | unknown` dos últimos 7 dias.
-- Para cada, consulta `GET /updates/{buffer_post_id}` no Buffer.
-- Atualiza estado real (`posted` se confirmado, `error` se Buffer descartou, `unknown` se sumiu).
-- Grava evento `reconciled` com diff antes/depois.
-
-Sem isso, drift entre nosso DB e o Buffer cresce silenciosamente.
-
-## 3. Validação de mídia profissional (não só HEAD)
-
-`MediaUploader` faz validação client + edge, antes do upload final:
-
-| Check | Regra |
+| Tipo | Implementação |
 |---|---|
-| MIME real | `file.type ∈ {image/jpeg, image/png, video/mp4, video/quicktime}` |
-| Tamanho | Imagem ≤ 8MB, vídeo ≤ 100MB |
-| Resolução mínima | Imagem ≥ 320×320, vídeo ≥ 600×600 |
-| Aspect ratio por tipo | Feed: 1:1, 4:5, 1.91:1 · Reels/Stories: 9:16 (tolerância ±2%) |
-| Duração vídeo | Reels 3–90s, Stories 1–60s, Feed 3–60s |
+| `rss` | `fetch(url)` + parse XML com `fast-xml-parser` (Worker-safe). Saída: `{items: [{title, link, content, pubDate}]}`. **Status especial `EMPTY_RESULT`** se zero itens. |
+| `openai` | Chamada via Lovable AI Gateway (`google/gemini-2.5-flash` por padrão, free). Recebe `{prompt, input}`, devolve `{text, tokens, costEstimate}`. |
+| `webhook` | `fetch(url, {method, headers, body})`. Timeout 10s. Retry 3x com backoff exponencial (1s, 2s, 4s). |
 
-Detecção:
-- Imagem: `<img>` em memória → `naturalWidth/Height`.
-- Vídeo: `<video preload="metadata">` → `videoWidth/Height/duration`.
-- MIME: `file.type` + magic bytes (primeiros 12 bytes via `slice().arrayBuffer()`) para evitar spoofing de extensão.
+Demais nós (Buffer, Instagram, Sheets, etc.) levantam `UNSUPPORTED_IN_PRODUCTION` com mensagem clara: *"Este nó só roda em simulação. Em breve."*
 
-Erros mostram **exatamente** qual regra falhou e qual a regra esperada. Edge function `publish-to-buffer` revalida (defesa em profundidade).
-
-## 4. Score híbrido (heurística + IA)
-
-`QualityScoreV3` combina:
-
-**Heurísticas determinísticas (60 pts)** — calculadas client-side, sem IA:
-- Hook nas primeiras 125 chars: presença de número, pergunta ou afirmação curta (15)
-- Pergunta no corpo (sinal de engajamento): 10
-- CTA detectado por regex (comente/salve/marque/clique/link na bio): 10
-- Diversidade de hashtags: 3 nicho + 5 médio + 5 amplo = 15
-- Estrutura: ≥ 2 quebras de linha, ≤ 4 linhas seguidas sem espaço: 10
-
-**Avaliação IA (40 pts)** — relevância + alinhamento ao nicho.
-
-Total /100. Heurísticas evitam que IA "engane IA" — IA não consegue inflar nota nas dimensões objetivas.
-
-## 5. Timezone visível sempre
-
-Em todo lugar que mostra horário:
+### Toggle no header
 
 ```text
-18:00  (Seg, 21 abr)
-GMT-3 · Horário de Brasília
+[ 🧪 Simulação  |  🚀 Produção (beta) ]
 ```
 
-Helper `formatScheduledLocal(date, tz)` em `src/lib/timezone.ts` retorna `{ time, date, tzLabel, offset }`. Usado em cards, dashboard, editor, e-mails de erro.
+Banner permanente em modo Produção: *"Beta — só RSS, OpenAI e Webhook executam de verdade. Outros nós continuam simulados."*
 
-## 6. IA com memória semanal
+## 2. Tabela `execution_steps` (engine real)
 
-`generate-post-ai` e `generate-week-strategy` recebem contexto:
-- Últimos 10 posts publicados do usuário (caption + tipo + hashtags).
-- Posts agendados na mesma semana.
+Adicionar à migração:
 
-Prompt instrui: "Mantenha continuidade narrativa. Não repita o mesmo gancho/hashtags dos últimos 10. Crie variação temática."
-
-Tabela `user_content_profile` (1:1 com user):
-- `niche text`, `voice_tone text`, `target_audience text`, `signature_phrases text[]`, `forbidden_topics text[]`
-- Configurada em `/agenda/settings`. Injetada em todo prompt de geração.
-
-## 7. Hashtag performance tracking
-
-Tabela `hashtag_performance`:
 ```text
-id, user_id, hashtag, used_count, last_used_at, avg_post_score, last_post_status
+execution_steps
+  id, execution_id (fk workflow_executions), node_id,
+  step_order, status ('pending'|'running'|'success'|'error'|'skipped'),
+  input_payload jsonb, output_payload jsonb,
+  error_code, error_message,
+  attempt int default 1, started_at, finished_at, duration_ms
 ```
 
-- Cada vez que um post é agendado, incrementa `used_count` e atualiza `last_used_at`.
-- Quando post vira `posted`, atualiza `avg_post_score` com o score final (média móvel).
-- `HashtagsInput` mostra ranking ao sugerir: ⭐ usadas com bom score, ⏸️ não usadas há 14+ dias (boas para rotação), ⛔ usadas nos últimos 3 dias (cooldown).
+Cada nó executado vira uma linha. Histórico mostra timeline real, não animação.
 
-## 8. Dashboard "Hoje" → Centro de Comando
+### Lock por workflow (anti-race real)
 
-Adições à `/agenda/hoje`:
-- **Próximo post**: countdown ao vivo "Publica em 02:14:33" com thumb.
-- **Alertas proativos** (banner topo, dismissable):
-  - "Token Buffer expira em 5 dias — Reconectar"
-  - "3 posts sem mídia para amanhã — Resolver"
-  - "Horário 12:00 vazio nos próximos 2 dias"
-- **Cards de erro** com botão **"Resolver"** que abre wizard:
-  1. Mostra `error_message` em linguagem simples
-  2. Sugere ação (re-upload mídia / regenerar legenda / tentar novamente)
-  3. Executa correção sem sair do dashboard
-- **Métricas** (últimos 30 dias): taxa de sucesso de publicação (% `posted` / total `scheduled`), tempo médio `scheduled → posted`, top 5 erros agrupados.
+```sql
+SELECT pg_try_advisory_lock(hashtext(workflow_id::text));
+```
 
-## 9. Produção em massa
+Se já está rodando: server function devolve `{busy: true, currentExecutionId}` e UI mostra *"Já está executando — ver progresso"*.
 
-### Modo Lote
-Botão `📋 Modo Lote` no calendário ativa seleção múltipla:
-- Click em slots seleciona/desseleciona.
-- Toolbar fixa aparece: `[Editar em massa] [Duplicar] [Excluir] [Mudar status]`.
-- Editor em lote: campos viram "manter individual" ou "aplicar a todos" (checkbox por campo).
+## 3. Persistência otimizada (resolve o jsonb gigante)
 
-### Duplicar
-Botão `[Duplicar]` em todo PostCard e dentro do editor:
-- Copia tudo exceto `id`, `scheduled_at`, `status` (vira `draft`), `buffer_post_id`.
-- Abre seletor de slot vazio para colar.
+**Problema apontado:** `workflow_versions.snapshot` cresce muito.
 
-### Templates reutilizáveis
-Tabela `post_templates`:
+**Solução:**
+- Manter só **5 versões** (trigger de cleanup, já previsto).
+- Comprimir snapshot com **gzip** antes de gravar (`bytea` em vez de `jsonb`). Tamanho típico: 80% menor.
+- Coluna `snapshot_hash` (sha256) para deduplicar — se hash igual à versão anterior, não cria nova.
+- Retenção de `execution_steps`: trigger apaga steps de execuções > 30 dias.
+
+## 4. Stores com selectors (anti re-render)
+
+Todos os componentes passam a usar selectors granulares:
+
+```ts
+// errado (re-renderiza a cada mudança):
+const store = useWorkflowStore()
+
+// certo:
+const nodes = useWorkflowStore(s => s.nodes)
+const isSimulating = useExecutionStore(s => s.isRunning)
+```
+
+Adicionar `shallow` do zustand onde lê múltiplos campos. Documentar em comentário no topo de cada store.
+
+## 5. Auto-resolver com bloqueio honesto
+
+Mantém os 2 botões (`🧪 Corrigir para teste` / `🔒 Resolver definitivamente`), mas:
+
+- Workflow com **qualquer nó em modo `demo`** → toggle Produção fica **desabilitado** com tooltip:
+  > ⚠️ Você está usando dados de teste em N nós. Execução real bloqueada até configurar credenciais reais.
+- Botão "Configurar todos" leva direto à página de credenciais.
+
+## 6. Validações honestas (sem fake)
+
+`validateRateLimitWindow` vira **estimativa explícita**:
+
 ```text
-id, user_id, name, caption_template, hashtags, post_type, created_at
+⚠️ Estimativa baseada em uso típico — pode variar.
+   OpenAI free tier: ~60 req/min. Seu workflow faz ~12/run.
 ```
-- Botão `💾 Salvar como template` no editor.
-- Aba `📚 Templates` no editor: lista + botão "Usar" preenche editor atual.
-- Suporta variáveis `{tema}`, `{data}` substituídas no momento do uso.
 
-## 10. Anti-erro invisível: Pre-flight simulation
+Nunca apresenta como fato. Texto sempre começa com "Estimativa:".
 
-Antes de mudar status para `scheduled`, edge function `preflight-check`:
-- Revalida mídia (HEAD + MIME)
-- Valida caption (tamanho, hashtags ≤ 30)
-- Verifica conexão Buffer ativa (cache 60s)
-- Detecta conflito de horário (já existe post no mesmo `scheduled_at`)
-- Detecta hashtags em cooldown
+## 7. Credenciais — segurança real
 
-Falha → não agenda, mostra modal "Não foi possível agendar" com checklist do que corrigir. Usuário nunca descobre erro só na hora de publicar.
+- `pgsodium` com **chave gerenciada pelo Supabase** (não hardcoded).
+- Função `decrypt_credential(id)` é `SECURITY DEFINER`, só callable por server functions com `service_role`.
+- Frontend **nunca** vê o secret — só `is_valid`, `label`, `last_validated_at`.
+- Server function `testCredential(id)` faz chamada mínima real:
+  - OpenAI: `models.list` via Lovable Gateway
+  - Webhook: `OPTIONS` no endpoint
+  - Buffer: `GET /user.json` (quando ativarmos)
+- Resultado atualiza `is_valid` + `last_validated_at`.
 
-## 11. Observabilidade
+## 8. IA Co-Pilot — confiança + dúvida explícita
 
-Tabela `system_metrics` (agregada por hora via cron):
+Painel de interpretação ganha seção:
+
 ```text
-hour, total_attempts, total_success, total_error, total_unknown,
-avg_latency_ms, top_error_codes jsonb
+Confiança: 78%
+
+Por que posso estar errado:
+• "postar" pode significar Instagram OU Buffer
+• Não detectei agendamento — assumi execução manual
+• "diariamente" → criei trigger schedule, mas você pode querer cron específico
+
+[Revisar prompt] [Aplicar mesmo assim]
 ```
 
-Rota `/agenda/health` (admin do próprio usuário, não global):
-- Gráfico de taxa de sucesso (últimos 7 dias)
-- Tempo médio de publicação
-- Lista de erros por código
-- Status atual: Buffer connected? Última publicação OK?
+Geração 100% client-side em `copilotExplain.ts` — sem custo extra de IA.
 
-## 12. Modo Automático (opt-in)
+## 9. Histórico de execução — ações reais
 
-Toggle em `/agenda/settings`: **"🤖 Piloto automático semanal"**
-- Toda Domingo 20:00, edge function `auto-pilot-weekly` roda:
-  1. Verifica se semana seguinte tem < 21 posts agendados
-  2. Chama `generate-week-strategy` para preencher slots vazios
-  3. Cria como `draft` (não `scheduled` direto — segurança)
-  4. Envia notificação in-app: "21 posts criados como rascunho. Revise antes de agendar."
-- Usuário tem controle final, mas elimina trabalho repetitivo.
+Cada execução no histórico ganha menu:
+- **Ver detalhes** (timeline com `execution_steps` reais)
+- **Reproduzir** (replay visual no canvas)
+- **Duplicar como novo workflow** ← novo
+- **Exportar JSON** (input/output completo de todos os steps) ← novo
+- **Comparar com execução X** (diff side-by-side de outputs) ← novo
 
-## Arquivos novos/alterados (delta sobre v2)
+## 10. Debug Pro de verdade
+
+Painel de debug por nó:
+- Tab **Input** / **Output** / **Logs** / **Headers**
+- Botão **Copiar JSON** (clipboard)
+- Botão **Exportar como cURL** (para webhooks)
+- Comparador de execuções: dropdown "Comparar com #142" → highlight de diferenças
+
+## 11. Tratamento dos modos de falha que você listou
+
+| Falha | Solução implementada |
+|---|---|
+| OpenAI mal configurado | `testCredential` antes de cada run; bloqueia se `is_valid=false` |
+| RSS vazio | Status `EMPTY_RESULT` + warning amarelo, não success verde |
+| Webhook falha | Retry 3x com backoff; após esgotar → `error` + log completo do response |
+| Execução duplicada | Advisory lock por workflow_id |
+| Resposta inesperada do node anterior | Schema validation entre nós (Zod por tipo de output) |
+
+## 12. Fila simples (sem Redis)
+
+Para Fase 1, fila é **in-database**:
+
+```text
+execution_queue
+  id, workflow_id, user_id, mode, status ('queued'|'running'|'done'),
+  priority int default 0, created_at, started_at
+```
+
+Server function `enqueueExecution` insere; cron `process_queue` (rodando a cada 30s via pg_cron) pega o próximo `queued`, marca `running`, chama `executeWorkflow`. Mais simples que Redis e suficiente pra começar.
+
+Limite: **1 execução simultânea por usuário** na beta. UI mostra posição na fila.
+
+## Arquivos novos/alterados (delta sobre v4)
 
 ```text
 NOVOS:
-+ supabase/migrations/<ts>_agenda_v3.sql
-    - status enum + awaiting_confirmation + unknown
-    - awaiting_since, hashtag_performance, user_content_profile,
-      post_templates, system_metrics
-+ supabase/functions/reconcile-buffer-daily/index.ts
-+ supabase/functions/preflight-check/index.ts
-+ supabase/functions/auto-pilot-weekly/index.ts
-+ supabase/functions/aggregate-metrics/index.ts        (cron horário)
-+ src/lib/media-validation.ts                          (MIME magic bytes + dims)
-+ src/lib/timezone.ts                                  (formatScheduledLocal)
-+ src/components/agenda/QualityScoreV3.tsx             (heurística + IA)
-+ src/components/agenda/BatchModeToolbar.tsx
-+ src/components/agenda/BatchEditPanel.tsx
-+ src/components/agenda/DuplicateButton.tsx
-+ src/components/agenda/TemplatesTab.tsx
-+ src/components/agenda/SaveAsTemplateButton.tsx
-+ src/components/agenda/NextPostCountdown.tsx
-+ src/components/agenda/ProactiveAlerts.tsx
-+ src/components/agenda/ResolveErrorWizard.tsx
-+ src/components/agenda/HashtagPerformanceBadge.tsx
-+ src/routes/agenda.health.tsx
-+ src/routes/agenda.templates.tsx                      (gerenciador de templates)
++ supabase/migrations/...add_execution_engine.sql
+    - execution_steps, execution_queue, advisory_lock helpers
++ src/lib/engine/executor.ts                       (orquestrador)
++ src/lib/engine/handlers/rss.ts
++ src/lib/engine/handlers/openai.ts
++ src/lib/engine/handlers/webhook.ts
++ src/lib/engine/topologicalSort.ts
++ src/lib/engine/retryPolicy.ts
++ src/lib/engine/schemaValidation.ts
++ src/lib/engine/executor.functions.ts             (createServerFn wrappers)
++ src/routes/api/public/cron-process-queue.ts      (cron endpoint, HMAC)
++ src/components/workflow/ExecutionQueueBadge.tsx
++ src/components/workflow/DebugCompareDialog.tsx
 
 ALTERADOS:
-~ supabase/functions/publish-to-buffer/index.ts        (revalida mídia + status novo)
-~ supabase/functions/check-buffer-status/index.ts      (timeout 30min → unknown)
-~ supabase/functions/generate-post-ai/index.ts         (memória últimos 10 posts +
-                                                        user_content_profile)
-~ supabase/functions/generate-week-strategy/index.ts   (continuidade narrativa)
-~ src/components/agenda/MediaUploader.tsx              (validação completa pré-upload)
-~ src/components/agenda/HashtagsInput.tsx              (badges de performance)
-~ src/components/agenda/PostStatusBadge.tsx            (7 estados visuais)
-~ src/components/agenda/PostTimeline.tsx               (5 pontos: scheduled →
-                                                        publishing → sent → awaiting → posted)
-~ src/components/agenda/PostCard.tsx                   (botão duplicar +
-                                                        seleção em modo lote)
-~ src/components/agenda/PostEditorPanel.tsx            (templates + duplicar +
-                                                        score v3 + horário local)
-~ src/routes/agenda.hoje.tsx                           (countdown + alertas +
-                                                        métricas + resolver)
-~ src/routes/agenda.settings.tsx                       (content_profile + auto-pilot)
-~ src/lib/agenda-api.ts                                (templates, performance, métricas)
+~ src/components/workflow/ModeToggle.tsx           (Produção beta + bloqueio demo)
+~ src/components/workflow/StatusLegendPanel.tsx    (separar simulado vs real)
+~ src/components/workflow/ExecutionHistoryPanel.tsx (duplicar/exportar/comparar)
+~ src/components/workflow/AIInterpretationPanel.tsx ("Por que posso estar errado")
+~ src/components/credentials/CredentialModal.tsx   (testCredential antes de salvar)
+~ src/store/workflowStore.ts                       (selectors granulares)
+~ src/store/executionStore.ts                      (idem + lock state)
+~ src/lib/copilotExplain.ts                        (gera lista de incertezas)
+~ src/lib/validation/rateLimit.ts                  (texto "Estimativa: ...")
+~ supabase/migrations/...persistence.sql           (snapshot bytea + hash + cleanup)
 ```
 
-## Setup necessário (delta)
+## Cron + segurança
 
-1. **Webhook Buffer**: configurar URL `https://<projeto>.lovable.app/api/buffer-webhook` no painel do Buffer + secret `BUFFER_WEBHOOK_SECRET`.
-2. **Content Profile**: usuário preenche nicho/tom/audiência uma vez para a IA ter contexto.
-3. Demais setup do v2 mantido (login, connector Buffer, migração).
+Endpoint `/api/public/cron-process-queue` valida HMAC com `CRON_SECRET` (novo segredo a pedir). pg_cron chama via `net.http_post` com header assinado. Sem secret válido → 401, sem efeito colateral.
 
-## Resposta direta aos pontos do feedback
+## Fora de escopo (e por quê)
 
-| Crítica | Endereçado por |
-|---|---|
-| `awaiting_confirmation` + timeout | §1 (estado novo + 30min → unknown) |
-| Webhook não 100% confiável | §2 (reconciliação diária) |
-| Score IA enganando IA | §4 (60 pts heurística determinística) |
-| Validação mídia incompleta | §3 (MIME real + dims + aspect ratio + duração) |
-| Timezone confuso | §5 ("18:00 GMT-3" sempre visível) |
-| IA sem memória | §6 (últimos 10 posts no prompt + content_profile) |
-| Clusters simples demais | §7 (performance tracking real) |
-| Dashboard fraco | §8 (countdown + alertas + resolver + métricas) |
-| Falta produção em massa | §9 (modo lote + duplicar + templates) |
-| Anti-erro invisível | §10 (preflight-check) |
-| Sem monitoramento | §11 (`system_metrics` + `/agenda/health`) |
-| Modo automático | §12 (auto-pilot opt-in) |
+- **Buffer/Instagram/Sheets execução real** — exigem OAuth + monitoramento de rate limit por conta. Continuam em simulação.
+- **Fila Redis (Upstash)** — pg_cron + advisory lock cobrem início. Migrar quando passar de ~10 execuções/min.
+- **Retry individual por nó na UI** — política é por nó no config, mas re-execução parcial fica para Fase 2.
+- **Preview de output antes de publicar** — vira card no histórico com botão "Aprovar e enviar" só quando ativarmos publishers.
 
-## Fora de escopo (próxima onda)
+## Ordem de implementação (3 PRs)
 
-- Repost inteligente baseado em performance histórica
-- Análise de sentimento dos comentários (precisa Meta Insights)
-- A/B testing de captions
-- Geração de imagem por IA integrada ao editor
-- Notificações push/email (apenas in-app por enquanto)
+1. **PR1 — Engine + handlers reais** (executor, 3 handlers, execution_steps, lock, toggle Produção beta funcional).
+2. **PR2 — Fila + cron + credenciais com teste real** (queue, cron endpoint, testCredential, bloqueio demo).
+3. **PR3 — Polish** (selectors, debug compare/export, copilot "por que posso errar", duplicar execução, cleanup de snapshots).
+
+Quer que eu comece pelo PR1?
 
