@@ -106,17 +106,12 @@ function TabLink({
     <Link
       to={to}
       activeOptions={{ exact: exact ?? false }}
-      className="group flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-primary"
+      activeProps={{ className: "border-primary text-primary" }}
+      inactiveProps={{ className: "border-transparent text-muted-foreground hover:text-foreground" }}
+      className="flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors"
     >
-      {({ isActive }) => (
-        <span
-          data-status={isActive ? "active" : ""}
-          className="flex items-center gap-1.5 border-b-2 border-transparent py-1 -my-1 data-[status=active]:border-primary data-[status=active]:text-primary"
-        >
-          <Icon className="size-3.5" />
-          {label}
-        </span>
-      )}
+      <Icon className="size-3.5" />
+      {label}
     </Link>
   );
 }
