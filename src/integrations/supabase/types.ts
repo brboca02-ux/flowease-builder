@@ -35,6 +35,125 @@ export type Database = {
         }
         Relationships: []
       }
+      execution_queue: {
+        Row: {
+          created_at: string
+          execution_id: string | null
+          finished_at: string | null
+          id: string
+          mode: Database["public"]["Enums"]["execution_mode"]
+          priority: number
+          started_at: string | null
+          status: Database["public"]["Enums"]["queue_status"]
+          user_id: string
+          workflow_id: string
+        }
+        Insert: {
+          created_at?: string
+          execution_id?: string | null
+          finished_at?: string | null
+          id?: string
+          mode?: Database["public"]["Enums"]["execution_mode"]
+          priority?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["queue_status"]
+          user_id: string
+          workflow_id: string
+        }
+        Update: {
+          created_at?: string
+          execution_id?: string | null
+          finished_at?: string | null
+          id?: string
+          mode?: Database["public"]["Enums"]["execution_mode"]
+          priority?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["queue_status"]
+          user_id?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_queue_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_queue_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      execution_steps: {
+        Row: {
+          attempt: number
+          created_at: string
+          duration_ms: number | null
+          error_code: string | null
+          error_message: string | null
+          execution_id: string
+          finished_at: string | null
+          id: string
+          input_payload: Json | null
+          node_id: string
+          node_type: string
+          output_payload: Json | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["step_status"]
+          step_order: number
+          user_id: string
+        }
+        Insert: {
+          attempt?: number
+          created_at?: string
+          duration_ms?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          execution_id: string
+          finished_at?: string | null
+          id?: string
+          input_payload?: Json | null
+          node_id: string
+          node_type: string
+          output_payload?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["step_status"]
+          step_order: number
+          user_id: string
+        }
+        Update: {
+          attempt?: number
+          created_at?: string
+          duration_ms?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          execution_id?: string
+          finished_at?: string | null
+          id?: string
+          input_payload?: Json | null
+          node_id?: string
+          node_type?: string
+          output_payload?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["step_status"]
+          step_order?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_steps_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_executions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hashtag_clusters: {
         Row: {
           cluster_name: string
@@ -352,14 +471,188 @@ export type Database = {
         }
         Relationships: []
       }
+      user_credentials: {
+        Row: {
+          created_at: string
+          encrypted_secret: string
+          id: string
+          is_valid: boolean
+          label: string
+          last_validated_at: string | null
+          metadata: Json
+          provider: Database["public"]["Enums"]["credential_provider"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          encrypted_secret: string
+          id?: string
+          is_valid?: boolean
+          label: string
+          last_validated_at?: string | null
+          metadata?: Json
+          provider: Database["public"]["Enums"]["credential_provider"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          encrypted_secret?: string
+          id?: string
+          is_valid?: boolean
+          label?: string
+          last_validated_at?: string | null
+          metadata?: Json
+          provider?: Database["public"]["Enums"]["credential_provider"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      workflow_executions: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error_summary: string | null
+          finished_at: string | null
+          id: string
+          mode: Database["public"]["Enums"]["execution_mode"]
+          node_count: number
+          started_at: string | null
+          status: Database["public"]["Enums"]["execution_status"]
+          user_id: string
+          workflow_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error_summary?: string | null
+          finished_at?: string | null
+          id?: string
+          mode?: Database["public"]["Enums"]["execution_mode"]
+          node_count?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["execution_status"]
+          user_id: string
+          workflow_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error_summary?: string | null
+          finished_at?: string | null
+          id?: string
+          mode?: Database["public"]["Enums"]["execution_mode"]
+          node_count?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["execution_status"]
+          user_id?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_executions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflow_versions: {
+        Row: {
+          created_at: string
+          id: string
+          snapshot: Json
+          snapshot_hash: string
+          user_id: string
+          version: number
+          workflow_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          snapshot: Json
+          snapshot_hash: string
+          user_id: string
+          version: number
+          workflow_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          snapshot?: Json
+          snapshot_hash?: string
+          user_id?: string
+          version?: number
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_versions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflows: {
+        Row: {
+          created_at: string
+          current_version: number
+          description: string | null
+          id: string
+          is_template: boolean
+          name: string
+          snapshot: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_version?: number
+          description?: string | null
+          id?: string
+          is_template?: boolean
+          name?: string
+          snapshot?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_version?: number
+          description?: string | null
+          id?: string
+          is_template?: boolean
+          name?: string
+          snapshot?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      cleanup_old_execution_steps: { Args: never; Returns: undefined }
+      try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
+      unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
     }
     Enums: {
+      credential_provider: "openai" | "webhook" | "buffer" | "google_sheets"
+      execution_mode: "simulation" | "production"
+      execution_status:
+        | "queued"
+        | "running"
+        | "success"
+        | "partial"
+        | "error"
+        | "cancelled"
       post_event_type:
         | "created"
         | "updated"
@@ -383,6 +676,14 @@ export type Database = {
         | "error"
         | "unknown"
       post_type: "feed" | "reels" | "story"
+      queue_status: "queued" | "running" | "done" | "failed"
+      step_status:
+        | "pending"
+        | "running"
+        | "success"
+        | "error"
+        | "skipped"
+        | "empty_result"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -510,6 +811,16 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      credential_provider: ["openai", "webhook", "buffer", "google_sheets"],
+      execution_mode: ["simulation", "production"],
+      execution_status: [
+        "queued",
+        "running",
+        "success",
+        "partial",
+        "error",
+        "cancelled",
+      ],
       post_event_type: [
         "created",
         "updated",
@@ -535,6 +846,15 @@ export const Constants = {
         "unknown",
       ],
       post_type: ["feed", "reels", "story"],
+      queue_status: ["queued", "running", "done", "failed"],
+      step_status: [
+        "pending",
+        "running",
+        "success",
+        "error",
+        "skipped",
+        "empty_result",
+      ],
     },
   },
 } as const
