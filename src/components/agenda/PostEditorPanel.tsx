@@ -1,0 +1,310 @@
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useEffect, useState } from "react";
+import {
+  useCreatePost,
+  useUpdatePost,
+  useDeletePost,
+  useDuplicatePost,
+  callServer,
+  type Post,
+  type PostType,
+} from "@/lib/agenda-api";
+import { MediaUploader } from "./MediaUploader";
+import { HashtagsInput } from "./HashtagsInput";
+import { QualityScoreV3 } from "./QualityScoreV3";
+import { PostHistory } from "./PostHistory";
+import { formatScheduledLocal, buildScheduledAt, DEFAULT_SLOTS } from "@/lib/timezone";
+import { Sparkles, Save, Send, Trash2, Copy } from "lucide-react";
+import { toast } from "sonner";
+
+interface Props {
+  open: boolean;
+  post: Post | null;
+  defaultScheduledAt?: string;
+  defaultTimezone: string;
+  onClose: () => void;
+}
+
+export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezone, onClose }: Props) {
+  const create = useCreatePost();
+  const update = useUpdatePost();
+  const del = useDeletePost();
+  const dup = useDuplicatePost();
+
+  const [postType, setPostType] = useState<PostType>("feed");
+  const [caption, setCaption] = useState("");
+  const [hashtags, setHashtags] = useState<string[]>([]);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaType, setMediaType] = useState<string | null>(null);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("08:00");
+  const [generating, setGenerating] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+
+  useEffect(() => {
+    if (post) {
+      setPostType(post.post_type);
+      setCaption(post.caption);
+      setHashtags(post.hashtags);
+      setMediaUrl(post.media_url);
+      setMediaType(post.media_type);
+      if (post.scheduled_at) {
+        const fmt = formatScheduledLocal(post.scheduled_at, defaultTimezone);
+        const d = new Date(post.scheduled_at);
+        const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: defaultTimezone }).format(d);
+        setDate(ymd);
+        setTime(fmt?.time ?? "08:00");
+      }
+    } else if (defaultScheduledAt) {
+      const fmt = formatScheduledLocal(defaultScheduledAt, defaultTimezone);
+      const d = new Date(defaultScheduledAt);
+      const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: defaultTimezone }).format(d);
+      setDate(ymd);
+      setTime(fmt?.time ?? "08:00");
+      setCaption("");
+      setHashtags([]);
+      setMediaUrl(null);
+      setMediaType(null);
+      setPostType("feed");
+    }
+  }, [post, defaultScheduledAt, defaultTimezone]);
+
+  async function generateAI() {
+    if (!aiTopic.trim()) {
+      toast.error("Diga sobre o que é o post.");
+      return;
+    }
+    setGenerating(true);
+    try {
+      const res = await callServer<{ caption: string; hashtags: string[] }>({
+        path: "/hooks/generate-post-ai",
+        body: { topic: aiTopic, postType, voiceTone: undefined },
+      });
+      setCaption(res.caption);
+      setHashtags(res.hashtags);
+      toast.success("Conteúdo gerado com IA");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function buildScheduledIso(): string | null {
+    if (!date) return null;
+    return buildScheduledAt(date, time, defaultTimezone);
+  }
+
+  async function save(asStatus: "draft" | "scheduled") {
+    const scheduled_at = buildScheduledIso();
+    if (asStatus === "scheduled" && !scheduled_at) {
+      toast.error("Defina data e hora.");
+      return;
+    }
+    try {
+      if (post) {
+        await update.mutateAsync({
+          id: post.id,
+          patch: {
+            caption,
+            hashtags,
+            media_url: mediaUrl,
+            media_type: mediaType,
+            post_type: postType,
+            scheduled_at,
+            timezone: defaultTimezone,
+            status: asStatus,
+          },
+        });
+      } else {
+        await create.mutateAsync({
+          caption,
+          hashtags,
+          media_url: mediaUrl,
+          media_type: mediaType,
+          post_type: postType,
+          scheduled_at,
+          timezone: defaultTimezone,
+          status: asStatus,
+        });
+      }
+      toast.success(asStatus === "draft" ? "Rascunho salvo" : "Post agendado");
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function publishNow() {
+    if (!post) {
+      toast.error("Salve primeiro como rascunho.");
+      return;
+    }
+    try {
+      await callServer({ path: "/hooks/publish-post", body: { postId: post.id } });
+      toast.success("Enviado para publicação");
+      onClose();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function handleDelete() {
+    if (!post || !confirm("Excluir este post?")) return;
+    await del.mutateAsync(post.id);
+    toast.success("Excluído");
+    onClose();
+  }
+
+  async function handleDuplicate() {
+    if (!post) return;
+    await dup.mutateAsync({ source: post });
+    toast.success("Duplicado como rascunho");
+    onClose();
+  }
+
+  const fmt = date ? formatScheduledLocal(buildScheduledIso(), defaultTimezone) : null;
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+        <SheetHeader>
+          <SheetTitle>{post ? "Editar post" : "Novo post"}</SheetTitle>
+        </SheetHeader>
+
+        <div className="mt-6 space-y-4">
+          {/* Tipo */}
+          <div className="flex gap-1 rounded-md border border-input p-1">
+            {(["feed", "reels", "story"] as PostType[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setPostType(t)}
+                className={`flex-1 rounded px-3 py-1.5 text-xs font-medium uppercase ${
+                  postType === t ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {/* Mídia */}
+          <div className="space-y-1.5">
+            <Label>Mídia</Label>
+            <MediaUploader
+              postType={postType}
+              mediaUrl={mediaUrl}
+              mediaType={mediaType}
+              onChange={(url, mime) => {
+                setMediaUrl(url);
+                setMediaType(mime);
+              }}
+            />
+          </div>
+
+          {/* IA */}
+          <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
+            <Label className="text-xs">✨ Gerar com IA</Label>
+            <div className="mt-1.5 flex gap-2">
+              <Input
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                placeholder="Sobre o que é o post?"
+              />
+              <Button onClick={generateAI} disabled={generating} size="sm">
+                <Sparkles className="size-4" />
+                {generating ? "Gerando..." : "Gerar"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Legenda */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="cap">Legenda</Label>
+              <span className="text-xs text-muted-foreground">{caption.length}/2200</span>
+            </div>
+            <Textarea
+              id="cap"
+              rows={8}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              maxLength={2200}
+            />
+          </div>
+
+          {/* Hashtags */}
+          <div className="space-y-1.5">
+            <Label>Hashtags ({hashtags.length})</Label>
+            <HashtagsInput value={hashtags} onChange={setHashtags} />
+          </div>
+
+          {/* Score */}
+          <QualityScoreV3 caption={caption} hashtags={hashtags} />
+
+          {/* Agendamento */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="dt">Data</Label>
+              <Input id="dt" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="tm">Hora</Label>
+              <select
+                id="tm"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+              >
+                {DEFAULT_SLOTS.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+                <option value="custom">Outro...</option>
+              </select>
+            </div>
+          </div>
+          {fmt && (
+            <p className="text-xs text-muted-foreground">
+              Publicação: <strong>{fmt.full}</strong> · {fmt.tzLabel}
+            </p>
+          )}
+
+          {/* Histórico */}
+          {post && <PostHistory postId={post.id} />}
+
+          {/* Footer */}
+          <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-border bg-background px-6 py-3">
+            {post && (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}>
+                  <Copy className="size-4" /> Duplicar
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={handleDelete}>
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </>
+            )}
+            <div className="ml-auto flex gap-2">
+              <Button type="button" variant="outline" onClick={() => save("draft")}>
+                <Save className="size-4" /> Rascunho
+              </Button>
+              <Button type="button" onClick={() => save("scheduled")}>
+                <Save className="size-4" /> Agendar
+              </Button>
+              {post && (
+                <Button type="button" variant="default" onClick={publishNow}>
+                  <Send className="size-4" /> Publicar agora
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
