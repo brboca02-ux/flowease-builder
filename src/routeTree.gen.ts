@@ -12,6 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
+import { Route as AgendaTemplatesRouteImport } from './routes/agenda.templates'
+import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
+import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
+import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -28,34 +33,97 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgendaIndexRoute = AgendaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaTemplatesRoute = AgendaTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaSettingsRoute = AgendaSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaHojeRoute = AgendaHojeRouteImport.update({
+  id: '/hoje',
+  path: '/hoje',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaHealthRoute = AgendaHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => AgendaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/agenda': typeof AgendaRoute
+  '/agenda': typeof AgendaRouteWithChildren
   '/login': typeof LoginRoute
+  '/agenda/health': typeof AgendaHealthRoute
+  '/agenda/hoje': typeof AgendaHojeRoute
+  '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda/': typeof AgendaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/agenda': typeof AgendaRoute
   '/login': typeof LoginRoute
+  '/agenda/health': typeof AgendaHealthRoute
+  '/agenda/hoje': typeof AgendaHojeRoute
+  '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda': typeof AgendaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/agenda': typeof AgendaRoute
+  '/agenda': typeof AgendaRouteWithChildren
   '/login': typeof LoginRoute
+  '/agenda/health': typeof AgendaHealthRoute
+  '/agenda/hoje': typeof AgendaHojeRoute
+  '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda/': typeof AgendaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/agenda' | '/login'
+  fullPaths:
+    | '/'
+    | '/agenda'
+    | '/login'
+    | '/agenda/health'
+    | '/agenda/hoje'
+    | '/agenda/settings'
+    | '/agenda/templates'
+    | '/agenda/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/agenda' | '/login'
-  id: '__root__' | '/' | '/agenda' | '/login'
+  to:
+    | '/'
+    | '/login'
+    | '/agenda/health'
+    | '/agenda/hoje'
+    | '/agenda/settings'
+    | '/agenda/templates'
+    | '/agenda'
+  id:
+    | '__root__'
+    | '/'
+    | '/agenda'
+    | '/login'
+    | '/agenda/health'
+    | '/agenda/hoje'
+    | '/agenda/settings'
+    | '/agenda/templates'
+    | '/agenda/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AgendaRoute: typeof AgendaRoute
+  AgendaRoute: typeof AgendaRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
@@ -82,14 +150,77 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agenda/': {
+      id: '/agenda/'
+      path: '/'
+      fullPath: '/agenda/'
+      preLoaderRoute: typeof AgendaIndexRouteImport
+      parentRoute: typeof AgendaRoute
+    }
+    '/agenda/templates': {
+      id: '/agenda/templates'
+      path: '/templates'
+      fullPath: '/agenda/templates'
+      preLoaderRoute: typeof AgendaTemplatesRouteImport
+      parentRoute: typeof AgendaRoute
+    }
+    '/agenda/settings': {
+      id: '/agenda/settings'
+      path: '/settings'
+      fullPath: '/agenda/settings'
+      preLoaderRoute: typeof AgendaSettingsRouteImport
+      parentRoute: typeof AgendaRoute
+    }
+    '/agenda/hoje': {
+      id: '/agenda/hoje'
+      path: '/hoje'
+      fullPath: '/agenda/hoje'
+      preLoaderRoute: typeof AgendaHojeRouteImport
+      parentRoute: typeof AgendaRoute
+    }
+    '/agenda/health': {
+      id: '/agenda/health'
+      path: '/health'
+      fullPath: '/agenda/health'
+      preLoaderRoute: typeof AgendaHealthRouteImport
+      parentRoute: typeof AgendaRoute
+    }
   }
 }
 
+interface AgendaRouteChildren {
+  AgendaHealthRoute: typeof AgendaHealthRoute
+  AgendaHojeRoute: typeof AgendaHojeRoute
+  AgendaSettingsRoute: typeof AgendaSettingsRoute
+  AgendaTemplatesRoute: typeof AgendaTemplatesRoute
+  AgendaIndexRoute: typeof AgendaIndexRoute
+}
+
+const AgendaRouteChildren: AgendaRouteChildren = {
+  AgendaHealthRoute: AgendaHealthRoute,
+  AgendaHojeRoute: AgendaHojeRoute,
+  AgendaSettingsRoute: AgendaSettingsRoute,
+  AgendaTemplatesRoute: AgendaTemplatesRoute,
+  AgendaIndexRoute: AgendaIndexRoute,
+}
+
+const AgendaRouteWithChildren =
+  AgendaRoute._addFileChildren(AgendaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AgendaRoute: AgendaRoute,
+  AgendaRoute: AgendaRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
