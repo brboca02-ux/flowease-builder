@@ -8,6 +8,7 @@ import { CanvasSkeleton } from "@/components/workflow/CanvasSkeleton";
 import { TemplatesDialog } from "@/components/templates/TemplatesDialog";
 import { DataStoreSheet } from "@/components/data-store/DataStoreSheet";
 import { DebugPopover } from "@/components/workflow/DebugPopover";
+import { AICopilotPanel } from "@/components/workflow/AICopilotPanel";
 import { Monitor } from "lucide-react";
 
 const WorkflowCanvas = lazy(() =>
@@ -65,6 +66,7 @@ function EditorPage() {
                 <WorkflowCanvas />
               </Suspense>
             </CanvasErrorBoundary>
+            <AICopilotPanel />
           </main>
           <ConfigPanel />
         </div>
