@@ -2,11 +2,16 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Play, Sparkles, Bug, Edit3 } from "lucide-react";
+import { Play, Sparkles, Bug, Edit3, Loader2 } from "lucide-react";
 import { useWorkflowStore } from "@/store/workflowStore";
-import { notifyDemoMode } from "@/lib/demo-notify";
+import { useExecutionStore } from "@/store/executionStore";
+import { ModeToggle } from "@/components/workflow/ModeToggle";
+import { runWorkflow, saveWorkflow } from "@/lib/engine/executor.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+const PRODUCTION_SUPPORTED = new Set(["rss", "openai", "webhook"]);
 
 export function EditorHeader() {
   const workflowName = useWorkflowStore((s) => s.workflowName);
@@ -15,9 +20,24 @@ export function EditorHeader() {
   const runSimulation = useWorkflowStore((s) => s.runSimulation);
   const proMode = useWorkflowStore((s) => s.proMode);
   const setProMode = useWorkflowStore((s) => s.setProMode);
+  const nodes = useWorkflowStore((s) => s.nodes);
+  const edges = useWorkflowStore((s) => s.edges);
+
+  const mode = useExecutionStore((s) => s.mode);
+  const setMode = useExecutionStore((s) => s.setMode);
+  const isRunning = useExecutionStore((s) => s.isRunning);
+  const startRun = useExecutionStore((s) => s.startRun);
+  const finishRun = useExecutionStore((s) => s.finishRun);
+
+  const runWorkflowFn = useServerFn(runWorkflow);
+  const saveWorkflowFn = useServerFn(saveWorkflow);
 
   const [editing, setEditing] = useState(false);
   const titleClicks = useRef<number[]>([]);
+
+  const unsupportedCount = nodes.filter(
+    (n) => !PRODUCTION_SUPPORTED.has(n.data.type),
+  ).length;
 
   const handleTitleClick = () => {
     const now = Date.now();
@@ -42,6 +62,68 @@ export function EditorHeader() {
       });
     }, 100);
   };
+
+  const handleRunReal = async () => {
+    if (!nodes.length) {
+      toast.error("Adicione pelo menos um nó antes de executar.");
+      return;
+    }
+    try {
+      // 1. Save workflow first to get an id
+      toast.info("💾 Salvando workflow...", { duration: 1200 });
+      const saveRes = await saveWorkflowFn({
+        data: {
+          name: workflowName,
+          snapshot: { nodes: nodes as never, edges: edges as never },
+        },
+      });
+      if (!saveRes.ok) {
+        toast.error(`Falha ao salvar: ${saveRes.error}`);
+        return;
+      }
+
+      // 2. Trigger real execution
+      startRun(saveRes.workflowId);
+      toast.info(
+        mode === "production" ? "🚀 Executando em produção..." : "🧪 Rodando simulação real...",
+        { duration: 2000 },
+      );
+      const result = await runWorkflowFn({
+        data: { workflowId: saveRes.workflowId, mode },
+      });
+
+      if (!result.ok) {
+        finishRun(null, null);
+        toast.error(`❌ ${result.errorCode}`, { description: result.errorMessage, duration: 6000 });
+        return;
+      }
+
+      finishRun(
+        {
+          status: result.status,
+          durationMs: result.durationMs,
+          stepCount: result.stepCount,
+          errorSummary: result.errorSummary,
+        },
+        result.executionId,
+      );
+
+      if (result.status === "success") {
+        toast.success(`✅ Concluído em ${result.durationMs}ms`, {
+          description: `${result.stepCount} nó(s) executado(s) com sucesso.`,
+        });
+      } else {
+        toast.error(`⚠️ Parou com erro: ${result.errorSummary ?? "ver histórico"}`, {
+          duration: 6000,
+        });
+      }
+    } catch (err) {
+      finishRun(null, null);
+      toast.error(`Falha na execução: ${(err as Error).message}`);
+    }
+  };
+
+  const showProductionBanner = mode === "production";
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-[#1f2937] px-4 text-white">
@@ -74,9 +156,20 @@ export function EditorHeader() {
             <Edit3 className="size-3 opacity-0 transition-opacity group-hover:opacity-70" />
           </button>
         )}
+        {showProductionBanner && (
+          <Badge className="border-0 bg-amber-500/20 text-amber-200">
+            ⚠️ Beta — só RSS, OpenAI e Webhook executam de verdade
+          </Badge>
+        )}
       </div>
 
       <div className="flex items-center gap-2">
+        <ModeToggle
+          mode={mode}
+          onChange={setMode}
+          unsupportedCount={mode === "simulation" ? 0 : unsupportedCount}
+        />
+
         <Badge
           className={cn(
             "border-0 font-medium",
@@ -91,27 +184,35 @@ export function EditorHeader() {
               proMode ? "bg-fuchsia-200" : "bg-emerald-400",
             )}
           />
-          {proMode ? "✨ Modo Pro Ativado" : "Operacional"}
+          {proMode ? "✨ Modo Pro" : "Operacional"}
         </Badge>
+
+        <Button
+          size="sm"
+          className="bg-emerald-600 text-white hover:bg-emerald-700"
+          onClick={handleRunReal}
+          disabled={isRunning || isSimulating}
+        >
+          {isRunning ? (
+            <>
+              <Loader2 className="size-4 animate-spin" /> Executando...
+            </>
+          ) : (
+            <>
+              <Play className="size-4" /> Executar
+            </>
+          )}
+        </Button>
 
         <Button
           size="sm"
           variant="ghost"
           className="text-white hover:bg-white/10 hover:text-white"
-          onClick={() => notifyDemoMode("run")}
-          disabled={isSimulating}
-        >
-          <Play className="size-4" /> Run Once
-        </Button>
-
-        <Button
-          size="sm"
-          className="bg-emerald-600 text-white hover:bg-emerald-700"
           onClick={handleSimulate}
-          disabled={isSimulating}
+          disabled={isSimulating || isRunning}
         >
           <Sparkles className="size-4" />
-          {isSimulating ? "Simulando..." : "Simular Execução"}
+          {isSimulating ? "Simulando..." : "Animar (UI)"}
         </Button>
 
         <Button
