@@ -36,13 +36,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AutoFlow Academy" },
-      { name: "description", content: "Automação visual no-code para marketing de conteúdo." },
+      { title: "Lovable App" },
+      { name: "description", content: "Flow Weaver is a no-code visual platform for building automated workflows." },
       { name: "author", content: "AutoFlow" },
-      { property: "og:title", content: "AutoFlow Academy" },
-      { property: "og:description", content: "Automação visual no-code para marketing de conteúdo." },
+      { property: "og:title", content: "Lovable App" },
+      { property: "og:description", content: "Flow Weaver is a no-code visual platform for building automated workflows." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Lovable App" },
+      { name: "twitter:description", content: "Flow Weaver is a no-code visual platform for building automated workflows." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/RCq3SSMVRhfLbDWuvjxqJ4y2SvS2/social-images/social-1776777121134-Gemini_Generated_Image_tzirg8tzirg8tzir.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/RCq3SSMVRhfLbDWuvjxqJ4y2SvS2/social-images/social-1776777121134-Gemini_Generated_Image_tzirg8tzirg8tzir.webp" },
     ],
     links: [
       {
