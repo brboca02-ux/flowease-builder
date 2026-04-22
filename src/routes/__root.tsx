@@ -62,6 +62,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
   }),
+  search: {
+    middlewares: [retainSearchParams(["view", "status"])],
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
