@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useMatches } from "@tanstac
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
-import { useProfile, usePendingApprovalCount } from "@/lib/agenda-api";
+import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync } from "@/lib/agenda-api";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -66,6 +66,10 @@ function AgendaLayout() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const { data: profile } = useProfile();
+
+  // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real:
+  // perfil, autopilot config, perfil de conteúdo, posts, templates, hashtags e runs.
+  useGlobalRealtimeSync();
 
   useEffect(() => {
     // Login no longer required — anonymous session created automatically

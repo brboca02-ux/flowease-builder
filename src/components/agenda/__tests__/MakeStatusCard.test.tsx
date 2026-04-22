@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { MakeStatusCard } from "../MakeStatusCard";
 
 interface MakeFixture {
@@ -16,6 +18,15 @@ function mockInfraStatus(make: MakeFixture) {
   } as Response);
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+function renderWithClient(node: ReactNode) {
+  const qc = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, refetchOnWindowFocus: false },
+    },
+  });
+  return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
 }
 
 describe("MakeStatusCard", () => {
@@ -37,14 +48,13 @@ describe("MakeStatusCard", () => {
       last_error: null,
     });
 
-    render(<MakeStatusCard />);
+    renderWithClient(<MakeStatusCard />);
 
     await waitFor(() => {
       expect(screen.getByText("Sistema Operacional")).toBeInTheDocument();
     });
     expect(screen.getByText("Operacional")).toBeInTheDocument();
     expect(screen.getByText(/Último callback/i)).toBeInTheDocument();
-    // Should NOT render the error banner
     expect(screen.queryByText(/Erro no último callback/i)).not.toBeInTheDocument();
   });
 
@@ -56,7 +66,7 @@ describe("MakeStatusCard", () => {
       last_error: "Timeout reaching Instagram Graph API",
     });
 
-    render(<MakeStatusCard />);
+    renderWithClient(<MakeStatusCard />);
 
     await waitFor(() => {
       expect(screen.getByText("Erro no último callback")).toBeInTheDocument();
@@ -76,7 +86,7 @@ describe("MakeStatusCard", () => {
       last_error: null,
     });
 
-    render(<MakeStatusCard />);
+    renderWithClient(<MakeStatusCard />);
 
     await waitFor(() => {
       expect(
@@ -84,13 +94,11 @@ describe("MakeStatusCard", () => {
       ).toBeInTheDocument();
     });
     expect(screen.queryByText("Operacional")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/Erro no último callback/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Erro no último callback/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Último callback/i)).not.toBeInTheDocument();
   });
 
-  it("polls /api/public/hooks/infra-status every 60 seconds", async () => {
+  it("polls /api/public/hooks/infra-status every 30 seconds", async () => {
     const fetchMock = mockInfraStatus({
       connected: true,
       last_callback_at: new Date().toISOString(),
@@ -98,14 +106,14 @@ describe("MakeStatusCard", () => {
       last_error: null,
     });
 
-    render(<MakeStatusCard />);
+    renderWithClient(<MakeStatusCard />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith("/api/public/hooks/infra-status");
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 });

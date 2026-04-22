@@ -1,9 +1,5 @@
-import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-
-interface InfraStatus {
-  make?: { last_status?: string | null; connected?: boolean };
-}
+import { useInfraStatus } from "@/lib/agenda-api";
 
 type LEDState = "gray" | "yellow" | "green";
 
@@ -12,33 +8,15 @@ interface Props {
 }
 
 export function MakeHealthLED({ hasWebhookUrl }: Props) {
-  const [state, setState] = useState<LEDState>("gray");
+  // Compartilha o cache de useInfraStatus com MakeStatusCard.
+  const { data } = useInfraStatus();
 
-  useEffect(() => {
-    let cancelled = false;
-    const tick = async () => {
-      try {
-        const r = await fetch("/api/public/hooks/infra-status");
-        const d: InfraStatus = await r.json();
-        if (cancelled) return;
-        if (d.make?.last_status === "success") {
-          setState("green");
-        } else if (hasWebhookUrl) {
-          setState("yellow");
-        } else {
-          setState("gray");
-        }
-      } catch {
-        // noop
-      }
-    };
-    tick();
-    const id = setInterval(tick, 30_000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [hasWebhookUrl]);
+  let state: LEDState = "gray";
+  if (data?.make?.last_status === "success") {
+    state = "green";
+  } else if (hasWebhookUrl) {
+    state = "yellow";
+  }
 
   const config = {
     gray: {

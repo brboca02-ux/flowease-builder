@@ -374,6 +374,70 @@ export function useHashtagPerformance() {
 
 // =================== Realtime ===================
 
+/**
+ * Hook unificado de sincronização realtime para toda a área /agenda/*.
+ * Escuta mudanças em todas as tabelas críticas e invalida as queries
+ * correspondentes para que mudanças em outras abas/dispositivos/serviços
+ * externos (Make.com, autopilot cron) apareçam sem precisar atualizar a página.
+ *
+ * Use UMA VEZ no layout pai (agenda.tsx). Substitui useRealtimePosts e o
+ * canal interno de usePendingApproval.
+ */
+export function useGlobalRealtimeSync() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const channel = supabase
+      .channel("agenda-global-sync")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "instagram_posts" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["posts"] });
+          qc.invalidateQueries({ queryKey: ["pending-approval"] });
+          qc.invalidateQueries({ queryKey: ["pending-approval-count"] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "profiles" },
+        () => qc.invalidateQueries({ queryKey: ["profile"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "auto_pilot_config" },
+        () => qc.invalidateQueries({ queryKey: ["autopilot-config"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "user_content_profile" },
+        () => qc.invalidateQueries({ queryKey: ["content-profile"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "autopilot_runs" },
+        () => qc.invalidateQueries({ queryKey: ["autopilot-runs"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_templates" },
+        () => qc.invalidateQueries({ queryKey: ["templates"] }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "hashtag_performance" },
+        () => qc.invalidateQueries({ queryKey: ["hashtag-perf"] }),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [qc]);
+}
+
+/**
+ * @deprecated Use useGlobalRealtimeSync no layout /agenda em vez disso.
+ * Mantido por compatibilidade — apenas faz invalidate de posts.
+ */
 export function useRealtimePosts() {
   const qc = useQueryClient();
   useEffect(() => {
@@ -389,6 +453,39 @@ export function useRealtimePosts() {
       void supabase.removeChannel(channel);
     };
   }, [qc]);
+}
+
+// =================== Infra status (Make.com) ===================
+
+export interface MakeStatusInfo {
+  connected: boolean;
+  last_callback_at: string | null;
+  last_status: "success" | "error" | "unknown" | null;
+  last_error: string | null;
+}
+
+export interface InfraStatusResponse {
+  make: MakeStatusInfo;
+}
+
+/**
+ * Status da infraestrutura externa (Make.com).
+ * Como o callback do Make é HTTP (não muda tabela observável diretamente),
+ * mantemos polling — mas com TanStack Query para cache compartilhado entre
+ * componentes (uma única requisição) e refetch ao focar a aba.
+ */
+export function useInfraStatus() {
+  return useQuery<InfraStatusResponse>({
+    queryKey: ["infra-status"],
+    queryFn: async () => {
+      const r = await fetch("/api/public/hooks/infra-status");
+      if (!r.ok) throw new Error("infra-status http " + r.status);
+      return (await r.json()) as InfraStatusResponse;
+    },
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+    staleTime: 15_000,
+  });
 }
 
 // =================== Server endpoint helpers ===================
@@ -530,18 +627,8 @@ export function useAnalyzeSite() {
 // =================== Approval Queue ===================
 
 export function usePendingApproval() {
-  const qc = useQueryClient();
-  useEffect(() => {
-    const ch = supabase
-      .channel("pending-approval-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "instagram_posts", filter: "pending_approval=eq.true" },
-        () => qc.invalidateQueries({ queryKey: ["pending-approval"] }),
-      )
-      .subscribe();
-    return () => { void supabase.removeChannel(ch); };
-  }, [qc]);
+  // Realtime invalidation now handled centrally by useGlobalRealtimeSync
+  // (mounted at the /agenda layout). No need for a per-hook channel anymore.
   return useQuery({
     queryKey: ["pending-approval"],
     queryFn: async () => {

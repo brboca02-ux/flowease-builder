@@ -167,7 +167,7 @@ function SettingsPage() {
               id="niche"
               value={niche}
               onChange={(e) => setNiche(e.target.value)}
-              placeholder="Ex.: Recuperação de crédito em Joinville/SC"
+              placeholder="Ex.: Recuperação de crédito"
             />
           </div>
           <div className="space-y-1.5">
@@ -185,7 +185,7 @@ function SettingsPage() {
               id="aud"
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
-              placeholder="Ex.: Adultos 28-55 com nome negativado em Joinville"
+              placeholder="Ex.: Adultos 28-55 com nome negativado"
             />
           </div>
           <div className="space-y-1.5">
@@ -195,7 +195,7 @@ function SettingsPage() {
               rows={3}
               value={signature}
               onChange={(e) => setSignature(e.target.value)}
-              placeholder="DSV Soluções — Joinville/SC&#10;Pagamento antes do protocolo"
+              placeholder="DSV Soluções&#10;Pagamento antes do protocolo"
             />
           </div>
           <div className="space-y-1.5">

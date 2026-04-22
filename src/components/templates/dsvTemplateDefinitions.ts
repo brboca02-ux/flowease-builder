@@ -24,10 +24,8 @@ Na DSV Soluções, retiramos seu nome dos órgãos de proteção ANTES da quita�
 ✅ Comprar parcelado
 ✅ Renegociar com mais força
 
-📍 Atendemos toda Joinville/SC presencialmente.
-
 👉 Chama no Direct para um diagnóstico grátis.`,
-    hashtags: ["#CreditoJoinville", "#NomeLimpo", "#RecuperacaoDeCredito", "#DSVSolucoes"],
+    hashtags: ["#NomeLimpo", "#RecuperacaoDeCredito", "#DSVSolucoes"],
   },
   {
     id: "dsv-checkup-credito",
@@ -43,10 +41,8 @@ Em 5 minutos no WhatsApp, mostramos:
 2. Qual a estratégia mais rápida para limpar
 3. Quanto você economiza renegociando com a DSV
 
-⚡ Atendimento Joinville/SC.
-
 👉 Manda "DIAGNÓSTICO" no Direct.`,
-    hashtags: ["#CreditoJoinville", "#LimpaNome", "#DSVSolucoes", "#RecuperacaoDeCredito"],
+    hashtags: ["#LimpaNome", "#DSVSolucoes", "#RecuperacaoDeCredito"],
   },
   {
     id: "dsv-trava-score",
@@ -63,7 +59,7 @@ D) Empréstimo atrasado
 Comenta a letra aqui embaixo 👇
 
 (Quem responder vai ganhar um diagnóstico personalizado no Direct.)`,
-    hashtags: ["#ScoreSerasa", "#CreditoJoinville", "#DSVSolucoes", "#FinancasJoinville"],
+    hashtags: ["#ScoreSerasa", "#DSVSolucoes", "#FinancasPessoais"],
   },
   {
     id: "dsv-vida-nova",
@@ -72,14 +68,12 @@ Comenta a letra aqui embaixo 👇
     hook: "Recomeço financeiro de verdade",
     caption: `💚 VIDA NOVA COMEÇA COM NOME LIMPO
 
-Em 2024, mais de 200 famílias de Joinville voltaram a ter crédito com a gente.
+Em 2024, mais de 200 famílias voltaram a ter crédito com a gente.
 
 Não é mágica. É processo. É a DSV cuidando da sua dívida enquanto você cuida da sua vida.
 
-Se você tá lendo isso agora pensando "será que ainda dá tempo?" — dá. Sempre dá.
-
-📍 DSV Soluções — Joinville/SC.`,
-    hashtags: ["#RecomecoFinanceiro", "#NomeLimpo", "#CreditoJoinville", "#DSVSolucoes"],
+Se você tá lendo isso agora pensando "será que ainda dá tempo?" — dá. Sempre dá.`,
+    hashtags: ["#RecomecoFinanceiro", "#NomeLimpo", "#DSVSolucoes"],
   },
   {
     id: "dsv-manual-protocolo",
@@ -96,8 +90,8 @@ Por quê? Garantia para você:
 • Processo formalizado
 • Resultado contratual
 
-📍 Joinville/SC. Atendimento sério desde o primeiro contato.`,
-    hashtags: ["#TransparenciaDSV", "#CreditoJoinville", "#LimpaNome", "#DSVSolucoes"],
+Atendimento sério desde o primeiro contato.`,
+    hashtags: ["#TransparenciaDSV", "#LimpaNome", "#DSVSolucoes"],
   },
   {
     id: "dsv-limpeza-rapida",
@@ -106,13 +100,13 @@ Por quê? Garantia para você:
     hook: "Urgência na limpeza",
     caption: `⚡ NOME LIMPO EM 24h a 48h
 
-Sim, é possível. Para a maioria dos casos em Joinville, conseguimos retirar o nome dos cadastros restritivos em até 48 horas após o pagamento da nossa taxa.
+Sim, é possível. Para a maioria dos casos, conseguimos retirar o nome dos cadastros restritivos em até 48 horas após o pagamento da nossa taxa.
 
 Quer comprar parcelado no fim de semana? Quer pegar empréstimo na segunda?
 
 ⏰ Contrate até quinta, esteja com o nome limpo na sexta.
 
 👉 Direct ou WhatsApp da bio.`,
-    hashtags: ["#NomeLimpoEmHoras", "#CreditoJoinville", "#DSVSolucoes", "#RecuperacaoDeCredito"],
+    hashtags: ["#NomeLimpoEmHoras", "#DSVSolucoes", "#RecuperacaoDeCredito"],
   },
 ];

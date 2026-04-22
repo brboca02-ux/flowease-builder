@@ -1,5 +1,5 @@
 // Edge function: generate weekly batch of Instagram posts via Lovable AI
-// DSV Soluções context: Joinville/SC, recuperação de crédito.
+// DSV Soluções context: recuperação de crédito.
 // Single batch JSON call (cost-optimized). Failover with simplified safe prompt.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -44,7 +44,7 @@ interface GeneratedPost {
   hashtags: string[];
 }
 
-const FIXED_HASHTAGS = ["CreditoJoinville", "RecuperacaoDeCredito", "DSVSolucoes"];
+const FIXED_HASHTAGS: string[] = ["RecuperacaoDeCredito", "DSVSolucoes"];
 
 const BATCH_TOOL = {
   type: "function",
@@ -196,14 +196,14 @@ Deno.serve(async (req) => {
     const cats = distributeCategories(config, totalSlots);
 
     // 7. Build prompt
-    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito em Joinville/SC";
+    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito";
     const voice = contentProfile.voice_tone ?? "Autoridade empática";
     const audience = contentProfile.target_audience ?? "Pessoas com nome sujo querendo recuperar crédito";
     const forbidden = (contentProfile.forbidden_topics ?? []).join(", ");
     const signature = (contentProfile.signature_phrases ?? []).join(" | ");
     const themeAnchor = config.theme_anchor ?? "";
 
-    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções (Joinville/SC).
+    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções.
 
 VOZ: ${voice}.
 NICHO: ${niche}.
@@ -214,7 +214,7 @@ ${forbidden ? `EVITE: ${forbidden}.` : ""}
 REGRAS DE OURO INVIOLÁVEIS DSV:
 1. O pagamento é SEMPRE antes do protocolo do nome.
 2. O nome PODE ser limpo ANTES da quitação total da dívida.
-3. Inclua sutilezas de Joinville/SC quando fizer sentido (clima, economia local).
+3. NÃO mencione cidades, estados ou regiões específicas — a menos que apareçam explicitamente no NICHO ou AUDIÊNCIA acima.
 4. Hashtags fixas (${FIXED_HASHTAGS.join(", ")}) serão adicionadas pelo sistema — você fornece +3 dinâmicas relevantes.
 
 REGRAS DE GERAÇÃO:
@@ -246,7 +246,7 @@ Cada post deve ter:
       if (msg === "RATE_LIMIT" || msg === "CREDITS_EXHAUSTED") throw e;
       // Safe prompt fallback: 3 posts simples
       const safeSystem = `Você é um social media DSV. Gere 3 posts educativos curtos. Responda APENAS com JSON: {"posts":[{day_offset,time_slot,content_category,title,caption,hashtags:[3 strings]}]}.`;
-      const safeUser = `3 posts educativos sobre limpar nome em Joinville/SC. Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
+      const safeUser = `3 posts educativos sobre limpar nome (recuperação de crédito). Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
       generated = await callBatchAI({ system: safeSystem, user: safeUser }, false);
     }
 
