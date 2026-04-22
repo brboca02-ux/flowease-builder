@@ -61,6 +61,36 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
+ * Resolve a media reference to a publicly accessible HTTPS URL.
+ * Accepts:
+ *   - Full HTTPS URLs (returned as-is)
+ *   - Storage paths "bucket/path/to/file.png" → signed URL (7 days)
+ */
+async function resolveMediaUrl(
+  admin: AdminClient,
+  mediaRef: string,
+): Promise<string | null> {
+  if (mediaRef.startsWith("https://") || mediaRef.startsWith("http://")) {
+    return mediaRef;
+  }
+  // Treat as storage path: first segment = bucket, rest = object path
+  const slash = mediaRef.indexOf("/");
+  if (slash <= 0) return null;
+  const bucket = mediaRef.slice(0, slash);
+  const objectPath = mediaRef.slice(slash + 1);
+
+  const { data, error } = await admin.storage
+    .from(bucket)
+    .createSignedUrl(objectPath, 60 * 60 * 24 * 7); // 7 days
+
+  if (error || !data?.signedUrl) {
+    console.error("[publisher] createSignedUrl failed:", error?.message, mediaRef);
+    return null;
+  }
+  return data.signedUrl;
+}
+
+/**
  * Valida se a URL da mídia ainda está acessível.
  * Returns true if HEAD returns 2xx, false otherwise.
  */
