@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useMatches } from "@tanstac
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
-import { useProfile } from "@/lib/agenda-api";
+import { useProfile, usePendingApprovalCount } from "@/lib/agenda-api";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
@@ -13,6 +13,7 @@ import {
   LogOut,
   Workflow,
   Inbox,
+  CheckSquare,
 } from "lucide-react";
 
 export const Route = createFileRoute("/agenda")({
@@ -44,6 +45,7 @@ interface TabDef {
 const TABS: TabDef[] = [
   { to: "/agenda", label: "Calendário", icon: Calendar, exact: true },
   { to: "/agenda/hoje", label: "Hoje", icon: LayoutDashboard, exact: true },
+  { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/templates", label: "Templates", icon: FileText, exact: true },
   { to: "/agenda/health", label: "Saúde", icon: Activity, exact: true },
   { to: "/agenda/settings", label: "Ajustes", icon: Settings, exact: true },
@@ -178,6 +180,7 @@ function TabNav() {
   const tabRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const { data: pendingCount = 0 } = usePendingApprovalCount();
 
   // Find active tab — most-specific (longest matching prefix) wins
   const activeTab =
@@ -202,6 +205,7 @@ function TabNav() {
       {TABS.map((tab) => {
         const Icon = tab.icon;
         const isActive = tab.to === activeTab.to;
+        const showBadge = tab.to === "/agenda/aprovacao" && pendingCount > 0;
         return (
           <Link
             key={tab.to}
@@ -210,12 +214,17 @@ function TabNav() {
               if (el) tabRefs.current.set(tab.to, el);
               else tabRefs.current.delete(tab.to);
             }}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors ${
+            className={`relative flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors ${
               isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon className="size-3.5" />
             {tab.label}
+            {showBadge && (
+              <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                {pendingCount}
+              </span>
+            )}
           </Link>
         );
       })}
