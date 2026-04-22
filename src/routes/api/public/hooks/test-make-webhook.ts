@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/public/hooks/test-make-webhook")({
           user_id: userData.user.id,
           caption:
             "Teste de integração Lovable → Make.com 🚀\nSe você está vendo isso no Make, a conexão funciona!",
-          media_url: "https://placehold.co/1080x1080/png?text=Lovable+Test",
+          media_url: "https://flow-bloom-automations.lovable.app/og-test-1080.png",
           media_type: "image",
           hashtags: ["#teste", "#integracao", "#lovable"],
           scheduled_at: new Date().toISOString(),
