@@ -1,18 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { AgendaPlanner } from "@/components/agenda/AgendaPlanner";
 
+const now = new Date();
+
+const agendaSearchSchema = z.object({
+  view: fallback(z.enum(["month", "week"]), "month").default("month"),
+  month: fallback(z.number().int().min(0).max(11), now.getMonth()).default(now.getMonth()),
+  year: fallback(z.number().int().min(2024).max(2030), now.getFullYear()).default(
+    now.getFullYear(),
+  ),
+  status: fallback(
+    z.enum(["all", "draft", "scheduled", "posted", "error"]),
+    "all",
+  ).default("all"),
+});
+
 export const Route = createFileRoute("/")({
+  validateSearch: zodValidator(agendaSearchSchema),
   head: () => ({
     meta: [
       { title: "Agenda — AutoFlow Academy" },
       {
         name: "description",
-        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
+        content:
+          "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
       { property: "og:title", content: "Agenda — AutoFlow Academy" },
       {
         property: "og:description",
-        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
+        content:
+          "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
     ],
   }),
@@ -37,7 +56,8 @@ function TopBar() {
         <div
           className="grid size-8 place-items-center rounded-lg text-white shadow-sm"
           style={{
-            background: "linear-gradient(135deg, var(--brand-buffer) 0%, var(--brand-instagram) 100%)",
+            background:
+              "linear-gradient(135deg, var(--brand-buffer) 0%, var(--brand-instagram) 100%)",
           }}
         >
           <span className="text-sm font-black">⚡</span>
