@@ -167,24 +167,25 @@ Deno.serve(async (req) => {
   try {
     const { url } = await req.json();
     if (typeof url !== "string" || !/^https?:\/\//i.test(url) || url.length > 500) {
-      return new Response(JSON.stringify({ error: "URL inválida" }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ ok: false, error: "URL inválida" }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
     let html: string;
     try {
       html = await fetchHtml(url);
     } catch (e) {
-      return new Response(JSON.stringify({ error: `Não consegui ler este site: ${(e as Error).message}` }), {
-        status: 502, headers: { ...CORS, "Content-Type": "application/json" },
+      return new Response(JSON.stringify({ ok: false, error: `Não consegui ler este site: ${(e as Error).message}` }), {
+        status: 200, headers: { ...CORS, "Content-Type": "application/json" },
       });
     }
 
     const ctx = extractContext(html);
     if (!ctx.visibleText || ctx.visibleText.length < 80) {
       return new Response(JSON.stringify({
-        error: "Site retornou conteúdo vazio (provavelmente SPA sem SSR). Tente a página /sobre, ou use o fallback de upload de logo.",
+        ok: false,
+        error: "Site retornou conteúdo vazio (provavelmente SPA sem SSR). Tente a URL de uma página interna como /sobre ou /servicos, ou use o upload de logo manual.",
         empty: true,
-      }), { status: 422, headers: { ...CORS, "Content-Type": "application/json" } });
+      }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
     const system = `Você é um especialista em branding e marketing de conteúdo. Analise o site e extraia o perfil de marca com precisão. Use a função fornecida.
@@ -208,15 +209,15 @@ ${ctx.visibleText}`;
       result = await callAI(system, user, true);
     } catch (e) {
       const msg = (e as Error).message;
-      if (msg === "RATE_LIMIT") return new Response(JSON.stringify({ error: "Muitas tentativas. Aguarde alguns minutos." }), { status: 429, headers: { ...CORS, "Content-Type": "application/json" } });
-      if (msg === "CREDITS_EXHAUSTED") return new Response(JSON.stringify({ error: "Créditos da IA esgotados. Adicione créditos em Settings > Workspace > Usage." }), { status: 402, headers: { ...CORS, "Content-Type": "application/json" } });
+      if (msg === "RATE_LIMIT") return new Response(JSON.stringify({ ok: false, error: "Muitas tentativas. Aguarde alguns minutos." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
+      if (msg === "CREDITS_EXHAUSTED") return new Response(JSON.stringify({ ok: false, error: "Créditos da IA esgotados. Adicione créditos em Settings > Workspace > Usage." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
       // Failover: safe prompt sem tools
       try {
         const fallbackUser = `Em JSON puro (sem markdown), extraia: niche, voice_tone, target_audience (strings curtas) do site abaixo. Retorne paletas como null.\n${user.slice(0, 1500)}`;
         const fallbackSystem = `Responda APENAS com um JSON válido com as chaves: niche, voice_tone, target_audience, signature_phrases (array vazio), suggested_hashtags (array vazio), local_market (null), brand_palette (null), instagram_safe_palette (null).`;
         result = await callAI(fallbackSystem, fallbackUser, false);
       } catch (e2) {
-        return new Response(JSON.stringify({ error: `Falha na análise da IA: ${(e2 as Error).message}` }), { status: 500, headers: { ...CORS, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ ok: false, error: `Falha na análise da IA: ${(e2 as Error).message}` }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
       }
     }
 
@@ -224,8 +225,8 @@ ${ctx.visibleText}`;
       headers: { ...CORS, "Content-Type": "application/json" },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
+    return new Response(JSON.stringify({ ok: false, error: (e as Error).message }), {
+      status: 200,
       headers: { ...CORS, "Content-Type": "application/json" },
     });
   }
