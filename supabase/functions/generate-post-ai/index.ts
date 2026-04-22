@@ -263,9 +263,10 @@ Deno.serve(async (req) => {
         ? `Inclua "avatar_script" (com marcações [pausa] e [ênfase], 30-60s falados) e "screen_captions" (3-5 frases curtas para legenda de tela).`
         : `"avatar_script" e "screen_captions" devem ser strings/arrays vazias.`;
 
-    const system = `Você é um Social Media Sr DSV (Joinville/SC) e copywriter de neuromarketing.
+    const system = `Você é um Social Media Sr DSV e copywriter de neuromarketing.
 Voz: ${voice}.
 Nicho: ${niche}.
+NÃO mencione cidades, estados ou regiões a menos que apareçam explicitamente no Nicho acima.
 ${formatHint}
 
 REGRAS DE OURO DSV (INEGOCIÁVEIS):
