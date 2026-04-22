@@ -18,6 +18,7 @@ import {
   PlugZap,
   FileEdit,
   TrendingUp,
+  ListOrdered,
 } from "lucide-react";
 
 export const Route = createFileRoute("/agenda")({
@@ -49,6 +50,7 @@ interface TabDef {
 const TABS: TabDef[] = [
   { to: "/agenda", label: "Calendário", icon: Calendar, exact: true },
   { to: "/agenda/hoje", label: "Hoje", icon: LayoutDashboard, exact: true },
+  { to: "/agenda/fila", label: "Fila", icon: ListOrdered, exact: true },
   { to: "/agenda/rascunhos", label: "Rascunhos", icon: FileEdit, exact: true },
   { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },

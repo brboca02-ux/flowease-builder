@@ -20,6 +20,7 @@ import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
 import { Route as AgendaRascunhosRouteImport } from './routes/agenda.rascunhos'
 import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
+import { Route as AgendaFilaRouteImport } from './routes/agenda.fila'
 import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
@@ -85,6 +86,11 @@ const AgendaHojeRoute = AgendaHojeRouteImport.update({
 const AgendaHealthRoute = AgendaHealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaFilaRoute = AgendaFilaRouteImport.update({
+  id: '/fila',
+  path: '/fila',
   getParentRoute: () => AgendaRoute,
 } as any)
 const AgendaDebugRoute = AgendaDebugRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
+  '/agenda/fila': typeof AgendaFilaRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
+  '/agenda/fila': typeof AgendaFilaRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
+  '/agenda/fila': typeof AgendaFilaRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/fluxos'
     | '/agenda/aprovacao'
     | '/agenda/debug'
+    | '/agenda/fila'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/rascunhos'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/fluxos'
     | '/agenda/aprovacao'
     | '/agenda/debug'
+    | '/agenda/fila'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/rascunhos'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/fluxos'
     | '/agenda/aprovacao'
     | '/agenda/debug'
+    | '/agenda/fila'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/rascunhos'
@@ -392,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaHealthRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/agenda/fila': {
+      id: '/agenda/fila'
+      path: '/fila'
+      fullPath: '/agenda/fila'
+      preLoaderRoute: typeof AgendaFilaRouteImport
+      parentRoute: typeof AgendaRoute
+    }
     '/agenda/debug': {
       id: '/agenda/debug'
       path: '/debug'
@@ -475,6 +494,7 @@ declare module '@tanstack/react-router' {
 interface AgendaRouteChildren {
   AgendaAprovacaoRoute: typeof AgendaAprovacaoRoute
   AgendaDebugRoute: typeof AgendaDebugRoute
+  AgendaFilaRoute: typeof AgendaFilaRoute
   AgendaHealthRoute: typeof AgendaHealthRoute
   AgendaHojeRoute: typeof AgendaHojeRoute
   AgendaRascunhosRoute: typeof AgendaRascunhosRoute
@@ -488,6 +508,7 @@ interface AgendaRouteChildren {
 const AgendaRouteChildren: AgendaRouteChildren = {
   AgendaAprovacaoRoute: AgendaAprovacaoRoute,
   AgendaDebugRoute: AgendaDebugRoute,
+  AgendaFilaRoute: AgendaFilaRoute,
   AgendaHealthRoute: AgendaHealthRoute,
   AgendaHojeRoute: AgendaHojeRoute,
   AgendaRascunhosRoute: AgendaRascunhosRoute,
