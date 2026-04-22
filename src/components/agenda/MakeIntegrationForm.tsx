@@ -247,8 +247,9 @@ export function MakeIntegrationForm() {
       </div>
 
       {/* Status ao vivo */}
-      <div className="mb-5">
+      <div className="mb-5 space-y-5">
         <MakeStatusCard />
+        <PublisherHealthCard />
       </div>
 
       <div className="space-y-5">
