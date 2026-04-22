@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_media_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          format: string
+          id: string
+          mime: string
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          format?: string
+          id?: string
+          mime?: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          format?: string
+          id?: string
+          mime?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage_log: {
         Row: {
           called_at: string
@@ -39,6 +69,8 @@ export type Database = {
         Row: {
           active_days: number[]
           created_at: string
+          econ_skip_image_cache: boolean
+          econ_text_only: boolean
           enabled: boolean
           generation_day: number
           generation_hour: number
@@ -58,6 +90,8 @@ export type Database = {
         Insert: {
           active_days?: number[]
           created_at?: string
+          econ_skip_image_cache?: boolean
+          econ_text_only?: boolean
           enabled?: boolean
           generation_day?: number
           generation_hour?: number
@@ -77,6 +111,8 @@ export type Database = {
         Update: {
           active_days?: number[]
           created_at?: string
+          econ_skip_image_cache?: boolean
+          econ_text_only?: boolean
           enabled?: boolean
           generation_day?: number
           generation_hour?: number
