@@ -109,12 +109,22 @@ export function PostDetailPanel({ open, post, defaultScheduledAt, defaultTimezon
     }
     setGenerating(true);
     try {
-      const res = await callServer<{ caption: string; hashtags: string[] }>({
-        path: "/hooks/generate-post-ai",
-        body: { topic: aiTopic, postType },
-      });
-      setCaption(res.caption);
-      setHashtags(res.hashtags);
+      const { data, error } = await supabase.functions.invoke(
+        "generate-post-ai",
+        { body: { topic: aiTopic, postType } },
+      );
+      if (error) throw new Error(error.message ?? "Falha ao gerar");
+      const payload = data as {
+        ok?: boolean;
+        caption?: string;
+        hashtags?: string[];
+        error?: string;
+      };
+      if (!payload?.ok || !payload.caption) {
+        throw new Error(payload?.error ?? "Falha ao gerar");
+      }
+      setCaption(payload.caption);
+      setHashtags(payload.hashtags ?? []);
       toast.success("Conteúdo gerado");
     } catch (e) {
       toast.error((e as Error).message);
@@ -171,9 +181,34 @@ export function PostDetailPanel({ open, post, defaultScheduledAt, defaultTimezon
       toast.error("Salve primeiro.");
       return;
     }
+    if (!post.media_url) {
+      toast.error("Adicione uma imagem antes de publicar.");
+      return;
+    }
     try {
-      await callServer({ path: "/hooks/publish-post", body: { postId: post.id } });
-      toast.success("Enviado para publicar");
+      const fullCaption = [
+        post.caption,
+        (post.hashtags ?? [])
+          .map((h) => (h.startsWith("#") ? h : `#${h}`))
+          .join(" "),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      const res = await fetch(
+        "https://hook.us2.make.com/cl1oary3jxtvk55zx51pu9gg876jciz3",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            caption: fullCaption,
+            image_url: post.media_url,
+            scheduled_at: post.scheduled_at,
+            post_id: post.id,
+          }),
+        },
+      );
+      if (!res.ok) throw new Error(`Webhook respondeu ${res.status}`);
+      toast.success("Enviado para publicação");
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
