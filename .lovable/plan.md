@@ -1,188 +1,156 @@
 
 
-# Agenda Visual em Linha do Tempo + Acesso sem Login
+# Enterprise-Grade: Routes + Auth + Buffer Real Publishing
 
-Reorganização total da experiência para ficar **visual primeiro**: a Agenda vira a página principal (sem tela de login), com layout estilo "calendário planner" da imagem 1, e ao clicar num dia abre um painel rico estilo "página de recursos" da imagem 2 com prévia do post, status e melhorias.
+Plano executivo cobrindo os 4 blocos da sua auditoria — corrigir o build quebrado, blindar rotas/UX, integrar o Buffer Profile ID `69e6cfc0031bfa423c26596b` com publicação real, e prevenir os erros silenciosos que você listou (webp, rate limit, "now: true").
 
-## 1. Remover login obrigatório
+---
 
-- Tela `/login` é apagada e a `useRequireAuth` deixa de redirecionar.
-- Backend continua funcionando porque criamos uma **sessão anônima automática**: na primeira visita, `AuthProvider` chama `supabase.auth.signInAnonymously()` se não houver sessão. RLS continua válida (cada navegador = um `user_id` próprio). Sem fricção, sem perder o backend.
-- Botão discreto "Salvar progresso (criar conta)" no header — opcional, converte sessão anônima em conta real depois (`linkIdentity`).
-- Configuração: ativar "Anonymous sign-ins" nas configs de auth via migration.
+## Bloco 1 — Corrigir build (routeTree.gen.ts) sem cair no loop de sobrescrita
 
-## 2. Nova rota raiz: Agenda como página principal
+**Causa raiz confirmada:** o arquivo `src/routeTree.gen.ts` está vazio/ausente. O plugin do TanStack Router (`@tanstack/router-plugin/vite`) regenera automaticamente, mas precisa de **um trigger de salvamento** em qualquer route file para disparar.
+
+**Ação:**
+1. Recriar `src/routeTree.gen.ts` manualmente com as 8 rotas atuais (sem `/login`), seguindo exatamente o formato que o plugin gera — assim ele aceita como "válido" e só atualiza incrementalmente nas próximas mudanças (sem apagar nada).
+2. Adicionar comentário no topo: `// auto-generated, edits will be overwritten` — sinaliza intenção e evita confusão futura.
+
+**Anti-loop de sobrescrita:** o plugin só sobrescreve quando detecta inconsistência. Se o arquivo já bate com o estado real do `src/routes/`, ele apenas valida. Não vamos editar o tree depois — toda mudança de rota será via criar/renomear arquivo em `src/routes/`.
+
+**Case sensitivity:** todos os arquivos atuais já estão em lowercase (`agenda.health.tsx`, `agenda.hoje.tsx`). OK para Linux/Cloudflare Workers.
+
+---
+
+## Bloco 2 — Outlet + 404 + Skeleton + Active States
+
+### 2.1 Garantir `<Outlet />` em `agenda.tsx`
+
+Verificar que `src/routes/agenda.tsx` (layout pai) renderiza `<Outlet />`. Se faltar, sub-rotas (`/agenda/settings`, `/agenda/hoje`) silenciosamente não renderizam.
+
+### 2.2 NotFound global + per-route
+
+- `src/routes/__root.tsx` já tem `notFoundComponent` ✅
+- Adicionar `notFoundComponent` em `agenda.tsx` para 404 dentro do layout da agenda (mantém sidebar/header).
+
+### 2.3 PendingComponent (skeleton) global
+
+No `router.tsx`, adicionar `defaultPendingComponent` com skeleton elegante (3 cards cinza pulsantes) — evita flash branco em rota lenta.
+
+### 2.4 Active states corretos no header
+
+`src/routes/agenda.tsx` header com 2 abas (Agenda/Fluxos) — usar `<Link activeProps>` + `activeOptions={{ exact: false }}` para que `/agenda/settings` ainda destaque "Agenda".
+
+### 2.5 Search params persistidos (filtros da agenda)
+
+Adicionar `validateSearch` em `src/routes/index.tsx` (AgendaPlanner) com Zod:
+```ts
+{ month: number, year: number, view: 'month'|'week' }
+```
+F5 mantém filtro. Usa `fallback()` do `@tanstack/zod-adapter`.
+
+---
+
+## Bloco 3 — Buffer real (Profile ID `69e6cfc0031bfa423c26596b`)
+
+### 3.1 Salvar Profile ID
+
+O secret `BUFFER_DEFAULT_PROFILE_ID` **já existe** no projeto. Vou conferir/atualizar para `69e6cfc0031bfa423c26596b` se ainda não estiver com esse valor (via `add_secret` se necessário).
+
+`BUFFER_ACCESS_TOKEN` também já está configurado ✅ (não é o Profile ID — você está certo, são coisas diferentes).
+
+### 3.2 Publicação real (já existe `buffer-api.server.ts`)
+
+Vou auditar e endurecer:
+
+**a) Server function `publishPostNow(postId)`** — chama `POST https://api.bufferapp.com/1/updates/create.json` com:
+```json
+{
+  "profile_ids[]": "69e6cfc0031bfa423c26596b",
+  "text": "<caption + hashtags>",
+  "media": { "photo": "<url assinada do bucket>" },
+  "now": true
+}
+```
+O `now: true` é **crítico** — sem isso vai pra fila do Buffer e fica parado.
+
+**b) Validação pré-publicação:**
+- **Formato de imagem:** rejeita `.webp` no client (componente `MediaUploader.tsx`) e converte server-side se necessário usando `<canvas>` no navegador antes do upload (sem `sharp` que não roda em Workers).
+- **Aspect ratio:** já existe `media-validation.ts`. Bloquear publish se inválido (Reels precisa 9:16, Feed 1:1 ou 4:5).
+- **Caption length:** Instagram = 2200 chars max. Bloquear no editor.
+
+**c) Rate limit awareness:** UI mostra "8/10 posts agendados no Buffer este mês" (free plan) consultando `GET /profiles/{id}/updates/pending.json`. Banner amarelo aos 9, vermelho aos 10.
+
+**d) Retry logic:** server function com 3 tentativas, backoff exponencial (1s, 4s, 16s). Falha definitiva → status `error` + `error_message` na tabela `instagram_posts`, badge vermelho com tooltip detalhado.
+
+### 3.3 Webhook de confirmação `/api/public/buffer-webhook`
+
+Já existe, mas vou garantir:
+- Verificação HMAC com `BUFFER_WEBHOOK_SECRET`
+- Atualiza `instagram_posts.status` para `posted` + `published_confirmed_at`
+- Cria `post_events` row com payload completo
+
+### 3.4 UX do "Publicar agora" (PostDetailPanel)
 
 ```text
-/                  → Agenda (calendário planner — antiga /agenda)
-/fluxos            → Editor visual de workflows (antiga /)
-/agenda/hoje, /agenda/templates, /agenda/health, /agenda/settings  ← preservadas
-/login             → REMOVIDA
+[Publicar agora] → confirma modal "Vai publicar pra @dsvsolucoes (Instagram). Continuar?"
+                 → botão vira spinner "Enviando ao Buffer..." (3-5s)
+                 → toast: "✓ Publicado em @dsvsolucoes (Instagram)"
+                 → chip do post atualiza em realtime (sent_to_buffer → posted)
 ```
 
-Header global ganha 2 abas grandes:
-
+Se erro:
 ```text
-[ 📅 Agenda ]  [ 🔀 Fluxos ]
+toast vermelho: "Erro: imagem precisa ser JPG/PNG. [Trocar mídia]"
+post salvo localmente como draft + retry agendado em 5min (cron já existe)
 ```
 
-## 3. Calendário Planner (novo `AgendaPlanner.tsx`) — visual da imagem 1
+---
 
-Substitui a grade semanal atual (`agenda.index.tsx`). Layout:
+## Bloco 4 — Auth Guard honesto (sem login obrigatório)
 
-```text
-┌──────────────────────────────────────────────────────────────────┐
-│  Outubro 2025          [‹]  Hoje  [›]      [+ Novo post] [Gerar] │
-├─────────┬────────────────────────────────────────────────────────┤
-│         │  Dom  Seg  Ter  Qua  Qui  Sex  Sab                     │
-│  Notas  │  ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐                          │
-│ ┌─────┐ │  │28││29││30││ 1││ 2││ 3││ 4│   ← dias do mês (grid 6×7)│
-│ │     │ │  │  ││  ││  ││🟡││  ││🟢││  │     com chips coloridos  │
-│ │     │ │  └──┘└──┘└──┘└──┘└──┘└──┘└──┘     por status do post   │
-│ │     │ │  ...                                                   │
-│ └─────┘ │                                                        │
-│         │                                                        │
-│ Legenda │                                                        │
-│ 🟡 Rascunho                                                      │
-│ 🟢 Agendado                                                      │
-│ 🟣 No Buffer                                                     │
-│ 🔵 Publicando                                                    │
-│ ✅ Publicado                                                     │
-│ 🔴 Erro                                                          │
-└─────────┴────────────────────────────────────────────────────────┘
-```
+Você removeu `/login`, mas RLS exige `auth.uid()`. Solução já implementada na sessão anterior: **anonymous sign-in automático** no `AuthProvider`. Vou:
 
-- **Painel lateral esquerdo** (320px): bloco "Notas" (textarea persistido em `profiles.notes`, novo campo) + Legenda colorida + mini-stats ("12 agendados esta semana · 3 rascunhos").
-- **Grid principal**: 6 linhas × 7 colunas (mês completo). Cada célula:
-  - Número do dia grande no canto.
-  - Background gradiente sutil colorido por status dominante (gradiente vermelho/laranja/verde como no mockup) — calculado a partir dos posts do dia.
-  - Até 3 chips empilhados com status + emoji + título curto. Mais que isso: "+N".
-  - Dia atual: borda gradiente animada.
-  - Dias fora do mês: opacidade 40%.
-- **Linha do tempo do dia (ao clicar)**: a célula expande inline mostrando uma **linha horizontal** dos posts do dia ordenados por hora, cada um como mini-card clicável (atende o pedido "todos os arquivos programados estarão em uma linha").
+1. Confirmar que `supabase.auth.signInAnonymously()` é chamado no mount se não houver sessão.
+2. Adicionar `beforeLoad` no `__root.tsx` que **aguarda** a sessão estar pronta antes de renderizar (evita race condition onde queries disparam sem `auth.uid()`).
+3. Botão discreto no header "Salvar progresso" (sem fluxo completo agora — só placeholder com tooltip "Em breve: vincule email para acessar de outros dispositivos").
 
-## 4. Painel de detalhe rico (estilo imagem 2)
+---
 
-Quando o usuário clica num post da linha do tempo, abre o **PostDetailPanel** (Sheet à direita, 600px), reformulado para parecer a "página de recursos":
-
-```text
-┌─ PÁGINA DO POST ──────────────────────── 🟡 Rascunho ──┐
-│  ┌──────────────────┐    [Tipo ▾]  [Hora ▾]            │
-│  │                  │    🌈 Status: Agendado            │
-│  │   PREVIEW IG     │    📅 14/Jan 08:00 BRT           │
-│  │   (mídia 1:1)    │    ⭐ Score: 78/100              │
-│  │                  │    ⏱  Próx ação: enviar p/Buffer │
-│  └──────────────────┘                                   │
-│                                                         │
-│  TÍTULO DO POST                                         │
-│  ─────────────────────────────                          │
-│  Legenda completa aqui em destaque com tipografia bold  │
-│  e emoji-friendly...                                    │
-│                                                         │
-│  #hashtag #automacao #marketing                         │
-│                                                         │
-│  💡 Melhorias sugeridas (3)                             │
-│  ┌─────────────────────────────────────────────────┐   │
-│  │ ⚠ Legenda curta — adicione CTA no final         │   │
-│  │ ✨ Hashtags: misture nicho + amplas (5+5)       │   │
-│  │ 📐 Vídeo Reels deve ser 9:16, está 1:1          │   │
-│  └─────────────────────────────────────────────────┘   │
-│                                                         │
-│  TIMELINE DE STATUS                                     │
-│  ✓ Criado     ✓ Score OK   ○ Buffer   ○ Publicado      │
-│  ────●────────●────────────○──────────○                │
-│                                                         │
-│  [Editar legenda] [Trocar mídia] [✨ IA] [Publicar agora] │
-└─────────────────────────────────────────────────────────┘
-```
-
-Diferenças vs. `PostEditorPanel` atual:
-- **Modo leitura visual primeiro** com botão "Editar" para entrar em modo edição (campos atuais).
-- **Preview Instagram-like** grande no topo (1:1 com legenda truncada estilo IG).
-- **Card de melhorias automáticas** baseado em `quality-score.ts` + `media-validation.ts` já existentes (regras: caption_length, hashtag_mix, aspect_ratio, schedule_conflict).
-- **Timeline visual horizontal** dos status (`PostTimeline` atualizado para horizontal com nodes).
-- **Badge de próxima ação** ("Em 4h será enviado pro Buffer").
-
-## 5. Status visuais aprimorados
-
-Cada status ganha **cor + ícone + descrição curta** num único componente `StatusChip`:
-
-| Status | Cor | Ícone | Texto curto |
-|---|---|---|---|
-| draft | cinza | 📝 | "Rascunho" |
-| scheduled | verde | 📅 | "Agendado p/ {hora}" |
-| publishing | azul pulsante | ⚡ | "Publicando agora" |
-| sent_to_buffer | roxo | 📤 | "No Buffer" |
-| awaiting_confirmation | âmbar | ⏳ | "Aguardando IG" |
-| posted | verde escuro | ✅ | "Publicado" |
-| error | vermelho | ⚠️ | "Erro: {motivo curto}" |
-| unknown | laranja | ❓ | "Verificando..." |
-
-Hover em qualquer chip → tooltip com explicação completa + ação ("Tentar novamente" se erro).
-
-## 6. Backend para o primeiro post (já em pé)
-
-O backend **já está pronto** — só faltam ajustes pequenos:
-
-- ✅ Tabela `instagram_posts` com RLS por `user_id`.
-- ✅ Bucket `post-media` para upload.
-- ✅ Edge functions: `generate-post-ai` (IA), `publish-post` (publica), realtime ativo.
-- 🆕 **Habilitar anonymous sign-in** (migration auth config).
-- 🆕 Adicionar coluna `notes text` em `profiles` para o bloco de notas lateral.
-- 🆕 Função SQL `compute_day_status(date)` para o gradiente de cor dominante por dia (otimização).
-
-Fluxo do primeiro post (funciona end-to-end hoje):
-1. Usuário abre `/` → sessão anônima criada → vê calendário vazio.
-2. Clica num dia → "Novo post" → painel abre.
-3. Sobe imagem (vai pro bucket `post-media`).
-4. Escreve legenda OU clica "✨ IA" (chama `generate-post-ai`).
-5. Salva como agendado → `instagram_posts` com `status=scheduled`.
-6. Quando chegar a hora, cron já existente (`cron-process-scheduled`) envia pro Buffer.
-7. Realtime atualiza o chip no calendário em tempo real.
-
-## 7. Arquivos novos / alterados
+## Arquivos alterados / criados
 
 ```text
 NOVOS:
-+ src/routes/index.tsx                           (substitui — vira AgendaPlanner)
-+ src/routes/fluxos.tsx                          (move o editor de workflow pra cá)
-+ src/components/agenda/AgendaPlanner.tsx        (calendário mensal estilo planner)
-+ src/components/agenda/MonthGrid.tsx            (grid 6×7 com chips)
-+ src/components/agenda/DayTimeline.tsx          (linha horizontal de posts do dia)
-+ src/components/agenda/PostDetailPanel.tsx      (painel rico estilo imagem 2)
-+ src/components/agenda/StatusChip.tsx           (chip unificado com tooltip)
-+ src/components/agenda/SuggestionsCard.tsx      (melhorias automáticas)
-+ src/components/agenda/SidebarNotes.tsx         (bloco de notas + legenda)
-+ src/components/agenda/StatusTimelineHorizontal.tsx
-+ supabase/migrations/...add_notes_anonymous.sql
-    - profiles.notes text
-    - habilita anonymous sign-ins (via auth config)
++ supabase/migrations/...ensure_anonymous_auth.sql   (idempotente, garante anon enabled)
 
 ALTERADOS:
-~ src/lib/auth.tsx                               (anônimo automático, sem useRequireAuth)
-~ src/routes/agenda.tsx                          (header com 2 abas Agenda/Fluxos)
-~ src/routes/agenda.index.tsx                    (redireciona p/ "/" — vira fallback)
-~ src/components/agenda/PostStatusBadge.tsx      (delegado pro novo StatusChip)
-~ src/components/agenda/PostTimeline.tsx         (variant horizontal grande)
-
-REMOVIDOS:
-- src/routes/login.tsx
+~ src/routeTree.gen.ts                  (recriado com 8 rotas, sem /login)
+~ src/router.tsx                        (defaultPendingComponent skeleton)
+~ src/routes/__root.tsx                 (beforeLoad aguarda sessão anon)
+~ src/routes/agenda.tsx                 (garantir <Outlet/>, activeOptions, notFound)
+~ src/routes/index.tsx                  (validateSearch para month/year/view)
+~ src/lib/auth.tsx                      (anon sign-in robusto + estado pronto)
+~ src/lib/buffer-api.server.ts          (now: true, retry exponencial, validações)
+~ src/components/agenda/MediaUploader.tsx  (rejeitar .webp, converter client-side)
+~ src/components/agenda/PostDetailPanel.tsx (modal confirmação + spinner + toast)
+~ src/components/agenda/BufferConnectionBanner.tsx (contador 8/10 posts)
 ```
 
-## 8. Fora de escopo (consciente)
-
-- **Conversão de sessão anônima → conta real** com merge de dados — fica como botão "Salvar progresso" sem fluxo de migração de posts (próxima iteração).
-- **Drag-and-drop de posts entre dias** no calendário mensal — entrega visual primeiro, drag fica para depois.
-- **Mobile** — calendário planner continua otimizado pra desktop (≥1024px), mobile vê lista vertical simples.
-- **Visualização ano inteiro** — só mês corrente por enquanto.
+---
 
 ## Ordem de execução
 
-1. Migration: anonymous auth + `profiles.notes`.
-2. Refatorar `auth.tsx` (anônimo automático).
-3. Mover editor de workflow `/` → `/fluxos`.
-4. Criar `AgendaPlanner` + `MonthGrid` em `/`.
-5. Criar `DayTimeline` + `PostDetailPanel` + `StatusChip` + `SuggestionsCard`.
-6. Remover `/login` e referências.
-7. Testar fluxo: abrir → criar post → agendar → publicar.
+1. **Recriar `routeTree.gen.ts`** → desbloqueia build imediatamente.
+2. **Verificar `<Outlet/>` + skeleton + 404** → UX não quebra.
+3. **Auth anônimo robusto** → backend funciona sem fricção.
+4. **Buffer real com `now: true` + validações** → primeiro post de verdade.
+5. **Polish** (rate limit counter, retry, search params).
+
+---
+
+## Limites assumidos (honestos)
+
+- **Conversão webp → jpg client-side**: usa `<canvas>` (perde EXIF, qualidade 92%). Para algo melhor seria server-side com WASM, fica fora deste escopo.
+- **Anonymous → conta real com merge**: só placeholder. Migrar posts entre user_ids exige fluxo dedicado.
+- **Mobile**: calendário continua desktop-first (≥1024px). Mobile vê lista vertical.
+- **Buffer free plan**: limite real é 10 posts/canal — UI avisa, não burla.
+- **Retry**: 3 tentativas. Falha após isso = manual (botão "Tentar de novo" no card de erro).
 
