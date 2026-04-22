@@ -167,24 +167,25 @@ Deno.serve(async (req) => {
   try {
     const { url } = await req.json();
     if (typeof url !== "string" || !/^https?:\/\//i.test(url) || url.length > 500) {
-      return new Response(JSON.stringify({ error: "URL inválida" }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ ok: false, error: "URL inválida" }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
     let html: string;
     try {
       html = await fetchHtml(url);
     } catch (e) {
-      return new Response(JSON.stringify({ error: `Não consegui ler este site: ${(e as Error).message}` }), {
-        status: 502, headers: { ...CORS, "Content-Type": "application/json" },
+      return new Response(JSON.stringify({ ok: false, error: `Não consegui ler este site: ${(e as Error).message}` }), {
+        status: 200, headers: { ...CORS, "Content-Type": "application/json" },
       });
     }
 
     const ctx = extractContext(html);
     if (!ctx.visibleText || ctx.visibleText.length < 80) {
       return new Response(JSON.stringify({
-        error: "Site retornou conteúdo vazio (provavelmente SPA sem SSR). Tente a página /sobre, ou use o fallback de upload de logo.",
+        ok: false,
+        error: "Site retornou conteúdo vazio (provavelmente SPA sem SSR). Tente a URL de uma página interna como /sobre ou /servicos, ou use o upload de logo manual.",
         empty: true,
-      }), { status: 422, headers: { ...CORS, "Content-Type": "application/json" } });
+      }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
     }
 
     const system = `Você é um especialista em branding e marketing de conteúdo. Analise o site e extraia o perfil de marca com precisão. Use a função fornecida.
