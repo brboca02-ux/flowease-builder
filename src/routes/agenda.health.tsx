@@ -1,8 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useProfile, usePostsRange } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
-import { useMemo } from "react";
-import { Activity, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, CheckCircle2, AlertTriangle, Clock, Webhook, Zap } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface InfraStatus {
+  cron: { active: boolean; schedule: string | null; last_run_at: string | null; last_run_status: string | null };
+  make: { connected: boolean; last_callback_at: string | null };
+  checked_at: string;
+}
 
 export const Route = createFileRoute("/agenda/health")({
   head: () => ({ meta: [{ title: "Saúde — Agenda Instagram" }] }),
@@ -12,6 +20,20 @@ export const Route = createFileRoute("/agenda/health")({
 function HealthPage() {
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
+  const [infra, setInfra] = useState<InfraStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchInfra = () => {
+      fetch("/api/public/hooks/infra-status")
+        .then((r) => r.json())
+        .then((d: InfraStatus) => { if (!cancelled) setInfra(d); })
+        .catch(() => {});
+    };
+    fetchInfra();
+    const id = setInterval(fetchInfra, 60_000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, []);
 
   const range = useMemo(() => {
     const end = new Date();
@@ -107,6 +129,30 @@ function HealthPage() {
           <li className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-500" />
             Cron de publicação: ativo (a cada minuto)
+          </li>
+          <li className="flex items-center gap-2">
+            <Zap className="size-4 text-amber-500" />
+            <span
+              className={`size-2 rounded-full ${infra?.cron.active ? "bg-emerald-500" : "bg-yellow-500"}`}
+            />
+            Cron Auto-Pilot: {infra?.cron.active ? "Ativo (hourly)" : "Verificando…"}
+            {infra?.cron.last_run_at && (
+              <span className="text-xs text-muted-foreground">
+                · última run {formatDistanceToNow(new Date(infra.cron.last_run_at), { addSuffix: true, locale: ptBR })}
+              </span>
+            )}
+          </li>
+          <li className="flex items-center gap-2">
+            <Webhook className="size-4 text-blue-500" />
+            <span
+              className={`size-2 rounded-full ${infra?.make.connected ? "bg-emerald-500" : "bg-muted-foreground"}`}
+            />
+            Make Link: {infra?.make.connected ? "Conectado" : "Aguardando primeiro callback"}
+            {infra?.make.last_callback_at && (
+              <span className="text-xs text-muted-foreground">
+                · último {formatDistanceToNow(new Date(infra.make.last_callback_at), { addSuffix: true, locale: ptBR })}
+              </span>
+            )}
           </li>
           <li className="text-xs text-muted-foreground">
             Timezone: {tz}

@@ -1,6 +1,7 @@
-// Cron tick: chamada hourly pelo pg_cron. Itera configs enabled cujo
-// generation_day + generation_hour batem na hora atual no tz do user
-// (assumimos tz padrão profiles.timezone) e dispara auto-pilot-generate.
+// Cron tick: chamada hourly pelo pg_cron. Converte UTC -> timezone local do
+// usuário (via Intl com fallback America/Sao_Paulo) e compara com
+// generation_day + generation_hour da config. Dispara auto-pilot-generate
+// com cooldown de 6h para evitar double-fire.
 
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
@@ -17,26 +18,30 @@ interface ProfileRow {
   timezone: string;
 }
 
+// Converte agora() para o timezone informado e devolve dia da semana (0=dom)
+// e hora (0-23). Usa Intl.DateTimeFormat — disponível no runtime Worker.
 function getLocalDayHour(tz: string): { day: number; hour: number } {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    weekday: "short",
-    hour: "numeric",
-    hour12: false,
-  });
-  const parts = fmt.formatToParts(new Date());
-  const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Sun";
-  const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
-  const dayMap: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  };
-  return { day: dayMap[weekday] ?? 0, hour };
+  try {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      weekday: "short",
+      hour: "numeric",
+      hour12: false,
+    });
+    const parts = fmt.formatToParts(new Date());
+    const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Sun";
+    const hourStr = parts.find((p) => p.type === "hour")?.value ?? "0";
+    // Intl pode devolver "24" para meia-noite em alguns engines — normaliza
+    const hour = parseInt(hourStr, 10) % 24;
+    const dayMap: Record<string, number> = {
+      Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
+    };
+    return { day: dayMap[weekday] ?? 0, hour };
+  } catch {
+    // Timezone inválido — fallback UTC (não trava o cron)
+    const now = new Date();
+    return { day: now.getUTCDay(), hour: now.getUTCHours() };
+  }
 }
 
 export const Route = createFileRoute("/api/public/hooks/auto-pilot-tick")({

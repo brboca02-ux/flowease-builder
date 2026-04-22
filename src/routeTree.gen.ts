@@ -19,6 +19,7 @@ import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
+import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
 import { Route as ApiPublicHooksAutoPilotTickRouteImport } from './routes/api/public/hooks/auto-pilot-tick'
 
 const FluxosRoute = FluxosRouteImport.update({
@@ -72,6 +73,12 @@ const ApiPublicHooksMakeCallbackRoute =
     path: '/api/public/hooks/make-callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksInfraStatusRoute =
+  ApiPublicHooksInfraStatusRouteImport.update({
+    id: '/api/public/hooks/infra-status',
+    path: '/api/public/hooks/infra-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksAutoPilotTickRoute =
   ApiPublicHooksAutoPilotTickRouteImport.update({
     id: '/api/public/hooks/auto-pilot-tick',
@@ -90,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
+  '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -102,6 +110,7 @@ export interface FileRoutesByTo {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
+  '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
 }
 export interface FileRoutesById {
@@ -116,6 +125,7 @@ export interface FileRoutesById {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
+  '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
 }
 export interface FileRouteTypes {
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
+    | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda'
     | '/api/public/hooks/auto-pilot-tick'
+    | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
   id:
     | '__root__'
@@ -156,6 +168,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
+    | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
   fileRoutesById: FileRoutesById
 }
@@ -164,6 +177,7 @@ export interface RootRouteChildren {
   AgendaRoute: typeof AgendaRouteWithChildren
   FluxosRoute: typeof FluxosRoute
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
+  ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
 }
 
@@ -239,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksMakeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/infra-status': {
+      id: '/api/public/hooks/infra-status'
+      path: '/api/public/hooks/infra-status'
+      fullPath: '/api/public/hooks/infra-status'
+      preLoaderRoute: typeof ApiPublicHooksInfraStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/auto-pilot-tick': {
       id: '/api/public/hooks/auto-pilot-tick'
       path: '/api/public/hooks/auto-pilot-tick'
@@ -275,6 +296,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgendaRoute: AgendaRouteWithChildren,
   FluxosRoute: FluxosRoute,
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
+  ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
 }
 export const routeTree = rootRouteImport
