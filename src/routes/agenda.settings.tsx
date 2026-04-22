@@ -167,7 +167,7 @@ function SettingsPage() {
               id="niche"
               value={niche}
               onChange={(e) => setNiche(e.target.value)}
-              placeholder="Ex.: Recuperação de crédito em Joinville/SC"
+              placeholder="Ex.: Recuperação de crédito"
             />
           </div>
           <div className="space-y-1.5">
