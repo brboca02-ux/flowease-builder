@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { getRouteApi } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,6 @@ import { PostDetailPanel } from "./PostDetailPanel";
 import { SidebarNotes } from "./SidebarNotes";
 import { GenerateWeekDialog } from "./GenerateWeekDialog";
 import { BufferConnectionBanner } from "./BufferConnectionBanner";
-
-const indexRouteApi = getRouteApi("/");
 
 function startOfMonth(d: Date): Date {
   const x = new Date(d);
