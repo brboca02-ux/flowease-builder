@@ -305,12 +305,7 @@ async function processPost(
         event_type: "publish_attempt",
         payload: { ok: false, reason: "MEDIA_EXPIRED" },
       });
-      await admin.rpc("record_publish_metric", {
-        _user_id: post.user_id,
-        _success: false,
-        _error_code: "MEDIA_EXPIRED",
-        _latency_ms: undefined,
-      });
+      await recordMetric(admin, post.user_id, false, "MEDIA_EXPIRED");
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
     }
   }
