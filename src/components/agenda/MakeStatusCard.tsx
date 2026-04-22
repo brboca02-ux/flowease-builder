@@ -1,46 +1,14 @@
-import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { CheckCircle2, AlertTriangle, Loader2, Webhook } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-
-interface MakeStatus {
-  connected: boolean;
-  last_callback_at: string | null;
-  last_status: "success" | "error" | "unknown" | null;
-  last_error: string | null;
-}
-
-interface InfraStatusResponse {
-  make: MakeStatus;
-}
+import { useInfraStatus } from "@/lib/agenda-api";
 
 export function MakeStatusCard() {
-  const [make, setMake] = useState<MakeStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    const fetchStatus = () => {
-      fetch("/api/public/hooks/infra-status")
-        .then((r) => r.json())
-        .then((d: InfraStatusResponse) => {
-          if (!cancelled) {
-            setMake(d.make);
-            setLoading(false);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setLoading(false);
-        });
-    };
-    fetchStatus();
-    const id = setInterval(fetchStatus, 60_000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, []);
+  // Compartilha cache com MakeHealthLED — uma única requisição,
+  // refetch a cada 30s e ao focar a aba (ver useInfraStatus).
+  const { data, isLoading } = useInfraStatus();
+  const make = data?.make ?? null;
 
   const isOperational = make?.last_status === "success";
   const isError = make?.last_status === "error";
@@ -49,7 +17,7 @@ export function MakeStatusCard() {
     <Card className="p-4">
       <div className="flex items-start gap-3">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
-          {loading ? (
+          {isLoading ? (
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           ) : isOperational ? (
             <CheckCircle2 className="size-7 text-emerald-600" />
@@ -72,7 +40,7 @@ export function MakeStatusCard() {
             )}
           </div>
           <div className="mt-1 text-base font-semibold">
-            {loading
+            {isLoading
               ? "Verificando…"
               : isOperational
                 ? "Sistema Operacional"
