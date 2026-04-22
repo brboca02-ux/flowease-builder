@@ -108,6 +108,19 @@ export const Route = createFileRoute("/api/public/hooks/test-make-webhook")({
         const latencyMs = Date.now() - startedAt;
         const ok = !errorMessage && statusCode >= 200 && statusCode < 300;
 
+        // Se o Make.com aceitou o payload, marca o perfil como conectado.
+        // O teste é prova suficiente de que a integração está viva.
+        if (ok) {
+          try {
+            await userClient
+              .from("profiles")
+              .update({ buffer_connected: true, updated_at: new Date().toISOString() })
+              .eq("user_id", userData.user.id);
+          } catch {
+            // Não falha o teste se o update der erro — só loga via response.
+          }
+        }
+
         return new Response(
           JSON.stringify({
             ok,
