@@ -35,6 +35,14 @@ function SettingsPage() {
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
   const [siteUrl, setSiteUrl] = useState("");
+  // Campos recém-importados pela IA (highlight visual temporário)
+  const [highlighted, setHighlighted] = useState<Set<"niche" | "voice" | "audience" | "signature">>(new Set());
+
+  useEffect(() => {
+    if (highlighted.size === 0) return;
+    const t = setTimeout(() => setHighlighted(new Set()), 6000);
+    return () => clearTimeout(t);
+  }, [highlighted]);
 
   useEffect(() => {
     if (profile) {
