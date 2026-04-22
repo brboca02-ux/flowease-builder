@@ -321,12 +321,7 @@ async function processPost(
         updated_at: new Date().toISOString(),
       })
       .eq("id", post.id);
-    await admin.rpc("record_publish_metric", {
-      _user_id: post.user_id,
-      _success: false,
-      _error_code: "WEBHOOK_NOT_CONFIGURED",
-      _latency_ms: undefined,
-    });
+    await recordMetric(admin, post.user_id, false, "WEBHOOK_NOT_CONFIGURED");
     return { id: post.id, outcome: "error", reason: "WEBHOOK_NOT_CONFIGURED" };
   }
 
