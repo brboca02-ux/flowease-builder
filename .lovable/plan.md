@@ -1,161 +1,315 @@
 
 
-# Bloco 2 Premium: Outlet Robusto + Skeletons com Shimmer + Active States Animados + URL State
+# Settings Premium V2 — Centro de Controle DSV (Final)
 
-Implementação focada **só no Bloco 2** (UI/UX da navegação), conforme você pediu. Os blocos 3 (Buffer real), 4 (auth persistente) e os incrementos (AI variator, grid preview, hashtags Joinville) ficam para depois — não vou misturar tudo numa única entrega para não quebrar nada.
+Plano consolidado com todas as melhorias do assessor. Implementação em 7 etapas atômicas, cada uma entrega valor independente.
 
 ---
 
-## 1. Outlet robusto em `agenda.tsx`
+## Schema (migration única)
 
-Já existe `<Outlet />` no layout. Vou endurecer para evitar layout-shift e perda de scroll:
+```sql
+-- 1. auto_pilot_config (1 linha por user)
+CREATE TABLE public.auto_pilot_config (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  enabled boolean NOT NULL DEFAULT false,
+  generation_day smallint NOT NULL DEFAULT 0 CHECK (generation_day BETWEEN 0 AND 6),
+  generation_hour smallint NOT NULL DEFAULT 20 CHECK (generation_hour BETWEEN 0 AND 23),
+  posts_per_day smallint NOT NULL DEFAULT 3 CHECK (posts_per_day BETWEEN 1 AND 6),
+  active_days smallint[] NOT NULL DEFAULT '{1,2,3,4,5}',
+  posting_times time[] NOT NULL DEFAULT '{08:00,12:00,18:00}',
+  mix_educational smallint NOT NULL DEFAULT 40,
+  mix_engagement smallint NOT NULL DEFAULT 30,
+  mix_inspirational smallint NOT NULL DEFAULT 20,
+  mix_sales smallint NOT NULL DEFAULT 10,
+  locked_categories text[] NOT NULL DEFAULT '{}',  -- ['educational',...] travadas
+  theme_anchor text,
+  require_approval boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT mix_sums_100 CHECK (mix_educational+mix_engagement+mix_inspirational+mix_sales = 100)
+);
 
-- Header (56px) + tab nav (40px) = `shrink-0`, sempre visíveis.
-- `<main>` com `overflow-y-auto` próprio (`<Outlet />` dentro) — quando a lista de posts cresce, o menu não some.
-- `notFoundComponent` no layout: mantém header + abas, troca só o miolo por "Página da agenda não encontrada → voltar para Calendário".
+-- 2. instagram_posts: novas colunas
+ALTER TABLE instagram_posts
+  ADD COLUMN pending_approval boolean NOT NULL DEFAULT false,
+  ADD COLUMN source text NOT NULL DEFAULT 'manual'
+    CHECK (source IN ('manual','auto_pilot','template','manual_ai')),
+  ADD COLUMN content_category text
+    CHECK (content_category IN ('educational','engagement','inspirational','sales')),
+  ADD COLUMN generation_metadata jsonb NOT NULL DEFAULT '{}',
+  ADD COLUMN previous_caption text,           -- p/ Antes/Depois no regenerate
+  ADD COLUMN external_post_url text;          -- "Ver no Instagram" pós-Make
 
-## 2. Skeleton com shimmer (não pulse genérico)
+-- 3. user_content_profile: paleta + Instagram-safe
+ALTER TABLE user_content_profile
+  ADD COLUMN site_url text,
+  ADD COLUMN brand_palette jsonb,             -- {primary,secondary,accent,bg,text}
+  ADD COLUMN instagram_safe_palette jsonb,    -- {bg,text,cta} otimizada legibilidade
+  ADD COLUMN site_analyzed_at timestamptz;
 
-### 2.1 Componente novo `src/components/ui/shimmer.tsx`
+-- 4. autopilot_runs (log de execução p/ resiliência)
+CREATE TABLE public.autopilot_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  triggered_by text NOT NULL CHECK (triggered_by IN ('cron','manual','lazy_check')),
+  status text NOT NULL CHECK (status IN ('running','success','failed','partial')),
+  posts_generated smallint NOT NULL DEFAULT 0,
+  error_message text,
+  duration_ms integer,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+ALTER TABLE autopilot_runs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users select own runs" ON autopilot_runs FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Service inserts runs" ON autopilot_runs FOR INSERT WITH CHECK (true);
 
-CSS puro (sem framer-motion para skeleton — overhead desnecessário):
-```text
-gradient-x animation 1.4s linear infinite
-background: linear-gradient(90deg, muted 0%, muted/40 50%, muted 100%)
-background-size: 200% 100%
+-- 5. Índice fila de aprovação rápida
+CREATE INDEX idx_posts_pending_approval ON instagram_posts(user_id, scheduled_at)
+  WHERE pending_approval = true;
+
+-- 6. RLS auto_pilot_config + triggers updated_at
+-- (sync com profiles.auto_pilot_enabled via trigger AFTER UPDATE)
 ```
-Acessível: `aria-busy="true"`, `role="status"`, `<span className="sr-only">Carregando</span>`.
 
-### 2.2 Skeletons que **espelham o layout final** (zero CLS)
+---
 
-3 variantes específicas, não genéricas:
+## Etapa 1 — Site Import Inteligente (Bloco A)
 
-- `<MonthGridSkeleton />` — grid 7×5 com células de mesma altura/border-radius dos `PostCard` reais.
-- `<DayTimelineSkeleton />` — 4 linhas horizontais com bolinha de hora + retângulo de card.
-- `<SettingsCardSkeleton />` — 3 cards empilhados com headers e 4 linhas de input cada.
+**Edge function `analyze-site`** (`supabase/functions/analyze-site/index.ts`):
+- Fetch HTML (timeout 8s, max 500KB), strip tags + extrai meta + 3000 chars + `<style>` inline + `<meta name="theme-color">`.
+- Lovable AI (`google/gemini-3-flash-preview`) com **tool calling**:
+  ```ts
+  parameters: { niche, voice_tone, target_audience, signature_phrases[],
+                suggested_hashtags[], local_market,
+                brand_palette: {primary, secondary, accent, bg, text},
+                instagram_safe_palette: {bg, text, cta}  // ⭐ otimizada contraste WCAG AA
+              }
+  ```
+- **Failover JSON**: se parse falhar, retry 1× com "safe prompt" simplificado.
+- **Fallback logo**: nova função `analyze-logo` aceita upload (Storage `post-media/logos/`), extrai paleta dominante via canvas pixel sampling (5 cores quantizadas) — server-side via `imagescript` ou client-side `<canvas>` + envio de hex.
+- Trata 402/429 com mensagens claras.
 
-### 2.3 `defaultPendingComponent` no router
+**UI `SiteImportDialog.tsx`**:
+- Input URL + botão "Analisar com IA" (loading 10–20s).
+- **Diff inline**: cinza riscado → destacado, toggle `[Aplicar]` por campo.
+- Paleta: 2 swatches lado a lado — "Marca original" vs "Otimizada Instagram (legibilidade WCAG AA)".
+- Botão fallback: "Análise falhou? [Enviar logo]" → modal upload → extrai paleta da imagem.
 
-Em `src/router.tsx`: detecta a rota matched via `useMatch` e renderiza o skeleton certo. Fallback genérico (3 cards shimmer) se não bater.
+---
 
-`defaultPendingMs: 200` (não pisca skeleton em rotas <200ms — evita "flash de loading").
-`defaultPendingMinMs: 400` (se aparecer, fica no mínimo 400ms — evita pisca-pisca).
+## Etapa 2 — Sliders Magnéticos com Locks (Bloco B core)
 
-## 3. Active states animados (sliding indicator)
+**Component `ContentMixSlider.tsx`** (algoritmo prioridade reversa):
 
-### 3.1 Tab nav com indicador deslizante
-
-Em `agenda.tsx`, substituir o `border-b-2` estático por um indicador animado:
-
-- Cada `<TabLink>` registra sua `ref` em um `Map`.
-- Hook `useActiveTabRect()` lê `getBoundingClientRect()` da aba ativa via `useMatch({ strict: false })`.
-- `<motion.div layoutId="agenda-tab-indicator" />` desliza (spring suave: `stiffness: 380, damping: 30`).
-- Cor: `bg-primary`, altura `2px`, posicionado absoluto no fundo do nav.
-
-`framer-motion` já está nas deps (verifico — se não, adiciono).
-
-### 3.2 Active state hierárquico correto
-
-Hoje `activeOptions={{ exact: false }}` em `/agenda` faz **todas** as abas ficarem ativas quando você está em `/agenda/hoje`. Correção:
-
-- Aba "Calendário" (`/agenda`): `exact: true`.
-- Demais abas: `exact: true` na própria.
-- Botão pai do header (logo "Agenda Instagram"): destaca em qualquer rota `/agenda/*` usando `useMatch({ from: '/agenda', shouldThrow: false })`.
-
-### 3.3 Header com 2 mundos (Agenda / Fluxos)
-
-Adicionar dois pílulas no header (já que removemos `/login` e `/fluxos` é peer da agenda):
-```text
-[ ⚡ AutoFlow ]   [ Agenda Instagram | Fluxos Visuais ]
-```
-Mesmo `layoutId` para indicador deslizante entre os dois mundos.
-
-## 4. Search params persistidos (URL como estado)
-
-### 4.1 `validateSearch` em `src/routes/index.tsx` (AgendaPlanner)
-
-Schema com `@tanstack/zod-adapter`:
 ```ts
+// Cores fixas:
+educational  = #3B82F6 (azul)
+engagement   = #10B981 (verde)
+inspirational= #8B5CF6 (roxo)
+sales        = #EF4444 (vermelho)
+
+// Algoritmo ao mover slider X:
+1. delta = newValue - oldValue
+2. unlocked = categorias destravadas e ≠ X
+3. Se unlocked.length === 0: bloqueia X no oldValue
+4. total_unlocked = soma dos valores das destravadas
+5. Para cada Y em unlocked (ordenado por prioridade reversa = MAIOR valor primeiro):
+     proportion = Y.value / total_unlocked
+     Y.newValue = max(0, Y.value - delta * proportion)
+6. Ajuste rounding: força soma=100 adicionando residual no slider de maior valor
+```
+
+**Visual**:
+- 4 sliders Radix com track colorido + ícone 🔒/🔓 toggle (max 3 travados).
+- **Barra horizontal animada** (4 segmentos coloridos) com `framer-motion` `layout` prop — segmentos transicionam suavemente quando %s mudam.
+- Contador flutuante: `Total: 100% ✓` (verde) ou `97% — ajuste` (vermelho, bloqueia salvar).
+- Tooltip ao hover: "Travado em 10% — não rebalanceia".
+
+---
+
+## Etapa 3 — AutoPilotConfig Card Completo (Bloco B UI)
+
+**Component `AutoPilotConfig.tsx`** substitui o switch atual em `/agenda/settings`:
+
+1. Master switch + dia/hora geração.
+2. Chips Seg–Dom toggle (active_days).
+3. Posts/dia (1–6) + array horários dinâmico (valida `length === posts_per_day`, alerta vermelho se mismatch).
+4. `<ContentMixSlider />` (Etapa 2).
+5. Tema fio condutor (textarea opcional).
+6. Toggle "Aprovação manual" com explicação.
+7. **Detector conflitos**: query lê `instagram_posts` próxima semana → `⚠️ 2 posts manuais em Ter/Qui — Piloto pula esses slots.`
+8. **Status do último run** (lê `autopilot_runs`):
+   - `✓ Última geração: Dom 20:00 — 15 posts criados`
+   - `⚠️ Falha em Dom 20:00: rate limit — [Tentar novamente]`
+9. Resumo dinâmico + botão "Gerar agora" (loading: "A IA está orquestrando seus posts…").
+
+---
+
+## Etapa 4 — Edge Function `auto-pilot-generate` (Bloco C)
+
+**Único batch JSON** (otimização Sempre Free — 15 posts em 1 chamada):
+
+```text
+1. INSERT autopilot_runs (status='running', triggered_by).
+2. Lê auto_pilot_config + user_content_profile.
+3. Calcula próxima semana no tz do user.
+4. Lê últimos 10 posts → "evite repetir temas: [...]".
+5. Lê posts manuais já agendados na semana → exclui slots (anti-overwrite).
+6. Tool calling DSV (1 chamada, retorna array completo):
+   System: "Você é Social Media Sr de finanças/recuperação de crédito em
+            Joinville/SC. Voz: autoridade empática.
+            REGRAS DE OURO INVIOLÁVEIS:
+            - Pagamento SEMPRE antes do protocolo do nome
+            - Nome PODE ser limpo ANTES da quitação total da dívida
+            - Hashtags fixas: #CreditoJoinville #RecuperacaoDeCredito #DSVSolucoes
+            - +3 hashtags dinâmicas por post"
+   Tool: generate_weekly_batch → array<{day_offset, time_slot, content_category,
+                                       title, caption, hashtags[]}>
+7. Failover JSON: parse falhar → retry 1× safe prompt (3 posts simples).
+8. Insere todos em instagram_posts (source='auto_pilot', content_category, metadata).
+9. UPDATE autopilot_runs (status='success'|'partial', posts_generated, duration_ms).
+10. Em qualquer exceção: UPDATE autopilot_runs status='failed', error_message.
+```
+
+**Cron**: `pg_cron` hourly → POST `/api/public/hooks/auto-pilot-tick` → itera configs `enabled=true` onde dia+hora batem no tz do user → invoca edge function.
+
+**UI Notificação cron falho**: hook `useAutopilotHealth()` lê últimos 7 dias de `autopilot_runs`. Se último esperado falhou ou está atrasado >2h, mostra banner no topo de `/agenda/settings` e badge vermelho na aba: `⚠️ Última geração falhou — [Ver detalhes]`.
+
+---
+
+## Etapa 5 — Fila de Aprovação Avançada (Bloco D)
+
+**Nova rota `/agenda/aprovacao`** + 4ª aba no header com badge `(N)` em realtime via Supabase channel.
+
+**UI `ApprovalCard.tsx`**:
+- Tag colorida da `content_category` (paleta dos sliders).
+- Preview: hora, título, caption, hashtags.
+- Ações: `[✓ Aprovar]` `[✏️ Editar]` `[↻ Regenerar ▾]` `[🗑]`.
+- Optimistic update no aprovar (some sem reload).
+
+**Seleção múltipla por categoria** (`BulkActionsBar.tsx`):
+- Filtros chips no topo: `[Todas (12)] [📘 Educativo (5)] [💚 Engajamento (3)] [💜 Inspiracional (2)] [❤️ Venda (2)]`.
+- Checkbox em cada card + `[Selecionar todos visíveis]`.
+- Ações bulk: `[✓ Aprovar 5 selecionados]` `[↻ Regenerar 5]` `[🗑 Rejeitar 5]`.
+
+**Regenerate com Antes/Depois** (`RegenerateMenu.tsx`):
+- Submenu: "Mudar tom", "Mais curto", "Trocar categoria ▸", "Refazer do zero".
+- Antes de chamar a IA: salva `caption` atual em `previous_caption`.
+- Após retorno: abre **`CompareDialog.tsx`** com 2 colunas lado a lado:
+  ```text
+  ┌──────────────────┬──────────────────┐
+  │ ANTES            │ DEPOIS           │
+  │ caption original │ nova caption     │
+  │ #hashtags        │ #hashtags        │
+  ├──────────────────┴──────────────────┤
+  │ [Manter original] [Aceitar nova]    │
+  │ [Tentar outra variação]             │
+  └─────────────────────────────────────┘
+  ```
+- Diff highlight (verde adicionado, vermelho removido) via lib `diff` (pequena, ~20KB).
+
+---
+
+## Etapa 6 — Templates Modelo DSV (Bloco E)
+
+**Aba "Modelos de Exemplo"** em `/agenda/templates` — **6 templates estáticos** em `src/components/templates/dsvTemplateDefinitions.ts`:
+
+| # | Categoria | Nome | Hook | Regra DSV |
+|---|-----------|------|------|-----------|
+| 1 | Educativo | Mito da Dívida Paga | "Limpe o nome ANTES de quitar" | Nome antes da quitação |
+| 2 | Venda | Checkup Crédito Express | CTA WhatsApp/Direct | — |
+| 3 | Engajamento | O que trava seu Score? | Enquete carrossel | — |
+| 4 | Inspiracional | Vida Nova, Nome Limpo | Storytelling recomeço | — |
+| 5 | Educativo | Manual do Protocolo | "Pagamento ANTES do protocolo" | Pagamento antes |
+| 6 | Venda | Limpeza 24h/48h | Urgência | — |
+
+**Card v2**: mockup mini Instagram, tag colorida categoria, contador "Usado N vezes" (lê `instagram_posts WHERE source='template' AND generation_metadata->>'template_id'=...`), botões `[Usar este modelo]` (clona p/ draft) e `[✨ Variar com IA]` (chama edge function que mantém estrutura, reescreve texto).
+
+---
+
+## Etapa 7 — Webhook Make.com Bidirecional (Bloco F)
+
+**Saída** (já existe em `PostEditorPanel.tsx`): payload diferenciado por `source`:
+```json
 {
-  view: fallback(z.enum(['month','week']), 'month').default('month'),
-  month: fallback(z.number().int().min(0).max(11), <atual>),
-  year: fallback(z.number().int().min(2024).max(2030), <atual>),
-  status: fallback(z.enum(['all','draft','scheduled','posted','error']), 'all').default('all'),
+  "post_id": "...", "caption": "...",
+  "image_url": "..." | null,
+  "scheduled_at": "...", "source": "auto_pilot|manual|template",
+  "needs_image": true
 }
 ```
 
-### 4.2 `retainSearchParams` global
+**Entrada** — nova route `src/routes/api/public/hooks/make-callback.ts`:
+- POST recebe `{ post_id, status, instagram_url, error? }`.
+- Verifica HMAC com `MAKE_WEBHOOK_SECRET` (vou pedir o secret quando implementar).
+- Atualiza `instagram_posts.external_post_url` + `status='posted'` + `posted_at`.
+- Insere `post_events` row.
 
-Em `__root.tsx`: `middlewares: [retainSearchParams(['view','status'])]` — F5 mantém filtros, navegar entre abas mantém preferências.
-
-### 4.3 `stripSearchParams` para defaults
-
-URL fica limpa: `?status=draft` aparece, mas `?status=all` não polui.
-
-### 4.4 Hooks dos componentes
-
-- `MonthGrid` lê `Route.useSearch()` para `month/year` em vez de state local.
-- Botões `<` `>` navegam via `useNavigate({ search: prev => ({...prev, month: prev.month + 1}) })`.
-- Filtro de status no header da agenda atualiza URL → query react-query refetch automático via `queryKey: ['posts', search]`.
-
-## 5. Race condition: botões com `disabled` durante navegação
-
-Adicionar hook `useIsNavigating()` que escuta `router.subscribe('onBeforeNavigate'/'onResolved')`. Botões de mudar mês/filtro ficam `disabled` durante navegação para evitar 5 cliques seguidos disparando 5 invalidations.
-
-## 6. NotFound no nível do layout
-
-`notFoundComponent` em `agenda.tsx`:
-```text
-[Header preservado]
-[Tabs preservadas]
-─────────────────
-   📭 Esta página da agenda não existe
-   [Voltar ao calendário]
-```
-
-Em `__root.tsx` o `notFoundComponent` global pega URLs fora de `/agenda/*` e `/fluxos`.
+UI: `PostCard.tsx` ganha botão `[Ver no Instagram ↗]` quando `external_post_url` existe.
 
 ---
 
-## Arquivos alterados / criados
+## Arquivos
 
 ```text
 NOVOS:
-+ src/components/ui/shimmer.tsx                    (animação CSS reutilizável)
-+ src/components/agenda/skeletons/MonthGridSkeleton.tsx
-+ src/components/agenda/skeletons/DayTimelineSkeleton.tsx
-+ src/components/agenda/skeletons/SettingsCardSkeleton.tsx
-+ src/hooks/use-is-navigating.tsx                  (router subscribe)
++ supabase/migrations/<ts>_autopilot_v2.sql
++ supabase/functions/analyze-site/index.ts
++ supabase/functions/analyze-logo/index.ts
++ supabase/functions/auto-pilot-generate/index.ts
++ supabase/functions/regenerate-post/index.ts
++ src/routes/api/public/hooks/auto-pilot-tick.ts
++ src/routes/api/public/hooks/make-callback.ts
++ src/routes/agenda.aprovacao.tsx
++ src/components/agenda/AutoPilotConfig.tsx
++ src/components/agenda/ContentMixSlider.tsx
++ src/components/agenda/SiteImportDialog.tsx
++ src/components/agenda/LogoUploadFallback.tsx
++ src/components/agenda/ApprovalCard.tsx
++ src/components/agenda/BulkActionsBar.tsx
++ src/components/agenda/RegenerateMenu.tsx
++ src/components/agenda/CompareDialog.tsx
++ src/components/agenda/AutopilotHealthBanner.tsx
++ src/components/agenda/BrandPaletteBadge.tsx
++ src/components/templates/dsvTemplateDefinitions.ts
++ src/hooks/use-autopilot-health.tsx
 
 ALTERADOS:
-~ src/routes/agenda.tsx          (Outlet em area scroll própria, indicator
-                                  animado, exact correto, notFoundComponent,
-                                  pílulas Agenda/Fluxos no header)
-~ src/routes/index.tsx           (validateSearch view/month/year/status,
-                                  consome via useSearch em vez de useState)
-~ src/routes/__root.tsx          (retainSearchParams global)
-~ src/router.tsx                 (defaultPendingComponent inteligente,
-                                  defaultPendingMs/MinMs)
-~ src/components/agenda/MonthGrid.tsx        (usa Route.useSearch + useNavigate)
-~ src/components/agenda/AgendaPlanner.tsx    (props vindas de search params)
-~ src/styles.css                 (keyframes shimmer)
+~ src/routes/agenda.settings.tsx     (substitui card Piloto + import URL + health banner)
+~ src/routes/agenda.templates.tsx    (aba "Modelos DSV")
+~ src/routes/agenda.tsx              (4ª aba "Aprovação (N)" badge realtime)
+~ src/components/agenda/PostCard.tsx (botão "Ver no Instagram" se external_post_url)
+~ src/lib/agenda-api.ts              (hooks: useAutoPilotConfig, useUpdateAutoPilot,
+                                      usePendingApproval, useApprovePost, useBulkApprove,
+                                      useAnalyzeSite, useAnalyzeLogo, useGenerateNow,
+                                      useRegenerate, useAutopilotRuns)
+~ supabase/config.toml               (verify_jwt p/ novas funções)
 ```
 
-## Limites honestos deste bloco
+---
 
-- **Sem framer-motion para skeletons** — só para o sliding indicator (300 LOC vs 30 LOC). CSS gradient bate o resultado pra esqueleto.
-- **Mobile**: indicador deslizante funciona, mas em telas <640px abas viram scroll horizontal (sem stack vertical hoje).
-- **Não vou tocar em `MediaUploader.tsx`** (Web Worker / .webp) — fica para o Bloco 3 junto com a publicação real.
-- **Não vou implementar `linkIdentity` do Supabase agora** — fica para o Bloco 4.
-- **Filtro `status=all` ainda faz query única no Supabase** — sem paginação. Funciona até ~500 posts; depois precisa cursor pagination (fora deste bloco).
-- **`defaultPendingComponent` por rota** depende de `useMatch` funcionar em modo "qualquer rota". Se TanStack v1.x não suportar bem, fallback é skeleton genérico universal (sem regressão).
+## Limites honestos
+
+- **pg_cron**: precisa estar habilitado. Fallback `lazy_check_autopilot` no mount do `__root.tsx` se não disponível.
+- **Mídia auto_pilot**: nasce SEM imagem. Você anexa na fila. Geração de imagem por IA fora do escopo.
+- **Paleta scrapeada**: extrai de CSS inline + theme-color. SPAs sem SSR retornam vazio → fallback upload logo.
+- **Locks slider**: máximo 3 (1 livre mínimo p/ rebalancear). UI bloqueia tentativa do 4º.
+- **Diff Antes/Depois**: lib `diff` adiciona ~20KB. Aceitável.
+- **Make HMAC**: precisa configurar `MAKE_WEBHOOK_SECRET` no Make.com cenário (vou guiar).
+- **Conflito horário**: detectado client-side. Geração concorrente não coberta.
+- **Batch 15 posts**: gemini-3-flash suporta. Se passar contexto, fallback para 2 batches de 7-8.
+
+---
 
 ## Ordem de execução
 
-1. `shimmer.tsx` + 3 skeletons específicos.
-2. `defaultPendingComponent` + timings no router.
-3. `validateSearch` + `retainSearchParams` + consumo nos componentes.
-4. Sliding indicator + active states corrigidos.
-5. `notFoundComponent` no layout da agenda.
-6. `useIsNavigating` em botões críticos.
+1. **Migration** schema completo + autopilot_runs.
+2. **`analyze-site` + `analyze-logo`** + `SiteImportDialog` + `LogoUploadFallback`.
+3. **`ContentMixSlider`** magnético com locks + barra animada.
+4. **`AutoPilotConfig`** card + hooks + `AutopilotHealthBanner`.
+5. **`auto-pilot-generate`** edge function + log + cron + tick route.
+6. **`/agenda/aprovacao`** + ApprovalCard + BulkActionsBar + RegenerateMenu + CompareDialog.
+7. **6 templates DSV** + aba modelos + `regenerate-post` (Variar com IA).
+8. **Make callback** + botão "Ver no Instagram".
 
