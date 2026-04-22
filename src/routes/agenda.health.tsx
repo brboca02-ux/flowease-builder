@@ -1,8 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useProfile, usePostsRange } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
-import { useMemo } from "react";
-import { Activity, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, CheckCircle2, AlertTriangle, Clock, Webhook, Zap } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+interface InfraStatus {
+  cron: { active: boolean; schedule: string | null; last_run_at: string | null; last_run_status: string | null };
+  make: { connected: boolean; last_callback_at: string | null };
+  checked_at: string;
+}
 
 export const Route = createFileRoute("/agenda/health")({
   head: () => ({ meta: [{ title: "Saúde — Agenda Instagram" }] }),
