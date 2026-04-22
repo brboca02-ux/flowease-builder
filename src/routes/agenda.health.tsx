@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, CheckCircle2, AlertTriangle, Clock, Webhook, Zap } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { MakeStatusCard } from "@/components/agenda/MakeStatusCard";
 
 interface InfraStatus {
   cron: { active: boolean; schedule: string | null; last_run_at: string | null; last_run_status: string | null };
@@ -74,6 +75,9 @@ function HealthPage() {
 
   return (
     <div className="grid h-full grid-cols-1 gap-4 overflow-auto p-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="md:col-span-2 lg:col-span-4">
+        <MakeStatusCard />
+      </div>
       <Card className="p-4">
         <div className="flex items-center gap-3">
           <CheckCircle2 className="size-8 text-emerald-600" />

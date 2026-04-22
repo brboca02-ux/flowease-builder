@@ -89,6 +89,20 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
           return src === "make_callback";
         });
 
+        const makePayload = (makeEvent?.payload ?? {}) as {
+          status?: string;
+          source?: string;
+          error?: string;
+        };
+        const rawStatus = (makePayload.status ?? "").toLowerCase();
+        const makeLastStatus: "success" | "error" | "unknown" | null = makeEvent
+          ? rawStatus === "posted" || rawStatus === "success" || rawStatus === "ok"
+            ? "success"
+            : rawStatus === "error" || rawStatus === "failed"
+              ? "error"
+              : "unknown"
+          : null;
+
         return new Response(
           JSON.stringify({
             ok: true,
@@ -101,6 +115,8 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
             make: {
               connected: Boolean(makeEvent),
               last_callback_at: makeEvent?.created_at ?? null,
+              last_status: makeLastStatus,
+              last_error: makePayload.error ?? null,
             },
             checked_at: new Date().toISOString(),
           }),
