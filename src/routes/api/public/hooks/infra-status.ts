@@ -102,6 +102,23 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
           ? (Date.now() - new Date(makeEvent.created_at).getTime()) / (1000 * 60 * 60)
           : null;
 
+        // Cérebro de captura: última tendência recebida + contagem 24h.
+        const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { data: lastTrend } = await admin
+          .from("trend_items")
+          .select("created_at")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle<{ created_at: string }>();
+        const { count: trendCount } = await admin
+          .from("trend_items")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", since24h);
+        const captureConnected = Boolean(
+          lastTrend &&
+            Date.now() - new Date(lastTrend.created_at).getTime() < 24 * 60 * 60 * 1000,
+        );
+
         return new Response(
           JSON.stringify({
             ok: true,
@@ -118,6 +135,11 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
               last_callback_age_hours: callbackAgeHours,
               last_status: makeLastStatus,
               last_error: makePayload.error ?? null,
+            },
+            capture: {
+              connected: captureConnected,
+              last_received_at: lastTrend?.created_at ?? null,
+              items_24h: trendCount ?? 0,
             },
             checked_at: new Date().toISOString(),
           }),

@@ -21,15 +21,23 @@ import { formatScheduledLocal, buildScheduledAt, DEFAULT_SLOTS } from "@/lib/tim
 import { Sparkles, Save, Send, Trash2, Copy } from "lucide-react";
 import { toast } from "sonner";
 
+interface PrefillData {
+  topic: string;
+  postType: PostType;
+  hook: string;
+  trendId?: string;
+}
+
 interface Props {
   open: boolean;
   post: Post | null;
   defaultScheduledAt?: string;
   defaultTimezone: string;
-  onClose: () => void;
+  prefill?: PrefillData;
+  onClose: (savedPostId?: string) => void;
 }
 
-export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezone, onClose }: Props) {
+export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezone, prefill, onClose }: Props) {
   const create = useCreatePost();
   const update = useUpdatePost();
   const del = useDeletePost();
@@ -69,9 +77,22 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
       setHashtags([]);
       setMediaUrl(null);
       setMediaType(null);
-      setPostType("feed");
+      setPostType(prefill?.postType ?? "feed");
+    } else if (!post) {
+      // Modo "novo post" sem data padrão — limpa campos exceto prefill.
+      setCaption("");
+      setHashtags([]);
+      setMediaUrl(null);
+      setMediaType(null);
+      setPostType(prefill?.postType ?? "feed");
     }
-  }, [post, defaultScheduledAt, defaultTimezone]);
+    if (prefill && !post) {
+      setAiTopic(prefill.topic);
+      setPostType(prefill.postType);
+    } else if (!post) {
+      setAiTopic("");
+    }
+  }, [post, defaultScheduledAt, defaultTimezone, prefill]);
 
   async function generateAI() {
     if (!aiTopic.trim()) {
@@ -116,6 +137,7 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
       return;
     }
     try {
+      let savedId: string | undefined;
       if (post) {
         await update.mutateAsync({
           id: post.id,
@@ -130,8 +152,9 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
             status: asStatus,
           },
         });
+        savedId = post.id;
       } else {
-        await create.mutateAsync({
+        const created = await create.mutateAsync({
           caption,
           hashtags,
           media_url: mediaUrl,
@@ -141,9 +164,10 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
           timezone: defaultTimezone,
           status: asStatus,
         });
+        savedId = (created as { id?: string } | undefined)?.id;
       }
       toast.success(asStatus === "draft" ? "Rascunho salvo" : "Post agendado");
-      onClose();
+      onClose(savedId);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -244,6 +268,11 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
           {/* IA */}
           <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
             <Label className="text-xs">✨ Gerar com IA</Label>
+            {prefill?.hook && !post && (
+              <p className="mt-1 rounded border-l-2 border-primary/60 bg-background/60 px-2 py-1 text-[11px] italic text-foreground/80">
+                💡 Gancho sugerido: {prefill.hook}
+              </p>
+            )}
             <div className="mt-1.5 flex gap-2">
               <Input
                 value={aiTopic}

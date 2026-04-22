@@ -17,6 +17,7 @@ export type AutoPilotConfig = Database["public"]["Tables"]["auto_pilot_config"][
 export type AutoPilotConfigInsert = Database["public"]["Tables"]["auto_pilot_config"]["Insert"];
 export type AutoPilotConfigUpdate = Database["public"]["Tables"]["auto_pilot_config"]["Update"];
 export type AutopilotRun = Database["public"]["Tables"]["autopilot_runs"]["Row"];
+export type TrendItem = Database["public"]["Tables"]["trend_items"]["Row"];
 export type ContentCategory = "educational" | "engagement" | "inspirational" | "sales";
 
 export const CATEGORY_META: Record<ContentCategory, { label: string; color: string; emoji: string }> = {
@@ -427,6 +428,11 @@ export function useGlobalRealtimeSync() {
         { event: "*", schema: "public", table: "hashtag_performance" },
         () => qc.invalidateQueries({ queryKey: ["hashtag-perf"] }),
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "trend_items" },
+        () => qc.invalidateQueries({ queryKey: ["trend-items"] }),
+      )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
@@ -464,8 +470,55 @@ export interface MakeStatusInfo {
   last_error: string | null;
 }
 
+export interface CaptureStatusInfo {
+  connected: boolean;
+  last_received_at: string | null;
+  items_24h: number;
+}
+
 export interface InfraStatusResponse {
   make: MakeStatusInfo;
+  capture?: CaptureStatusInfo;
+}
+
+// =================== Trend Hub ===================
+
+export function useTrendItems() {
+  return useQuery<TrendItem[]>({
+    queryKey: ["trend-items"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("trend_items")
+        .select("*")
+        .gte("expires_at", new Date().toISOString())
+        .order("dopamine_score", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      return (data ?? []) as TrendItem[];
+    },
+    staleTime: 15_000,
+  });
+}
+
+export function useConsumeTrend() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ trendId, postId }: { trendId: string; postId: string }) => {
+      const { error } = await supabase
+        .from("trend_items")
+        .update({
+          consumed: true,
+          consumed_post_id: postId,
+          consumed_at: new Date().toISOString(),
+        })
+        .eq("id", trendId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["trend-items"] });
+    },
+  });
 }
 
 /**
