@@ -97,10 +97,10 @@ export function QueueCard({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm font-bold text-[#C9A84C]">
-            {formatScheduledLocal(post.scheduled_at!, tz, "HH:mm")}
+            {formatInTimeZone(new Date(post.scheduled_at!), tz, "HH:mm")}
           </span>
           <span className="text-[10px] uppercase tracking-wider text-white/50">
-            {formatScheduledLocal(post.scheduled_at!, tz, "dd/MM")}
+            {formatInTimeZone(new Date(post.scheduled_at!), tz, "dd/MM", { locale: ptBR })}
           </span>
           <PostStatusBadge status={post.status} />
           {meta && (
