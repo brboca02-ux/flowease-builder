@@ -272,7 +272,7 @@ async function processPost(
         _user_id: post.user_id,
         _success: false,
         _error_code: "MEDIA_INVALID",
-        _latency_ms: null,
+        _latency_ms: undefined,
       });
       return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
     }
@@ -296,7 +296,7 @@ async function processPost(
         _user_id: post.user_id,
         _success: false,
         _error_code: "MEDIA_EXPIRED",
-        _latency_ms: null,
+        _latency_ms: undefined,
       });
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
     }
@@ -317,7 +317,7 @@ async function processPost(
       _user_id: post.user_id,
       _success: false,
       _error_code: "WEBHOOK_NOT_CONFIGURED",
-      _latency_ms: null,
+      _latency_ms: undefined,
     });
     return { id: post.id, outcome: "error", reason: "WEBHOOK_NOT_CONFIGURED" };
   }
@@ -354,7 +354,7 @@ async function processPost(
         await admin.from("post_events").insert({
           post_id: post.id,
           user_id: post.user_id,
-          event_type: "webhook_failover",
+          event_type: "publish_attempt",
           payload: { from_slot: wh.slot, to_slot: webhooks[i + 1].slot, code: result.errorCode },
         });
         // continua o loop pra tentar o próximo
@@ -392,8 +392,8 @@ async function processPost(
     await admin.rpc("record_publish_metric", {
       _user_id: post.user_id,
       _success: true,
-      _error_code: null,
-      _latency_ms: lastResult.latencyMs ?? null,
+      _error_code: undefined,
+      _latency_ms: lastResult?.latencyMs ?? undefined,
     });
     return { id: post.id, outcome: "sent" };
   }
