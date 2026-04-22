@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { UseNavigateResult } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
@@ -34,23 +34,14 @@ function addMonths(d: Date, n: number): Date {
 
 const MONTH_LABEL = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 
-interface AgendaPlannerProps {
-  search: {
-    month: number;
-    year: number;
-    view: "month" | "week";
-    status: "all" | "draft" | "scheduled" | "posted" | "error";
-  };
-  navigate: UseNavigateResult<"/agenda">;
-}
-
-export function AgendaPlanner({ search, navigate }: AgendaPlannerProps) {
+export function AgendaPlanner() {
   useRealtimePosts();
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
   // URL state — survives F5, shareable, back/forward
-  const { month, year } = search;
+  const { month, year } = useSearch({ from: "/agenda/" });
+  const navigate = useNavigate({ from: "/agenda/" });
   const isNavigating = useIsNavigating();
 
   const cursor = useMemo(() => new Date(Date.UTC(year, month, 1, 12)), [year, month]);
