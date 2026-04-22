@@ -40,8 +40,8 @@ export function AgendaPlanner() {
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
   // URL state — survives F5, shareable, back/forward
-  const { month, year } = useSearch({ from: "/agenda/" });
-  const navigate = useNavigate({ from: "/agenda/" });
+  const { month, year } = useSearch({ from: "/agenda" });
+  const navigate = useNavigate({ from: "/agenda" });
   const isNavigating = useIsNavigating();
 
   const cursor = useMemo(() => new Date(Date.UTC(year, month, 1, 12)), [year, month]);
