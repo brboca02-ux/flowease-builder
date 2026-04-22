@@ -196,14 +196,14 @@ Deno.serve(async (req) => {
     const cats = distributeCategories(config, totalSlots);
 
     // 7. Build prompt
-    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito em Joinville/SC";
+    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito";
     const voice = contentProfile.voice_tone ?? "Autoridade empática";
     const audience = contentProfile.target_audience ?? "Pessoas com nome sujo querendo recuperar crédito";
     const forbidden = (contentProfile.forbidden_topics ?? []).join(", ");
     const signature = (contentProfile.signature_phrases ?? []).join(" | ");
     const themeAnchor = config.theme_anchor ?? "";
 
-    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções (Joinville/SC).
+    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções.
 
 VOZ: ${voice}.
 NICHO: ${niche}.
@@ -214,7 +214,7 @@ ${forbidden ? `EVITE: ${forbidden}.` : ""}
 REGRAS DE OURO INVIOLÁVEIS DSV:
 1. O pagamento é SEMPRE antes do protocolo do nome.
 2. O nome PODE ser limpo ANTES da quitação total da dívida.
-3. Inclua sutilezas de Joinville/SC quando fizer sentido (clima, economia local).
+3. NÃO mencione cidades, estados ou regiões específicas — a menos que apareçam explicitamente no NICHO ou AUDIÊNCIA acima.
 4. Hashtags fixas (${FIXED_HASHTAGS.join(", ")}) serão adicionadas pelo sistema — você fornece +3 dinâmicas relevantes.
 
 REGRAS DE GERAÇÃO:
