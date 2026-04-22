@@ -13,6 +13,18 @@ export type ContentProfile = Database["public"]["Tables"]["user_content_profile"
 export type Template = Database["public"]["Tables"]["post_templates"]["Row"];
 export type PostEvent = Database["public"]["Tables"]["post_events"]["Row"];
 export type HashtagPerf = Database["public"]["Tables"]["hashtag_performance"]["Row"];
+export type AutoPilotConfig = Database["public"]["Tables"]["auto_pilot_config"]["Row"];
+export type AutoPilotConfigInsert = Database["public"]["Tables"]["auto_pilot_config"]["Insert"];
+export type AutoPilotConfigUpdate = Database["public"]["Tables"]["auto_pilot_config"]["Update"];
+export type AutopilotRun = Database["public"]["Tables"]["autopilot_runs"]["Row"];
+export type ContentCategory = "educational" | "engagement" | "inspirational" | "sales";
+
+export const CATEGORY_META: Record<ContentCategory, { label: string; color: string; emoji: string }> = {
+  educational: { label: "Educativo", color: "#3B82F6", emoji: "📘" },
+  engagement: { label: "Engajamento", color: "#10B981", emoji: "💚" },
+  inspirational: { label: "Inspiracional", color: "#8B5CF6", emoji: "💜" },
+  sales: { label: "Venda", color: "#EF4444", emoji: "❤️" },
+};
 
 // =================== Posts ===================
 
