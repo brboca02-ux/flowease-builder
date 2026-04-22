@@ -13,6 +13,7 @@ import {
   type Post,
   type PostType,
 } from "@/lib/agenda-api";
+import { supabase } from "@/integrations/supabase/client";
 import { MediaUploader } from "./MediaUploader";
 import { HashtagsInput } from "./HashtagsInput";
 import { QualityScoreV3 } from "./QualityScoreV3";
