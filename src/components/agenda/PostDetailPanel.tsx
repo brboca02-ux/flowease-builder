@@ -272,7 +272,7 @@ export function PostDetailPanel({
         }
       }
       // Cast to satisfy Supabase Json type
-      const generation_metadata = metaObj as unknown as import("@/integrations/supabase/types").Json;
+      const hasMeta = Object.keys(metaObj).length > 0;
       const payload = {
         title: title || null,
         caption,
@@ -283,9 +283,7 @@ export function PostDetailPanel({
         scheduled_at,
         timezone: defaultTimezone,
         status: asStatus,
-        ...(Object.keys(generation_metadata).length > 0
-          ? { generation_metadata }
-          : {}),
+        ...(hasMeta ? { generation_metadata: metaObj as never } : {}),
       };
       if (post) {
         await update.mutateAsync({ id: post.id, patch: payload });
