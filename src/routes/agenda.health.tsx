@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Activity, CheckCircle2, AlertTriangle, Clock, Webhook, Zap } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { MakeStatusCard } from "@/components/agenda/MakeStatusCard";
 
 interface InfraStatus {
   cron: { active: boolean; schedule: string | null; last_run_at: string | null; last_run_status: string | null };
