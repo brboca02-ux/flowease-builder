@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Textarea } from "@/components/ui/textarea";
 import { useProfile, useUpdateProfile } from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
@@ -67,9 +68,15 @@ export function SidebarNotes({ stats }: { stats: Stats }) {
           Resumo do mês
         </h3>
         <ul className="space-y-1.5 text-xs">
-          <li className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5"><span>📝</span> Rascunhos</span>
-            <span className="font-bold">{stats.drafts}</span>
+          <li>
+            <Link
+              to="/agenda/rascunhos"
+              className="-mx-2 flex items-center justify-between rounded-md px-2 py-1 transition hover:bg-muted"
+              title="Ver todos os rascunhos"
+            >
+              <span className="flex items-center gap-1.5"><span>📝</span> Rascunhos</span>
+              <span className="font-bold">{stats.drafts}</span>
+            </Link>
           </li>
           <li className="flex items-center justify-between">
             <span className="flex items-center gap-1.5"><span>📅</span> Agendados</span>

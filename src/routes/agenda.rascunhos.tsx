@@ -1,0 +1,194 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  useDrafts,
+  useDeletePost,
+  useDuplicatePost,
+  useUpdatePost,
+  useProfile,
+  useRealtimePosts,
+  type Post,
+} from "@/lib/agenda-api";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { PostDetailPanel } from "@/components/agenda/PostDetailPanel";
+import { formatScheduledLocal } from "@/lib/timezone";
+import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/agenda/rascunhos")({
+  head: () => ({
+    meta: [
+      { title: "Rascunhos — Agenda Instagram" },
+      {
+        name: "description",
+        content: "Todos os posts em rascunho. Edite, agende ou exclua antes de publicar.",
+      },
+    ],
+  }),
+  component: RascunhosPage,
+});
+
+function RascunhosPage() {
+  useRealtimePosts();
+  const { data: profile } = useProfile();
+  const tz = profile?.timezone ?? "America/Sao_Paulo";
+  const { data: drafts = [], isLoading } = useDrafts();
+  const update = useUpdatePost();
+  const del = useDeletePost();
+  const dup = useDuplicatePost();
+
+  const [editing, setEditing] = useState<Post | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  async function scheduleNow(p: Post) {
+    if (!p.scheduled_at) {
+      // open editor so user picks a date/time
+      setEditing(p);
+      toast.info("Escolha data e hora para agendar.");
+      return;
+    }
+    try {
+      await update.mutateAsync({ id: p.id, patch: { status: "scheduled" } });
+      toast.success("Post agendado");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function handleDuplicate(p: Post) {
+    try {
+      await dup.mutateAsync({ source: p });
+      toast.success("Duplicado como rascunho");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function handleDelete(p: Post) {
+    if (!confirm(`Excluir o rascunho "${p.title ?? "sem título"}"?`)) return;
+    try {
+      await del.mutateAsync(p.id);
+      toast.success("Rascunho excluído");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-bold">
+            <FileEdit className="size-5 text-primary" />
+            Rascunhos
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {isLoading
+              ? "Carregando..."
+              : `${drafts.length} ${drafts.length === 1 ? "rascunho" : "rascunhos"} aguardando finalização.`}
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setCreating(true)}>
+          <Plus className="size-4" /> Novo rascunho
+        </Button>
+      </div>
+
+      {!isLoading && drafts.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+          <FileEdit className="size-10 text-muted-foreground" />
+          <h2 className="text-lg font-semibold">Nenhum rascunho por aqui</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Quando você criar um post sem agendar, ele aparece aqui para finalizar depois.
+          </p>
+          <Link to="/">
+            <Button variant="outline" size="sm">
+              Ir para o calendário
+            </Button>
+          </Link>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {drafts.map((p) => (
+            <Card
+              key={p.id}
+              className="flex flex-col gap-3 p-4 transition hover:border-primary/40 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="bg-muted text-muted-foreground">
+                    📝 Rascunho
+                  </Badge>
+                  {p.scheduled_at &&
+                    (() => {
+                      const f = formatScheduledLocal(p.scheduled_at, tz);
+                      return f ? (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <CalendarClock className="size-3" />
+                          {f.date} · {f.time}
+                        </span>
+                      ) : null;
+                    })()}
+                </div>
+                <h3 className="mt-1.5 truncate text-sm font-semibold">
+                  {p.title?.trim() || <span className="text-muted-foreground">Sem título</span>}
+                </h3>
+                {p.caption && (
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{p.caption}</p>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditing(p)}
+                  title="Editar"
+                >
+                  <Pencil className="size-3.5" /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => scheduleNow(p)}
+                  title="Mover para agendado"
+                  disabled={update.isPending}
+                >
+                  <CalendarClock className="size-3.5" /> Agendar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleDuplicate(p)}
+                  title="Duplicar"
+                  disabled={dup.isPending}
+                >
+                  <Copy className="size-3.5" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleDelete(p)}
+                  title="Excluir"
+                  className="text-destructive hover:text-destructive"
+                  disabled={del.isPending}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <PostDetailPanel
+        open={!!editing || creating}
+        post={editing}
+        defaultTimezone={tz}
+        onClose={() => {
+          setEditing(null);
+          setCreating(false);
+        }}
+      />
+    </div>
+  );
+}
