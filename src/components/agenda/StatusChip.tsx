@@ -31,6 +31,16 @@ export const STATUS_META: Record<PostStatus, StatusMeta> = {
     ring: "ring-emerald-300",
     dot: "#10b981",
   },
+  in_transit: {
+    emoji: "📤",
+    label: "Enviando",
+    description: "Despachando agora para o Make.com.",
+    bg: "bg-blue-100",
+    fg: "text-blue-800",
+    ring: "ring-blue-300",
+    dot: "#3b82f6",
+    glow: "shadow-[0_0_12px_rgba(59,130,246,0.45)] animate-pulse",
+  },
   publishing: {
     emoji: "⚡",
     label: "Publicando",

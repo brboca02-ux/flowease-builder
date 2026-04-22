@@ -34,6 +34,7 @@ import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import { MakeStatusCard } from "@/components/agenda/MakeStatusCard";
 import { MakeHealthLED } from "@/components/agenda/MakeHealthLED";
+import { PublisherHealthCard } from "@/components/agenda/PublisherHealthCard";
 import { MakeMappingTable } from "@/components/agenda/MakeMappingTable";
 
 const STORAGE_KEY = "make_webhook_url";
@@ -247,8 +248,9 @@ export function MakeIntegrationForm() {
       </div>
 
       {/* Status ao vivo */}
-      <div className="mb-5">
+      <div className="mb-5 space-y-5">
         <MakeStatusCard />
+        <PublisherHealthCard />
       </div>
 
       <div className="space-y-5">

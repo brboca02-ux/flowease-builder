@@ -368,6 +368,7 @@ export type Database = {
           generation_metadata: Json
           hashtags: string[]
           id: string
+          last_publish_attempt_at: string | null
           media_type: string | null
           media_url: string | null
           next_retry_at: string | null
@@ -399,6 +400,7 @@ export type Database = {
           generation_metadata?: Json
           hashtags?: string[]
           id?: string
+          last_publish_attempt_at?: string | null
           media_type?: string | null
           media_url?: string | null
           next_retry_at?: string | null
@@ -430,6 +432,7 @@ export type Database = {
           generation_metadata?: Json
           hashtags?: string[]
           id?: string
+          last_publish_attempt_at?: string | null
           media_type?: string | null
           media_url?: string | null
           next_retry_at?: string | null
@@ -870,6 +873,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_due_posts: {
+        Args: { _limit?: number }
+        Returns: {
+          caption: string
+          content_category: string
+          hashtags: string[]
+          id: string
+          media_type: string
+          media_url: string
+          post_type: Database["public"]["Enums"]["post_type"]
+          retry_count: number
+          scheduled_at: string
+          source: string
+          timezone: string
+          title: string
+          user_id: string
+        }[]
+      }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
       get_autopilot_cron_status: {
         Args: never
@@ -908,6 +929,7 @@ export type Database = {
       post_status:
         | "draft"
         | "scheduled"
+        | "in_transit"
         | "publishing"
         | "sent_to_buffer"
         | "awaiting_confirmation"
@@ -1078,6 +1100,7 @@ export const Constants = {
       post_status: [
         "draft",
         "scheduled",
+        "in_transit",
         "publishing",
         "sent_to_buffer",
         "awaiting_confirmation",
