@@ -1,5 +1,5 @@
 // Edge function: analyze a website URL and extract content profile + brand palette
-// Uses Lovable AI Gateway with tool calling for structured output. Failover with safe prompt.
+// Native scraping with OG-tags fallback and multi-page retry. No Make dependency.
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -9,8 +9,11 @@ const CORS = {
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const MAX_BYTES = 500_000;
-const FETCH_TIMEOUT_MS = 8000;
-const TEXT_LIMIT = 3000;
+const FETCH_TIMEOUT_MS = 9000;
+const TEXT_LIMIT = 4000;
+
+// Páginas internas que tentamos quando a home está vazia (SPA sem SSR)
+const FALLBACK_PATHS = ["/sobre", "/about", "/servicos", "/services", "/empresa", "/quem-somos"];
 
 interface AnalyzeResult {
   niche: string | null;
@@ -21,6 +24,19 @@ interface AnalyzeResult {
   local_market: string | null;
   brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
   instagram_safe_palette: { bg: string; text: string; cta: string } | null;
+}
+
+interface PageContext {
+  title: string;
+  meta: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogSiteName: string;
+  themeColor: string;
+  styleColors: string[];
+  visibleText: string;
+  source: "home" | "fallback" | "og-only";
+  fetchedUrl: string;
 }
 
 const TOOL = {
@@ -40,7 +56,7 @@ const TOOL = {
         brand_palette: {
           type: ["object", "null"],
           properties: {
-            primary: { type: "string", description: "Hex da cor primária ex #1a2b3c" },
+            primary: { type: "string" },
             secondary: { type: "string" },
             accent: { type: "string" },
             bg: { type: "string" },
@@ -51,7 +67,6 @@ const TOOL = {
         },
         instagram_safe_palette: {
           type: ["object", "null"],
-          description: "Paleta otimizada para legibilidade no Instagram (contraste WCAG AA ≥ 4.5:1)",
           properties: {
             bg: { type: "string" },
             text: { type: "string" },
@@ -82,7 +97,13 @@ async function fetchHtml(url: string): Promise<string> {
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; AutoFlowBot/1.0)" },
+      headers: {
+        // User-Agent realista para reduzir bloqueio por firewall/CDN
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+      },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const reader = res.body?.getReader();
@@ -108,23 +129,84 @@ async function fetchHtml(url: string): Promise<string> {
   }
 }
 
-function extractContext(html: string): { title: string; meta: string; themeColor: string; styleColors: string[]; visibleText: string } {
+function pickMeta(html: string, key: string, attr: "name" | "property" = "name"): string {
+  const re = new RegExp(`<meta\\s+${attr}=["']${key}["']\\s+content=["']([^"']+)["']`, "i");
+  const reSwap = new RegExp(`<meta\\s+content=["']([^"']+)["']\\s+${attr}=["']${key}["']`, "i");
+  return ((html.match(re)?.[1] ?? html.match(reSwap)?.[1] ?? "").trim()).slice(0, 400);
+}
+
+function extractContext(html: string, fetchedUrl: string, source: PageContext["source"]): PageContext {
   const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim().slice(0, 200);
-  const meta = (html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i)?.[1] ?? "").trim().slice(0, 300);
-  const themeColor = (html.match(/<meta\s+name=["']theme-color["']\s+content=["']([^"']+)["']/i)?.[1] ?? "").trim();
+  const meta = pickMeta(html, "description");
+  const ogTitle = pickMeta(html, "og:title", "property");
+  const ogDescription = pickMeta(html, "og:description", "property");
+  const ogSiteName = pickMeta(html, "og:site_name", "property");
+  const themeColor = pickMeta(html, "theme-color");
+
   const styleBlocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
   const inlineStyles = [...html.matchAll(/style=["']([^"']+)["']/gi)].map((m) => m[1]).join(";");
-  const colorPool = `${styleBlocks}\n${inlineStyles}`;
-  const colors = [...colorPool.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => `#${m[1]}`);
+  const colors = [...`${styleBlocks}\n${inlineStyles}`.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => `#${m[1]}`);
   const styleColors = [...new Set(colors)].slice(0, 12);
 
   const stripped = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
     .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return { title, meta, themeColor, styleColors, visibleText: stripped.slice(0, TEXT_LIMIT) };
+
+  return {
+    title, meta, ogTitle, ogDescription, ogSiteName,
+    themeColor, styleColors,
+    visibleText: stripped.slice(0, TEXT_LIMIT),
+    source, fetchedUrl,
+  };
+}
+
+async function gatherContext(rawUrl: string): Promise<{ ctx: PageContext; warnings: string[] } | { error: string; firewall?: boolean }> {
+  const warnings: string[] = [];
+  let homeHtml: string;
+  try {
+    homeHtml = await fetchHtml(rawUrl);
+  } catch (e) {
+    const msg = (e as Error).message;
+    // Firewall / bloqueio de bot
+    const blocked = /HTTP (40[13]|429|503)/.test(msg) || msg.toLowerCase().includes("abort");
+    return { error: blocked
+      ? "O site bloqueou a leitura automática (firewall ou anti-bot)."
+      : `Não consegui acessar o site (${msg}).`, firewall: blocked };
+  }
+
+  let ctx = extractContext(homeHtml, rawUrl, "home");
+
+  // SPA sem SSR? Tenta páginas internas
+  if (!ctx.visibleText || ctx.visibleText.length < 120) {
+    warnings.push("Home parece SPA sem SSR — tentando páginas internas.");
+    const base = new URL(rawUrl);
+    for (const path of FALLBACK_PATHS) {
+      try {
+        const tryUrl = new URL(path, base).toString();
+        const html = await fetchHtml(tryUrl);
+        const c = extractContext(html, tryUrl, "fallback");
+        if (c.visibleText.length >= 120) { ctx = c; break; }
+      } catch { /* tenta próxima */ }
+    }
+  }
+
+  // Ainda vazio: se temos OG tags, segue só com metadados
+  if (!ctx.visibleText || ctx.visibleText.length < 120) {
+    const ogText = [ctx.ogTitle, ctx.ogDescription, ctx.ogSiteName, ctx.title, ctx.meta].filter(Boolean).join(" — ");
+    if (ogText.length >= 30) {
+      warnings.push("Conteúdo visível vazio — usando apenas metadados públicos (OG tags).");
+      ctx = { ...ctx, source: "og-only", visibleText: ogText };
+    } else {
+      return { error: "O site não retornou conteúdo legível e não tem metadados públicos suficientes. Tente colar a URL de uma página interna específica (ex.: /sobre, /servicos)." };
+    }
+  }
+
+  return { ctx, warnings };
 }
 
 async function callAI(systemPrompt: string, userPrompt: string, useTools: boolean): Promise<AnalyzeResult> {
@@ -167,41 +249,43 @@ Deno.serve(async (req) => {
   try {
     const { url } = await req.json();
     if (typeof url !== "string" || !/^https?:\/\//i.test(url) || url.length > 500) {
-      return new Response(JSON.stringify({ ok: false, error: "URL inválida" }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-    }
-
-    let html: string;
-    try {
-      html = await fetchHtml(url);
-    } catch (e) {
-      return new Response(JSON.stringify({ ok: false, error: `Não consegui ler este site: ${(e as Error).message}` }), {
+      return new Response(JSON.stringify({ ok: false, error: "URL inválida" }), {
         status: 200, headers: { ...CORS, "Content-Type": "application/json" },
       });
     }
 
-    const ctx = extractContext(html);
-    if (!ctx.visibleText || ctx.visibleText.length < 80) {
+    const gathered = await gatherContext(url);
+    if ("error" in gathered) {
       return new Response(JSON.stringify({
         ok: false,
-        error: "Site retornou conteúdo vazio (provavelmente SPA sem SSR). Tente a URL de uma página interna como /sobre ou /servicos, ou use o upload de logo manual.",
-        empty: true,
+        error: gathered.error,
+        firewall: gathered.firewall ?? false,
       }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
     }
+    const { ctx, warnings } = gathered;
 
-    const system = `Você é um especialista em branding e marketing de conteúdo. Analise o site e extraia o perfil de marca com precisão. Use a função fornecida.
-REGRAS DE PALETA:
+    const system = `Você é um especialista em branding e marketing de conteúdo. Analise as informações abaixo e extraia o perfil de marca com precisão. Use a função fornecida.
+REGRAS:
 - Hexes em formato #RRGGBB.
 - brand_palette = cores reais detectadas no site (theme-color/CSS).
-- instagram_safe_palette = cores OTIMIZADAS para legibilidade em feed Instagram (contraste WCAG AA ≥ 4.5:1 entre bg e text). Use as cores da marca como base mas ajuste luminosidade se necessário.
-- Se não houver cores detectáveis, retorne null nas paletas (não invente).`;
+- instagram_safe_palette = cores OTIMIZADAS para legibilidade em feed Instagram (contraste WCAG AA ≥ 4.5:1 entre bg e text).
+- Se não houver cores detectáveis, retorne null nas paletas (não invente).
+- Se identificar palavras-chave como "recuperação de crédito", "reestruturação bancária", "negociação de dívidas", classifique o nicho com precisão.
+- Voice tone deve refletir o que o texto demonstra (ex.: "Autoridade técnica e empática" para sites jurídicos/financeiros).
+- NÃO mencione cidade específica salvo se aparecer explicitamente no texto.`;
 
-    const user = `URL: ${url}
+    const user = `URL ANALISADA: ${ctx.fetchedUrl}
+FONTE: ${ctx.source === "og-only" ? "Apenas metadados públicos (OG tags)" : ctx.source === "fallback" ? "Página interna (home era SPA)" : "Home"}
+
+OG TITLE: ${ctx.ogTitle || "(none)"}
+OG DESCRIPTION: ${ctx.ogDescription || "(none)"}
+OG SITE NAME: ${ctx.ogSiteName || "(none)"}
 TITLE: ${ctx.title}
 META DESCRIPTION: ${ctx.meta}
 THEME COLOR: ${ctx.themeColor || "(none)"}
 CORES DETECTADAS NO CSS: ${ctx.styleColors.join(", ") || "(none)"}
 
-TEXTO VISÍVEL (3000 chars):
+TEXTO VISÍVEL (até ${TEXT_LIMIT} chars):
 ${ctx.visibleText}`;
 
     let result: AnalyzeResult;
@@ -211,19 +295,28 @@ ${ctx.visibleText}`;
       const msg = (e as Error).message;
       if (msg === "RATE_LIMIT") return new Response(JSON.stringify({ ok: false, error: "Muitas tentativas. Aguarde alguns minutos." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
       if (msg === "CREDITS_EXHAUSTED") return new Response(JSON.stringify({ ok: false, error: "Créditos da IA esgotados. Adicione créditos em Settings > Workspace > Usage." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-      // Failover: safe prompt sem tools
       try {
-        const fallbackUser = `Em JSON puro (sem markdown), extraia: niche, voice_tone, target_audience (strings curtas) do site abaixo. Retorne paletas como null.\n${user.slice(0, 1500)}`;
-        const fallbackSystem = `Responda APENAS com um JSON válido com as chaves: niche, voice_tone, target_audience, signature_phrases (array vazio), suggested_hashtags (array vazio), local_market (null), brand_palette (null), instagram_safe_palette (null).`;
+        const fallbackUser = `Em JSON puro (sem markdown), extraia: niche, voice_tone, target_audience (strings curtas) com base em:\n${user.slice(0, 1800)}`;
+        const fallbackSystem = `Responda APENAS com JSON válido com chaves: niche, voice_tone, target_audience, signature_phrases ([]), suggested_hashtags ([]), local_market (null), brand_palette (null), instagram_safe_palette (null).`;
         result = await callAI(fallbackSystem, fallbackUser, false);
       } catch (e2) {
-        return new Response(JSON.stringify({ ok: false, error: `Falha na análise da IA: ${(e2 as Error).message}` }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({
+          ok: false,
+          error: "Não foi possível ler todos os detalhes automaticamente. Por favor, ajuste os campos manualmente.",
+          detail: (e2 as Error).message,
+        }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, result }), {
-      headers: { ...CORS, "Content-Type": "application/json" },
-    });
+    return new Response(JSON.stringify({
+      ok: true,
+      result,
+      meta: {
+        source: ctx.source,
+        fetched_url: ctx.fetchedUrl,
+        warnings,
+      },
+    }), { headers: { ...CORS, "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: (e as Error).message }), {
       status: 200,
