@@ -185,7 +185,7 @@ function SettingsPage() {
               id="aud"
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
-              placeholder="Ex.: Adultos 28-55 com nome negativado em Joinville"
+              placeholder="Ex.: Adultos 28-55 com nome negativado"
             />
           </div>
           <div className="space-y-1.5">
