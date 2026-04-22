@@ -1,6 +1,10 @@
-import { createRouter, useRouter } from "@tanstack/react-router";
+import { createRouter, useRouter, useMatches } from "@tanstack/react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
+import { MonthGridSkeleton } from "@/components/agenda/skeletons/MonthGridSkeleton";
+import { DayTimelineSkeleton } from "@/components/agenda/skeletons/DayTimelineSkeleton";
+import { SettingsCardSkeleton } from "@/components/agenda/skeletons/SettingsCardSkeleton";
+import { Shimmer } from "@/components/ui/shimmer";
 
 function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
@@ -55,6 +59,45 @@ function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => vo
   );
 }
 
+/**
+ * Smart pending component — picks the right skeleton for the matched route.
+ * Falls back to a generic 3-card shimmer if the route doesn't have a tailored skeleton.
+ */
+function DefaultPendingComponent() {
+  const matches = useMatches();
+  const lastMatch = matches[matches.length - 1];
+  const id = lastMatch?.routeId ?? "";
+
+  if (id === "/" || id === "/agenda" || id === "/fluxos") {
+    return <MonthGridSkeleton />;
+  }
+  if (id === "/agenda/hoje") {
+    return <DayTimelineSkeleton />;
+  }
+  if (
+    id === "/agenda/settings" ||
+    id === "/agenda/templates" ||
+    id === "/agenda/health"
+  ) {
+    return <SettingsCardSkeleton />;
+  }
+
+  // Generic fallback
+  return (
+    <div className="h-full overflow-y-auto bg-background p-4" aria-busy="true">
+      <div className="mx-auto max-w-3xl space-y-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="space-y-2 rounded-lg border border-border bg-card p-4">
+            <Shimmer className="h-5 w-40" />
+            <Shimmer className="h-3 w-full" />
+            <Shimmer className="h-3 w-3/4" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const getRouter = () => {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -71,6 +114,9 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: DefaultErrorComponent,
+    defaultPendingComponent: DefaultPendingComponent,
+    defaultPendingMs: 200,
+    defaultPendingMinMs: 400,
   });
 
   return router;
