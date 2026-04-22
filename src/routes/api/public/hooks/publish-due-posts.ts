@@ -3,14 +3,14 @@
  *
  * Acionado por pg_cron a cada 1 minuto. Para cada post pronto:
  *   1. Reserva o post (status -> in_transit) atomicamente via claim_due_posts
- *   2. Valida a URL da mídia com HEAD request
- *   3. Resolve a URL do webhook (user_credentials > env MAKE_WEBHOOK_URL)
- *   4. Envia POST assinado (HMAC SHA-256) para o Make
- *   5. Sucesso → status sent_to_buffer (a confirmação final virá via make-callback)
- *   6. Falha → backoff exponencial (5min, 15min) ou error após 3 tentativas
+ *   2. Resolve mídia (bucket path → signed URL) e valida com HEAD
+ *   3. Resolve webhook PRIMARY (user_credentials > env MAKE_WEBHOOK_URL)
+ *   4. Envia POST assinado (HMAC SHA-256). Se 410/Gone → confirmação dupla
+ *      e failover automático para webhook BACKUP.
+ *   5. Sucesso → status sent_to_buffer, registra métrica
+ *   6. Falha → backoff 5min/15min ou error após 3 tentativas + métrica
  *
  * Endpoint público (/api/public/*) — não requer auth pois é chamado pelo pg_cron.
- * Toda a operação usa o admin client (service role).
  */
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -36,13 +36,14 @@ interface DuePost {
   content_category: string | null;
 }
 
-interface CredentialRow {
-  encrypted_secret: string;
-  is_valid: boolean;
+interface WebhookEntry {
+  id: string;
+  url: string;
+  slot: "make_primary" | "make_backup" | "global_fallback";
 }
 
 const MAX_RETRIES = 3;
-const RETRY_DELAYS_MIN = [5, 15]; // attempts 1->5min, 2->15min, 3->error
+const RETRY_DELAYS_MIN = [5, 15];
 const FETCH_TIMEOUT_MS = 15_000;
 
 function envOrThrow(name: string): string {
@@ -60,12 +61,6 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-/**
- * Resolve a media reference to a publicly accessible HTTPS URL.
- * Accepts:
- *   - Full HTTPS URLs (returned as-is)
- *   - Storage paths "bucket/path/to/file.png" → signed URL (7 days)
- */
 async function resolveMediaUrl(
   admin: AdminClient,
   mediaRef: string,
@@ -73,7 +68,6 @@ async function resolveMediaUrl(
   if (mediaRef.startsWith("https://") || mediaRef.startsWith("http://")) {
     return mediaRef;
   }
-  // Treat as storage path: first segment = bucket, rest = object path
   const slash = mediaRef.indexOf("/");
   if (slash <= 0) return null;
   const bucket = mediaRef.slice(0, slash);
@@ -81,7 +75,7 @@ async function resolveMediaUrl(
 
   const { data, error } = await admin.storage
     .from(bucket)
-    .createSignedUrl(objectPath, 60 * 60 * 24 * 7); // 7 days
+    .createSignedUrl(objectPath, 60 * 60 * 24 * 7);
 
   if (error || !data?.signedUrl) {
     console.error("[publisher] createSignedUrl failed:", error?.message, mediaRef);
@@ -90,10 +84,6 @@ async function resolveMediaUrl(
   return data.signedUrl;
 }
 
-/**
- * Valida se a URL da mídia ainda está acessível.
- * Returns true if HEAD returns 2xx, false otherwise.
- */
 async function validateMediaUrl(url: string): Promise<boolean> {
   try {
     const res = await withTimeout(
@@ -107,25 +97,44 @@ async function validateMediaUrl(url: string): Promise<boolean> {
 }
 
 /**
- * Resolve webhook URL — primeiro tenta credenciais do usuário, depois fallback global.
+ * Resolve TODOS webhooks do usuário (primary + backup) + fallback global.
+ * Retorna array ordenado por prioridade.
  */
-async function resolveWebhookUrl(
+async function resolveWebhooks(
   admin: AdminClient,
   userId: string,
-): Promise<string | null> {
+): Promise<WebhookEntry[]> {
   const { data } = await admin
     .from("user_credentials")
-    .select("encrypted_secret, is_valid")
+    .select("id, label, encrypted_secret, is_valid")
     .eq("user_id", userId)
     .eq("provider", "webhook")
-    .eq("is_valid", true)
-    .maybeSingle<CredentialRow>();
+    .in("label", ["make_primary", "make_backup"]);
 
-  if (data?.encrypted_secret && data.encrypted_secret.startsWith("https://")) {
-    return data.encrypted_secret;
+  const list: WebhookEntry[] = [];
+  const rows = (data ?? []) as Array<{
+    id: string;
+    label: string;
+    encrypted_secret: string;
+    is_valid: boolean;
+  }>;
+
+  // primary primeiro
+  const primary = rows.find((r) => r.label === "make_primary" && r.is_valid);
+  if (primary?.encrypted_secret?.startsWith("https://")) {
+    list.push({ id: primary.id, url: primary.encrypted_secret, slot: "make_primary" });
+  }
+  const backup = rows.find((r) => r.label === "make_backup" && r.is_valid);
+  if (backup?.encrypted_secret?.startsWith("https://")) {
+    list.push({ id: backup.id, url: backup.encrypted_secret, slot: "make_backup" });
   }
 
-  return process.env.MAKE_WEBHOOK_URL ?? null;
+  // fallback global por último
+  const globalUrl = process.env.MAKE_WEBHOOK_URL;
+  if (globalUrl) {
+    list.push({ id: "global", url: globalUrl, slot: "global_fallback" });
+  }
+  return list;
 }
 
 interface PublishResult {
@@ -133,6 +142,7 @@ interface PublishResult {
   status: number;
   errorCode?: string;
   errorMessage?: string;
+  latencyMs?: number;
 }
 
 async function sendToMake(
@@ -158,8 +168,6 @@ async function sendToMake(
   };
 
   const body = JSON.stringify(payload);
-
-  // Assinatura HMAC para o Make verificar autenticidade
   const secret = process.env.MAKE_WEBHOOK_SECRET;
   const signature = secret
     ? createHmac("sha256", secret).update(body).digest("hex")
@@ -171,33 +179,75 @@ async function sendToMake(
   };
   if (signature) headers["X-Webhook-Signature"] = signature;
 
+  const startedAt = Date.now();
   try {
     const res = await withTimeout(
       fetch(webhookUrl, { method: "POST", headers, body }),
       FETCH_TIMEOUT_MS,
     );
+    const latencyMs = Date.now() - startedAt;
 
-    if (res.ok) return { ok: true, status: res.status };
+    if (res.ok) return { ok: true, status: res.status, latencyMs };
 
+    if (res.status === 410) {
+      return { ok: false, status: 410, errorCode: "WEBHOOK_GONE", latencyMs };
+    }
+    if (res.status === 404) {
+      return { ok: false, status: 404, errorCode: "WEBHOOK_NOT_FOUND", latencyMs };
+    }
     if (res.status === 429) {
-      return { ok: false, status: 429, errorCode: "WEBHOOK_429" };
+      return { ok: false, status: 429, errorCode: "WEBHOOK_429", latencyMs };
     }
     if (res.status >= 500) {
-      return { ok: false, status: res.status, errorCode: "WEBHOOK_5XX" };
+      return { ok: false, status: res.status, errorCode: "WEBHOOK_5XX", latencyMs };
     }
-    return { ok: false, status: res.status, errorCode: "WEBHOOK_4XX" };
+    return { ok: false, status: res.status, errorCode: "WEBHOOK_4XX", latencyMs };
   } catch (err) {
+    const latencyMs = Date.now() - startedAt;
     const msg = (err as Error).message;
-    if (msg === "WEBHOOK_TIMEOUT") {
-      return { ok: false, status: 0, errorCode: "WEBHOOK_TIMEOUT" };
-    }
     return {
       ok: false,
       status: 0,
       errorCode: "WEBHOOK_TIMEOUT",
       errorMessage: msg,
+      latencyMs,
     };
   }
+}
+
+/**
+ * Verifica se o erro é "webhook morto" (410/404). Para descartar instabilidade
+ * momentânea, faz UM ping de validação adicional. Se ainda falhar com mesmo erro,
+ * marca a credencial como inválida.
+ */
+function isWebhookDeadCode(code: string | undefined): boolean {
+  return code === "WEBHOOK_GONE" || code === "WEBHOOK_NOT_FOUND";
+}
+
+async function confirmDeadAndDisable(
+  admin: AdminClient,
+  webhook: WebhookEntry,
+  post: DuePost,
+  origin: string,
+): Promise<boolean> {
+  // Pequena espera para descartar pico instantâneo
+  await new Promise((r) => setTimeout(r, 1500));
+  const second = await sendToMake(webhook.url, post, origin);
+  if (second.ok) return false; // foi instabilidade — não desabilitar
+  if (!isWebhookDeadCode(second.errorCode)) return false;
+
+  // Confirmado morto — desabilita credencial (se for do banco)
+  if (webhook.slot !== "global_fallback") {
+    await admin
+      .from("user_credentials")
+      .update({
+        is_valid: false,
+        last_heartbeat_status: "failed",
+        last_heartbeat_at: new Date().toISOString(),
+      })
+      .eq("id", webhook.id);
+  }
+  return true;
 }
 
 async function processPost(
@@ -205,7 +255,7 @@ async function processPost(
   post: DuePost,
   origin: string,
 ): Promise<{ id: string; outcome: "sent" | "retry" | "error"; reason?: string }> {
-  // 1. Resolver mídia (path do bucket → URL assinada) e validar
+  // 1. Mídia
   let resolvedMediaUrl: string | null = null;
   if (post.media_url) {
     resolvedMediaUrl = await resolveMediaUrl(admin, post.media_url);
@@ -218,6 +268,12 @@ async function processPost(
           updated_at: new Date().toISOString(),
         })
         .eq("id", post.id);
+      await admin.rpc("record_publish_metric", {
+        _user_id: post.user_id,
+        _success: false,
+        _error_code: "MEDIA_INVALID",
+        _latency_ms: null,
+      });
       return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
     }
     const ok = await validateMediaUrl(resolvedMediaUrl);
@@ -236,13 +292,19 @@ async function processPost(
         event_type: "publish_attempt",
         payload: { ok: false, reason: "MEDIA_EXPIRED" },
       });
+      await admin.rpc("record_publish_metric", {
+        _user_id: post.user_id,
+        _success: false,
+        _error_code: "MEDIA_EXPIRED",
+        _latency_ms: null,
+      });
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
     }
   }
 
-  // 2. Resolver webhook
-  const webhookUrl = await resolveWebhookUrl(admin, post.user_id);
-  if (!webhookUrl) {
+  // 2. Webhooks (primary + backup + global)
+  const webhooks = await resolveWebhooks(admin, post.user_id);
+  if (webhooks.length === 0) {
     await admin
       .from("instagram_posts")
       .update({
@@ -251,17 +313,61 @@ async function processPost(
         updated_at: new Date().toISOString(),
       })
       .eq("id", post.id);
+    await admin.rpc("record_publish_metric", {
+      _user_id: post.user_id,
+      _success: false,
+      _error_code: "WEBHOOK_NOT_CONFIGURED",
+      _latency_ms: null,
+    });
     return { id: post.id, outcome: "error", reason: "WEBHOOK_NOT_CONFIGURED" };
   }
 
-  // 3. Enviar — passa o post mas com media_url já resolvida (HTTPS)
-  const result = await sendToMake(
-    webhookUrl,
-    { ...post, media_url: resolvedMediaUrl ?? post.media_url },
-    origin,
-  );
+  // 3. Tenta cada webhook em ordem (primary → backup → global)
+  const postWithResolved = { ...post, media_url: resolvedMediaUrl ?? post.media_url };
+  let lastResult: PublishResult | null = null;
+  let usedSlot: WebhookEntry["slot"] | null = null;
 
-  if (result.ok) {
+  for (let i = 0; i < webhooks.length; i++) {
+    const wh = webhooks[i];
+    const result = await sendToMake(wh.url, postWithResolved, origin);
+    lastResult = result;
+    usedSlot = wh.slot;
+
+    if (result.ok) {
+      // Atualiza heartbeat positivo
+      if (wh.slot !== "global_fallback") {
+        await admin
+          .from("user_credentials")
+          .update({
+            last_heartbeat_status: "ok",
+            last_heartbeat_at: new Date().toISOString(),
+          })
+          .eq("id", wh.id);
+      }
+      break;
+    }
+
+    // 410/404: confirmação dupla + failover
+    if (isWebhookDeadCode(result.errorCode) && i < webhooks.length - 1) {
+      const dead = await confirmDeadAndDisable(admin, wh, postWithResolved, origin);
+      if (dead) {
+        await admin.from("post_events").insert({
+          post_id: post.id,
+          user_id: post.user_id,
+          event_type: "webhook_failover",
+          payload: { from_slot: wh.slot, to_slot: webhooks[i + 1].slot, code: result.errorCode },
+        });
+        // continua o loop pra tentar o próximo
+        continue;
+      }
+      // Não estava morto — instabilidade momentânea, sai do loop
+      break;
+    }
+    // Outros erros — não é caso de failover, sai do loop
+    break;
+  }
+
+  if (lastResult?.ok) {
     await admin
       .from("instagram_posts")
       .update({
@@ -277,14 +383,24 @@ async function processPost(
       post_id: post.id,
       user_id: post.user_id,
       event_type: "sent_to_buffer",
-      payload: { http_status: result.status, retry_count: post.retry_count },
+      payload: {
+        http_status: lastResult.status,
+        retry_count: post.retry_count,
+        webhook_slot: usedSlot,
+      },
+    });
+    await admin.rpc("record_publish_metric", {
+      _user_id: post.user_id,
+      _success: true,
+      _error_code: null,
+      _latency_ms: lastResult.latencyMs ?? null,
     });
     return { id: post.id, outcome: "sent" };
   }
 
-  // 4. Falha — decidir retry ou erro final
+  // 4. Todas as tentativas falharam — decidir retry ou erro final
+  const errorCode = lastResult?.errorCode ?? "UNKNOWN";
   const nextRetryCount = post.retry_count + 1;
-  const errorCode = result.errorCode ?? "UNKNOWN";
 
   if (nextRetryCount > MAX_RETRIES) {
     await admin
@@ -301,19 +417,30 @@ async function processPost(
       post_id: post.id,
       user_id: post.user_id,
       event_type: "publish_attempt",
-      payload: { ok: false, reason: errorCode, retry_count: nextRetryCount, exhausted: true },
+      payload: {
+        ok: false,
+        reason: errorCode,
+        retry_count: nextRetryCount,
+        exhausted: true,
+        webhook_slot: usedSlot,
+      },
+    });
+    await admin.rpc("record_publish_metric", {
+      _user_id: post.user_id,
+      _success: false,
+      _error_code: errorCode,
+      _latency_ms: lastResult?.latencyMs ?? null,
     });
     return { id: post.id, outcome: "error", reason: errorCode };
   }
 
-  // Backoff: idx 0 (1ª falha) -> 5min, idx 1 (2ª falha) -> 15min
   const delayMin = RETRY_DELAYS_MIN[Math.min(post.retry_count, RETRY_DELAYS_MIN.length - 1)];
   const nextRetryAt = new Date(Date.now() + delayMin * 60_000).toISOString();
 
   await admin
     .from("instagram_posts")
     .update({
-      status: "scheduled", // volta para fila — será re-pego quando next_retry_at <= now()
+      status: "scheduled",
       retry_count: nextRetryCount,
       next_retry_at: nextRetryAt,
       error_message: errorCode,
@@ -330,7 +457,15 @@ async function processPost(
       reason: errorCode,
       retry_count: nextRetryCount,
       next_retry_at: nextRetryAt,
+      webhook_slot: usedSlot,
     },
+  });
+
+  await admin.rpc("record_publish_metric", {
+    _user_id: post.user_id,
+    _success: false,
+    _error_code: errorCode,
+    _latency_ms: lastResult?.latencyMs ?? null,
   });
 
   return { id: post.id, outcome: "retry", reason: errorCode };
@@ -356,7 +491,6 @@ export const Route = createFileRoute("/api/public/hooks/publish-due-posts")({
           auth: { autoRefreshToken: false, persistSession: false },
         });
 
-        // Reserva até 20 posts vencidos atomicamente
         const { data: claimed, error: claimErr } = await admin.rpc("claim_due_posts", {
           _limit: 20,
         });
