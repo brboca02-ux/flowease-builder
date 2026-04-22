@@ -40,8 +40,8 @@ export function AgendaPlanner() {
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
   // URL state — survives F5, shareable, back/forward
-  const { month, year } = indexRouteApi.useSearch();
-  const navigate = indexRouteApi.useNavigate();
+  const { month, year } = useSearch({ from: "/" });
+  const navigate = useNavigate({ from: "/" });
   const isNavigating = useIsNavigating();
 
   const cursor = useMemo(() => new Date(Date.UTC(year, month, 1, 12)), [year, month]);
@@ -134,18 +134,30 @@ export function AgendaPlanner() {
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setCursor((d) => addMonths(d, -1))}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goMonth(-1)}
+              disabled={isNavigating}
+              aria-label="Mês anterior"
+            >
               <ChevronLeft className="size-4" />
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCursor(startOfMonth(new Date()))}
-              disabled={isToday}
+              onClick={goToday}
+              disabled={isToday || isNavigating}
             >
               Hoje
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setCursor((d) => addMonths(d, 1))}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => goMonth(1)}
+              disabled={isNavigating}
+              aria-label="Próximo mês"
+            >
               <ChevronRight className="size-4" />
             </Button>
             <h1 className="ml-2 text-lg font-bold capitalize">{capitalized}</h1>
