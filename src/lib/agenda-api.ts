@@ -700,3 +700,74 @@ export function useNextWeekConflicts() {
     },
   });
 }
+
+// =================== AI Generation ===================
+
+export interface GeneratePostAIResponse {
+  ok: true;
+  caption: string;
+  hashtags: string[];
+  open_loop: string;
+  retention_hook: string;
+  next_post_suggestion: string;
+  avatar_script: string;
+  screen_captions: string[];
+  viral_score: number;
+  dsv_compliance: { ok: boolean; warnings: string[] };
+  image:
+    | {
+        ok: true;
+        storage_path: string;
+        mime: string;
+        format: "1:1" | "9:16";
+        cached?: boolean;
+      }
+    | { ok: false; error: string }
+    | null;
+}
+
+export interface GeneratePostAIError {
+  ok: false;
+  error: string;
+}
+
+function sanitize(msg: string): string {
+  return msg.replace(/[<>]/g, "").slice(0, 240);
+}
+
+export function safeParseAIResponse(
+  data: unknown,
+): GeneratePostAIResponse | GeneratePostAIError {
+  if (typeof data !== "object" || data === null) {
+    return { ok: false, error: "Resposta inválida do servidor" };
+  }
+  const d = data as Record<string, unknown>;
+  if (d.ok === false) {
+    return { ok: false, error: sanitize(String(d.error ?? "Erro desconhecido")) };
+  }
+  if (typeof d.caption !== "string" || !d.caption.trim()) {
+    return { ok: false, error: "Formato de resposta inesperado" };
+  }
+  return d as unknown as GeneratePostAIResponse;
+}
+
+export async function generatePostAI(args: {
+  topic: string;
+  postType: "feed" | "reels" | "story";
+  only?: "image";
+  skipImage?: boolean;
+  skipCache?: boolean;
+}): Promise<GeneratePostAIResponse | GeneratePostAIError> {
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "generate-post-ai",
+      { body: args },
+    );
+    if (error) {
+      return { ok: false, error: sanitize(error.message ?? "Falha ao gerar") };
+    }
+    return safeParseAIResponse(data);
+  } catch (e) {
+    return { ok: false, error: sanitize((e as Error).message) };
+  }
+}

@@ -23,6 +23,7 @@ import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
+import { Route as ApiPublicHooksStorageCleanupRouteImport } from './routes/api/public/hooks/storage-cleanup'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
 import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
 import { Route as ApiPublicHooksAutoPilotTickRouteImport } from './routes/api/public/hooks/auto-pilot-tick'
@@ -99,6 +100,12 @@ const ApiPublicHooksTestAutopilotRoute =
     path: '/api/public/hooks/test-autopilot',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksStorageCleanupRoute =
+  ApiPublicHooksStorageCleanupRouteImport.update({
+    id: '/api/public/hooks/storage-cleanup',
+    path: '/api/public/hooks/storage-cleanup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksMakeCallbackRoute =
   ApiPublicHooksMakeCallbackRouteImport.update({
     id: '/api/public/hooks/make-callback',
@@ -134,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
@@ -152,6 +160,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
@@ -172,6 +181,7 @@ export interface FileRoutesById {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
   id:
@@ -230,6 +242,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
   fileRoutesById: FileRoutesById
@@ -241,6 +254,7 @@ export interface RootRouteChildren {
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
   ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
+  ApiPublicHooksStorageCleanupRoute: typeof ApiPublicHooksStorageCleanupRoute
   ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
   ApiPublicHooksTestMakeWebhookRoute: typeof ApiPublicHooksTestMakeWebhookRoute
 }
@@ -345,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksTestAutopilotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/storage-cleanup': {
+      id: '/api/public/hooks/storage-cleanup'
+      path: '/api/public/hooks/storage-cleanup'
+      fullPath: '/api/public/hooks/storage-cleanup'
+      preLoaderRoute: typeof ApiPublicHooksStorageCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/make-callback': {
       id: '/api/public/hooks/make-callback'
       path: '/api/public/hooks/make-callback'
@@ -403,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
   ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
+  ApiPublicHooksStorageCleanupRoute: ApiPublicHooksStorageCleanupRoute,
   ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
   ApiPublicHooksTestMakeWebhookRoute: ApiPublicHooksTestMakeWebhookRoute,
 }
