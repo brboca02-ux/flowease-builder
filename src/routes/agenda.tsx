@@ -1,10 +1,4 @@
-import {
-  createFileRoute,
-  Outlet,
-  Link,
-  useNavigate,
-  useMatches,
-} from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, useNavigate, useMatches } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
@@ -27,14 +21,12 @@ export const Route = createFileRoute("/agenda")({
       { title: "Agenda Instagram — AutoFlow Academy" },
       {
         name: "description",
-        content:
-          "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
+        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
       },
       { property: "og:title", content: "Agenda Instagram — AutoFlow Academy" },
       {
         property: "og:description",
-        content:
-          "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
+        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
       },
     ],
   }),
@@ -132,7 +124,9 @@ function WorldSwitcher() {
 
   const activeIdx = WORLDS.findIndex((w) =>
     w.matchPrefix.some((p) =>
-      p === "/" ? currentPath === "/" || currentPath.startsWith("/agenda") : currentPath.startsWith(p),
+      p === "/"
+        ? currentPath === "/" || currentPath.startsWith("/agenda")
+        : currentPath.startsWith(p),
     ),
   );
 

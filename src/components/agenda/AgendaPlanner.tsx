@@ -82,10 +82,7 @@ export function AgendaPlanner() {
   const queryEnd = new Date(monthEnd);
   queryEnd.setUTCDate(queryEnd.getUTCDate() + 7);
 
-  const { data: posts = [] } = usePostsRange(
-    queryStart.toISOString(),
-    queryEnd.toISOString(),
-  );
+  const { data: posts = [] } = usePostsRange(queryStart.toISOString(), queryEnd.toISOString());
 
   const stats = useMemo(() => {
     const monthPosts = posts.filter((p) => {
@@ -226,12 +223,7 @@ export function AgendaPlanner() {
         }}
       />
 
-      <GenerateWeekDialog
-        open={genOpen}
-        onOpenChange={setGenOpen}
-        weekStart={cursor}
-        tz={tz}
-      />
+      <GenerateWeekDialog open={genOpen} onOpenChange={setGenOpen} weekStart={cursor} tz={tz} />
     </div>
   );
 }

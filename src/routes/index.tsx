@@ -11,10 +11,7 @@ const agendaSearchSchema = z.object({
   year: fallback(z.number().int().min(2024).max(2030), now.getFullYear()).default(
     now.getFullYear(),
   ),
-  status: fallback(
-    z.enum(["all", "draft", "scheduled", "posted", "error"]),
-    "all",
-  ).default("all"),
+  status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error"]), "all").default("all"),
 });
 
 export const Route = createFileRoute("/")({
@@ -24,14 +21,12 @@ export const Route = createFileRoute("/")({
       { title: "Agenda — AutoFlow Academy" },
       {
         name: "description",
-        content:
-          "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
+        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
       { property: "og:title", content: "Agenda — AutoFlow Academy" },
       {
         property: "og:description",
-        content:
-          "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
+        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
     ],
   }),
