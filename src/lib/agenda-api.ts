@@ -665,14 +665,32 @@ export interface AnalyzeSiteResult {
   instagram_safe_palette: { bg: string; text: string; cta: string } | null;
 }
 
+export interface AnalyzeSiteMeta {
+  source: "home" | "fallback" | "og-only";
+  fetched_url: string;
+  warnings: string[];
+}
+
+export interface AnalyzeSiteResponse {
+  result: AnalyzeSiteResult;
+  meta: AnalyzeSiteMeta;
+}
+
 export function useAnalyzeSite() {
   return useMutation({
-    mutationFn: async (url: string) => {
+    mutationFn: async (url: string): Promise<AnalyzeSiteResponse> => {
       const { data, error } = await supabase.functions.invoke("analyze-site", { body: { url } });
       if (error) throw error;
-      const payload = data as { ok?: boolean; result?: AnalyzeSiteResult; error?: string; empty?: boolean };
-      if (!payload.ok || !payload.result) throw new Error(payload.error ?? "Falha na análise");
-      return payload.result;
+      const payload = data as { ok?: boolean; result?: AnalyzeSiteResult; meta?: AnalyzeSiteMeta; error?: string; firewall?: boolean };
+      if (!payload.ok || !payload.result) {
+        const err = new Error(payload.error ?? "Falha na análise");
+        (err as Error & { firewall?: boolean }).firewall = payload.firewall ?? false;
+        throw err;
+      }
+      return {
+        result: payload.result,
+        meta: payload.meta ?? { source: "home", fetched_url: url, warnings: [] },
+      };
     },
   });
 }
