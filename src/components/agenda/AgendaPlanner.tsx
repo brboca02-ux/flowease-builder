@@ -34,7 +34,6 @@ function addMonths(d: Date, n: number): Date {
 
 const MONTH_LABEL = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 
-export function AgendaPlanner() {
 interface AgendaPlannerProps {
   search: {
     month: number;
