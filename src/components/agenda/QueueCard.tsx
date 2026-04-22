@@ -12,7 +12,8 @@ import {
 import { Link } from "@tanstack/react-router";
 import { CATEGORY_META, useResolvedMediaUrl, type ContentCategory, type Post } from "@/lib/agenda-api";
 import { PostStatusBadge } from "./PostStatusBadge";
-import { formatScheduledLocal } from "@/lib/timezone";
+import { formatInTimeZone } from "date-fns-tz";
+import { ptBR } from "date-fns/locale";
 
 interface Props {
   post: Post;
