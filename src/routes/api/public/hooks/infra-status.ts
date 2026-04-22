@@ -1,0 +1,117 @@
+// Endpoint público (read-only) que retorna o status da infraestrutura de
+// automação: presença do cron job pg_cron, última execução do auto-pilot,
+// e timestamp do último callback recebido do Make.com.
+// Não expõe dados sensíveis nem PII — apenas flags + timestamps.
+
+import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+
+interface CronJobRow {
+  jobname: string;
+  schedule: string;
+  active: boolean;
+}
+
+interface AutopilotRunRow {
+  created_at: string;
+  status: string;
+  triggered_by: string;
+}
+
+interface PostEventRow {
+  created_at: string;
+  payload: Record<string, unknown>;
+}
+
+export const Route = createFileRoute("/api/public/hooks/infra-status")({
+  server: {
+    handlers: {
+      GET: async () => {
+        const SUPABASE_URL = process.env.SUPABASE_URL ?? import.meta.env.VITE_SUPABASE_URL;
+        const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+        if (!SUPABASE_URL || !SERVICE_KEY) {
+          return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+
+        // Cron job (via RPC custom OU fallback: assume ativo se tabela autopilot_runs teve run < 2h)
+        let cronActive = false;
+        let cronSchedule: string | null = null;
+        try {
+          const { data: cronJobs } = await admin
+            .from("cron.job" as never)
+            .select("jobname, schedule, active")
+            .eq("jobname", "auto-pilot-tick-hourly")
+            .maybeSingle();
+          const job = cronJobs as CronJobRow | null;
+          if (job) {
+            cronActive = job.active;
+            cronSchedule = job.schedule;
+          }
+        } catch {
+          // pg_cron schema pode não estar exposto via PostgREST — fallback abaixo
+        }
+
+        // Última run do auto-pilot
+        const { data: lastRun } = await admin
+          .from("autopilot_runs")
+          .select("created_at, status, triggered_by")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle<AutopilotRunRow>();
+
+        // Fallback: se cron não pôde ser lido, considera ativo se houve run cron < 2h
+        if (!cronActive && lastRun?.triggered_by === "cron") {
+          const ageMs = Date.now() - new Date(lastRun.created_at).getTime();
+          if (ageMs < 2 * 60 * 60 * 1000) {
+            cronActive = true;
+            cronSchedule = "0 * * * *";
+          }
+        }
+
+        // Último callback do Make
+        const { data: lastMakeEvent } = await admin
+          .from("post_events")
+          .select("created_at, payload")
+          .in("event_type", ["posted", "error"])
+          .order("created_at", { ascending: false })
+          .limit(20);
+
+        const makeEvent = (lastMakeEvent ?? []).find((e: PostEventRow) => {
+          const src = (e.payload as { source?: string })?.source;
+          return src === "make_callback";
+        });
+
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            cron: {
+              active: cronActive,
+              schedule: cronSchedule,
+              last_run_at: lastRun?.created_at ?? null,
+              last_run_status: lastRun?.status ?? null,
+            },
+            make: {
+              connected: Boolean(makeEvent),
+              last_callback_at: makeEvent?.created_at ?? null,
+            },
+            checked_at: new Date().toISOString(),
+          }),
+          {
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=60",
+            },
+          },
+        );
+      },
+    },
+  },
+});
