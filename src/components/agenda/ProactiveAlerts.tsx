@@ -13,8 +13,8 @@ export function ProactiveAlerts() {
   if (profile && !profile.buffer_connected) {
     alerts.push({
       id: "buffer",
-      msg: "Buffer não conectado — posts não serão publicados de verdade.",
-      cta: { label: "Configurar", to: "/agenda/settings" },
+      msg: "Integração Make.com não conectada — posts não serão publicados de verdade.",
+      cta: { label: "Configurar", to: "/agenda/setup-make" },
     });
   }
 

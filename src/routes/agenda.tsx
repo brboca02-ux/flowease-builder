@@ -24,12 +24,12 @@ export const Route = createFileRoute("/agenda")({
       { title: "Agenda Instagram — AutoFlow Academy" },
       {
         name: "description",
-        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
+        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Make.com.",
       },
       { property: "og:title", content: "Agenda Instagram — AutoFlow Academy" },
       {
         property: "og:description",
-        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Buffer.",
+        content: "Calendário semanal para criar, agendar e publicar posts do Instagram via Make.com.",
       },
     ],
   }),
@@ -99,7 +99,7 @@ function AgendaLayout() {
         <div className="flex items-center gap-2">
           {profile && !profile.buffer_connected && (
             <span className="hidden rounded-full bg-yellow-500/15 px-2 py-1 text-[11px] font-medium text-yellow-700 md:inline">
-              Buffer não conectado
+              Make.com não conectado
             </span>
           )}
           <span className="hidden text-xs text-muted-foreground md:inline">{user.email}</span>

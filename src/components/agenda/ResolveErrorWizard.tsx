@@ -48,7 +48,7 @@ export function ResolveErrorWizard({ post, onClose }: { post: Post | null; onClo
             <p><strong>O que fazer?</strong></p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Se for problema de mídia: edite o post e re-faça o upload.</li>
-              <li>Se for falha temporária do Buffer: tente novamente.</li>
+              <li>Se for falha temporária da automação: tente novamente.</li>
               <li>Mover para rascunho para revisar antes de reagendar.</li>
             </ul>
           </div>

@@ -10,7 +10,7 @@ const ORDER: PostStatus[] = [
 const LABELS: Record<string, string> = {
   scheduled: "Agendado",
   publishing: "Enviando",
-  sent_to_buffer: "Buffer",
+  sent_to_buffer: "Em fila",
   awaiting_confirmation: "Aguardando",
   posted: "Publicado",
 };
