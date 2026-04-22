@@ -15,7 +15,6 @@ import { COMMON_TIMEZONES } from "@/lib/timezone";
 import { toast } from "sonner";
 import { AutoPilotConfig } from "@/components/agenda/AutoPilotConfig";
 import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
-import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/agenda/settings")({
   head: () => ({ meta: [{ title: "Ajustes — Agenda Instagram" }] }),
@@ -36,7 +35,6 @@ function SettingsPage() {
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
   const [siteUrl, setSiteUrl] = useState("");
-  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -134,24 +132,28 @@ function SettingsPage() {
 
       {/* Coluna 2: Perfil de Conteúdo (com Import por IA) */}
       <Card className="p-4">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-              Perfil de conteúdo (contexto da IA)
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Quanto mais detalhes, melhores os posts gerados.
-            </p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
-            <Sparkles className="size-3.5" />
-            Importar do site
-          </Button>
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          Perfil de conteúdo (contexto da IA)
+        </h3>
+        <p className="mb-3 mt-1 text-xs text-muted-foreground">
+          Quanto mais detalhes, melhores os posts gerados.
+        </p>
+
+        <div className="mb-3">
+          <SiteImportDialog
+            current={{ niche, voice, audience }}
+            onApplied={(next) => {
+              if (next.niche !== undefined) setNiche(next.niche);
+              if (next.voice !== undefined) setVoice(next.voice);
+              if (next.audience !== undefined) setAudience(next.audience);
+              if (next.signature?.length) setSignature(next.signature.join("\n"));
+            }}
+          />
         </div>
 
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="site">URL do seu site (para análise IA)</Label>
+            <Label htmlFor="site">URL do seu site</Label>
             <Input
               id="site"
               value={siteUrl}
@@ -211,8 +213,6 @@ function SettingsPage() {
           </Button>
         </div>
       </Card>
-
-      <SiteImportDialog open={importOpen} onOpenChange={setImportOpen} initialUrl={siteUrl} />
     </div>
   );
 }
