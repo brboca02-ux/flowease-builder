@@ -46,6 +46,24 @@ const MAX_RETRIES = 3;
 const RETRY_DELAYS_MIN = [5, 15];
 const FETCH_TIMEOUT_MS = 15_000;
 
+async function recordMetric(
+  admin: AdminClient,
+  userId: string,
+  success: boolean,
+  errorCode?: string,
+  latencyMs?: number,
+): Promise<void> {
+  const args: {
+    _user_id: string;
+    _success: boolean;
+    _error_code?: string;
+    _latency_ms?: number;
+  } = { _user_id: userId, _success: success };
+  if (errorCode !== undefined) args._error_code = errorCode;
+  if (latencyMs !== undefined) args._latency_ms = latencyMs;
+  await admin.rpc("record_publish_metric", args);
+}
+
 function envOrThrow(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing env: ${name}`);
