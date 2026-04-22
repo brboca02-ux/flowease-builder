@@ -9,7 +9,6 @@ import {
   useUpdatePost,
   useDeletePost,
   useDuplicatePost,
-  callServer,
   type Post,
   type PostType,
 } from "@/lib/agenda-api";
