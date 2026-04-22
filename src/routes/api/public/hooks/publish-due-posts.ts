@@ -429,7 +429,7 @@ async function processPost(
       _user_id: post.user_id,
       _success: false,
       _error_code: errorCode,
-      _latency_ms: lastResult?.latencyMs ?? null,
+      _latency_ms: lastResult?.latencyMs ?? undefined,
     });
     return { id: post.id, outcome: "error", reason: errorCode };
   }
@@ -465,7 +465,7 @@ async function processPost(
     _user_id: post.user_id,
     _success: false,
     _error_code: errorCode,
-    _latency_ms: lastResult?.latencyMs ?? null,
+    _latency_ms: lastResult?.latencyMs ?? undefined,
   });
 
   return { id: post.id, outcome: "retry", reason: errorCode };
