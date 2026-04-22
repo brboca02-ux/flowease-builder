@@ -14,7 +14,7 @@ const agendaSearchSchema = z.object({
   status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error"]), "all").default("all"),
 });
 
-export const Route = createFileRoute("/agenda/")({
+export const Route = createFileRoute("/agenda")({
   validateSearch: zodValidator(agendaSearchSchema),
   head: () => ({
     meta: [
