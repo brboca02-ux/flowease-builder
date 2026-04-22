@@ -155,12 +155,13 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
       const fullCaption = [caption, hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
         .filter(Boolean)
         .join("\n\n");
-      const res = await fetch("https://hook.us2.make.com/68aaljrevowlrrmmyn4491c123bkqr8x", {
+      const res = await fetch("https://hook.us2.make.com/cl1oary3jxtvk55zx51pu9gg876jciz3", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           caption: fullCaption,
           image_url: mediaUrl,
+          scheduled_at: buildScheduledIso(),
           post_id: post.id,
         }),
       });
