@@ -1,72 +1,119 @@
 
 
-# Plano: Atalhos + Veracidade do Setup Make
+# Plano: Banner de sucesso, celebração, padronização "Make.com" + extras
 
-Refino do plano anterior com 3 incrementos: ícone, destino do banner, e veracidade textual ("Make.com" no lugar de "Buffer"). Mais uma melhoria de estado para o banner sumir instantaneamente após sucesso do teste.
+Plano consolidado: as 4 mudanças anteriores **mais** os 2 incrementos novos (botão "Verificar Saúde agora" no banner verde + glow no chip "Em fila"). Toda a lógica HMAC fica intocada — só mexo em texto e UI.
 
-## Mudança 1 — Ícone `PlugZap` no tab "Setup Make"
+## 1. Celebração visual no "Enviar Teste" + botão de saúde
 
-**Arquivo:** `src/routes/agenda.tsx`
+**Arquivo:** `src/components/agenda/MakeIntegrationForm.tsx`
 
-- Linha 18: trocar `Webhook` por `PlugZap` no import de `lucide-react`.
-- Linha 54: trocar `icon: Webhook` por `icon: PlugZap` na entrada do tab.
+- Reforçar `fireConfetti()` com burst duplo (um central da viewport + o burst atual na linha APP→MAKE) para uma celebração mais marcante.
+- Renderizar, após sucesso, um **banner verde de celebração** dentro do Bloco 2, com:
+  - Ícone `PartyPopper` da lucide.
+  - Texto: "🎉 Conexão estabelecida! Make.com recebeu o payload em {latency}ms."
+  - **Botão "Verificar Saúde agora"** (`<Link to="/agenda/health">` com ícone `Activity`, variante `secondary`, tamanho `sm`) — atalho direto pra aba de saúde.
+  - Animação `animate-in fade-in slide-in-from-top-2`.
+  - Auto-dismiss em 8s OU dismiss manual com botão `X`.
+- Toast de sucesso e invalidação do query `["profile"]` continuam.
 
-Sem mudar label, rota ou posição na barra.
+Sem mudança na chamada de `/api/public/hooks/test-make-webhook` — o HMAC SHA-256 server-side e o header `x-make-signature` ficam exatamente como estão.
 
-## Mudança 2 — Banner: destino + texto + nome correto
+## 2. Banner azul "conexão ativa" substituindo o amarelo
 
 **Arquivo:** `src/components/agenda/BufferConnectionBanner.tsx`
 
-Reescrever o banner para refletir a realidade (Make.com, não Buffer) e levar direto ao formulário visual:
+Componente passa a renderizar dois estados condicionalmente baseado em `useProfile()`:
 
-- Texto atual: *"Buffer não conectado. Posts ficam como rascunho/agendado mas não vão para o Instagram."*
-- Texto novo: *"Integração Make.com não conectada. Posts ficam como rascunho mas não vão para o Instagram."*
-- Link `Configurar`: `/agenda/settings` → `/agenda/setup-make`.
-- Cor amarela, ícone `AlertTriangle` e estrutura geral mantidos.
+- `buffer_connected === false` → banner amarelo atual (texto Make.com já correto), CTA "Configurar" → `/agenda/setup-make`.
+- `buffer_connected === true` → banner azul discreto: `✓ Conexão Make.com ativa. Seus posts estão sendo automatizados!`
+  - Fundo `bg-blue-500/10`, borda `border-blue-500/40`, ícone `CheckCircle2` em azul.
+  - Botão `X` para dispensar; persiste em `localStorage` (`make_banner_dismissed_v1`) para não reaparecer toda navegação.
 
-Renomear arquivo NÃO faz parte do escopo (evita refator amplo de imports). O componente continua se chamando `BufferConnectionBanner` internamente — apenas o conteúdo passa a ser preciso. Um rename pode ser feito numa próxima passada.
+**Arquivo:** `src/components/agenda/AgendaPlanner.tsx`
+- Remover o gate `profile && !profile.buffer_connected` na linha 129 — o componente decide sozinho qual banner mostrar (ou nenhum, se dispensado).
 
-## Mudança 3 — Banner some instantaneamente após teste OK
+**Arquivo:** `src/components/agenda/ProactiveAlerts.tsx`
+- Atualizar mensagem do alerta `id: "buffer"` para "Integração Make.com não conectada — posts não serão publicados de verdade." e mudar destino do CTA de `/agenda/settings` para `/agenda/setup-make`.
 
-**Arquivos:** 
-- `src/components/agenda/MakeIntegrationForm.tsx` (ou onde o `MakeStatusCard` é orquestrado dentro do formulário)
-- `src/lib/agenda-api.ts` (descobrir a query key de `useProfile`)
+## 3. Posts "travados" → "Prontos para Agendamento" no banco
 
-Hoje o banner só some quando `profile.buffer_connected = true`. Após o teste de webhook retornar 200, vamos invalidar a query do perfil para que o React Query refaça a busca e o banner desapareça sem reload manual.
+Hoje só existe 1 post no banco (status `draft`). Vou usar SQL UPDATE para liberar qualquer post parado por falta de conexão:
 
-Implementação:
+```sql
+UPDATE public.instagram_posts
+SET status = 'scheduled',
+    error_message = NULL,
+    retry_count = 0,
+    next_retry_at = NULL,
+    updated_at = now()
+WHERE status IN ('error', 'unknown')
+   OR (status = 'draft' AND error_message IS NOT NULL
+       AND error_message ILIKE '%conex%');
+```
 
-1. No `MakeIntegrationForm`, no callback de sucesso do teste (`onSuccess` da mutation que chama `/api/public/hooks/test-make-webhook`), executar:
-   ```ts
-   await queryClient.invalidateQueries({ queryKey: ["profile"] });
-   ```
-   (a chave exata será confirmada inspecionando `useProfile` em `src/lib/agenda-api.ts` durante a implementação).
+`scheduled` é o status equivalente a "Pronto para Agendamento" no enum existente — não há um status `ready` separado. Sem migration de schema.
 
-2. Garantir que o endpoint `test-make-webhook.ts` continue retornando o JSON com `ok: true` para o front saber que pode invalidar.
+## 4. Padronização textual "Buffer" → "Make.com"
 
-Caso o backend ainda não esteja marcando `buffer_connected = true` após um teste bem-sucedido, isso fica como observação para uma próxima iteração — esta passada foca apenas em invalidar a cache para que qualquer atualização de estado vinda do backend apareça imediatamente.
+Trocas só no texto visível ao usuário. **Não toco em colunas/enums do banco** (`buffer_connected`, `buffer_post_id`, `sent_to_buffer`) para preservar contratos de dados.
 
-## Fora de escopo (sugestões adiadas)
+| Arquivo | Mudança |
+|---|---|
+| `src/routes/agenda.tsx` (l.27, 32) | meta description e og:description: "via Buffer" → "via Make.com" |
+| `src/routes/agenda.tsx` (l.100-103) | Pill header "Buffer não conectado" → "Make.com não conectado" |
+| `src/routes/agenda.health.tsx` (l.131-133) | "Buffer: Conectado" → "Make.com: Conectado" |
+| `src/routes/agenda.settings.tsx` (l.111) | Label "ID do perfil Buffer (opcional)" → "ID do perfil de publicação (opcional)" |
+| `src/components/agenda/StatusChip.tsx` | Descrições: "via Buffer" → "via Make.com"; "No Buffer" → "Em fila"; "Recebido pelo Buffer" → "Recebido pela automação"; "Buffer enviou" → "Automação enviou"; "checando com Buffer" → "checando com Make.com" |
+| `src/components/agenda/PostStatusBadge.tsx` (l.7) | "No Buffer" → "Em fila" |
+| `src/components/agenda/PostTimeline.tsx` (l.13) | "Buffer" → "Em fila" |
+| `src/components/agenda/ResolveErrorWizard.tsx` (l.51) | "falha temporária do Buffer" → "falha temporária da automação" |
 
-Os incrementos a seguir do "Assessor Pro" são bons mas não cabem nesta passada cirúrgica — sugiro pedir em mensagens separadas:
+## 5. Glow dinâmico no chip "Em fila" (status `sent_to_buffer`)
 
-- Banner intermediário laranja ("Quase lá! Falta testar"): exige novo estado (URL preenchida mas teste não rodado) — vale como passada própria.
-- Terminal de logs no acordeão "Avançado" com sugestões automáticas para erro 410: requer schema novo de logs de tentativas — vale como feature dedicada.
-- Validações de campo via Gemini Flash: é overkill para validar URL de webhook (regex resolve em microssegundos sem custo de API).
+**Arquivo:** `src/components/agenda/StatusChip.tsx`
+
+Para o status `sent_to_buffer` (renomeado para "Em fila" no label), adicionar um brilho sutil contínuo, sinalizando que o post está na fila viva do Make.com:
+
+- Adicionar campo opcional `glow?: string` no `StatusMeta`.
+- Para `sent_to_buffer`: `glow: "shadow-[0_0_12px_rgba(139,92,246,0.45)] animate-pulse"` (sombra violeta suave + pulse lento).
+- No render do `<span>`, concatenar `m.glow ?? ""` nas classes — efeito aplicado só nesse status, todos os outros chips ficam idênticos ao que são hoje.
+
+## Segurança HMAC (invariante)
+
+Não toco em:
+- `src/routes/api/public/hooks/test-make-webhook.ts` (geração de assinatura, validação de auth, payload).
+- `src/routes/api/public/hooks/make-callback.ts` (verificação de assinatura no callback).
+- `MAKE_WEBHOOK_SECRET` e qualquer header `x-make-signature`.
+- Bloco 1 do formulário (revelar/ocultar segredo) e o acordeão "Avançado" com a fórmula HMAC.
+
+Todas as mudanças são em camada de apresentação (texto, cor, layout, banner) e em data UPDATE — nenhuma toca o caminho criptográfico.
 
 ## Arquivos afetados
 
 | Ação | Arquivo |
 |---|---|
-| editar (2 linhas) | `src/routes/agenda.tsx` |
-| editar (~3 linhas) | `src/components/agenda/BufferConnectionBanner.tsx` |
-| editar (~5 linhas) | `src/components/agenda/MakeIntegrationForm.tsx` |
+| editar | `src/components/agenda/MakeIntegrationForm.tsx` |
+| editar (dois estados) | `src/components/agenda/BufferConnectionBanner.tsx` |
+| editar (1 linha) | `src/components/agenda/AgendaPlanner.tsx` |
+| editar | `src/components/agenda/ProactiveAlerts.tsx` |
+| editar | `src/routes/agenda.tsx` |
+| editar | `src/routes/agenda.health.tsx` |
+| editar | `src/routes/agenda.settings.tsx` |
+| editar (textos + glow) | `src/components/agenda/StatusChip.tsx` |
+| editar (1 linha) | `src/components/agenda/PostStatusBadge.tsx` |
+| editar (1 linha) | `src/components/agenda/PostTimeline.tsx` |
+| editar (1 linha) | `src/components/agenda/ResolveErrorWizard.tsx` |
+| SQL UPDATE (data, sem migration) | `instagram_posts` |
 
-Sem novas dependências, sem migrations, sem novos componentes, sem mudança de schema.
+Sem novas dependências, sem migrations de schema, HMAC intacto.
 
 ## Resultado esperado
 
-1. Aba "Setup Make" exibe ícone `PlugZap` (raio dentro de plug).
-2. Banner amarelo agora diz "Make.com" e o botão "Configurar" leva direto a `/agenda/setup-make`.
-3. Após "Enviar Teste" retornar sucesso, o React Query refaz o fetch do perfil — se o backend marcou como conectado, o banner some na hora, sem F5.
+1. "Enviar Teste" com sucesso → confete duplo + banner verde "🎉 Conexão estabelecida!" com botão "Verificar Saúde agora" → `/agenda/health`.
+2. Banner azul discreto "✓ Conexão Make.com ativa…" no topo da agenda quando conectado (dismissível); banner amarelo "Make.com não conectado" quando não.
+3. Posts em `error`/`unknown` voltam a `scheduled`.
+4. Toda UI da agenda diz "Make.com" / "automação" em vez de "Buffer".
+5. Chip "Em fila" pulsa com glow violeta suave, indicando processamento ao vivo no Make.com.
+6. Caminho HMAC server-side intocado — assinatura SHA-256 e validação continuam idênticas.
 
