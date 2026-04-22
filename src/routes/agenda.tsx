@@ -15,7 +15,7 @@ import {
   Inbox,
   CheckSquare,
   Bug,
-  Webhook,
+  PlugZap,
 } from "lucide-react";
 
 export const Route = createFileRoute("/agenda")({
@@ -51,7 +51,7 @@ const TABS: TabDef[] = [
   { to: "/agenda/templates", label: "Templates", icon: FileText, exact: true },
   { to: "/agenda/health", label: "Saúde", icon: Activity, exact: true },
   { to: "/agenda/debug", label: "Debug", icon: Bug, exact: true },
-  { to: "/agenda/setup-make", label: "Setup Make", icon: Webhook, exact: true },
+  { to: "/agenda/setup-make", label: "Setup Make", icon: PlugZap, exact: true },
   { to: "/agenda/settings", label: "Ajustes", icon: Settings, exact: true },
 ];
 
