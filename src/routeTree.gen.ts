@@ -9,7 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
+import { Route as FluxosRouteImport } from './routes/fluxos'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
@@ -18,9 +18,9 @@ import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
 import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const FluxosRoute = FluxosRouteImport.update({
+  id: '/fluxos',
+  path: '/fluxos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaRoute = AgendaRouteImport.update({
@@ -62,7 +62,7 @@ const AgendaHealthRoute = AgendaHealthRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
-  '/login': typeof LoginRoute
+  '/fluxos': typeof FluxosRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
@@ -71,7 +71,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
+  '/fluxos': typeof FluxosRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
@@ -82,7 +82,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
-  '/login': typeof LoginRoute
+  '/fluxos': typeof FluxosRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
@@ -94,7 +94,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/agenda'
-    | '/login'
+    | '/fluxos'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
@@ -103,7 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/login'
+    | '/fluxos'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
@@ -113,7 +113,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/agenda'
-    | '/login'
+    | '/fluxos'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
@@ -124,16 +124,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgendaRoute: typeof AgendaRouteWithChildren
-  LoginRoute: typeof LoginRoute
+  FluxosRoute: typeof FluxosRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/fluxos': {
+      id: '/fluxos'
+      path: '/fluxos'
+      fullPath: '/fluxos'
+      preLoaderRoute: typeof FluxosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agenda': {
@@ -210,7 +210,7 @@ const AgendaRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgendaRoute: AgendaRouteWithChildren,
-  LoginRoute: LoginRoute,
+  FluxosRoute: FluxosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

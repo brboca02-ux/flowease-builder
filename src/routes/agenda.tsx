@@ -29,9 +29,7 @@ function AgendaLayout() {
   const { data: profile } = useProfile();
 
   useEffect(() => {
-    if (!loading && !user) {
-      void navigate({ to: "/login" });
-    }
+    // Login no longer required — anonymous session created automatically
   }, [user, loading, navigate]);
 
   if (loading || !user) {

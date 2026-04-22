@@ -1,0 +1,195 @@
+import { useMemo, useState } from "react";
+import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
+import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
+import { MonthGrid } from "./MonthGrid";
+import { DayTimeline } from "./DayTimeline";
+import { PostDetailPanel } from "./PostDetailPanel";
+import { SidebarNotes } from "./SidebarNotes";
+import { GenerateWeekDialog } from "./GenerateWeekDialog";
+import { BufferConnectionBanner } from "./BufferConnectionBanner";
+
+function startOfMonth(d: Date): Date {
+  const x = new Date(d);
+  x.setUTCDate(1);
+  x.setUTCHours(12, 0, 0, 0);
+  return x;
+}
+
+function endOfMonth(d: Date): Date {
+  const x = new Date(d);
+  x.setUTCMonth(x.getUTCMonth() + 1, 0);
+  x.setUTCHours(23, 59, 59, 999);
+  return x;
+}
+
+function addMonths(d: Date, n: number): Date {
+  const x = new Date(d);
+  x.setUTCMonth(x.getUTCMonth() + n);
+  return x;
+}
+
+const MONTH_LABEL = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+
+export function AgendaPlanner() {
+  useRealtimePosts();
+  const { data: profile } = useProfile();
+  const tz = profile?.timezone ?? "America/Sao_Paulo";
+
+  const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
+  const [expandedYmd, setExpandedYmd] = useState<string | null>(null);
+  const [editingPost, setEditingPost] = useState<Post | null>(null);
+  const [createSlot, setCreateSlot] = useState<{ ymd: string; hm: string } | null>(null);
+  const [genOpen, setGenOpen] = useState(false);
+
+  const monthStart = startOfMonth(cursor);
+  const monthEnd = endOfMonth(cursor);
+
+  // Pad query range to cover full visible grid (~6 weeks)
+  const queryStart = new Date(monthStart);
+  queryStart.setUTCDate(queryStart.getUTCDate() - 7);
+  const queryEnd = new Date(monthEnd);
+  queryEnd.setUTCDate(queryEnd.getUTCDate() + 7);
+
+  const { data: posts = [] } = usePostsRange(
+    queryStart.toISOString(),
+    queryEnd.toISOString(),
+  );
+
+  const stats = useMemo(() => {
+    const monthPosts = posts.filter((p) => {
+      const ref = p.scheduled_at ?? p.created_at;
+      const d = new Date(ref);
+      return d >= monthStart && d <= monthEnd;
+    });
+    return {
+      drafts: monthPosts.filter((p) => p.status === "draft").length,
+      scheduled: monthPosts.filter((p) => p.status === "scheduled").length,
+      posted: monthPosts.filter((p) => p.status === "posted").length,
+      errors: monthPosts.filter((p) => p.status === "error").length,
+    };
+  }, [posts, monthStart, monthEnd]);
+
+  const dayPosts = useMemo(() => {
+    if (!expandedYmd) return [];
+    return posts.filter((p) => {
+      const ref = p.scheduled_at ?? p.created_at;
+      const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(ref));
+      return ymd === expandedYmd;
+    });
+  }, [posts, expandedYmd, tz]);
+
+  const todayYmd = ymdInTz(new Date(), tz);
+  const isToday =
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit" }).format(
+      cursor,
+    ) ===
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit" }).format(
+      new Date(),
+    );
+
+  const monthLabel = MONTH_LABEL.format(cursor);
+  const capitalized = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+
+  return (
+    <div className="flex h-full overflow-hidden bg-background">
+      <div className="hidden lg:block">
+        <SidebarNotes stats={stats} />
+      </div>
+
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {profile && !profile.buffer_connected && <BufferConnectionBanner />}
+
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setCursor((d) => addMonths(d, -1))}>
+              <ChevronLeft className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCursor(startOfMonth(new Date()))}
+              disabled={isToday}
+            >
+              Hoje
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setCursor((d) => addMonths(d, 1))}>
+              <ChevronRight className="size-4" />
+            </Button>
+            <h1 className="ml-2 text-lg font-bold capitalize">{capitalized}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
+              <Sparkles className="size-4" />
+              Gerar com IA
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingPost(null);
+                setCreateSlot({ ymd: todayYmd, hm: "08:00" });
+              }}
+            >
+              <Plus className="size-4" />
+              Novo post
+            </Button>
+          </div>
+        </div>
+
+        {/* Day timeline (when a day is expanded) */}
+        {expandedYmd && (
+          <DayTimeline
+            ymd={expandedYmd}
+            tz={tz}
+            posts={dayPosts}
+            onPostClick={(p) => {
+              setEditingPost(p);
+              setCreateSlot(null);
+            }}
+            onCreate={() => {
+              setEditingPost(null);
+              setCreateSlot({ ymd: expandedYmd, hm: "08:00" });
+            }}
+          />
+        )}
+
+        {/* Month grid */}
+        <div className="flex-1 overflow-auto p-3">
+          <MonthGrid
+            monthDate={cursor}
+            tz={tz}
+            posts={posts}
+            expandedYmd={expandedYmd}
+            onToggleDay={(ymd) => setExpandedYmd((cur) => (cur === ymd ? null : ymd))}
+            onCreate={(ymd) => {
+              setEditingPost(null);
+              setCreateSlot({ ymd, hm: "08:00" });
+            }}
+          />
+        </div>
+      </div>
+
+      <PostDetailPanel
+        open={!!editingPost || !!createSlot}
+        post={editingPost}
+        defaultScheduledAt={
+          createSlot ? buildScheduledAt(createSlot.ymd, createSlot.hm, tz) : undefined
+        }
+        defaultTimezone={tz}
+        onClose={() => {
+          setEditingPost(null);
+          setCreateSlot(null);
+        }}
+      />
+
+      <GenerateWeekDialog
+        open={genOpen}
+        onOpenChange={setGenOpen}
+        weekStart={cursor}
+        tz={tz}
+      />
+    </div>
+  );
+}

@@ -1,79 +1,63 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense, lazy, useState } from "react";
-import { AppSidebar } from "@/components/layout/AppSidebar";
-import { EditorHeader } from "@/components/layout/EditorHeader";
-import { ConfigPanel } from "@/components/workflow/ConfigPanel";
-import { CanvasErrorBoundary } from "@/components/workflow/CanvasErrorBoundary";
-import { CanvasSkeleton } from "@/components/workflow/CanvasSkeleton";
-import { TemplatesDialog } from "@/components/templates/TemplatesDialog";
-import { DataStoreSheet } from "@/components/data-store/DataStoreSheet";
-import { DebugPopover } from "@/components/workflow/DebugPopover";
-import { AICopilotPanel } from "@/components/workflow/AICopilotPanel";
-import { Monitor } from "lucide-react";
-
-const WorkflowCanvas = lazy(() =>
-  import("@/components/workflow/WorkflowCanvas").then((m) => ({ default: m.WorkflowCanvas })),
-);
+import { AgendaPlanner } from "@/components/agenda/AgendaPlanner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AutoFlow Academy — Automação Visual No-Code para Marketing de Conteúdo" },
+      { title: "Agenda — AutoFlow Academy" },
       {
         name: "description",
-        content:
-          "Crie fluxos de automação visuais com RSS, OpenAI, Google Sheets e Buffer. Plataforma educacional no-code para criadores de conteúdo.",
+        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
-      { property: "og:title", content: "AutoFlow Academy — Automação Visual No-Code" },
+      { property: "og:title", content: "Agenda — AutoFlow Academy" },
       {
         property: "og:description",
-        content: "Plataforma educacional de automação visual para marketing de conteúdo.",
+        content: "Calendário visual mensal para criar, agendar e publicar posts no Instagram.",
       },
     ],
   }),
-  component: EditorPage,
+  component: AgendaHome,
 });
 
-function EditorPage() {
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [dataStoreOpen, setDataStoreOpen] = useState(false);
-
+function AgendaHome() {
   return (
-    <>
-      {/* Mobile/tablet notice */}
-      <div className="grid h-screen w-screen place-items-center bg-background p-6 lg:hidden">
-        <div className="max-w-md text-center">
-          <Monitor className="mx-auto size-12 text-primary" />
-          <h1 className="mt-4 text-2xl font-bold">Otimizado para Desktop</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            O AutoFlow Academy precisa de uma tela maior (mínimo 1024px) para a melhor experiência
-            de canvas. Abra em um computador para começar a automatizar.
-          </p>
-        </div>
-      </div>
+    <div className="flex h-screen flex-col bg-background">
+      <TopBar />
+      <main className="flex-1 overflow-hidden">
+        <AgendaPlanner />
+      </main>
+    </div>
+  );
+}
 
-      {/* Desktop editor */}
-      <div className="hidden h-screen w-screen flex-col overflow-hidden bg-background lg:flex">
-        <EditorHeader />
-        <div className="flex flex-1 overflow-hidden">
-          <AppSidebar
-            onOpenTemplates={() => setTemplatesOpen(true)}
-            onOpenDataStore={() => setDataStoreOpen(true)}
-          />
-          <main className="relative flex-1 overflow-hidden">
-            <CanvasErrorBoundary>
-              <Suspense fallback={<CanvasSkeleton />}>
-                <WorkflowCanvas />
-              </Suspense>
-            </CanvasErrorBoundary>
-            <AICopilotPanel />
-          </main>
-          <ConfigPanel />
+function TopBar() {
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
+      <div className="flex items-center gap-3">
+        <div
+          className="grid size-8 place-items-center rounded-lg text-white shadow-sm"
+          style={{
+            background: "linear-gradient(135deg, var(--brand-buffer) 0%, var(--brand-instagram) 100%)",
+          }}
+        >
+          <span className="text-sm font-black">⚡</span>
         </div>
-        <TemplatesDialog open={templatesOpen} onOpenChange={setTemplatesOpen} />
-        <DataStoreSheet open={dataStoreOpen} onOpenChange={setDataStoreOpen} />
-        <DebugPopover />
+        <span className="text-base font-bold">AutoFlow</span>
       </div>
-    </>
+      <nav className="flex items-center gap-1 rounded-full border border-border bg-background p-1">
+        <a
+          href="/"
+          className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+        >
+          📅 Agenda
+        </a>
+        <a
+          href="/fluxos"
+          className="rounded-full px-4 py-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          🔀 Fluxos
+        </a>
+      </nav>
+    </header>
   );
 }

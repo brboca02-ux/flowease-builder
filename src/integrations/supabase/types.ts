@@ -373,6 +373,7 @@ export type Database = {
           created_at: string
           default_buffer_profile_id: string | null
           display_name: string | null
+          notes: string | null
           timezone: string
           updated_at: string
           user_id: string
@@ -383,6 +384,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          notes?: string | null
           timezone?: string
           updated_at?: string
           user_id: string
@@ -393,6 +395,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          notes?: string | null
           timezone?: string
           updated_at?: string
           user_id?: string
