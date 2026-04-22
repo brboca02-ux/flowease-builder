@@ -929,3 +929,157 @@ export async function generatePostAI(args: {
     return { ok: false, error: sanitize((e as Error).message) };
   }
 }
+
+// =================== Webhook Credentials (persistente) ===================
+
+export type WebhookSlot = "make_primary" | "make_backup";
+
+export interface WebhookCredential {
+  id: string;
+  slot: WebhookSlot;
+  url: string;
+  is_valid: boolean;
+  last_heartbeat_at: string | null;
+  last_heartbeat_status: "ok" | "failed" | "pending" | null;
+}
+
+const STORAGE_KEY_LEGACY = "make_webhook_url";
+
+export function useWebhookCredentials() {
+  return useQuery({
+    queryKey: ["webhook-credentials"],
+    queryFn: async (): Promise<WebhookCredential[]> => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return [];
+      const { data, error } = await supabase
+        .from("user_credentials")
+        .select("id, label, encrypted_secret, is_valid, last_heartbeat_at, last_heartbeat_status")
+        .eq("user_id", auth.user.id)
+        .eq("provider", "webhook")
+        .in("label", ["make_primary", "make_backup"]);
+      if (error) throw error;
+      return (data ?? []).map((r) => ({
+        id: r.id,
+        slot: r.label as WebhookSlot,
+        url: r.encrypted_secret,
+        is_valid: r.is_valid,
+        last_heartbeat_at: r.last_heartbeat_at,
+        last_heartbeat_status: r.last_heartbeat_status as WebhookCredential["last_heartbeat_status"],
+      }));
+    },
+    refetchInterval: 60_000,
+  });
+}
+
+export function useUpsertWebhook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ slot, url }: { slot: WebhookSlot; url: string }) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      if (!url.startsWith("https://")) throw new Error("URL precisa ser HTTPS");
+
+      const { data: existing } = await supabase
+        .from("user_credentials")
+        .select("id")
+        .eq("user_id", auth.user.id)
+        .eq("provider", "webhook")
+        .eq("label", slot)
+        .maybeSingle();
+
+      if (existing) {
+        const { error } = await supabase
+          .from("user_credentials")
+          .update({
+            encrypted_secret: url,
+            is_valid: true,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("user_credentials").insert({
+          user_id: auth.user.id,
+          provider: "webhook",
+          label: slot,
+          encrypted_secret: url,
+          is_valid: true,
+        });
+        if (error) throw error;
+      }
+      try {
+        localStorage.removeItem(STORAGE_KEY_LEGACY);
+      } catch {
+        /* ignore */
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["webhook-credentials"] });
+    },
+  });
+}
+
+export function useDeleteWebhook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (slot: WebhookSlot) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      const { error } = await supabase
+        .from("user_credentials")
+        .delete()
+        .eq("user_id", auth.user.id)
+        .eq("provider", "webhook")
+        .eq("label", slot);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["webhook-credentials"] });
+    },
+  });
+}
+
+// =================== Image Generation ===================
+
+export function useGeneratePostImage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ post_id, style_hint }: { post_id: string; style_hint?: string }) => {
+      const { data, error } = await supabase.functions.invoke("generate-post-image", {
+        body: { post_id, style_hint },
+      });
+      if (error) throw new Error(error.message);
+      const payload = data as { ok: boolean; media_url?: string; preview_url?: string; error?: string };
+      if (!payload.ok) throw new Error(payload.error ?? "Falha ao gerar imagem");
+      return payload as { ok: true; media_url: string; preview_url: string | null; mime: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+}
+
+/**
+ * Resolve um media_url do banco (que pode ser caminho de bucket "post-media/...")
+ * para uma URL HTTPS exibível. Cacheia por id do post.
+ */
+export function useResolvedMediaUrl(post: Pick<Post, "id" | "media_url"> | null | undefined) {
+  return useQuery({
+    queryKey: ["resolved-media", post?.id, post?.media_url],
+    enabled: Boolean(post?.media_url),
+    queryFn: async () => {
+      const ref = post!.media_url!;
+      if (ref.startsWith("https://") || ref.startsWith("http://")) return ref;
+      const slash = ref.indexOf("/");
+      if (slash <= 0) return null;
+      const bucket = ref.slice(0, slash);
+      const path = ref.slice(slash + 1);
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60);
+      if (error) return null;
+      return data?.signedUrl ?? null;
+    },
+    staleTime: 30 * 60_000,
+  });
+}
+
