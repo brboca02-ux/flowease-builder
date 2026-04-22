@@ -35,6 +35,105 @@ export type Database = {
         }
         Relationships: []
       }
+      auto_pilot_config: {
+        Row: {
+          active_days: number[]
+          created_at: string
+          enabled: boolean
+          generation_day: number
+          generation_hour: number
+          last_generated_at: string | null
+          locked_categories: string[]
+          mix_educational: number
+          mix_engagement: number
+          mix_inspirational: number
+          mix_sales: number
+          posting_times: string[]
+          posts_per_day: number
+          require_approval: boolean
+          theme_anchor: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_days?: number[]
+          created_at?: string
+          enabled?: boolean
+          generation_day?: number
+          generation_hour?: number
+          last_generated_at?: string | null
+          locked_categories?: string[]
+          mix_educational?: number
+          mix_engagement?: number
+          mix_inspirational?: number
+          mix_sales?: number
+          posting_times?: string[]
+          posts_per_day?: number
+          require_approval?: boolean
+          theme_anchor?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_days?: number[]
+          created_at?: string
+          enabled?: boolean
+          generation_day?: number
+          generation_hour?: number
+          last_generated_at?: string | null
+          locked_categories?: string[]
+          mix_educational?: number
+          mix_engagement?: number
+          mix_inspirational?: number
+          mix_sales?: number
+          posting_times?: string[]
+          posts_per_day?: number
+          require_approval?: boolean
+          theme_anchor?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      autopilot_runs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          duration_ms: number | null
+          error_message: string | null
+          id: string
+          metadata: Json
+          posts_generated: number
+          status: string
+          triggered_by: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json
+          posts_generated?: number
+          status: string
+          triggered_by: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json
+          posts_generated?: number
+          status?: string
+          triggered_by?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       execution_queue: {
         Row: {
           created_at: string
@@ -226,20 +325,26 @@ export type Database = {
           buffer_post_id: string | null
           buffer_profile_id: string | null
           caption: string
+          content_category: string | null
           created_at: string
           error_message: string | null
+          external_post_url: string | null
+          generation_metadata: Json
           hashtags: string[]
           id: string
           media_type: string | null
           media_url: string | null
           next_retry_at: string | null
+          pending_approval: boolean
           post_type: Database["public"]["Enums"]["post_type"]
           posted_at: string | null
+          previous_caption: string | null
           published_confirmed_at: string | null
           quality_score: number | null
           retry_count: number
           scheduled_at: string | null
           service_update_id: string | null
+          source: string
           status: Database["public"]["Enums"]["post_status"]
           timezone: string
           title: string | null
@@ -251,20 +356,26 @@ export type Database = {
           buffer_post_id?: string | null
           buffer_profile_id?: string | null
           caption?: string
+          content_category?: string | null
           created_at?: string
           error_message?: string | null
+          external_post_url?: string | null
+          generation_metadata?: Json
           hashtags?: string[]
           id?: string
           media_type?: string | null
           media_url?: string | null
           next_retry_at?: string | null
+          pending_approval?: boolean
           post_type?: Database["public"]["Enums"]["post_type"]
           posted_at?: string | null
+          previous_caption?: string | null
           published_confirmed_at?: string | null
           quality_score?: number | null
           retry_count?: number
           scheduled_at?: string | null
           service_update_id?: string | null
+          source?: string
           status?: Database["public"]["Enums"]["post_status"]
           timezone?: string
           title?: string | null
@@ -276,20 +387,26 @@ export type Database = {
           buffer_post_id?: string | null
           buffer_profile_id?: string | null
           caption?: string
+          content_category?: string | null
           created_at?: string
           error_message?: string | null
+          external_post_url?: string | null
+          generation_metadata?: Json
           hashtags?: string[]
           id?: string
           media_type?: string | null
           media_url?: string | null
           next_retry_at?: string | null
+          pending_approval?: boolean
           post_type?: Database["public"]["Enums"]["post_type"]
           posted_at?: string | null
+          previous_caption?: string | null
           published_confirmed_at?: string | null
           quality_score?: number | null
           retry_count?: number
           scheduled_at?: string | null
           service_update_id?: string | null
+          source?: string
           status?: Database["public"]["Enums"]["post_status"]
           timezone?: string
           title?: string | null
@@ -443,30 +560,42 @@ export type Database = {
       }
       user_content_profile: {
         Row: {
+          brand_palette: Json | null
           created_at: string
           forbidden_topics: string[] | null
+          instagram_safe_palette: Json | null
           niche: string | null
           signature_phrases: string[] | null
+          site_analyzed_at: string | null
+          site_url: string | null
           target_audience: string | null
           updated_at: string
           user_id: string
           voice_tone: string | null
         }
         Insert: {
+          brand_palette?: Json | null
           created_at?: string
           forbidden_topics?: string[] | null
+          instagram_safe_palette?: Json | null
           niche?: string | null
           signature_phrases?: string[] | null
+          site_analyzed_at?: string | null
+          site_url?: string | null
           target_audience?: string | null
           updated_at?: string
           user_id: string
           voice_tone?: string | null
         }
         Update: {
+          brand_palette?: Json | null
           created_at?: string
           forbidden_topics?: string[] | null
+          instagram_safe_palette?: Json | null
           niche?: string | null
           signature_phrases?: string[] | null
+          site_analyzed_at?: string | null
+          site_url?: string | null
           target_audience?: string | null
           updated_at?: string
           user_id?: string
