@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 
@@ -14,13 +14,16 @@ const agendaSearchSchema = z.object({
 });
 
 /**
- * A home (/) redireciona para /agenda para que o layout com TabNav
- * (Calendário, Hoje, Rascunhos, Aprovação, Tendências, Templates,
- * Saúde, Debug, Setup Make, Ajustes) seja sempre exibido.
+ * A home (/) redireciona para /agenda usando <Navigate /> no componente.
+ * Não usamos beforeLoad+redirect aqui porque durante o boot do router
+ * pode causar "Could not find an active match from '/'".
  */
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(agendaSearchSchema),
-  beforeLoad: ({ search }) => {
-    throw redirect({ to: "/agenda", search });
-  },
+  component: RedirectToAgenda,
 });
+
+function RedirectToAgenda() {
+  const search = Route.useSearch();
+  return <Navigate to="/agenda" search={search} replace />;
+}
