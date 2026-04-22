@@ -23,7 +23,11 @@ import {
   Trash2,
   Copy,
   Check,
+  PartyPopper,
+  Activity,
+  X,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
@@ -103,6 +107,7 @@ export function MakeIntegrationForm() {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
   const lineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -121,6 +126,8 @@ export function MakeIntegrationForm() {
     const origin = rect
       ? { x: (rect.left + rect.width / 2) / window.innerWidth, y: rect.top / window.innerHeight }
       : { x: 0.5, y: 0.5 };
+    const palette = ["#10b981", "#34d399", "#a78bfa", "#60a5fa", "#fbbf24"];
+    // Burst 1 — na linha APP→MAKE
     confetti({
       particleCount: 60,
       spread: 70,
@@ -128,9 +135,22 @@ export function MakeIntegrationForm() {
       gravity: 0.9,
       ticks: 120,
       origin,
-      colors: ["#10b981", "#34d399", "#a78bfa", "#60a5fa"],
+      colors: palette,
       disableForReducedMotion: true,
     });
+    // Burst 2 — central da viewport, mais largo, depois de 150ms
+    setTimeout(() => {
+      confetti({
+        particleCount: 120,
+        spread: 110,
+        startVelocity: 45,
+        gravity: 1,
+        ticks: 180,
+        origin: { x: 0.5, y: 0.35 },
+        colors: palette,
+        disableForReducedMotion: true,
+      });
+    }, 150);
   };
 
   const handleTest = async () => {
@@ -165,6 +185,9 @@ export function MakeIntegrationForm() {
       if (data.ok) {
         fireConfetti();
         toast.success("Make recebeu o payload! 🎉");
+        setShowCelebration(true);
+        // Auto-dismiss da celebração em 8s
+        setTimeout(() => setShowCelebration(false), 8000);
         // Invalida o perfil para que o banner amarelo suma instantaneamente
         // assim que o backend marcar a integração como conectada.
         await queryClient.invalidateQueries({ queryKey: ["profile"] });
