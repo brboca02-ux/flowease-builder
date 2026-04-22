@@ -211,7 +211,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     const niche =
-      cp?.niche ?? "DSV Soluções — Recuperação de Crédito em Joinville/SC";
+      cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
     const voice = cp?.voice_tone ?? "Autoridade empática";
 
     const imageFormat: "1:1" | "9:16" =
