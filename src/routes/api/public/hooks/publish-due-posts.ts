@@ -205,9 +205,22 @@ async function processPost(
   post: DuePost,
   origin: string,
 ): Promise<{ id: string; outcome: "sent" | "retry" | "error"; reason?: string }> {
-  // 1. Validar mídia se houver
+  // 1. Resolver mídia (path do bucket → URL assinada) e validar
+  let resolvedMediaUrl: string | null = null;
   if (post.media_url) {
-    const ok = await validateMediaUrl(post.media_url);
+    resolvedMediaUrl = await resolveMediaUrl(admin, post.media_url);
+    if (!resolvedMediaUrl) {
+      await admin
+        .from("instagram_posts")
+        .update({
+          status: "error",
+          error_message: "MEDIA_INVALID",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", post.id);
+      return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
+    }
+    const ok = await validateMediaUrl(resolvedMediaUrl);
     if (!ok) {
       await admin
         .from("instagram_posts")
@@ -241,8 +254,12 @@ async function processPost(
     return { id: post.id, outcome: "error", reason: "WEBHOOK_NOT_CONFIGURED" };
   }
 
-  // 3. Enviar
-  const result = await sendToMake(webhookUrl, post, origin);
+  // 3. Enviar — passa o post mas com media_url já resolvida (HTTPS)
+  const result = await sendToMake(
+    webhookUrl,
+    { ...post, media_url: resolvedMediaUrl ?? post.media_url },
+    origin,
+  );
 
   if (result.ok) {
     await admin
