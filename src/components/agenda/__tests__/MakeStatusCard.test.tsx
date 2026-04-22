@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import { MakeStatusCard } from "../MakeStatusCard";
 
 interface MakeFixture {
@@ -103,7 +103,9 @@ describe("MakeStatusCard", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith("/api/public/hooks/infra-status");
 
-    await vi.advanceTimersByTimeAsync(60_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
