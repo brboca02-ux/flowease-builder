@@ -36,7 +36,7 @@ const TOOL = {
         target_audience: { type: "string", description: "Público-alvo em 1 frase." },
         signature_phrases: { type: "array", items: { type: "string" }, maxItems: 3 },
         suggested_hashtags: { type: "array", items: { type: "string" }, maxItems: 8, description: "Sem #, ex: marketing" },
-        local_market: { type: ["string", "null"], description: "Cidade/região se detectada (ex: Joinville/SC)" },
+        local_market: { type: ["string", "null"], description: "Cidade/região se detectada (ex: São Paulo/SP)" },
         brand_palette: {
           type: ["object", "null"],
           properties: {
