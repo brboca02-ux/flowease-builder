@@ -410,9 +410,16 @@ export async function callServer<T = unknown>({ path, body }: InvokeOptions): Pr
     body: JSON.stringify(body ?? {}),
   });
   const ct = res.headers.get("content-type") ?? "";
+  // If the server returned HTML, the route probably doesn't exist (SPA fallback served index.html).
+  if (ct.includes("text/html")) {
+    throw new Error(`Endpoint ${path} não encontrado (servidor devolveu HTML).`);
+  }
   const payload = ct.includes("application/json") ? await res.json() : await res.text();
   if (!res.ok) {
-    const msg = typeof payload === "string" ? payload : (payload as { error?: string }).error ?? "Erro";
+    const msg =
+      typeof payload === "string"
+        ? payload
+        : ((payload as { error?: string }).error ?? `HTTP ${res.status}`);
     throw new Error(msg);
   }
   return payload as T;

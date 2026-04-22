@@ -9,10 +9,10 @@ import {
   useUpdatePost,
   useDeletePost,
   useDuplicatePost,
-  callServer,
   type Post,
   type PostType,
 } from "@/lib/agenda-api";
+import { supabase } from "@/integrations/supabase/client";
 import { MediaUploader } from "./MediaUploader";
 import { HashtagsInput } from "./HashtagsInput";
 import { QualityScoreV3 } from "./QualityScoreV3";
@@ -80,12 +80,22 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
     }
     setGenerating(true);
     try {
-      const res = await callServer<{ caption: string; hashtags: string[] }>({
-        path: "/hooks/generate-post-ai",
-        body: { topic: aiTopic, postType, voiceTone: undefined },
-      });
-      setCaption(res.caption);
-      setHashtags(res.hashtags);
+      const { data, error } = await supabase.functions.invoke(
+        "generate-post-ai",
+        { body: { topic: aiTopic, postType } },
+      );
+      if (error) throw new Error(error.message ?? "Falha ao gerar");
+      const payload = data as {
+        ok?: boolean;
+        caption?: string;
+        hashtags?: string[];
+        error?: string;
+      };
+      if (!payload?.ok || !payload.caption) {
+        throw new Error(payload?.error ?? "Falha ao gerar");
+      }
+      setCaption(payload.caption);
+      setHashtags(payload.hashtags ?? []);
       toast.success("Conteúdo gerado com IA");
     } catch (e) {
       toast.error((e as Error).message);
