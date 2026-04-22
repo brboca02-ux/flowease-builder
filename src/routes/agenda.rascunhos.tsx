@@ -120,12 +120,16 @@ function RascunhosPage() {
                   <Badge variant="outline" className="bg-muted text-muted-foreground">
                     📝 Rascunho
                   </Badge>
-                  {p.scheduled_at && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <CalendarClock className="size-3" />
-                      {formatScheduledLocal(p.scheduled_at, tz)}
-                    </span>
-                  )}
+                  {p.scheduled_at &&
+                    (() => {
+                      const f = formatScheduledLocal(p.scheduled_at, tz);
+                      return f ? (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <CalendarClock className="size-3" />
+                          {f.date} · {f.time}
+                        </span>
+                      ) : null;
+                    })()}
                 </div>
                 <h3 className="mt-1.5 truncate text-sm font-semibold">
                   {p.title?.trim() || <span className="text-muted-foreground">Sem título</span>}
