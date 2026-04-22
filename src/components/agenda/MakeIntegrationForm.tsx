@@ -106,6 +106,7 @@ export function MakeIntegrationForm() {
   // ---- Bloco 2: Webhook URL + teste ----
   const [webhookUrl, setWebhookUrl] = useState("");
   const [testing, setTesting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const lineRef = useRef<HTMLDivElement>(null);
@@ -185,12 +186,19 @@ export function MakeIntegrationForm() {
       if (data.ok) {
         fireConfetti();
         toast.success("Make recebeu o payload! 🎉");
+        // Estado "Sincronizando…" — entre o sucesso do POST e o refetch
+        // do perfil. Evita que o usuário veja o pill amarelo "não conectado"
+        // por uma fração de segundo enquanto o React Query revalida.
+        setSyncing(true);
+        try {
+          await queryClient.invalidateQueries({ queryKey: ["profile"] });
+          await queryClient.refetchQueries({ queryKey: ["profile"] });
+        } finally {
+          setSyncing(false);
+        }
         setShowCelebration(true);
         // Auto-dismiss da celebração em 8s
         setTimeout(() => setShowCelebration(false), 8000);
-        // Invalida o perfil para que o banner amarelo suma instantaneamente
-        // assim que o backend marcar a integração como conectada.
-        await queryClient.invalidateQueries({ queryKey: ["profile"] });
       } else {
         toast.error(data.error ?? `Make respondeu HTTP ${data.status_code}`);
       }
