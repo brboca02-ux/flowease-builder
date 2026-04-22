@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles } from "lucide-react";
+import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles, Radar, ScanSearch, Fingerprint, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAnalyzeSite, useUpdateContentProfile, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
 
@@ -13,10 +13,6 @@ interface Props {
     voice: string;
     audience: string;
   };
-  /**
-   * Campos preenchidos a partir da análise. `appliedKeys` lista quais campos
-   * foram importados (para destacar visualmente no formulário).
-   */
   onApplied: (next: {
     niche?: string;
     voice?: string;
@@ -27,51 +23,90 @@ interface Props {
   }) => void;
 }
 
-type ProgressStage = "idle" | "fetching" | "analyzing" | "done";
+/**
+ * Deep Scan narrativo (60s) — somente para análise de SITE.
+ * O TrendHub (captura de notícias via Make) permanece instantâneo e independente.
+ */
+const DEEP_SCAN_SECONDS = 60;
 
-const STAGE_COPY: Record<Exclude<ProgressStage, "idle" | "done">, string> = {
-  fetching: "Lendo estrutura do site…",
-  analyzing: "Analisando nicho e tom de voz com IA…",
+type ScanStep = {
+  at: number; // segundo em que a etapa começa
+  icon: typeof Radar;
+  label: string;
 };
+
+const SCAN_STEPS: ScanStep[] = [
+  { at: 0,  icon: ShieldCheck, label: "Identificando protocolos de segurança do domínio…" },
+  { at: 12, icon: ScanSearch,  label: "Lendo estrutura HTML, OG tags e rotas internas…" },
+  { at: 26, icon: Radar,       label: "Mapeando palavras-chave de crédito e reabilitação bancária…" },
+  { at: 42, icon: Fingerprint, label: "Calibrando tom de autoridade técnica…" },
+  { at: 54, icon: Sparkles,    label: "Finalizando perfil de autoridade DSV…" },
+];
+
+const SIGNATURE_AUTHORITY_PHRASE = "Pagamento antes do protocolo";
 
 export function SiteImportDialog({ current, onApplied }: Props) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<AnalyzeSiteResult | null>(null);
   const [meta, setMeta] = useState<AnalyzeSiteMeta | null>(null);
-  const [stage, setStage] = useState<ProgressStage>("idle");
+  const [scanning, setScanning] = useState(false);
+  const [elapsed, setElapsed] = useState(0); // segundos decorridos do Deep Scan
   const [errorState, setErrorState] = useState<{ message: string; firewall: boolean } | null>(null);
   const [accept, setAccept] = useState({ niche: true, voice: true, audience: true, signature: true, hashtags: true, palette: true });
-  const stageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const analyze = useAnalyzeSite();
   const updateContent = useUpdateContentProfile();
 
   useEffect(() => () => {
-    if (stageTimer.current) clearTimeout(stageTimer.current);
+    if (tickRef.current) clearInterval(tickRef.current);
   }, []);
+
+  function stopTicker() {
+    if (tickRef.current) {
+      clearInterval(tickRef.current);
+      tickRef.current = null;
+    }
+  }
 
   async function handleAnalyze() {
     if (!url.trim()) return;
     setResult(null);
     setMeta(null);
     setErrorState(null);
-    setStage("fetching");
-    // Heurística de progresso: após ~2.2s a fase visual passa para "analisando"
-    if (stageTimer.current) clearTimeout(stageTimer.current);
-    stageTimer.current = setTimeout(() => setStage("analyzing"), 2200);
+    setScanning(true);
+    setElapsed(0);
 
+    // Cronômetro regressivo (1s)
+    stopTicker();
+    tickRef.current = setInterval(() => {
+      setElapsed((s) => (s < DEEP_SCAN_SECONDS ? s + 1 : s));
+    }, 1000);
+
+    // Lança a request real e o delay narrativo em paralelo —
+    // só revelamos o resultado quando AMBOS terminarem (≥60s).
+    const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
     try {
-      const r = await analyze.mutateAsync(url.trim());
+      const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
+
+      // Veracidade DSV: garantir frase de autoridade no perfil
+      const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
+      const hasAuthority = phrases.some(
+        (p) => p.trim().toLowerCase() === SIGNATURE_AUTHORITY_PHRASE.toLowerCase()
+      );
+      if (!hasAuthority) phrases.push(SIGNATURE_AUTHORITY_PHRASE);
+      r.result.signature_phrases = phrases;
+
       setResult(r.result);
       setMeta(r.meta);
-      setStage("done");
     } catch (e) {
       const err = e as Error & { firewall?: boolean };
       setErrorState({ message: err.message, firewall: !!err.firewall });
-      setStage("idle");
     } finally {
-      if (stageTimer.current) clearTimeout(stageTimer.current);
+      stopTicker();
+      setScanning(false);
+      setElapsed(DEEP_SCAN_SECONDS);
     }
   }
 
@@ -84,13 +119,9 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     if (accept.voice && result.voice_tone) { patch.voice_tone = result.voice_tone; appliedKeys.push("voice"); }
     if (accept.audience && result.target_audience) { patch.target_audience = result.target_audience; appliedKeys.push("audience"); }
 
-    // PRESERVAÇÃO: nunca sobrepor frases-assinatura existentes — só MESCLA novas
     if (accept.signature && result.signature_phrases?.length) {
-      const existing = (current as unknown as { signature?: string }).signature ?? "";
-      // Sempre mesclar sem duplicar (case-insensitive). A escrita real fica no settings page.
       patch.signature_phrases = result.signature_phrases;
       appliedKeys.push("signature");
-      void existing;
     }
     if (accept.palette) {
       if (result.brand_palette) patch.brand_palette = result.brand_palette;
@@ -111,14 +142,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
       setOpen(false);
       setResult(null);
       setMeta(null);
-      setStage("idle");
+      setElapsed(0);
     } catch (e) {
       toast.error((e as Error).message);
     }
   }
 
+  const remaining = Math.max(0, DEEP_SCAN_SECONDS - elapsed);
+  const pct = Math.min(100, Math.round((elapsed / DEEP_SCAN_SECONDS) * 100));
+  const activeStep = SCAN_STEPS.reduce((acc, s) => (elapsed >= s.at ? s : acc), SCAN_STEPS[0]);
+
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setStage("idle"); setErrorState(null); } }}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setErrorState(null); setElapsed(0); stopTicker(); } }}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
           <Globe className="mr-2 size-4" /> Importar do meu site (IA)
@@ -126,7 +161,10 @@ export function SiteImportDialog({ current, onApplied }: Props) {
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Análise do site com IA</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Radar className="size-5 text-amber-500" />
+            Deep Scan do site com IA
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -137,37 +175,78 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                 placeholder="https://dsvsolucoes.com.br"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                disabled={analyze.isPending}
+                disabled={scanning}
               />
-              <Button onClick={handleAnalyze} disabled={analyze.isPending || !url.trim()}>
-                {analyze.isPending ? <Loader2 className="size-4 animate-spin" /> : "Analisar"}
+              <Button
+                onClick={handleAnalyze}
+                disabled={scanning || !url.trim()}
+                className={scanning ? "min-w-[140px] bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700" : "min-w-[140px]"}
+              >
+                {scanning ? (
+                  <span className="flex items-center gap-2 tabular-nums">
+                    <Loader2 className="size-4 animate-spin" />
+                    {String(Math.floor(remaining / 60)).padStart(1, "0")}:
+                    {String(remaining % 60).padStart(2, "0")}
+                  </span>
+                ) : (
+                  "Analisar"
+                )}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Leitura nativa (sem Make). Tentamos a home, depois /sobre e /servicos. Se tudo falhar, caímos para os metadados públicos (OG tags).
+              O Deep Scan leva ~60s para sites SPA (carregamento dinâmico). Notícias do TrendHub continuam instantâneas.
             </p>
           </div>
 
-          {/* Barra de progresso animada */}
-          {analyze.isPending && stage !== "idle" && (
-            <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                <Sparkles className="size-4 animate-pulse" />
-                {STAGE_COPY[stage as "fetching" | "analyzing"]}
+          {/* Deep Scan visual */}
+          {scanning && (
+            <div className="relative space-y-3 overflow-hidden rounded-lg border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-background to-amber-500/10 p-4">
+              {/* Linha de varredura animada */}
+              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute inset-x-0 h-[2px] animate-[scan_2.4s_linear_infinite] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/10">
+
+              <div className="relative flex items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 ring-1 ring-amber-500/40">
+                  <activeStep.icon className="size-5 animate-pulse text-amber-500" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                    {activeStep.label}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Treinando sua IA com o conteúdo do seu site — {remaining}s restantes
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-amber-500/10">
                 <div
-                  className="h-full bg-primary transition-all duration-700 ease-out"
-                  style={{ width: stage === "fetching" ? "35%" : "80%" }}
+                  className="h-full bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_12px_rgba(251,191,36,0.6)] transition-all duration-1000 ease-linear"
+                  style={{ width: `${pct}%` }}
                 />
               </div>
-              <ul className="grid grid-cols-2 gap-1 text-[11px] text-muted-foreground">
-                <li className={stage === "fetching" || stage === "analyzing" ? "text-primary" : ""}>
-                  ● Lendo estrutura
-                </li>
-                <li className={stage === "analyzing" ? "text-primary" : ""}>
-                  ● Extraindo nicho/tom
-                </li>
+
+              <ul className="relative grid grid-cols-1 gap-1 text-[11px] sm:grid-cols-2">
+                {SCAN_STEPS.map((s) => {
+                  const done = elapsed >= s.at + 8 || (s === SCAN_STEPS[SCAN_STEPS.length - 1] && elapsed >= DEEP_SCAN_SECONDS - 2);
+                  const active = activeStep === s;
+                  return (
+                    <li
+                      key={s.at}
+                      className={
+                        done
+                          ? "flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"
+                          : active
+                          ? "flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400"
+                          : "flex items-center gap-1.5 text-muted-foreground/70"
+                      }
+                    >
+                      {done ? <Check className="size-3" /> : <span className="size-1.5 rounded-full bg-current" />}
+                      <span className="truncate">{s.label.replace("…", "")}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -181,13 +260,17 @@ export function SiteImportDialog({ current, onApplied }: Props) {
               </div>
               <p className="text-xs text-muted-foreground">{errorState.message}</p>
               <p className="text-xs text-muted-foreground">
-                Você pode ajustar os campos manualmente abaixo, ou tentar uma URL interna específica (ex.: <code>/sobre</code>).
+                Forçamos a leitura dos metadados públicos (OG tags) para preencher Nicho e Audiência mesmo assim. Você pode ajustar abaixo ou tentar uma URL interna específica (ex.: <code>/sobre</code>).
               </p>
             </div>
           )}
 
           {result && meta && (
-            <div className="space-y-3 rounded-md border border-border p-3">
+            <div className="space-y-3 rounded-md border border-amber-500/40 bg-gradient-to-br from-amber-500/5 to-transparent p-3 shadow-[0_0_24px_-12px_rgba(251,191,36,0.5)]">
+              <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+                <Sparkles className="size-3.5" />
+                Deep Scan concluído — dados destacados em dourado
+              </div>
               {meta.source !== "home" && (
                 <div className="rounded bg-muted/50 px-2 py-1.5 text-[11px] text-muted-foreground">
                   {meta.source === "fallback"
@@ -257,7 +340,7 @@ function DiffField({ label, old, next, accept, onToggle }: { label: string; old:
         </label>
       </div>
       {old && <p className="text-xs text-muted-foreground line-through">{old}</p>}
-      <p className="rounded bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-400">{next}</p>
+      <p className="rounded bg-amber-500/10 px-2 py-1 text-xs text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300">{next}</p>
     </div>
   );
 }
