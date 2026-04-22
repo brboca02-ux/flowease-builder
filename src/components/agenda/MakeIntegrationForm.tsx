@@ -106,6 +106,7 @@ export function MakeIntegrationForm() {
   // ---- Bloco 2: Webhook URL + teste ----
   const [webhookUrl, setWebhookUrl] = useState("");
   const [testing, setTesting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const lineRef = useRef<HTMLDivElement>(null);
@@ -185,12 +186,19 @@ export function MakeIntegrationForm() {
       if (data.ok) {
         fireConfetti();
         toast.success("Make recebeu o payload! 🎉");
+        // Estado "Sincronizando…" — entre o sucesso do POST e o refetch
+        // do perfil. Evita que o usuário veja o pill amarelo "não conectado"
+        // por uma fração de segundo enquanto o React Query revalida.
+        setSyncing(true);
+        try {
+          await queryClient.invalidateQueries({ queryKey: ["profile"] });
+          await queryClient.refetchQueries({ queryKey: ["profile"] });
+        } finally {
+          setSyncing(false);
+        }
         setShowCelebration(true);
         // Auto-dismiss da celebração em 8s
         setTimeout(() => setShowCelebration(false), 8000);
-        // Invalida o perfil para que o banner amarelo suma instantaneamente
-        // assim que o backend marcar a integração como conectada.
-        await queryClient.invalidateQueries({ queryKey: ["profile"] });
       } else {
         toast.error(data.error ?? `Make respondeu HTTP ${data.status_code}`);
       }
@@ -329,21 +337,31 @@ export function MakeIntegrationForm() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleTest} disabled={testing || !webhookUrl} className="gap-2">
-                {testing ? (
+              <Button onClick={handleTest} disabled={testing || syncing || !webhookUrl} className="gap-2">
+                {testing || syncing ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
                   <Send className="size-4" />
                 )}
-                {testing ? "Enviando…" : "Enviar Teste"}
+                {testing ? "Enviando…" : syncing ? "Sincronizando…" : "Enviar Teste"}
               </Button>
               {webhookUrl && (
-                <Button variant="ghost" size="sm" onClick={handleClear} className="gap-1.5 text-muted-foreground">
+                <Button variant="ghost" size="sm" onClick={handleClear} disabled={syncing} className="gap-1.5 text-muted-foreground">
                   <Trash2 className="size-3.5" />
                   Limpar Configuração
                 </Button>
               )}
             </div>
+
+            {/* Estado "Sincronizando…" — entre o POST OK e o refetch do perfil */}
+            {syncing && (
+              <div className="flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-xs animate-in fade-in" role="status" aria-live="polite">
+                <Loader2 className="size-3.5 animate-spin text-blue-600" />
+                <span className="text-blue-700 dark:text-blue-300">
+                  Sincronizando status da integração com seu perfil…
+                </span>
+              </div>
+            )}
 
             {/* Banner de celebração — auto-dismiss em 8s */}
             {showCelebration && testResult?.ok && (
