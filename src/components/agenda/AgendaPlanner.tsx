@@ -41,7 +41,35 @@ export function AgendaPlanner() {
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
-  const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
+  // URL state — survives F5, shareable, back/forward
+  const { month, year } = indexRouteApi.useSearch();
+  const navigate = indexRouteApi.useNavigate();
+  const isNavigating = useIsNavigating();
+
+  const cursor = useMemo(() => new Date(Date.UTC(year, month, 1, 12)), [year, month]);
+
+  const goMonth = (delta: number) => {
+    const next = new Date(Date.UTC(year, month + delta, 1, 12));
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        year: next.getUTCFullYear(),
+        month: next.getUTCMonth(),
+      }),
+    });
+  };
+
+  const goToday = () => {
+    const today = new Date();
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        year: today.getFullYear(),
+        month: today.getMonth(),
+      }),
+    });
+  };
+
   const [expandedYmd, setExpandedYmd] = useState<string | null>(null);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [createSlot, setCreateSlot] = useState<{ ymd: string; hm: string } | null>(null);
