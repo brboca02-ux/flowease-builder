@@ -14,10 +14,13 @@ import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
 import { Route as AgendaTemplatesRouteImport } from './routes/agenda.templates'
+import { Route as AgendaSetupMakeRouteImport } from './routes/agenda.setup-make'
 import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
 import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
+import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
+import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
 import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
 import { Route as ApiPublicHooksAutoPilotTickRouteImport } from './routes/api/public/hooks/auto-pilot-tick'
@@ -47,6 +50,11 @@ const AgendaTemplatesRoute = AgendaTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AgendaRoute,
 } as any)
+const AgendaSetupMakeRoute = AgendaSetupMakeRouteImport.update({
+  id: '/setup-make',
+  path: '/setup-make',
+  getParentRoute: () => AgendaRoute,
+} as any)
 const AgendaSettingsRoute = AgendaSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -62,11 +70,22 @@ const AgendaHealthRoute = AgendaHealthRouteImport.update({
   path: '/health',
   getParentRoute: () => AgendaRoute,
 } as any)
+const AgendaDebugRoute = AgendaDebugRouteImport.update({
+  id: '/debug',
+  path: '/debug',
+  getParentRoute: () => AgendaRoute,
+} as any)
 const AgendaAprovacaoRoute = AgendaAprovacaoRouteImport.update({
   id: '/aprovacao',
   path: '/aprovacao',
   getParentRoute: () => AgendaRoute,
 } as any)
+const ApiPublicHooksTestAutopilotRoute =
+  ApiPublicHooksTestAutopilotRouteImport.update({
+    id: '/api/public/hooks/test-autopilot',
+    path: '/api/public/hooks/test-autopilot',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksMakeCallbackRoute =
   ApiPublicHooksMakeCallbackRouteImport.update({
     id: '/api/public/hooks/make-callback',
@@ -91,27 +110,33 @@ export interface FileRoutesByFullPath {
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
+  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
+  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -119,14 +144,17 @@ export interface FileRoutesById {
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
+  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/settings': typeof AgendaSettingsRoute
+  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -135,41 +163,50 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/fluxos'
     | '/agenda/aprovacao'
+    | '/agenda/debug'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
+    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/test-autopilot'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/fluxos'
     | '/agenda/aprovacao'
+    | '/agenda/debug'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
+    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/test-autopilot'
   id:
     | '__root__'
     | '/'
     | '/agenda'
     | '/fluxos'
     | '/agenda/aprovacao'
+    | '/agenda/debug'
     | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/settings'
+    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/test-autopilot'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -179,6 +216,7 @@ export interface RootRouteChildren {
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
   ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
+  ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaTemplatesRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/agenda/setup-make': {
+      id: '/agenda/setup-make'
+      path: '/setup-make'
+      fullPath: '/agenda/setup-make'
+      preLoaderRoute: typeof AgendaSetupMakeRouteImport
+      parentRoute: typeof AgendaRoute
+    }
     '/agenda/settings': {
       id: '/agenda/settings'
       path: '/settings'
@@ -239,12 +284,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaHealthRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/agenda/debug': {
+      id: '/agenda/debug'
+      path: '/debug'
+      fullPath: '/agenda/debug'
+      preLoaderRoute: typeof AgendaDebugRouteImport
+      parentRoute: typeof AgendaRoute
+    }
     '/agenda/aprovacao': {
       id: '/agenda/aprovacao'
       path: '/aprovacao'
       fullPath: '/agenda/aprovacao'
       preLoaderRoute: typeof AgendaAprovacaoRouteImport
       parentRoute: typeof AgendaRoute
+    }
+    '/api/public/hooks/test-autopilot': {
+      id: '/api/public/hooks/test-autopilot'
+      path: '/api/public/hooks/test-autopilot'
+      fullPath: '/api/public/hooks/test-autopilot'
+      preLoaderRoute: typeof ApiPublicHooksTestAutopilotRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/make-callback': {
       id: '/api/public/hooks/make-callback'
@@ -272,18 +331,22 @@ declare module '@tanstack/react-router' {
 
 interface AgendaRouteChildren {
   AgendaAprovacaoRoute: typeof AgendaAprovacaoRoute
+  AgendaDebugRoute: typeof AgendaDebugRoute
   AgendaHealthRoute: typeof AgendaHealthRoute
   AgendaHojeRoute: typeof AgendaHojeRoute
   AgendaSettingsRoute: typeof AgendaSettingsRoute
+  AgendaSetupMakeRoute: typeof AgendaSetupMakeRoute
   AgendaTemplatesRoute: typeof AgendaTemplatesRoute
   AgendaIndexRoute: typeof AgendaIndexRoute
 }
 
 const AgendaRouteChildren: AgendaRouteChildren = {
   AgendaAprovacaoRoute: AgendaAprovacaoRoute,
+  AgendaDebugRoute: AgendaDebugRoute,
   AgendaHealthRoute: AgendaHealthRoute,
   AgendaHojeRoute: AgendaHojeRoute,
   AgendaSettingsRoute: AgendaSettingsRoute,
+  AgendaSetupMakeRoute: AgendaSetupMakeRoute,
   AgendaTemplatesRoute: AgendaTemplatesRoute,
   AgendaIndexRoute: AgendaIndexRoute,
 }
@@ -298,6 +361,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
   ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
+  ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

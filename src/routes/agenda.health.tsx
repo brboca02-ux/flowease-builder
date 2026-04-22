@@ -6,6 +6,8 @@ import { Activity, CheckCircle2, AlertTriangle, Clock, Webhook, Zap } from "luci
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { MakeStatusCard } from "@/components/agenda/MakeStatusCard";
+import { HealthAlerts } from "@/components/agenda/HealthAlerts";
+import { TestAutoPilotButton } from "@/components/agenda/TestAutoPilotButton";
 
 interface InfraStatus {
   cron: { active: boolean; schedule: string | null; last_run_at: string | null; last_run_status: string | null };
@@ -75,8 +77,12 @@ function HealthPage() {
 
   return (
     <div className="grid h-full grid-cols-1 gap-4 overflow-auto p-4 md:grid-cols-2 lg:grid-cols-4">
+      <HealthAlerts />
       <div className="md:col-span-2 lg:col-span-4">
         <MakeStatusCard />
+      </div>
+      <div className="md:col-span-2 lg:col-span-4">
+        <TestAutoPilotButton />
       </div>
       <Card className="p-4">
         <div className="flex items-center gap-3">
