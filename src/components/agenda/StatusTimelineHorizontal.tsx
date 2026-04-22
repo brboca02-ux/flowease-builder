@@ -12,6 +12,7 @@ const STEPS: { status: PostStatus; label: string }[] = [
 const ORDER: Record<PostStatus, number> = {
   draft: 0,
   scheduled: 1,
+  in_transit: 2,
   publishing: 2,
   sent_to_buffer: 2,
   awaiting_confirmation: 3,

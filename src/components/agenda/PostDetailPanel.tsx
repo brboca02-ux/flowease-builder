@@ -913,6 +913,7 @@ function EditMode(p: EditProps) {
     generation_metadata: {},
     previous_caption: null,
     external_post_url: null,
+    last_publish_attempt_at: null,
   };
 
   return (
