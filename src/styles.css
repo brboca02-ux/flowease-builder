@@ -285,3 +285,21 @@
     transform: translateX(100%);
   }
 }
+
+/* Deep Scan — linha de varredura amber para análise de site */
+@keyframes scan {
+  0% {
+    top: -2px;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
