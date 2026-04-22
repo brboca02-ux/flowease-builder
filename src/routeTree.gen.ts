@@ -13,6 +13,7 @@ import { Route as FluxosRouteImport } from './routes/fluxos'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
+import { Route as AgendaTrendsRouteImport } from './routes/agenda.trends'
 import { Route as AgendaTemplatesRouteImport } from './routes/agenda.templates'
 import { Route as AgendaSetupMakeRouteImport } from './routes/agenda.setup-make'
 import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
@@ -21,6 +22,7 @@ import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
+import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
 import { Route as ApiPublicHooksStorageCleanupRouteImport } from './routes/api/public/hooks/storage-cleanup'
@@ -46,6 +48,11 @@ const IndexRoute = IndexRouteImport.update({
 const AgendaIndexRoute = AgendaIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AgendaRoute,
+} as any)
+const AgendaTrendsRoute = AgendaTrendsRouteImport.update({
+  id: '/trends',
+  path: '/trends',
   getParentRoute: () => AgendaRoute,
 } as any)
 const AgendaTemplatesRoute = AgendaTemplatesRouteImport.update({
@@ -88,6 +95,12 @@ const AgendaAprovacaoRoute = AgendaAprovacaoRouteImport.update({
   path: '/aprovacao',
   getParentRoute: () => AgendaRoute,
 } as any)
+const ApiPublicHooksTrendCaptureRoute =
+  ApiPublicHooksTrendCaptureRouteImport.update({
+    id: '/api/public/hooks/trend-capture',
+    path: '/api/public/hooks/trend-capture',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksTestMakeWebhookRoute =
   ApiPublicHooksTestMakeWebhookRouteImport.update({
     id: '/api/public/hooks/test-make-webhook',
@@ -137,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/agenda/settings': typeof AgendaSettingsRoute
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
@@ -144,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
+  '/api/public/hooks/trend-capture': typeof ApiPublicHooksTrendCaptureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -156,6 +171,7 @@ export interface FileRoutesByTo {
   '/agenda/settings': typeof AgendaSettingsRoute
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
@@ -163,6 +179,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
+  '/api/public/hooks/trend-capture': typeof ApiPublicHooksTrendCaptureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,6 +194,7 @@ export interface FileRoutesById {
   '/agenda/settings': typeof AgendaSettingsRoute
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
+  '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
@@ -184,6 +202,7 @@ export interface FileRoutesById {
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
+  '/api/public/hooks/trend-capture': typeof ApiPublicHooksTrendCaptureRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -199,6 +218,7 @@ export interface FileRouteTypes {
     | '/agenda/settings'
     | '/agenda/setup-make'
     | '/agenda/templates'
+    | '/agenda/trends'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
@@ -206,6 +226,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
+    | '/api/public/hooks/trend-capture'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -218,6 +239,7 @@ export interface FileRouteTypes {
     | '/agenda/settings'
     | '/agenda/setup-make'
     | '/agenda/templates'
+    | '/agenda/trends'
     | '/agenda'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
@@ -225,6 +247,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
+    | '/api/public/hooks/trend-capture'
   id:
     | '__root__'
     | '/'
@@ -238,6 +261,7 @@ export interface FileRouteTypes {
     | '/agenda/settings'
     | '/agenda/setup-make'
     | '/agenda/templates'
+    | '/agenda/trends'
     | '/agenda/'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
@@ -245,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
+    | '/api/public/hooks/trend-capture'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -257,6 +282,7 @@ export interface RootRouteChildren {
   ApiPublicHooksStorageCleanupRoute: typeof ApiPublicHooksStorageCleanupRoute
   ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
   ApiPublicHooksTestMakeWebhookRoute: typeof ApiPublicHooksTestMakeWebhookRoute
+  ApiPublicHooksTrendCaptureRoute: typeof ApiPublicHooksTrendCaptureRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -287,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/agenda/'
       preLoaderRoute: typeof AgendaIndexRouteImport
+      parentRoute: typeof AgendaRoute
+    }
+    '/agenda/trends': {
+      id: '/agenda/trends'
+      path: '/trends'
+      fullPath: '/agenda/trends'
+      preLoaderRoute: typeof AgendaTrendsRouteImport
       parentRoute: typeof AgendaRoute
     }
     '/agenda/templates': {
@@ -345,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaAprovacaoRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/api/public/hooks/trend-capture': {
+      id: '/api/public/hooks/trend-capture'
+      path: '/api/public/hooks/trend-capture'
+      fullPath: '/api/public/hooks/trend-capture'
+      preLoaderRoute: typeof ApiPublicHooksTrendCaptureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/test-make-webhook': {
       id: '/api/public/hooks/test-make-webhook'
       path: '/api/public/hooks/test-make-webhook'
@@ -399,6 +439,7 @@ interface AgendaRouteChildren {
   AgendaSettingsRoute: typeof AgendaSettingsRoute
   AgendaSetupMakeRoute: typeof AgendaSetupMakeRoute
   AgendaTemplatesRoute: typeof AgendaTemplatesRoute
+  AgendaTrendsRoute: typeof AgendaTrendsRoute
   AgendaIndexRoute: typeof AgendaIndexRoute
 }
 
@@ -411,6 +452,7 @@ const AgendaRouteChildren: AgendaRouteChildren = {
   AgendaSettingsRoute: AgendaSettingsRoute,
   AgendaSetupMakeRoute: AgendaSetupMakeRoute,
   AgendaTemplatesRoute: AgendaTemplatesRoute,
+  AgendaTrendsRoute: AgendaTrendsRoute,
   AgendaIndexRoute: AgendaIndexRoute,
 }
 
@@ -427,6 +469,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksStorageCleanupRoute: ApiPublicHooksStorageCleanupRoute,
   ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
   ApiPublicHooksTestMakeWebhookRoute: ApiPublicHooksTestMakeWebhookRoute,
+  ApiPublicHooksTrendCaptureRoute: ApiPublicHooksTrendCaptureRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
