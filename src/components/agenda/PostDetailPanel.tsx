@@ -261,17 +261,18 @@ export function PostDetailPanel({
       return;
     }
     try {
-      const generation_metadata: Record<string, unknown> = {};
+      const metaObj: Record<string, string | number | string[]> = {};
       if (aiResult) {
-        generation_metadata.viral_score = aiResult.viral_score;
-        generation_metadata.next_post_suggestion =
-          aiResult.next_post_suggestion;
+        metaObj.viral_score = aiResult.viral_score;
+        metaObj.next_post_suggestion = aiResult.next_post_suggestion;
         if (postType === "reels") {
-          generation_metadata.avatar_script = aiResult.avatar_script;
-          generation_metadata.screen_captions = aiResult.screen_captions;
-          generation_metadata.retention_hook = aiResult.retention_hook;
+          metaObj.avatar_script = aiResult.avatar_script;
+          metaObj.screen_captions = aiResult.screen_captions;
+          metaObj.retention_hook = aiResult.retention_hook;
         }
       }
+      // Cast to satisfy Supabase Json type
+      const generation_metadata = metaObj as unknown as import("@/integrations/supabase/types").Json;
       const payload = {
         title: title || null,
         caption,
