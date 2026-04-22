@@ -246,7 +246,7 @@ Cada post deve ter:
       if (msg === "RATE_LIMIT" || msg === "CREDITS_EXHAUSTED") throw e;
       // Safe prompt fallback: 3 posts simples
       const safeSystem = `Você é um social media DSV. Gere 3 posts educativos curtos. Responda APENAS com JSON: {"posts":[{day_offset,time_slot,content_category,title,caption,hashtags:[3 strings]}]}.`;
-      const safeUser = `3 posts educativos sobre limpar nome em Joinville/SC. Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
+      const safeUser = `3 posts educativos sobre limpar nome (recuperação de crédito). Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
       generated = await callBatchAI({ system: safeSystem, user: safeUser }, false);
     }
 
