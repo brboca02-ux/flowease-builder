@@ -712,6 +712,8 @@ export type Database = {
           id: string
           is_valid: boolean
           label: string
+          last_heartbeat_at: string | null
+          last_heartbeat_status: string | null
           last_validated_at: string | null
           metadata: Json
           provider: Database["public"]["Enums"]["credential_provider"]
@@ -724,6 +726,8 @@ export type Database = {
           id?: string
           is_valid?: boolean
           label: string
+          last_heartbeat_at?: string | null
+          last_heartbeat_status?: string | null
           last_validated_at?: string | null
           metadata?: Json
           provider: Database["public"]["Enums"]["credential_provider"]
@@ -736,6 +740,8 @@ export type Database = {
           id?: string
           is_valid?: boolean
           label?: string
+          last_heartbeat_at?: string | null
+          last_heartbeat_status?: string | null
           last_validated_at?: string | null
           metadata?: Json
           provider?: Database["public"]["Enums"]["credential_provider"]
@@ -899,6 +905,15 @@ export type Database = {
           jobname: string
           schedule: string
         }[]
+      }
+      record_publish_metric: {
+        Args: {
+          _error_code?: string
+          _latency_ms?: number
+          _success: boolean
+          _user_id: string
+        }
+        Returns: undefined
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
