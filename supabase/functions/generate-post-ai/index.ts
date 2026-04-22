@@ -200,8 +200,11 @@ Deno.serve(async (req) => {
     const skipCache = body.skipCache === true;
 
     if (!topic) return json({ ok: false, error: "topic obrigatório" }, 400);
-    if (topic.length > 500) {
-      return json({ ok: false, error: "topic muito longo" }, 400);
+    // Limite generoso: prompts detalhados (briefings, planos de ação) podem
+    // facilmente passar de 500 chars. 8000 cobre praticamente qualquer caso
+    // sem estourar contexto dos modelos (Gemini/GPT-5 aceitam muito mais).
+    if (topic.length > 8000) {
+      return json({ ok: false, error: "topic muito longo (máx 8000 caracteres)" }, 400);
     }
 
     const { data: cp } = await supabase
