@@ -2,3 +2,12 @@ project_id = "nmtnxifymardsiycqjcc"
 
 [functions.ai-copilot]
 verify_jwt = false
+
+[functions.analyze-site]
+verify_jwt = true
+
+[functions.auto-pilot-generate]
+verify_jwt = false
+
+[functions.regenerate-post]
+verify_jwt = true
