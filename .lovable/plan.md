@@ -1,231 +1,188 @@
 
 
-# AutoFlow v4 — Execução Real Mínima + Engine de Verdade
+# Agenda Visual em Linha do Tempo + Acesso sem Login
 
-Plano focado: **execução real** RSS → OpenAI → Webhook (sem OAuth, sem mentira), engine com fila e retry, e os refinamentos críticos que você apontou. Mantém tudo do v4 anterior, mas troca "Produção (em breve)" por **"Produção (beta)"** funcional.
+Reorganização total da experiência para ficar **visual primeiro**: a Agenda vira a página principal (sem tela de login), com layout estilo "calendário planner" da imagem 1, e ao clicar num dia abre um painel rico estilo "página de recursos" da imagem 2 com prévia do post, status e melhorias.
 
-> **Premissa honesta:** só liberamos execução real para os 3 nós que conseguimos rodar 100% no Worker SSR sem OAuth: **RSS** (fetch público), **OpenAI** (via Lovable AI Gateway, já configurado), **Webhook** (POST HTTP). Buffer/Sheets/Instagram continuam só em simulação até termos OAuth e fila dedicada.
+## 1. Remover login obrigatório
 
-## 1. Execução real — Fase 1 (RSS → OpenAI → Webhook)
+- Tela `/login` é apagada e a `useRequireAuth` deixa de redirecionar.
+- Backend continua funcionando porque criamos uma **sessão anônima automática**: na primeira visita, `AuthProvider` chama `supabase.auth.signInAnonymously()` se não houver sessão. RLS continua válida (cada navegador = um `user_id` próprio). Sem fricção, sem perder o backend.
+- Botão discreto "Salvar progresso (criar conta)" no header — opcional, converte sessão anônima em conta real depois (`linkIdentity`).
+- Configuração: ativar "Anonymous sign-ins" nas configs de auth via migration.
 
-### Engine
-
-Server function `executeWorkflow({ workflowId, mode })`:
-
-```text
-1. lock por workflow (advisory lock no Postgres)
-2. carregar nodes/edges + topological sort
-3. preflightCheck() — bloqueia se inválido
-4. para cada node em ordem:
-     a. validar credencial (chamada real de teste se nunca validada)
-     b. executar handler do tipo
-     c. salvar execution_steps (input, output, duração, erro)
-     d. se erro: aplicar política do node (parar | continuar | retry)
-5. encerrar execution + métricas
-6. liberar lock
-```
-
-### Handlers reais (apenas estes na Fase 1)
-
-| Tipo | Implementação |
-|---|---|
-| `rss` | `fetch(url)` + parse XML com `fast-xml-parser` (Worker-safe). Saída: `{items: [{title, link, content, pubDate}]}`. **Status especial `EMPTY_RESULT`** se zero itens. |
-| `openai` | Chamada via Lovable AI Gateway (`google/gemini-2.5-flash` por padrão, free). Recebe `{prompt, input}`, devolve `{text, tokens, costEstimate}`. |
-| `webhook` | `fetch(url, {method, headers, body})`. Timeout 10s. Retry 3x com backoff exponencial (1s, 2s, 4s). |
-
-Demais nós (Buffer, Instagram, Sheets, etc.) levantam `UNSUPPORTED_IN_PRODUCTION` com mensagem clara: *"Este nó só roda em simulação. Em breve."*
-
-### Toggle no header
+## 2. Nova rota raiz: Agenda como página principal
 
 ```text
-[ 🧪 Simulação  |  🚀 Produção (beta) ]
+/                  → Agenda (calendário planner — antiga /agenda)
+/fluxos            → Editor visual de workflows (antiga /)
+/agenda/hoje, /agenda/templates, /agenda/health, /agenda/settings  ← preservadas
+/login             → REMOVIDA
 ```
 
-Banner permanente em modo Produção: *"Beta — só RSS, OpenAI e Webhook executam de verdade. Outros nós continuam simulados."*
-
-## 2. Tabela `execution_steps` (engine real)
-
-Adicionar à migração:
+Header global ganha 2 abas grandes:
 
 ```text
-execution_steps
-  id, execution_id (fk workflow_executions), node_id,
-  step_order, status ('pending'|'running'|'success'|'error'|'skipped'),
-  input_payload jsonb, output_payload jsonb,
-  error_code, error_message,
-  attempt int default 1, started_at, finished_at, duration_ms
+[ 📅 Agenda ]  [ 🔀 Fluxos ]
 ```
 
-Cada nó executado vira uma linha. Histórico mostra timeline real, não animação.
+## 3. Calendário Planner (novo `AgendaPlanner.tsx`) — visual da imagem 1
 
-### Lock por workflow (anti-race real)
-
-```sql
-SELECT pg_try_advisory_lock(hashtext(workflow_id::text));
-```
-
-Se já está rodando: server function devolve `{busy: true, currentExecutionId}` e UI mostra *"Já está executando — ver progresso"*.
-
-## 3. Persistência otimizada (resolve o jsonb gigante)
-
-**Problema apontado:** `workflow_versions.snapshot` cresce muito.
-
-**Solução:**
-- Manter só **5 versões** (trigger de cleanup, já previsto).
-- Comprimir snapshot com **gzip** antes de gravar (`bytea` em vez de `jsonb`). Tamanho típico: 80% menor.
-- Coluna `snapshot_hash` (sha256) para deduplicar — se hash igual à versão anterior, não cria nova.
-- Retenção de `execution_steps`: trigger apaga steps de execuções > 30 dias.
-
-## 4. Stores com selectors (anti re-render)
-
-Todos os componentes passam a usar selectors granulares:
-
-```ts
-// errado (re-renderiza a cada mudança):
-const store = useWorkflowStore()
-
-// certo:
-const nodes = useWorkflowStore(s => s.nodes)
-const isSimulating = useExecutionStore(s => s.isRunning)
-```
-
-Adicionar `shallow` do zustand onde lê múltiplos campos. Documentar em comentário no topo de cada store.
-
-## 5. Auto-resolver com bloqueio honesto
-
-Mantém os 2 botões (`🧪 Corrigir para teste` / `🔒 Resolver definitivamente`), mas:
-
-- Workflow com **qualquer nó em modo `demo`** → toggle Produção fica **desabilitado** com tooltip:
-  > ⚠️ Você está usando dados de teste em N nós. Execução real bloqueada até configurar credenciais reais.
-- Botão "Configurar todos" leva direto à página de credenciais.
-
-## 6. Validações honestas (sem fake)
-
-`validateRateLimitWindow` vira **estimativa explícita**:
+Substitui a grade semanal atual (`agenda.index.tsx`). Layout:
 
 ```text
-⚠️ Estimativa baseada em uso típico — pode variar.
-   OpenAI free tier: ~60 req/min. Seu workflow faz ~12/run.
+┌──────────────────────────────────────────────────────────────────┐
+│  Outubro 2025          [‹]  Hoje  [›]      [+ Novo post] [Gerar] │
+├─────────┬────────────────────────────────────────────────────────┤
+│         │  Dom  Seg  Ter  Qua  Qui  Sex  Sab                     │
+│  Notas  │  ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐                          │
+│ ┌─────┐ │  │28││29││30││ 1││ 2││ 3││ 4│   ← dias do mês (grid 6×7)│
+│ │     │ │  │  ││  ││  ││🟡││  ││🟢││  │     com chips coloridos  │
+│ │     │ │  └──┘└──┘└──┘└──┘└──┘└──┘└──┘     por status do post   │
+│ │     │ │  ...                                                   │
+│ └─────┘ │                                                        │
+│         │                                                        │
+│ Legenda │                                                        │
+│ 🟡 Rascunho                                                      │
+│ 🟢 Agendado                                                      │
+│ 🟣 No Buffer                                                     │
+│ 🔵 Publicando                                                    │
+│ ✅ Publicado                                                     │
+│ 🔴 Erro                                                          │
+└─────────┴────────────────────────────────────────────────────────┘
 ```
 
-Nunca apresenta como fato. Texto sempre começa com "Estimativa:".
+- **Painel lateral esquerdo** (320px): bloco "Notas" (textarea persistido em `profiles.notes`, novo campo) + Legenda colorida + mini-stats ("12 agendados esta semana · 3 rascunhos").
+- **Grid principal**: 6 linhas × 7 colunas (mês completo). Cada célula:
+  - Número do dia grande no canto.
+  - Background gradiente sutil colorido por status dominante (gradiente vermelho/laranja/verde como no mockup) — calculado a partir dos posts do dia.
+  - Até 3 chips empilhados com status + emoji + título curto. Mais que isso: "+N".
+  - Dia atual: borda gradiente animada.
+  - Dias fora do mês: opacidade 40%.
+- **Linha do tempo do dia (ao clicar)**: a célula expande inline mostrando uma **linha horizontal** dos posts do dia ordenados por hora, cada um como mini-card clicável (atende o pedido "todos os arquivos programados estarão em uma linha").
 
-## 7. Credenciais — segurança real
+## 4. Painel de detalhe rico (estilo imagem 2)
 
-- `pgsodium` com **chave gerenciada pelo Supabase** (não hardcoded).
-- Função `decrypt_credential(id)` é `SECURITY DEFINER`, só callable por server functions com `service_role`.
-- Frontend **nunca** vê o secret — só `is_valid`, `label`, `last_validated_at`.
-- Server function `testCredential(id)` faz chamada mínima real:
-  - OpenAI: `models.list` via Lovable Gateway
-  - Webhook: `OPTIONS` no endpoint
-  - Buffer: `GET /user.json` (quando ativarmos)
-- Resultado atualiza `is_valid` + `last_validated_at`.
-
-## 8. IA Co-Pilot — confiança + dúvida explícita
-
-Painel de interpretação ganha seção:
+Quando o usuário clica num post da linha do tempo, abre o **PostDetailPanel** (Sheet à direita, 600px), reformulado para parecer a "página de recursos":
 
 ```text
-Confiança: 78%
-
-Por que posso estar errado:
-• "postar" pode significar Instagram OU Buffer
-• Não detectei agendamento — assumi execução manual
-• "diariamente" → criei trigger schedule, mas você pode querer cron específico
-
-[Revisar prompt] [Aplicar mesmo assim]
+┌─ PÁGINA DO POST ──────────────────────── 🟡 Rascunho ──┐
+│  ┌──────────────────┐    [Tipo ▾]  [Hora ▾]            │
+│  │                  │    🌈 Status: Agendado            │
+│  │   PREVIEW IG     │    📅 14/Jan 08:00 BRT           │
+│  │   (mídia 1:1)    │    ⭐ Score: 78/100              │
+│  │                  │    ⏱  Próx ação: enviar p/Buffer │
+│  └──────────────────┘                                   │
+│                                                         │
+│  TÍTULO DO POST                                         │
+│  ─────────────────────────────                          │
+│  Legenda completa aqui em destaque com tipografia bold  │
+│  e emoji-friendly...                                    │
+│                                                         │
+│  #hashtag #automacao #marketing                         │
+│                                                         │
+│  💡 Melhorias sugeridas (3)                             │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │ ⚠ Legenda curta — adicione CTA no final         │   │
+│  │ ✨ Hashtags: misture nicho + amplas (5+5)       │   │
+│  │ 📐 Vídeo Reels deve ser 9:16, está 1:1          │   │
+│  └─────────────────────────────────────────────────┘   │
+│                                                         │
+│  TIMELINE DE STATUS                                     │
+│  ✓ Criado     ✓ Score OK   ○ Buffer   ○ Publicado      │
+│  ────●────────●────────────○──────────○                │
+│                                                         │
+│  [Editar legenda] [Trocar mídia] [✨ IA] [Publicar agora] │
+└─────────────────────────────────────────────────────────┘
 ```
 
-Geração 100% client-side em `copilotExplain.ts` — sem custo extra de IA.
+Diferenças vs. `PostEditorPanel` atual:
+- **Modo leitura visual primeiro** com botão "Editar" para entrar em modo edição (campos atuais).
+- **Preview Instagram-like** grande no topo (1:1 com legenda truncada estilo IG).
+- **Card de melhorias automáticas** baseado em `quality-score.ts` + `media-validation.ts` já existentes (regras: caption_length, hashtag_mix, aspect_ratio, schedule_conflict).
+- **Timeline visual horizontal** dos status (`PostTimeline` atualizado para horizontal com nodes).
+- **Badge de próxima ação** ("Em 4h será enviado pro Buffer").
 
-## 9. Histórico de execução — ações reais
+## 5. Status visuais aprimorados
 
-Cada execução no histórico ganha menu:
-- **Ver detalhes** (timeline com `execution_steps` reais)
-- **Reproduzir** (replay visual no canvas)
-- **Duplicar como novo workflow** ← novo
-- **Exportar JSON** (input/output completo de todos os steps) ← novo
-- **Comparar com execução X** (diff side-by-side de outputs) ← novo
+Cada status ganha **cor + ícone + descrição curta** num único componente `StatusChip`:
 
-## 10. Debug Pro de verdade
+| Status | Cor | Ícone | Texto curto |
+|---|---|---|---|
+| draft | cinza | 📝 | "Rascunho" |
+| scheduled | verde | 📅 | "Agendado p/ {hora}" |
+| publishing | azul pulsante | ⚡ | "Publicando agora" |
+| sent_to_buffer | roxo | 📤 | "No Buffer" |
+| awaiting_confirmation | âmbar | ⏳ | "Aguardando IG" |
+| posted | verde escuro | ✅ | "Publicado" |
+| error | vermelho | ⚠️ | "Erro: {motivo curto}" |
+| unknown | laranja | ❓ | "Verificando..." |
 
-Painel de debug por nó:
-- Tab **Input** / **Output** / **Logs** / **Headers**
-- Botão **Copiar JSON** (clipboard)
-- Botão **Exportar como cURL** (para webhooks)
-- Comparador de execuções: dropdown "Comparar com #142" → highlight de diferenças
+Hover em qualquer chip → tooltip com explicação completa + ação ("Tentar novamente" se erro).
 
-## 11. Tratamento dos modos de falha que você listou
+## 6. Backend para o primeiro post (já em pé)
 
-| Falha | Solução implementada |
-|---|---|
-| OpenAI mal configurado | `testCredential` antes de cada run; bloqueia se `is_valid=false` |
-| RSS vazio | Status `EMPTY_RESULT` + warning amarelo, não success verde |
-| Webhook falha | Retry 3x com backoff; após esgotar → `error` + log completo do response |
-| Execução duplicada | Advisory lock por workflow_id |
-| Resposta inesperada do node anterior | Schema validation entre nós (Zod por tipo de output) |
+O backend **já está pronto** — só faltam ajustes pequenos:
 
-## 12. Fila simples (sem Redis)
+- ✅ Tabela `instagram_posts` com RLS por `user_id`.
+- ✅ Bucket `post-media` para upload.
+- ✅ Edge functions: `generate-post-ai` (IA), `publish-post` (publica), realtime ativo.
+- 🆕 **Habilitar anonymous sign-in** (migration auth config).
+- 🆕 Adicionar coluna `notes text` em `profiles` para o bloco de notas lateral.
+- 🆕 Função SQL `compute_day_status(date)` para o gradiente de cor dominante por dia (otimização).
 
-Para Fase 1, fila é **in-database**:
+Fluxo do primeiro post (funciona end-to-end hoje):
+1. Usuário abre `/` → sessão anônima criada → vê calendário vazio.
+2. Clica num dia → "Novo post" → painel abre.
+3. Sobe imagem (vai pro bucket `post-media`).
+4. Escreve legenda OU clica "✨ IA" (chama `generate-post-ai`).
+5. Salva como agendado → `instagram_posts` com `status=scheduled`.
+6. Quando chegar a hora, cron já existente (`cron-process-scheduled`) envia pro Buffer.
+7. Realtime atualiza o chip no calendário em tempo real.
 
-```text
-execution_queue
-  id, workflow_id, user_id, mode, status ('queued'|'running'|'done'),
-  priority int default 0, created_at, started_at
-```
-
-Server function `enqueueExecution` insere; cron `process_queue` (rodando a cada 30s via pg_cron) pega o próximo `queued`, marca `running`, chama `executeWorkflow`. Mais simples que Redis e suficiente pra começar.
-
-Limite: **1 execução simultânea por usuário** na beta. UI mostra posição na fila.
-
-## Arquivos novos/alterados (delta sobre v4)
+## 7. Arquivos novos / alterados
 
 ```text
 NOVOS:
-+ supabase/migrations/...add_execution_engine.sql
-    - execution_steps, execution_queue, advisory_lock helpers
-+ src/lib/engine/executor.ts                       (orquestrador)
-+ src/lib/engine/handlers/rss.ts
-+ src/lib/engine/handlers/openai.ts
-+ src/lib/engine/handlers/webhook.ts
-+ src/lib/engine/topologicalSort.ts
-+ src/lib/engine/retryPolicy.ts
-+ src/lib/engine/schemaValidation.ts
-+ src/lib/engine/executor.functions.ts             (createServerFn wrappers)
-+ src/routes/api/public/cron-process-queue.ts      (cron endpoint, HMAC)
-+ src/components/workflow/ExecutionQueueBadge.tsx
-+ src/components/workflow/DebugCompareDialog.tsx
++ src/routes/index.tsx                           (substitui — vira AgendaPlanner)
++ src/routes/fluxos.tsx                          (move o editor de workflow pra cá)
++ src/components/agenda/AgendaPlanner.tsx        (calendário mensal estilo planner)
++ src/components/agenda/MonthGrid.tsx            (grid 6×7 com chips)
++ src/components/agenda/DayTimeline.tsx          (linha horizontal de posts do dia)
++ src/components/agenda/PostDetailPanel.tsx      (painel rico estilo imagem 2)
++ src/components/agenda/StatusChip.tsx           (chip unificado com tooltip)
++ src/components/agenda/SuggestionsCard.tsx      (melhorias automáticas)
++ src/components/agenda/SidebarNotes.tsx         (bloco de notas + legenda)
++ src/components/agenda/StatusTimelineHorizontal.tsx
++ supabase/migrations/...add_notes_anonymous.sql
+    - profiles.notes text
+    - habilita anonymous sign-ins (via auth config)
 
 ALTERADOS:
-~ src/components/workflow/ModeToggle.tsx           (Produção beta + bloqueio demo)
-~ src/components/workflow/StatusLegendPanel.tsx    (separar simulado vs real)
-~ src/components/workflow/ExecutionHistoryPanel.tsx (duplicar/exportar/comparar)
-~ src/components/workflow/AIInterpretationPanel.tsx ("Por que posso estar errado")
-~ src/components/credentials/CredentialModal.tsx   (testCredential antes de salvar)
-~ src/store/workflowStore.ts                       (selectors granulares)
-~ src/store/executionStore.ts                      (idem + lock state)
-~ src/lib/copilotExplain.ts                        (gera lista de incertezas)
-~ src/lib/validation/rateLimit.ts                  (texto "Estimativa: ...")
-~ supabase/migrations/...persistence.sql           (snapshot bytea + hash + cleanup)
+~ src/lib/auth.tsx                               (anônimo automático, sem useRequireAuth)
+~ src/routes/agenda.tsx                          (header com 2 abas Agenda/Fluxos)
+~ src/routes/agenda.index.tsx                    (redireciona p/ "/" — vira fallback)
+~ src/components/agenda/PostStatusBadge.tsx      (delegado pro novo StatusChip)
+~ src/components/agenda/PostTimeline.tsx         (variant horizontal grande)
+
+REMOVIDOS:
+- src/routes/login.tsx
 ```
 
-## Cron + segurança
+## 8. Fora de escopo (consciente)
 
-Endpoint `/api/public/cron-process-queue` valida HMAC com `CRON_SECRET` (novo segredo a pedir). pg_cron chama via `net.http_post` com header assinado. Sem secret válido → 401, sem efeito colateral.
+- **Conversão de sessão anônima → conta real** com merge de dados — fica como botão "Salvar progresso" sem fluxo de migração de posts (próxima iteração).
+- **Drag-and-drop de posts entre dias** no calendário mensal — entrega visual primeiro, drag fica para depois.
+- **Mobile** — calendário planner continua otimizado pra desktop (≥1024px), mobile vê lista vertical simples.
+- **Visualização ano inteiro** — só mês corrente por enquanto.
 
-## Fora de escopo (e por quê)
+## Ordem de execução
 
-- **Buffer/Instagram/Sheets execução real** — exigem OAuth + monitoramento de rate limit por conta. Continuam em simulação.
-- **Fila Redis (Upstash)** — pg_cron + advisory lock cobrem início. Migrar quando passar de ~10 execuções/min.
-- **Retry individual por nó na UI** — política é por nó no config, mas re-execução parcial fica para Fase 2.
-- **Preview de output antes de publicar** — vira card no histórico com botão "Aprovar e enviar" só quando ativarmos publishers.
-
-## Ordem de implementação (3 PRs)
-
-1. **PR1 — Engine + handlers reais** (executor, 3 handlers, execution_steps, lock, toggle Produção beta funcional).
-2. **PR2 — Fila + cron + credenciais com teste real** (queue, cron endpoint, testCredential, bloqueio demo).
-3. **PR3 — Polish** (selectors, debug compare/export, copilot "por que posso errar", duplicar execução, cleanup de snapshots).
-
-Quer que eu comece pelo PR1?
+1. Migration: anonymous auth + `profiles.notes`.
+2. Refatorar `auth.tsx` (anônimo automático).
+3. Mover editor de workflow `/` → `/fluxos`.
+4. Criar `AgendaPlanner` + `MonthGrid` em `/`.
+5. Criar `DayTimeline` + `PostDetailPanel` + `StatusChip` + `SuggestionsCard`.
+6. Remover `/login` e referências.
+7. Testar fluxo: abrir → criar post → agendar → publicar.
 
