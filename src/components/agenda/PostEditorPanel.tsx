@@ -139,17 +139,40 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
     }
   }
 
+  const [publishing, setPublishing] = useState(false);
+
   async function publishNow() {
     if (!post) {
       toast.error("Salve primeiro como rascunho.");
       return;
     }
+    if (!mediaUrl) {
+      toast.error("Adicione uma imagem antes de publicar.");
+      return;
+    }
+    setPublishing(true);
     try {
-      await callServer({ path: "/hooks/publish-post", body: { postId: post.id } });
+      const fullCaption = [caption, hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ")]
+        .filter(Boolean)
+        .join("\n\n");
+      const res = await fetch("https://hook.us2.make.com/68aaljrevowlrrmmyn4491c123bkqr8x", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          caption: fullCaption,
+          image_url: mediaUrl,
+          post_id: post.id,
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Webhook respondeu ${res.status}`);
+      }
       toast.success("Enviado para publicação");
       onClose();
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
+      setPublishing(false);
     }
   }
 
@@ -297,8 +320,8 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
                 <Save className="size-4" /> Agendar
               </Button>
               {post && (
-                <Button type="button" variant="default" onClick={publishNow}>
-                  <Send className="size-4" /> Publicar agora
+                <Button type="button" variant="default" onClick={publishNow} disabled={publishing}>
+                  <Send className="size-4" /> {publishing ? "Enviando..." : "Publicar agora"}
                 </Button>
               )}
             </div>
