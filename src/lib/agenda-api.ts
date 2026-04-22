@@ -417,3 +417,279 @@ export async function callServer<T = unknown>({ path, body }: InvokeOptions): Pr
   }
   return payload as T;
 }
+
+// =================== Auto Pilot Config ===================
+
+export function useAutoPilotConfig() {
+  return useQuery({
+    queryKey: ["autopilot-config"],
+    queryFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return null;
+      const { data, error } = await supabase
+        .from("auto_pilot_config")
+        .select("*")
+        .eq("user_id", auth.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as AutoPilotConfig | null;
+    },
+  });
+}
+
+export function useUpdateAutoPilotConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch: AutoPilotConfigUpdate) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      // upsert by user_id
+      const { data, error } = await supabase
+        .from("auto_pilot_config")
+        .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as AutoPilotConfig;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["autopilot-config"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+export function useAutopilotRuns(limit = 7) {
+  return useQuery({
+    queryKey: ["autopilot-runs", limit],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("autopilot_runs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data as AutopilotRun[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
+export function useGenerateNow() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      const { data, error } = await supabase.functions.invoke("auto-pilot-generate", {
+        body: { user_id: auth.user.id, triggered_by: "manual" },
+      });
+      if (error) throw error;
+      return data as { ok: boolean; posts_generated: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["autopilot-runs"] });
+    },
+  });
+}
+
+// =================== Site Analysis ===================
+
+export interface AnalyzeSiteResult {
+  niche: string | null;
+  voice_tone: string | null;
+  target_audience: string | null;
+  signature_phrases: string[];
+  suggested_hashtags: string[];
+  local_market: string | null;
+  brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
+  instagram_safe_palette: { bg: string; text: string; cta: string } | null;
+}
+
+export function useAnalyzeSite() {
+  return useMutation({
+    mutationFn: async (url: string) => {
+      const { data, error } = await supabase.functions.invoke("analyze-site", { body: { url } });
+      if (error) throw error;
+      const payload = data as { ok?: boolean; result?: AnalyzeSiteResult; error?: string; empty?: boolean };
+      if (!payload.ok || !payload.result) throw new Error(payload.error ?? "Falha na análise");
+      return payload.result;
+    },
+  });
+}
+
+// =================== Approval Queue ===================
+
+export function usePendingApproval() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const ch = supabase
+      .channel("pending-approval-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "instagram_posts", filter: "pending_approval=eq.true" },
+        () => qc.invalidateQueries({ queryKey: ["pending-approval"] }),
+      )
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [qc]);
+  return useQuery({
+    queryKey: ["pending-approval"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .select("*")
+        .eq("pending_approval", true)
+        .order("scheduled_at", { ascending: true });
+      if (error) throw error;
+      return data as Post[];
+    },
+  });
+}
+
+export function usePendingApprovalCount() {
+  return useQuery({
+    queryKey: ["pending-approval-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("instagram_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("pending_approval", true);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    refetchInterval: 15_000,
+  });
+}
+
+export function useApprovePost() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .update({ pending_approval: false, status: "scheduled" })
+        .eq("id", id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as Post;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval-count"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+}
+
+export function useBulkApprove() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      const { error } = await supabase
+        .from("instagram_posts")
+        .update({ pending_approval: false, status: "scheduled" })
+        .in("id", ids);
+      if (error) throw error;
+      return ids.length;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval-count"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+}
+
+export function useBulkReject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      const { error } = await supabase.from("instagram_posts").delete().in("id", ids);
+      if (error) throw error;
+      return ids.length;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval-count"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+}
+
+export interface RegenerateResult {
+  previous: { title: string | null; caption: string; hashtags: string[] };
+  next: { title: string | null; caption: string; hashtags: string[]; content_category: ContentCategory };
+}
+
+export function useRegeneratePost() {
+  return useMutation({
+    mutationFn: async ({ post_id, hint, new_category }: { post_id: string; hint: string; new_category?: ContentCategory }) => {
+      const { data, error } = await supabase.functions.invoke("regenerate-post", {
+        body: { post_id, hint, new_category },
+      });
+      if (error) throw error;
+      const payload = data as { ok: boolean; previous: RegenerateResult["previous"]; next: RegenerateResult["next"]; error?: string };
+      if (!payload.ok) throw new Error(payload.error ?? "Falha");
+      return { previous: payload.previous, next: payload.next };
+    },
+  });
+}
+
+export function useApplyRegenerate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, previous, next }: { id: string; previous: RegenerateResult["previous"]; next: RegenerateResult["next"] }) => {
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .update({
+          previous_caption: previous.caption,
+          title: next.title,
+          caption: next.caption,
+          hashtags: next.hashtags,
+          content_category: next.content_category,
+        })
+        .eq("id", id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as Post;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+    },
+  });
+}
+
+// =================== Conflict detection (next week) ===================
+
+export function useNextWeekConflicts() {
+  return useQuery({
+    queryKey: ["next-week-conflicts"],
+    queryFn: async () => {
+      const now = new Date();
+      const day = now.getDay();
+      const daysToMon = (8 - day) % 7 || 7;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + daysToMon);
+      monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23, 59, 59, 999);
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .select("id, scheduled_at, title, source")
+        .gte("scheduled_at", monday.toISOString())
+        .lte("scheduled_at", sunday.toISOString())
+        .eq("source", "manual");
+      if (error) throw error;
+      return (data ?? []) as Array<{ id: string; scheduled_at: string | null; title: string | null; source: string }>;
+    },
+  });
+}
