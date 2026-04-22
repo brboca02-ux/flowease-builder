@@ -39,14 +39,15 @@ Deno.serve(async (req) => {
     if (!post) return new Response(JSON.stringify({ error: "post não encontrado" }), { status: 404, headers: { ...CORS, "Content-Type": "application/json" } });
 
     const { data: cp } = await supabase.from("user_content_profile").select("*").eq("user_id", userData.user.id).maybeSingle();
-    const niche = cp?.niche ?? "DSV Soluções — Recuperação de Crédito em Joinville/SC";
+    const niche = cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
     const voice = cp?.voice_tone ?? "Autoridade empática";
 
     const targetCategory = new_category ?? post.content_category ?? "educational";
     const hintPrompt = HINT_PROMPTS[hint as Hint] ?? HINT_PROMPTS.vary;
 
-    const system = `Você é um Social Media Sr DSV (Joinville/SC). Voz: ${voice}. Nicho: ${niche}.
+    const system = `Você é um Social Media Sr DSV. Voz: ${voice}. Nicho: ${niche}.
 REGRAS DE OURO DSV: pagamento SEMPRE antes do protocolo. Nome PODE ser limpo ANTES da quitação.
+NÃO mencione cidades, estados ou regiões a menos que apareçam explicitamente no NICHO acima.
 Categoria alvo: ${targetCategory}.
 Responda APENAS com JSON puro: {"title":"...","caption":"...","hashtags":["#a","#b","#c"]}`;
 
