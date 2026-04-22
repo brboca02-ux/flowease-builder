@@ -156,12 +156,22 @@ Deno.serve(async (req) => {
     runId = runRow.id;
 
     // 2. Load config + content profile + profile (timezone)
-    const [{ data: cfg }, { data: cp }, { data: prof }] = await Promise.all([
+    const [cfgRes, { data: cp }, { data: prof }] = await Promise.all([
       supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
       supabase.from("user_content_profile").select("*").eq("user_id", user_id).maybeSingle(),
       supabase.from("profiles").select("timezone").eq("user_id", user_id).maybeSingle(),
     ]);
-    if (!cfg) throw new Error("Configuração de piloto automático não encontrada");
+    let cfg = cfgRes.data;
+    // Auto-cria config padrão se não existir (primeiro disparo manual / teste)
+    if (!cfg) {
+      const { data: newCfg, error: insErr } = await supabase
+        .from("auto_pilot_config")
+        .insert({ user_id, enabled: false })
+        .select("*")
+        .single();
+      if (insErr) throw new Error(`Falha ao criar config padrão: ${insErr.message}`);
+      cfg = newCfg;
+    }
     const tz = prof?.timezone ?? "America/Sao_Paulo";
     const config = cfg as unknown as AutoConfig;
     const contentProfile = (cp ?? {}) as ContentProfile;
