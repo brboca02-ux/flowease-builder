@@ -44,7 +44,7 @@ interface GeneratedPost {
   hashtags: string[];
 }
 
-const FIXED_HASHTAGS = ["CreditoJoinville", "RecuperacaoDeCredito", "DSVSolucoes"];
+const FIXED_HASHTAGS: string[] = ["RecuperacaoDeCredito", "DSVSolucoes"];
 
 const BATCH_TOOL = {
   type: "function",
