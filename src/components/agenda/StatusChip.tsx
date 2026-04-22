@@ -9,6 +9,7 @@ interface StatusMeta {
   fg: string;
   ring: string;
   dot: string;
+  glow?: string;
 }
 
 export const STATUS_META: Record<PostStatus, StatusMeta> = {
@@ -33,7 +34,7 @@ export const STATUS_META: Record<PostStatus, StatusMeta> = {
   publishing: {
     emoji: "⚡",
     label: "Publicando",
-    description: "Enviando agora para o Instagram via Buffer.",
+    description: "Enviando agora para o Instagram via Make.com.",
     bg: "bg-sky-100",
     fg: "text-sky-800",
     ring: "ring-sky-300",
@@ -41,17 +42,18 @@ export const STATUS_META: Record<PostStatus, StatusMeta> = {
   },
   sent_to_buffer: {
     emoji: "📤",
-    label: "No Buffer",
-    description: "Recebido pelo Buffer, aguardando publicar.",
+    label: "Em fila",
+    description: "Recebido pela automação, aguardando publicar.",
     bg: "bg-violet-100",
     fg: "text-violet-800",
     ring: "ring-violet-300",
     dot: "#8b5cf6",
+    glow: "shadow-[0_0_12px_rgba(139,92,246,0.45)] animate-pulse",
   },
   awaiting_confirmation: {
     emoji: "⏳",
     label: "Aguardando",
-    description: "Buffer enviou, esperando confirmação do Instagram.",
+    description: "Automação enviou, esperando confirmação do Instagram.",
     bg: "bg-amber-100",
     fg: "text-amber-800",
     ring: "ring-amber-300",
@@ -78,7 +80,7 @@ export const STATUS_META: Record<PostStatus, StatusMeta> = {
   unknown: {
     emoji: "❓",
     label: "Verificando",
-    description: "Estado indefinido — checando com Buffer.",
+    description: "Estado indefinido — checando com Make.com.",
     bg: "bg-orange-100",
     fg: "text-orange-800",
     ring: "ring-orange-300",
@@ -107,7 +109,7 @@ export function StatusChip({ status, size = "sm", showLabel = true, hint }: Prop
       <Tooltip>
         <TooltipTrigger asChild>
           <span
-            className={`inline-flex items-center rounded-full font-semibold ring-1 ${sizeClass} ${m.bg} ${m.fg} ${m.ring}`}
+            className={`inline-flex items-center rounded-full font-semibold ring-1 ${sizeClass} ${m.bg} ${m.fg} ${m.ring} ${m.glow ?? ""}`}
           >
             <span aria-hidden>{m.emoji}</span>
             {showLabel && <span>{m.label}</span>}
