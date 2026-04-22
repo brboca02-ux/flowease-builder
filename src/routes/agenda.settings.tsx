@@ -195,7 +195,7 @@ function SettingsPage() {
               rows={3}
               value={signature}
               onChange={(e) => setSignature(e.target.value)}
-              placeholder="DSV Soluções — Joinville/SC&#10;Pagamento antes do protocolo"
+              placeholder="DSV Soluções&#10;Pagamento antes do protocolo"
             />
           </div>
           <div className="space-y-1.5">
