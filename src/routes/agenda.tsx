@@ -60,7 +60,7 @@ const TABS: TabDef[] = [
 ];
 
 const WORLDS = [
-  { to: "/", label: "Agenda", icon: Calendar, matchPrefix: ["/", "/agenda"] },
+  { to: "/agenda", label: "Agenda", icon: Calendar, matchPrefix: ["/", "/agenda"] },
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
