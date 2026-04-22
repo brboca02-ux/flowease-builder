@@ -1,0 +1,151 @@
+// Cron tick: chamada hourly pelo pg_cron. Itera configs enabled cujo
+// generation_day + generation_hour batem na hora atual no tz do user
+// (assumimos tz padrão profiles.timezone) e dispara auto-pilot-generate.
+
+import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+
+interface AutoConfigRow {
+  user_id: string;
+  generation_day: number;
+  generation_hour: number;
+  last_generated_at: string | null;
+}
+
+interface ProfileRow {
+  user_id: string;
+  timezone: string;
+}
+
+function getLocalDayHour(tz: string): { day: number; hour: number } {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    weekday: "short",
+    hour: "numeric",
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(new Date());
+  const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Sun";
+  const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
+  const dayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+  return { day: dayMap[weekday] ?? 0, hour };
+}
+
+export const Route = createFileRoute("/api/public/hooks/auto-pilot-tick")({
+  server: {
+    handlers: {
+      POST: async () => {
+        const SUPABASE_URL = process.env.SUPABASE_URL ?? import.meta.env.VITE_SUPABASE_URL;
+        const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (!SUPABASE_URL || !SERVICE_KEY) {
+          return new Response(JSON.stringify({ error: "missing env" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+
+        const { data: configs, error: cfgErr } = await admin
+          .from("auto_pilot_config")
+          .select("user_id, generation_day, generation_hour, last_generated_at")
+          .eq("enabled", true);
+
+        if (cfgErr) {
+          return new Response(JSON.stringify({ error: cfgErr.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        const userIds = (configs ?? []).map((c: AutoConfigRow) => c.user_id);
+        if (userIds.length === 0) {
+          return new Response(
+            JSON.stringify({ ok: true, triggered: 0, message: "no enabled configs" }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+
+        const { data: profiles } = await admin
+          .from("profiles")
+          .select("user_id, timezone")
+          .in("user_id", userIds);
+
+        const tzMap = new Map<string, string>(
+          (profiles ?? []).map((p: ProfileRow) => [p.user_id, p.timezone || "America/Sao_Paulo"]),
+        );
+
+        const triggered: string[] = [];
+        const skipped: Array<{ user_id: string; reason: string }> = [];
+
+        for (const cfg of (configs ?? []) as AutoConfigRow[]) {
+          const tz = tzMap.get(cfg.user_id) ?? "America/Sao_Paulo";
+          const { day, hour } = getLocalDayHour(tz);
+
+          if (day !== cfg.generation_day || hour !== cfg.generation_hour) {
+            skipped.push({ user_id: cfg.user_id, reason: "not_scheduled_hour" });
+            continue;
+          }
+
+          // Anti double-fire: se já gerou nas últimas 6h, pula
+          if (cfg.last_generated_at) {
+            const lastMs = new Date(cfg.last_generated_at).getTime();
+            if (Date.now() - lastMs < 6 * 60 * 60 * 1000) {
+              skipped.push({ user_id: cfg.user_id, reason: "recently_generated" });
+              continue;
+            }
+          }
+
+          // Dispara edge function (fire-and-forget; não aguarda longo)
+          try {
+            const res = await fetch(`${SUPABASE_URL}/functions/v1/auto-pilot-generate`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${SERVICE_KEY}`,
+              },
+              body: JSON.stringify({
+                user_id: cfg.user_id,
+                triggered_by: "cron",
+              }),
+            });
+            if (res.ok) {
+              triggered.push(cfg.user_id);
+              await admin
+                .from("auto_pilot_config")
+                .update({ last_generated_at: new Date().toISOString() })
+                .eq("user_id", cfg.user_id);
+            } else {
+              skipped.push({ user_id: cfg.user_id, reason: `http_${res.status}` });
+            }
+          } catch (err) {
+            skipped.push({
+              user_id: cfg.user_id,
+              reason: `error: ${(err as Error).message}`,
+            });
+          }
+        }
+
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            triggered: triggered.length,
+            skipped: skipped.length,
+            details: { triggered, skipped },
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      },
+    },
+  },
+});
