@@ -6,12 +6,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
-interface CronJobRow {
-  jobname: string;
-  schedule: string;
-  active: boolean;
-}
-
 interface AutopilotRunRow {
   created_at: string;
   status: string;
@@ -41,22 +35,21 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
           auth: { autoRefreshToken: false, persistSession: false },
         });
 
-        // Cron job (via RPC custom OU fallback: assume ativo se tabela autopilot_runs teve run < 2h)
+        // Cron job — read via SQL RPC since cron schema isn't exposed via PostgREST.
+        // Fallback gracioso se a função não existir.
         let cronActive = false;
         let cronSchedule: string | null = null;
+        let cronJobName: string | null = null;
         try {
-          const { data: cronJobs } = await admin
-            .from("cron.job" as never)
-            .select("jobname, schedule, active")
-            .eq("jobname", "auto-pilot-tick-hourly")
-            .maybeSingle();
-          const job = cronJobs as CronJobRow | null;
-          if (job) {
-            cronActive = job.active;
-            cronSchedule = job.schedule;
+          const { data: cronRows } = await admin.rpc("get_autopilot_cron_status");
+          const row = (cronRows as Array<{ jobname: string; schedule: string; active: boolean }> | null)?.[0];
+          if (row) {
+            cronActive = row.active;
+            cronSchedule = row.schedule;
+            cronJobName = row.jobname;
           }
         } catch {
-          // pg_cron schema pode não estar exposto via PostgREST — fallback abaixo
+          // ignore — fallback abaixo
         }
 
         // Última run do auto-pilot
@@ -73,18 +66,19 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
           if (ageMs < 2 * 60 * 60 * 1000) {
             cronActive = true;
             cronSchedule = "0 * * * *";
+            cronJobName = "auto-pilot-tick-hourly";
           }
         }
 
         // Último callback do Make
-        const { data: lastMakeEvent } = await admin
+        const { data: lastMakeEvents } = await admin
           .from("post_events")
           .select("created_at, payload")
           .in("event_type", ["posted", "error"])
           .order("created_at", { ascending: false })
           .limit(20);
 
-        const makeEvent = (lastMakeEvent ?? []).find((e: PostEventRow) => {
+        const makeEvent = (lastMakeEvents ?? []).find((e: PostEventRow) => {
           const src = (e.payload as { source?: string })?.source;
           return src === "make_callback";
         });
@@ -103,18 +97,25 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
               : "unknown"
           : null;
 
+        // Idade do último callback (em horas, fracionário)
+        const callbackAgeHours = makeEvent
+          ? (Date.now() - new Date(makeEvent.created_at).getTime()) / (1000 * 60 * 60)
+          : null;
+
         return new Response(
           JSON.stringify({
             ok: true,
             cron: {
               active: cronActive,
               schedule: cronSchedule,
+              job_name: cronJobName,
               last_run_at: lastRun?.created_at ?? null,
               last_run_status: lastRun?.status ?? null,
             },
             make: {
               connected: Boolean(makeEvent),
               last_callback_at: makeEvent?.created_at ?? null,
+              last_callback_age_hours: callbackAgeHours,
               last_status: makeLastStatus,
               last_error: makePayload.error ?? null,
             },
@@ -123,7 +124,7 @@ export const Route = createFileRoute("/api/public/hooks/infra-status")({
           {
             headers: {
               "Content-Type": "application/json",
-              "Cache-Control": "public, max-age=60",
+              "Cache-Control": "public, max-age=30",
             },
           },
         );
