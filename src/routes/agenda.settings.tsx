@@ -154,7 +154,18 @@ function SettingsPage() {
               if (next.niche !== undefined) setNiche(next.niche);
               if (next.voice !== undefined) setVoice(next.voice);
               if (next.audience !== undefined) setAudience(next.audience);
-              if (next.signature?.length) setSignature(next.signature.join("\n"));
+              // PRESERVAÇÃO: nunca sobrepõe frases-assinatura existentes — mescla sem duplicar (case-insensitive)
+              if (next.signature?.length) {
+                const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
+                const seen = new Set(current.map((s) => s.toLowerCase()));
+                const merged = [...current];
+                for (const s of next.signature) {
+                  const k = s.trim().toLowerCase();
+                  if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
+                }
+                setSignature(merged.join("\n"));
+              }
+              setHighlighted(new Set(next.appliedKeys));
             }}
           />
         </div>
@@ -170,40 +181,56 @@ function SettingsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="niche">Nicho</Label>
+            <Label htmlFor="niche" className="flex items-center gap-2">
+              Nicho
+              {highlighted.has("niche") && <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">importado pela IA</span>}
+            </Label>
             <Input
               id="niche"
               value={niche}
               onChange={(e) => setNiche(e.target.value)}
               placeholder="Ex.: Recuperação de crédito"
+              className={highlighted.has("niche") ? "border-sky-400/60 bg-sky-500/5 ring-2 ring-sky-400/30 transition-all" : "transition-all"}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="voice">Tom de voz</Label>
+            <Label htmlFor="voice" className="flex items-center gap-2">
+              Tom de voz
+              {highlighted.has("voice") && <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">importado pela IA</span>}
+            </Label>
             <Input
               id="voice"
               value={voice}
               onChange={(e) => setVoice(e.target.value)}
               placeholder="Ex.: Autoridade empática, técnico mas acessível"
+              className={highlighted.has("voice") ? "border-sky-400/60 bg-sky-500/5 ring-2 ring-sky-400/30 transition-all" : "transition-all"}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="aud">Audiência-alvo</Label>
+            <Label htmlFor="aud" className="flex items-center gap-2">
+              Audiência-alvo
+              {highlighted.has("audience") && <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">importado pela IA</span>}
+            </Label>
             <Input
               id="aud"
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
               placeholder="Ex.: Adultos 28-55 com nome negativado"
+              className={highlighted.has("audience") ? "border-sky-400/60 bg-sky-500/5 ring-2 ring-sky-400/30 transition-all" : "transition-all"}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="sig">Frases-assinatura (uma por linha)</Label>
+            <Label htmlFor="sig" className="flex items-center gap-2">
+              Frases-assinatura (uma por linha)
+              {highlighted.has("signature") && <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">mescladas pela IA</span>}
+            </Label>
             <Textarea
               id="sig"
               rows={3}
               value={signature}
               onChange={(e) => setSignature(e.target.value)}
               placeholder="DSV Soluções&#10;Pagamento antes do protocolo"
+              className={highlighted.has("signature") ? "border-sky-400/60 bg-sky-500/5 ring-2 ring-sky-400/30 transition-all" : "transition-all"}
             />
           </div>
           <div className="space-y-1.5">
