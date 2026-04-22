@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +93,7 @@ function BlockHeader({
 }
 
 export function MakeIntegrationForm() {
+  const queryClient = useQueryClient();
   // ---- Bloco 1: Secret ----
   const [revealing, setRevealing] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
@@ -163,6 +165,9 @@ export function MakeIntegrationForm() {
       if (data.ok) {
         fireConfetti();
         toast.success("Make recebeu o payload! 🎉");
+        // Invalida o perfil para que o banner amarelo suma instantaneamente
+        // assim que o backend marcar a integração como conectada.
+        await queryClient.invalidateQueries({ queryKey: ["profile"] });
       } else {
         toast.error(data.error ?? `Make respondeu HTTP ${data.status_code}`);
       }
