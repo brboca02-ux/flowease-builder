@@ -80,7 +80,7 @@ async function validateMediaUrl(url: string): Promise<boolean> {
  * Resolve webhook URL — primeiro tenta credenciais do usuário, depois fallback global.
  */
 async function resolveWebhookUrl(
-  admin: ReturnType<typeof createClient>,
+  admin: AdminClient,
   userId: string,
 ): Promise<string | null> {
   const { data } = await admin
@@ -171,7 +171,7 @@ async function sendToMake(
 }
 
 async function processPost(
-  admin: ReturnType<typeof createClient>,
+  admin: AdminClient,
   post: DuePost,
   origin: string,
 ): Promise<{ id: string; outcome: "sent" | "retry" | "error"; reason?: string }> {
@@ -305,7 +305,7 @@ export const Route = createFileRoute("/api/public/hooks/publish-due-posts")({
           );
         }
 
-        const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+        const admin: AdminClient = createClient<Database>(SUPABASE_URL, SERVICE_KEY, {
           auth: { autoRefreshToken: false, persistSession: false },
         });
 
