@@ -49,7 +49,7 @@ export function AgendaPlanner() {
   const goMonth = (delta: number) => {
     const next = new Date(Date.UTC(year, month + delta, 1, 12));
     void navigate({
-      search: (prev) => ({
+      search: (prev: Record<string, unknown>) => ({
         ...prev,
         year: next.getUTCFullYear(),
         month: next.getUTCMonth(),
@@ -60,7 +60,7 @@ export function AgendaPlanner() {
   const goToday = () => {
     const today = new Date();
     void navigate({
-      search: (prev) => ({
+      search: (prev: Record<string, unknown>) => ({
         ...prev,
         year: today.getFullYear(),
         month: today.getMonth(),
