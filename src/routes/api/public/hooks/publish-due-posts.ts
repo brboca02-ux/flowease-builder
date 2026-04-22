@@ -46,6 +46,24 @@ const MAX_RETRIES = 3;
 const RETRY_DELAYS_MIN = [5, 15];
 const FETCH_TIMEOUT_MS = 15_000;
 
+async function recordMetric(
+  admin: AdminClient,
+  userId: string,
+  success: boolean,
+  errorCode?: string,
+  latencyMs?: number,
+): Promise<void> {
+  const args: {
+    _user_id: string;
+    _success: boolean;
+    _error_code?: string;
+    _latency_ms?: number;
+  } = { _user_id: userId, _success: success };
+  if (errorCode !== undefined) args._error_code = errorCode;
+  if (latencyMs !== undefined) args._latency_ms = latencyMs;
+  await admin.rpc("record_publish_metric", args);
+}
+
 function envOrThrow(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing env: ${name}`);
@@ -268,12 +286,7 @@ async function processPost(
           updated_at: new Date().toISOString(),
         })
         .eq("id", post.id);
-      await admin.rpc("record_publish_metric", {
-        _user_id: post.user_id,
-        _success: false,
-        _error_code: "MEDIA_INVALID",
-        _latency_ms: undefined,
-      });
+      await recordMetric(admin, post.user_id, false, "MEDIA_INVALID");
       return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
     }
     const ok = await validateMediaUrl(resolvedMediaUrl);
@@ -292,12 +305,7 @@ async function processPost(
         event_type: "publish_attempt",
         payload: { ok: false, reason: "MEDIA_EXPIRED" },
       });
-      await admin.rpc("record_publish_metric", {
-        _user_id: post.user_id,
-        _success: false,
-        _error_code: "MEDIA_EXPIRED",
-        _latency_ms: undefined,
-      });
+      await recordMetric(admin, post.user_id, false, "MEDIA_EXPIRED");
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
     }
   }
@@ -313,12 +321,7 @@ async function processPost(
         updated_at: new Date().toISOString(),
       })
       .eq("id", post.id);
-    await admin.rpc("record_publish_metric", {
-      _user_id: post.user_id,
-      _success: false,
-      _error_code: "WEBHOOK_NOT_CONFIGURED",
-      _latency_ms: undefined,
-    });
+    await recordMetric(admin, post.user_id, false, "WEBHOOK_NOT_CONFIGURED");
     return { id: post.id, outcome: "error", reason: "WEBHOOK_NOT_CONFIGURED" };
   }
 
@@ -389,12 +392,7 @@ async function processPost(
         webhook_slot: usedSlot,
       },
     });
-    await admin.rpc("record_publish_metric", {
-      _user_id: post.user_id,
-      _success: true,
-      _error_code: undefined,
-      _latency_ms: lastResult?.latencyMs ?? undefined,
-    });
+    await recordMetric(admin, post.user_id, true, undefined, lastResult?.latencyMs);
     return { id: post.id, outcome: "sent" };
   }
 
@@ -425,12 +423,7 @@ async function processPost(
         webhook_slot: usedSlot,
       },
     });
-    await admin.rpc("record_publish_metric", {
-      _user_id: post.user_id,
-      _success: false,
-      _error_code: errorCode,
-      _latency_ms: lastResult?.latencyMs ?? undefined,
-    });
+    await recordMetric(admin, post.user_id, false, errorCode, lastResult?.latencyMs);
     return { id: post.id, outcome: "error", reason: errorCode };
   }
 
@@ -461,12 +454,7 @@ async function processPost(
     },
   });
 
-  await admin.rpc("record_publish_metric", {
-    _user_id: post.user_id,
-    _success: false,
-    _error_code: errorCode,
-    _latency_ms: lastResult?.latencyMs ?? undefined,
-  });
+  await recordMetric(admin, post.user_id, false, errorCode, lastResult?.latencyMs);
 
   return { id: post.id, outcome: "retry", reason: errorCode };
 }
