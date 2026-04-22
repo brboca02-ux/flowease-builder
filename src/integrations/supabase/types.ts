@@ -594,6 +594,69 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_items: {
+        Row: {
+          channel_focus: string[]
+          consumed: boolean
+          consumed_at: string | null
+          consumed_post_id: string | null
+          created_at: string
+          dopamine_score: number
+          expires_at: string
+          hook_idea: string
+          id: string
+          keywords: string[]
+          source_name: string
+          source_url: string
+          suggested_format: Database["public"]["Enums"]["trend_format"]
+          summary: string
+          title: string
+          updated_at: string
+          url_hash: string
+          user_id: string
+        }
+        Insert: {
+          channel_focus?: string[]
+          consumed?: boolean
+          consumed_at?: string | null
+          consumed_post_id?: string | null
+          created_at?: string
+          dopamine_score?: number
+          expires_at?: string
+          hook_idea?: string
+          id?: string
+          keywords?: string[]
+          source_name?: string
+          source_url: string
+          suggested_format?: Database["public"]["Enums"]["trend_format"]
+          summary?: string
+          title: string
+          updated_at?: string
+          url_hash: string
+          user_id: string
+        }
+        Update: {
+          channel_focus?: string[]
+          consumed?: boolean
+          consumed_at?: string | null
+          consumed_post_id?: string | null
+          created_at?: string
+          dopamine_score?: number
+          expires_at?: string
+          hook_idea?: string
+          id?: string
+          keywords?: string[]
+          source_name?: string
+          source_url?: string
+          suggested_format?: Database["public"]["Enums"]["trend_format"]
+          summary?: string
+          title?: string
+          updated_at?: string
+          url_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_content_profile: {
         Row: {
           brand_palette: Json | null
@@ -860,6 +923,7 @@ export type Database = {
         | "error"
         | "skipped"
         | "empty_result"
+      trend_format: "feed" | "reels" | "story"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1031,6 +1095,7 @@ export const Constants = {
         "skipped",
         "empty_result",
       ],
+      trend_format: ["feed", "reels", "story"],
     },
   },
 } as const
