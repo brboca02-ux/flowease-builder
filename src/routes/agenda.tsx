@@ -18,6 +18,7 @@ import {
   PlugZap,
   FileEdit,
   TrendingUp,
+  ListOrdered,
 } from "lucide-react";
 
 export const Route = createFileRoute("/agenda")({
