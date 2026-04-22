@@ -320,8 +320,8 @@ export function PostEditorPanel({ open, post, defaultScheduledAt, defaultTimezon
                 <Save className="size-4" /> Agendar
               </Button>
               {post && (
-                <Button type="button" variant="default" onClick={publishNow}>
-                  <Send className="size-4" /> Publicar agora
+                <Button type="button" variant="default" onClick={publishNow} disabled={publishing}>
+                  <Send className="size-4" /> {publishing ? "Enviando..." : "Publicar agora"}
                 </Button>
               )}
             </div>
