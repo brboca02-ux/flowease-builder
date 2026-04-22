@@ -14,8 +14,11 @@
  */
 
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHmac } from "crypto";
+import type { Database } from "@/integrations/supabase/types";
+
+type AdminClient = SupabaseClient<Database>;
 
 interface DuePost {
   id: string;

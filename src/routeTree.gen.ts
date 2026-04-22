@@ -26,6 +26,7 @@ import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/pub
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
 import { Route as ApiPublicHooksStorageCleanupRouteImport } from './routes/api/public/hooks/storage-cleanup'
+import { Route as ApiPublicHooksPublishDuePostsRouteImport } from './routes/api/public/hooks/publish-due-posts'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
 import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
 import { Route as ApiPublicHooksAutoPilotTickRouteImport } from './routes/api/public/hooks/auto-pilot-tick'
@@ -119,6 +120,12 @@ const ApiPublicHooksStorageCleanupRoute =
     path: '/api/public/hooks/storage-cleanup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksPublishDuePostsRoute =
+  ApiPublicHooksPublishDuePostsRouteImport.update({
+    id: '/api/public/hooks/publish-due-posts',
+    path: '/api/public/hooks/publish-due-posts',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksMakeCallbackRoute =
   ApiPublicHooksMakeCallbackRouteImport.update({
     id: '/api/public/hooks/make-callback',
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -176,6 +184,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -199,6 +208,7 @@ export interface FileRoutesById {
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
+  '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/publish-due-posts'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/publish-due-posts'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -266,6 +278,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
+    | '/api/public/hooks/publish-due-posts'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -279,6 +292,7 @@ export interface RootRouteChildren {
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
   ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
+  ApiPublicHooksPublishDuePostsRoute: typeof ApiPublicHooksPublishDuePostsRoute
   ApiPublicHooksStorageCleanupRoute: typeof ApiPublicHooksStorageCleanupRoute
   ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
   ApiPublicHooksTestMakeWebhookRoute: typeof ApiPublicHooksTestMakeWebhookRoute
@@ -406,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksStorageCleanupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/publish-due-posts': {
+      id: '/api/public/hooks/publish-due-posts'
+      path: '/api/public/hooks/publish-due-posts'
+      fullPath: '/api/public/hooks/publish-due-posts'
+      preLoaderRoute: typeof ApiPublicHooksPublishDuePostsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/make-callback': {
       id: '/api/public/hooks/make-callback'
       path: '/api/public/hooks/make-callback'
@@ -466,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
   ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
+  ApiPublicHooksPublishDuePostsRoute: ApiPublicHooksPublishDuePostsRoute,
   ApiPublicHooksStorageCleanupRoute: ApiPublicHooksStorageCleanupRoute,
   ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
   ApiPublicHooksTestMakeWebhookRoute: ApiPublicHooksTestMakeWebhookRoute,
