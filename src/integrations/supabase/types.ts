@@ -772,6 +772,14 @@ export type Database = {
     }
     Functions: {
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
+      get_autopilot_cron_status: {
+        Args: never
+        Returns: {
+          active: boolean
+          jobname: string
+          schedule: string
+        }[]
+      }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
     }
