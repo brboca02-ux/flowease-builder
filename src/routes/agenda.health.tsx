@@ -130,6 +130,30 @@ function HealthPage() {
             <span className="size-2 rounded-full bg-emerald-500" />
             Cron de publicação: ativo (a cada minuto)
           </li>
+          <li className="flex items-center gap-2">
+            <Zap className="size-4 text-amber-500" />
+            <span
+              className={`size-2 rounded-full ${infra?.cron.active ? "bg-emerald-500" : "bg-yellow-500"}`}
+            />
+            Cron Auto-Pilot: {infra?.cron.active ? "Ativo (hourly)" : "Verificando…"}
+            {infra?.cron.last_run_at && (
+              <span className="text-xs text-muted-foreground">
+                · última run {formatDistanceToNow(new Date(infra.cron.last_run_at), { addSuffix: true, locale: ptBR })}
+              </span>
+            )}
+          </li>
+          <li className="flex items-center gap-2">
+            <Webhook className="size-4 text-blue-500" />
+            <span
+              className={`size-2 rounded-full ${infra?.make.connected ? "bg-emerald-500" : "bg-muted-foreground"}`}
+            />
+            Make Link: {infra?.make.connected ? "Conectado" : "Aguardando primeiro callback"}
+            {infra?.make.last_callback_at && (
+              <span className="text-xs text-muted-foreground">
+                · último {formatDistanceToNow(new Date(infra.make.last_callback_at), { addSuffix: true, locale: ptBR })}
+              </span>
+            )}
+          </li>
           <li className="text-xs text-muted-foreground">
             Timezone: {tz}
           </li>
