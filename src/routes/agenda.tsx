@@ -67,6 +67,10 @@ function AgendaLayout() {
   const navigate = useNavigate();
   const { data: profile } = useProfile();
 
+  // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real:
+  // perfil, autopilot config, perfil de conteúdo, posts, templates, hashtags e runs.
+  useGlobalRealtimeSync();
+
   useEffect(() => {
     // Login no longer required — anonymous session created automatically
   }, [user, loading, navigate]);
