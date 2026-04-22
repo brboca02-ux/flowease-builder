@@ -108,7 +108,7 @@ function SettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="bp">ID do perfil Buffer (opcional)</Label>
+              <Label htmlFor="bp">ID do perfil de publicação (opcional)</Label>
               <Input
                 id="bp"
                 value={bufferProfileId}

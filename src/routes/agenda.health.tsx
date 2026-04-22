@@ -130,7 +130,7 @@ function HealthPage() {
             <span
               className={`size-2 rounded-full ${profile?.buffer_connected ? "bg-emerald-500" : "bg-yellow-500"}`}
             />
-            Buffer: {profile?.buffer_connected ? "Conectado" : "Não conectado"}
+            Make.com: {profile?.buffer_connected ? "Conectado" : "Não conectado"}
           </li>
           <li className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-emerald-500" />
