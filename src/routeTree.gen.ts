@@ -20,6 +20,7 @@ import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
 import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
+import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
 import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
@@ -80,6 +81,12 @@ const AgendaAprovacaoRoute = AgendaAprovacaoRouteImport.update({
   path: '/aprovacao',
   getParentRoute: () => AgendaRoute,
 } as any)
+const ApiPublicHooksTestMakeWebhookRoute =
+  ApiPublicHooksTestMakeWebhookRouteImport.update({
+    id: '/api/public/hooks/test-make-webhook',
+    path: '/api/public/hooks/test-make-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksTestAutopilotRoute =
   ApiPublicHooksTestAutopilotRouteImport.update({
     id: '/api/public/hooks/test-autopilot',
@@ -121,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
+  '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -137,6 +145,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
+  '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -155,6 +164,7 @@ export interface FileRoutesById {
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
+  '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/test-autopilot'
+    | '/api/public/hooks/test-make-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/test-autopilot'
+    | '/api/public/hooks/test-make-webhook'
   id:
     | '__root__'
     | '/'
@@ -207,6 +219,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/test-autopilot'
+    | '/api/public/hooks/test-make-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -217,6 +230,7 @@ export interface RootRouteChildren {
   ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
   ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
+  ApiPublicHooksTestMakeWebhookRoute: typeof ApiPublicHooksTestMakeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -298,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaAprovacaoRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/api/public/hooks/test-make-webhook': {
+      id: '/api/public/hooks/test-make-webhook'
+      path: '/api/public/hooks/test-make-webhook'
+      fullPath: '/api/public/hooks/test-make-webhook'
+      preLoaderRoute: typeof ApiPublicHooksTestMakeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/test-autopilot': {
       id: '/api/public/hooks/test-autopilot'
       path: '/api/public/hooks/test-autopilot'
@@ -362,6 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
   ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
+  ApiPublicHooksTestMakeWebhookRoute: ApiPublicHooksTestMakeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
