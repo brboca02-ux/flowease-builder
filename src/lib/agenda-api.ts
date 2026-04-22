@@ -627,18 +627,8 @@ export function useAnalyzeSite() {
 // =================== Approval Queue ===================
 
 export function usePendingApproval() {
-  const qc = useQueryClient();
-  useEffect(() => {
-    const ch = supabase
-      .channel("pending-approval-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "instagram_posts", filter: "pending_approval=eq.true" },
-        () => qc.invalidateQueries({ queryKey: ["pending-approval"] }),
-      )
-      .subscribe();
-    return () => { void supabase.removeChannel(ch); };
-  }, [qc]);
+  // Realtime invalidation now handled centrally by useGlobalRealtimeSync
+  // (mounted at the /agenda layout). No need for a per-hook channel anymore.
   return useQuery({
     queryKey: ["pending-approval"],
     queryFn: async () => {
