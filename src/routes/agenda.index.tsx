@@ -29,5 +29,8 @@ export const Route = createFileRoute("/agenda")({
 });
 
 function AgendaCalendar() {
-  return <AgendaPlanner />;
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  return <AgendaPlanner search={search} navigate={navigate} />;
 }
