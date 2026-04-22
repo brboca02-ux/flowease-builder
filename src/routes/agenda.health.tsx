@@ -20,6 +20,20 @@ export const Route = createFileRoute("/agenda/health")({
 function HealthPage() {
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
+  const [infra, setInfra] = useState<InfraStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchInfra = () => {
+      fetch("/api/public/hooks/infra-status")
+        .then((r) => r.json())
+        .then((d: InfraStatus) => { if (!cancelled) setInfra(d); })
+        .catch(() => {});
+    };
+    fetchInfra();
+    const id = setInterval(fetchInfra, 60_000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, []);
 
   const range = useMemo(() => {
     const end = new Date();
