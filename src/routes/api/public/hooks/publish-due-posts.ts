@@ -423,12 +423,7 @@ async function processPost(
         webhook_slot: usedSlot,
       },
     });
-    await admin.rpc("record_publish_metric", {
-      _user_id: post.user_id,
-      _success: false,
-      _error_code: errorCode,
-      _latency_ms: lastResult?.latencyMs ?? undefined,
-    });
+    await recordMetric(admin, post.user_id, false, errorCode, lastResult?.latencyMs);
     return { id: post.id, outcome: "error", reason: errorCode };
   }
 
