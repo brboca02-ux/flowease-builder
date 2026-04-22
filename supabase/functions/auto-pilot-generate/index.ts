@@ -1,5 +1,5 @@
 // Edge function: generate weekly batch of Instagram posts via Lovable AI
-// DSV Soluções context: Joinville/SC, recuperação de crédito.
+// DSV Soluções context: recuperação de crédito.
 // Single batch JSON call (cost-optimized). Failover with simplified safe prompt.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
