@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Post } from "@/lib/agenda-api";
 import { PostStatusBadge } from "./PostStatusBadge";
 import { PostTimeline } from "./PostTimeline";
-import { Image as ImageIcon, Video } from "lucide-react";
+import { Image as ImageIcon, Video, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatScheduledLocal } from "@/lib/timezone";
 
@@ -47,6 +47,18 @@ export function PostCard({ post, tz, onClick, batchMode, selected }: Props) {
             </p>
           )}
           <PostTimeline status={post.status} />
+          {post.external_post_url && (
+            <a
+              href={post.external_post_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
+            >
+              <ExternalLink className="size-3" />
+              Ver no Instagram
+            </a>
+          )}
         </div>
       </div>
     </button>
