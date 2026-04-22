@@ -60,7 +60,7 @@ const TABS: TabDef[] = [
 ];
 
 const WORLDS = [
-  { to: "/", label: "Agenda", icon: Calendar, matchPrefix: ["/", "/agenda"] },
+  { to: "/agenda", label: "Agenda", icon: Calendar, matchPrefix: ["/", "/agenda"] },
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
@@ -90,7 +90,7 @@ function AgendaLayout() {
       {/* Header — fixed, never scrolls */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
         <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/agenda" className="flex items-center gap-2">
             <div
               className="grid size-8 place-items-center rounded-lg text-white shadow-sm"
               style={{
@@ -265,7 +265,7 @@ function AgendaNotFound() {
           A página que você procura não existe dentro da agenda.
         </p>
         <Link
-          to="/"
+          to="/agenda"
           className="mt-4 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           Voltar ao calendário
