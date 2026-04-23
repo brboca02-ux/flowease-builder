@@ -505,6 +505,7 @@ export function PostDetailPanel({
 // ============== VIEW MODE ==============
 
 function ViewMode({ post }: { post: Post }) {
+  const update = useUpdatePost();
   const meta = (post.generation_metadata ?? {}) as Record<string, unknown>;
   const viralScore =
     typeof meta.viral_score === "number" ? meta.viral_score : null;
@@ -589,14 +590,67 @@ function ViewMode({ post }: { post: Post }) {
       <SuggestionsCard post={post} />
       <StatusTimelineHorizontal status={post.status} />
 
-      {post.error_message && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-red-700">
-            Erro
-          </h4>
-          <p className="mt-1 text-xs text-red-800">{post.error_message}</p>
-        </div>
-      )}
+      {post.error_message && (() => {
+        const isWebhookGone =
+          /410|WEBHOOK_GONE|WEBHOOK_NOT_CONFIGURED|WEBHOOK_NOT_FOUND/i.test(post.error_message);
+        return (
+          <div
+            className={
+              isWebhookGone
+                ? "rounded-xl border border-red-300 bg-gradient-to-br from-red-50 to-amber-50 p-4 dark:border-red-800/60 dark:from-red-950/40 dark:to-amber-950/30"
+                : "rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/30"
+            }
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-300">
+                  {isWebhookGone ? "Webhook do Make.com expirou (410)" : "Erro"}
+                </h4>
+                <p className="mt-1 text-xs text-red-800 dark:text-red-200/90">
+                  {isWebhookGone
+                    ? "Cole a nova URL do webhook em Setup Make e tente publicar de novo."
+                    : post.error_message}
+                </p>
+                {isWebhookGone && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href="/agenda/setup-make"
+                      className="inline-flex items-center gap-1 rounded-md bg-[#C9A84C] px-2.5 py-1 text-[11px] font-bold text-[#0F1B3D] hover:bg-[#d4b658]"
+                    >
+                      Reconfigurar webhook
+                    </a>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const next = new Date(Math.ceil(Date.now() / 60_000) * 60_000 + 60_000);
+                          await update.mutateAsync({
+                            id: post.id,
+                            patch: {
+                              status: "scheduled",
+                              error_message: null,
+                              retry_count: 0,
+                              next_retry_at: null,
+                              scheduled_at: next.toISOString(),
+                            },
+                          });
+                          toast.success("Reagendado — Vigia tentará no próximo minuto");
+                        } catch (e) {
+                          toast.error((e as Error).message);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-red-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 dark:bg-red-950/50 dark:text-red-200"
+                    >
+                      <RotateCw className="size-3" /> Tentar publicar de novo
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {post.quality_score != null && (
         <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">

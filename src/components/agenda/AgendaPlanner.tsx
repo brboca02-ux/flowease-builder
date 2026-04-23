@@ -11,6 +11,7 @@ import { PostDetailPanel } from "./PostDetailPanel";
 import { SidebarNotes } from "./SidebarNotes";
 import { GenerateWeekDialog } from "./GenerateWeekDialog";
 import { BufferConnectionBanner } from "./BufferConnectionBanner";
+import { WebhookHealthBanner } from "./WebhookHealthBanner";
 
 function startOfMonth(d: Date): Date {
   const x = new Date(d);
@@ -126,6 +127,7 @@ export function AgendaPlanner() {
       </div>
 
       <div className="flex flex-1 flex-col overflow-hidden">
+        <WebhookHealthBanner />
         <BufferConnectionBanner />
 
         {/* Toolbar */}

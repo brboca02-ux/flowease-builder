@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useRealtimePosts, useUpdatePost, type Post } from "@/lib/agenda-api";
 import { QueueCard } from "@/components/agenda/QueueCard";
+import { WebhookHealthBanner } from "@/components/agenda/WebhookHealthBanner";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/agenda/fila")({
@@ -164,7 +165,9 @@ function AgendaFila() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-auto bg-gradient-to-b from-background via-background to-[#0F1B3D]/15 p-4">
+    <div className="flex h-full flex-col overflow-auto bg-gradient-to-b from-background via-background to-[#0F1B3D]/15">
+      <WebhookHealthBanner />
+      <div className="flex-1 p-4">
       {/* Header da fila */}
       <header className="mb-4 flex items-center justify-between gap-4">
         <div>
@@ -243,6 +246,7 @@ function AgendaFila() {
           </AnimatePresence>
         </div>
       )}
+      </div>
     </div>
   );
 }
