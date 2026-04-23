@@ -113,22 +113,6 @@ function ApprovalPage() {
       (filter === "all" || p.content_category === filter) &&
       (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter),
   );
-  const counts = posts.reduce(
-    (acc, p) => {
-      const c = (p.content_category ?? "educational") as ContentCategory;
-      acc[c] = (acc[c] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<ContentCategory, number>,
-  );
-  const formatCounts = posts.reduce(
-    (acc, p) => {
-      const f = (p.post_type ?? "feed") as PostType;
-      acc[f] = (acc[f] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<PostType, number>,
-  );
 
   function toggleSel(id: string) {
     setSelected((prev) => {
