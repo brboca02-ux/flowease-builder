@@ -168,85 +168,83 @@ function AgendaFila() {
     <div className="flex h-full flex-col overflow-auto bg-gradient-to-b from-background via-background to-[#0F1B3D]/15">
       <WebhookHealthBanner />
       <div className="flex-1 p-4">
-      {/* Header da fila */}
-      <header className="mb-4 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold">
-            <ListOrdered className="size-5 text-[#C9A84C]" />
-            Fila de Postagem
-            <span className="ml-2 rounded-full bg-[#1E3A8A]/15 px-2 py-0.5 text-xs font-semibold text-[#1E3A8A]">
-              {posts.length}
-            </span>
-          </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Timeline cronológica · O Vigia executa a cada 1 minuto
-          </p>
-        </div>
-        {conflictMinutes.size > 0 && (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs">
-            <strong className="text-destructive">⚠ {conflictMinutes.size} conflito(s) de horário</strong>
-            <div className="text-destructive/80">Use ±30min para resolver</div>
-          </div>
-        )}
-      </header>
-
-      {/* Loading */}
-      {isLoading && (
-        <div className="grid place-items-center py-16 text-sm text-muted-foreground">
-          Carregando fila...
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && posts.length === 0 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="grid place-items-center py-16"
-        >
-          <div className="max-w-sm rounded-xl border border-[#C9A84C]/20 bg-gradient-to-br from-[#0F1B3D]/40 to-[#1E3A8A]/30 p-8 text-center backdrop-blur-md">
-            <Sparkles className="mx-auto mb-3 size-8 text-[#C9A84C]" />
-            <h2 className="text-base font-bold text-white">Nada na fila ainda</h2>
-            <p className="mt-1 text-xs text-white/70">
-              Aprove posts em <strong>Aprovação</strong> para enchê-la.
+        <header className="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="flex items-center gap-2 text-lg font-bold">
+              <ListOrdered className="size-5 text-[#C9A84C]" />
+              Fila de Postagem
+              <span className="ml-2 rounded-full bg-[#1E3A8A]/15 px-2 py-0.5 text-xs font-semibold text-[#1E3A8A]">
+                {posts.length}
+              </span>
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Timeline cronológica · O Vigia executa a cada 1 minuto
             </p>
           </div>
-        </motion.div>
-      )}
+          {conflictMinutes.size > 0 && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs">
+              <strong className="text-destructive">
+                ⚠ {conflictMinutes.size} conflito(s) de horário
+              </strong>
+              <div className="text-destructive/80">Use ±30min para resolver</div>
+            </div>
+          )}
+        </header>
 
-      {/* Timeline */}
-      {posts.length > 0 && (
-        <div className="relative space-y-2">
-          {/* Linha vertical decorativa dourada */}
-          <span
-            className="pointer-events-none absolute left-[31px] top-2 bottom-2 w-px"
-            style={{
-              background:
-                "linear-gradient(to bottom, transparent, #C9A84C40 10%, #C9A84C40 90%, transparent)",
-            }}
-            aria-hidden
-          />
-          <AnimatePresence initial={false}>
-            {posts.map((p, i) => (
-              <QueueCard
-                key={p.id}
-                post={p}
-                tz={tz}
-                isFirst={i === 0}
-                isLast={i === posts.length - 1}
-                conflict={isConflict(p)}
-                busy={busyId === p.id}
-                onMoveUp={() => withBusy(p.id, () => swap(p, posts[i - 1]))}
-                onMoveDown={() => withBusy(p.id, () => swap(p, posts[i + 1]))}
-                onShift={(min) => withBusy(p.id, () => shift(p, min))}
-                onPublishNow={() => withBusy(p.id, () => publishNow(p))}
-                onPause={() => withBusy(p.id, () => pause(p))}
-              />
-            ))}
-          </AnimatePresence>
-        </div>
-      )}
+        {isLoading && (
+          <div className="grid place-items-center py-16 text-sm text-muted-foreground">
+            Carregando fila...
+          </div>
+        )}
+
+        {!isLoading && posts.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="grid place-items-center py-16"
+          >
+            <div className="max-w-sm rounded-xl border border-[#C9A84C]/20 bg-gradient-to-br from-[#0F1B3D]/40 to-[#1E3A8A]/30 p-8 text-center backdrop-blur-md">
+              <Sparkles className="mx-auto mb-3 size-8 text-[#C9A84C]" />
+              <h2 className="text-base font-bold text-white">Nada na fila ainda</h2>
+              <p className="mt-1 text-xs text-white/70">
+                Aprove posts em <strong>Aprovação</strong> para enchê-la.
+              </p>
+            </div>
+          </motion.div>
+        )}
+
+        {posts.length > 0 && (
+          <div className="relative space-y-2">
+            <span
+              className="pointer-events-none absolute left-[31px] top-2 bottom-2 w-px"
+              style={{
+                background:
+                  "linear-gradient(to bottom, transparent, #C9A84C40 10%, #C9A84C40 90%, transparent)",
+              }}
+              aria-hidden
+            />
+            <AnimatePresence initial={false}>
+              {posts.map((p, i) => (
+                <QueueCard
+                  key={p.id}
+                  post={p}
+                  tz={tz}
+                  isFirst={i === 0}
+                  isLast={i === posts.length - 1}
+                  conflict={isConflict(p)}
+                  busy={busyId === p.id}
+                  onMoveUp={() => withBusy(p.id, () => swap(p, posts[i - 1]))}
+                  onMoveDown={() => withBusy(p.id, () => swap(p, posts[i + 1]))}
+                  onShift={(min) => withBusy(p.id, () => shift(p, min))}
+                  onPublishNow={() => withBusy(p.id, () => publishNow(p))}
+                  onPause={() => withBusy(p.id, () => pause(p))}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
