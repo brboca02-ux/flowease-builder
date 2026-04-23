@@ -299,7 +299,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
 export const getJobWithItems = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }): Promise<{ json: string }> => {
     const { supabase } = context;
     const { data: job, error: jobErr } = await supabase
       .from("creative_jobs")
@@ -308,11 +308,7 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .maybeSingle();
     if (jobErr) throw new Error(jobErr.message);
     if (!job) {
-      return { job: null, items: [], draft: null } as {
-        job: Record<string, unknown> | null;
-        items: Record<string, unknown>[];
-        draft: Record<string, unknown> | null;
-      };
+      return { json: JSON.stringify({ job: null, items: [], draft: null }) };
     }
 
     const { data: items, error: itemsErr } = await supabase
@@ -322,23 +318,17 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .order("slot_index", { ascending: true });
     if (itemsErr) throw new Error(itemsErr.message);
 
-    let draft: Record<string, unknown> | null = null;
+    let draft: unknown = null;
     if (job.draft_id) {
       const { data: d } = await supabase
         .from("creative_drafts")
         .select("*")
         .eq("id", job.draft_id)
         .maybeSingle();
-      draft = (d as Record<string, unknown> | null) ?? null;
+      draft = d ?? null;
     }
 
-    return JSON.parse(
-      JSON.stringify({ job, items: items ?? [], draft }),
-    ) as {
-      job: Record<string, unknown> | null;
-      items: Record<string, unknown>[];
-      draft: Record<string, unknown> | null;
-    };
+    return { json: JSON.stringify({ job, items: items ?? [], draft }) };
   });
 
 // ====================================================================
