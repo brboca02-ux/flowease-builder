@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** mantido para compatibilidade — sempre false agora (sem login anônimo) */
   isAnonymous: boolean;
   signOut: () => Promise<void>;
 }
@@ -26,32 +27,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
+    // Setup do listener PRIMEIRO (best practice Supabase)
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
       setSession(newSession);
       setLoading(false);
     });
 
+    // Depois lê a sessão atual
     void (async () => {
       const { data } = await supabase.auth.getSession();
       if (!mounted) return;
-      if (data.session) {
-        setSession(data.session);
-        setLoading(false);
-        return;
-      }
-      // No session — auto sign in anonymously so backend (RLS) keeps working
-      try {
-        const { data: anon, error } = await supabase.auth.signInAnonymously();
-        if (error) throw error;
-        if (mounted) {
-          setSession(anon.session);
-          setLoading(false);
-        }
-      } catch (e) {
-        console.error("Falha no acesso anônimo", e);
-        if (mounted) setLoading(false);
-      }
+      setSession(data.session);
+      setLoading(false);
     })();
 
     return () => {
@@ -61,7 +49,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const user = session?.user ?? null;
-  const isAnonymous = Boolean(user?.is_anonymous);
 
   return (
     <AuthContext.Provider
@@ -69,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         loading,
-        isAnonymous,
+        isAnonymous: false,
         signOut: async () => {
           await supabase.auth.signOut();
         },
@@ -84,7 +71,6 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-/** Kept for backwards compatibility, but no longer redirects. */
 export function useRequireAuth() {
   const { user, loading } = useAuth();
   return { user, loading };
