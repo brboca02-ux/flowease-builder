@@ -560,11 +560,14 @@ export function MonthGrid({
                       tz={tz}
                       sourceYmd={cell.ymd}
                       inConflict={inConflict}
+                      isGolden={pHm ? isGoldenSlot(pHm) : false}
+                      isRecentlyMoved={recentlyMovedId === p.id}
                       onDragStart={() => setDraggingId(p.id)}
                       onDragEnd={() => {
                         setDraggingId(null);
                         setHoverYmd(null);
                       }}
+                      onShift={(delta) => shiftMinutes(p, delta)}
                       onClick={() => onToggleDay(cell.ymd)}
                     />
                   );
