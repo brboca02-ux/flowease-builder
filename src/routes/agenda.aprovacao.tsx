@@ -39,7 +39,7 @@ import {
 } from "@/lib/agenda-api";
 import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
-import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
+import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -330,7 +330,7 @@ function ApprovalPage() {
       </div>
 
       {compareData && (
-        <CompareDialog
+        <RegenerateCompareDialog
           data={compareData}
           onClose={() => setCompareData(null)}
         />
