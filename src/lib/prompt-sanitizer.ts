@@ -1,0 +1,94 @@
+// Sanitização e validação de prompts do Acelera IA.
+// Roda no client (validação visual antes do envio) e no server (defesa em profundidade).
+
+export interface ValidationResult {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+const INJECTION_PATTERNS: RegExp[] = [
+  /ignore\s+(?:all\s+|the\s+)?previous\s+(?:instructions|prompts?)/gi,
+  /disregard\s+(?:all\s+|the\s+)?(?:previous|above)/gi,
+  /^\s*system\s*:\s*/gim,
+  /<\|im_start\|>/gi,
+  /<\|im_end\|>/gi,
+  /\[\s*INST\s*\]/gi,
+];
+
+export function sanitizePrompt(input: string, max = 4000): string {
+  let s = String(input ?? "");
+  // Remove control chars exceto \n, \t
+  s = s.replace(/[\x00-\x08\x0B-\x1F\x7F]/g, "");
+  s = s.replace(/\r\n?/g, "\n");
+  s = s.replace(/[ \t]+/g, " ");
+  s = s.replace(/\n{3,}/g, "\n\n");
+  for (const re of INJECTION_PATTERNS) s = s.replace(re, "");
+  return s.trim().slice(0, max);
+}
+
+export interface AceleraSetup {
+  referenceImageUrl: string;
+  basePrompt: string;
+  productInfo: string;
+  variations: string[];
+  count: number;
+}
+
+export function validateInputs(setup: AceleraSetup): ValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (!setup.referenceImageUrl || !/^https?:\/\//i.test(setup.referenceImageUrl)) {
+    errors.push("Faça upload da imagem de referência.");
+  }
+  const product = sanitizePrompt(setup.productInfo, 800);
+  if (product.length < 20) {
+    errors.push("Descreva a oferta/nicho com pelo menos 20 caracteres.");
+  }
+  const base = sanitizePrompt(setup.basePrompt, 2000);
+  if (base.length < 10) {
+    errors.push("Prompt-base vazio ou muito curto. Use o botão 'Regerar prompt'.");
+  }
+  if (!Number.isFinite(setup.count) || setup.count < 6 || setup.count > 48) {
+    errors.push("Quantidade deve estar entre 6 e 48 criativos.");
+  }
+  const variations = (setup.variations || []).map((v) => sanitizePrompt(v, 200)).filter(Boolean);
+  if (variations.length === 0) {
+    warnings.push("Sem variações ativas — todos os criativos ficarão visualmente iguais.");
+  }
+  if (base.length + product.length > 3500) {
+    warnings.push("Prompt final muito grande — pode ser truncado.");
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+export function buildFinalPromptPreview(setup: AceleraSetup): string {
+  const base = sanitizePrompt(setup.basePrompt, 2000);
+  const product = sanitizePrompt(setup.productInfo, 800);
+  const variations = (setup.variations || [])
+    .map((v) => sanitizePrompt(v, 200))
+    .filter(Boolean);
+  return [
+    "▶ CONTEXTO DO PRODUTO/OFERTA:",
+    product || "—",
+    "",
+    "▶ INSTRUÇÕES BASE DE GERAÇÃO:",
+    base || "—",
+    "",
+    "▶ LAYOUT INVARIANTE (FIXO EM TODAS AS VARIAÇÕES):",
+    "• Logo no canto superior esquerdo (~10% da largura)",
+    "• Apresentador à direita (~45% da composição)",
+    "• Headline centralizada, bold, máx. 2 linhas",
+    "• CTA na base centralizado, com glow sutil",
+    "",
+    `▶ VARIAÇÕES APLICADAS (${variations.length}):`,
+    variations.length ? variations.map((v, i) => `${i + 1}. ${v}`).join("\n") : "— (nenhuma)",
+    "",
+    "▶ REGRAS:",
+    "• Variações afetam APENAS cores, expressões, iluminação e tom.",
+    "• Layout, headline, CTA e logo NUNCA mudam de posição.",
+    "• Resultado deve parecer da MESMA campanha (identidade visual).",
+  ].join("\n");
+}
