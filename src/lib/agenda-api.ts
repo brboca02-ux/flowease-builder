@@ -911,7 +911,7 @@ export function safeParseAIResponse(
 
 export async function generatePostAI(args: {
   topic: string;
-  postType: "feed" | "reels" | "story";
+  postType: PostType;
   only?: "image";
   skipImage?: boolean;
   skipCache?: boolean;
