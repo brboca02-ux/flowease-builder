@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.generate-post-image]
 verify_jwt = false
+
+[functions.scrape-trend]
+verify_jwt = true
+
+[functions.regenerate-draft]
+verify_jwt = true
