@@ -119,11 +119,12 @@ export function useCreativeJob(jobId: string | null | undefined) {
     },
     queryFn: async () => {
       const r = await getJobWithItems({ data: { jobId: jobId! } });
-      return {
-        job: r.job as CreativeJobRow | null,
-        items: r.items as CreativeJobItemRow[],
-        draft: r.draft as CreativeDraftRow | null,
+      const parsed = JSON.parse(r.json) as {
+        job: CreativeJobRow | null;
+        items: CreativeJobItemRow[];
+        draft: CreativeDraftRow | null;
       };
+      return parsed;
     },
   });
 
