@@ -4,13 +4,16 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CheckCircle2, Trash2, RefreshCw, Inbox, Loader2 } from "lucide-react";
+import { CheckCircle2, Trash2, RefreshCw, Inbox, Loader2, FileEdit } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   usePendingApproval,
   useApprovePost,
   useBulkApprove,
   useBulkReject,
+  useUpdatePost,
   useRegeneratePost,
   useApplyRegenerate,
   CATEGORY_META,
@@ -18,6 +21,8 @@ import {
   type Post,
   type RegenerateResult,
 } from "@/lib/agenda-api";
+import { enrichHashtags } from "@/lib/dsv-prompts";
+import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,11 +42,28 @@ export const Route = createFileRoute("/agenda/aprovacao")({
   component: ApprovalPage,
 });
 
+/**
+ * Enriquece hashtags do post no banco antes de aprovar.
+ * Retorna a lista de tags adicionadas para exibir no toast.
+ */
+async function enrichPostHashtags(post: Post): Promise<string[]> {
+  const { final, added } = enrichHashtags(post.hashtags ?? [], post.caption, post.title);
+  if (added.length === 0) return [];
+  const { error } = await supabase
+    .from("instagram_posts")
+    .update({ hashtags: final })
+    .eq("id", post.id);
+  if (error) throw error;
+  return added;
+}
+
 function ApprovalPage() {
   const { data: posts = [], isLoading } = usePendingApproval();
   const approve = useApprovePost();
   const bulkApprove = useBulkApprove();
   const bulkReject = useBulkReject();
+  const updatePost = useUpdatePost();
+  const qc = useQueryClient();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<ContentCategory | "all">("all");
   const [compareData, setCompareData] = useState<{ id: string; result: RegenerateResult } | null>(null);
@@ -69,14 +91,63 @@ function ApprovalPage() {
     setSelected(new Set(filtered.map((p) => p.id)));
   }
 
+  async function approveOne(p: Post) {
+    try {
+      const added = await enrichPostHashtags(p);
+      await approve.mutateAsync(p.id);
+      toast.success(
+        added.length > 0
+          ? `Aprovado · ${added.length} hashtag${added.length > 1 ? "s" : ""} DSV adicionada${added.length > 1 ? "s" : ""}`
+          : "Aprovado",
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function moveToDraft(p: Post) {
+    try {
+      // CRÍTICO: limpa scheduled_at para evitar disparo acidental do Vigia.
+      await updatePost.mutateAsync({
+        id: p.id,
+        patch: { status: "draft", pending_approval: false, scheduled_at: null },
+      });
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval-count"] });
+      qc.invalidateQueries({ queryKey: ["posts", "drafts"] });
+      toast.success("Movido para Rascunhos", {
+        description: "Sem agendamento — vai esperar você ajustar.",
+        action: {
+          label: "Ver rascunhos",
+          onClick: () => { window.location.href = "/agenda/rascunhos"; },
+        },
+      });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
   async function doBulkApprove() {
     if (selected.size === 0) return;
     if (!confirm(`Aprovar ${selected.size} posts?`)) return;
     try {
-      await bulkApprove.mutateAsync([...selected]);
-      toast.success(`${selected.size} posts aprovados`);
+      const ids = [...selected];
+      const targets = posts.filter((p) => ids.includes(p.id));
+      let totalAdded = 0;
+      for (const p of targets) {
+        const added = await enrichPostHashtags(p);
+        totalAdded += added.length;
+      }
+      await bulkApprove.mutateAsync(ids);
+      toast.success(
+        totalAdded > 0
+          ? `${ids.length} aprovados · ${totalAdded} hashtag${totalAdded > 1 ? "s" : ""} DSV injetada${totalAdded > 1 ? "s" : ""}`
+          : `${ids.length} posts aprovados`,
+      );
       setSelected(new Set());
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   async function doBulkReject() {
@@ -86,7 +157,9 @@ function ApprovalPage() {
       await bulkReject.mutateAsync([...selected]);
       toast.success(`${selected.size} rejeitados`);
       setSelected(new Set());
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   if (isLoading) {
@@ -135,14 +208,15 @@ function ApprovalPage() {
       </div>
 
       {/* Cards */}
-      <div className="space-y-2">
+      <div className="space-y-3">
         {filtered.map((p) => (
           <ApprovalCard
             key={p.id}
             post={p}
             selected={selected.has(p.id)}
             onToggle={() => toggleSel(p.id)}
-            onApprove={async () => { await approve.mutateAsync(p.id); toast.success("Aprovado"); }}
+            onApprove={() => approveOne(p)}
+            onMoveToDraft={() => moveToDraft(p)}
             onRegenerated={(result) => setCompareData({ id: p.id, result })}
           />
         ))}
@@ -169,11 +243,12 @@ function FilterChip({ active, onClick, label, color }: { active: boolean; onClic
   );
 }
 
-function ApprovalCard({ post, selected, onToggle, onApprove, onRegenerated }: {
+function ApprovalCard({ post, selected, onToggle, onApprove, onMoveToDraft, onRegenerated }: {
   post: Post;
   selected: boolean;
   onToggle: () => void;
-  onApprove: () => Promise<void>;
+  onApprove: () => Promise<void> | void;
+  onMoveToDraft: () => Promise<void> | void;
   onRegenerated: (r: RegenerateResult) => void;
 }) {
   const cat = (post.content_category ?? "educational") as ContentCategory;
@@ -184,52 +259,87 @@ function ApprovalCard({ post, selected, onToggle, onApprove, onRegenerated }: {
     try {
       const r = await regen.mutateAsync({ post_id: post.id, hint, new_category });
       onRegenerated(r);
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
-  const scheduledLabel = post.scheduled_at ? new Date(post.scheduled_at).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const scheduledLabel = post.scheduled_at
+    ? new Date(post.scheduled_at).toLocaleString("pt-BR", {
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
 
   return (
     <Card className="p-3">
-      <div className="flex items-start gap-3">
-        <Checkbox checked={selected} onCheckedChange={onToggle} className="mt-1" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge style={{ background: meta.color, color: "white" }}>{meta.emoji} {meta.label}</Badge>
-            <span className="text-xs text-muted-foreground">📅 {scheduledLabel}</span>
+      <div className="grid gap-4 md:grid-cols-[1fr_240px]">
+        {/* === Coluna texto + ações === */}
+        <div className="flex items-start gap-3">
+          <Checkbox checked={selected} onCheckedChange={onToggle} className="mt-1" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge style={{ background: meta.color, color: "white" }}>{meta.emoji} {meta.label}</Badge>
+              <span className="text-xs text-muted-foreground">📅 {scheduledLabel}</span>
+            </div>
+            {post.title && <p className="font-semibold">{post.title}</p>}
+            <p className="whitespace-pre-line text-sm text-muted-foreground">{post.caption}</p>
+            {post.hashtags.length > 0 && (
+              <p className="text-xs text-blue-600 dark:text-blue-400">{post.hashtags.join(" ")}</p>
+            )}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <Button size="sm" onClick={onApprove}>
+                <CheckCircle2 className="mr-1 size-3.5" /> Aprovar
+              </Button>
+              <Button size="sm" variant="outline" onClick={onMoveToDraft}>
+                <FileEdit className="mr-1 size-3.5" /> Rascunho
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" disabled={regen.isPending}>
+                    {regen.isPending ? (
+                      <Loader2 className="mr-1 size-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="mr-1 size-3.5" />
+                    )}
+                    Regenerar
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => doRegen("tone_shift")}>Mudar tom</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => doRegen("compress")}>Mais curto</DropdownMenuItem>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>Trocar categoria</DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      {(Object.keys(CATEGORY_META) as ContentCategory[]).map((c) => (
+                        <DropdownMenuItem key={c} onClick={() => doRegen("category_change", c)}>
+                          {CATEGORY_META[c].emoji} {CATEGORY_META[c].label}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => doRegen("full")}>Refazer do zero</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
-          {post.title && <p className="font-semibold">{post.title}</p>}
-          <p className="whitespace-pre-line text-sm text-muted-foreground">{post.caption}</p>
-          {post.hashtags.length > 0 && (
-            <p className="text-xs text-blue-600 dark:text-blue-400">{post.hashtags.join(" ")}</p>
-          )}
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            <Button size="sm" onClick={onApprove}><CheckCircle2 className="mr-1 size-3.5" /> Aprovar</Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={regen.isPending}>
-                  {regen.isPending ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <RefreshCw className="mr-1 size-3.5" />}
-                  Regenerar
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => doRegen("tone_shift")}>Mudar tom</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => doRegen("compress")}>Mais curto</DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>Trocar categoria</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {(Object.keys(CATEGORY_META) as ContentCategory[]).map((c) => (
-                      <DropdownMenuItem key={c} onClick={() => doRegen("category_change", c)}>
-                        {CATEGORY_META[c].emoji} {CATEGORY_META[c].label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => doRegen("full")}>Refazer do zero</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        </div>
+
+        {/* === Coluna preview do feed === */}
+        <div className="hidden md:block">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Preview no feed
+          </p>
+          <InstagramMockup
+            imageUrl={post.media_url}
+            caption={post.caption}
+            hashtags={post.hashtags}
+            postType={post.post_type === "story" ? "story" : post.post_type === "reels" ? "reels" : "feed"}
+          />
         </div>
       </div>
     </Card>
@@ -246,7 +356,9 @@ function CompareDialog({ data, onClose }: { data: { id: string; result: Regenera
       await apply.mutateAsync({ id: data.id, previous, next });
       toast.success("Versão nova aplicada");
       onClose();
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   return (
