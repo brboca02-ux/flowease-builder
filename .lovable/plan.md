@@ -1,280 +1,154 @@
-# Trend Scraper AI v2 — Pipeline 3 estágios + Fallbacks + Cache + Confiança
 
-Plano original aprovado, agora com os 6 incrementos (pipeline em 3 chamadas, fallback de scraping, score de confiança, UX incremental, cache por URL, template engine real) + arquitetura de 60s em fases.
 
-## Visão geral do fluxo
+# Trend Scanner DSV — Tags de Monitoramento + 10 Insights de Dor
 
-```text
-Cole URL → [Raspar Agora] → 60s budget total
- ┌─────────────────────────────────────────────────────────┐
- │ 0-2s   Cache hit? (trend_items por url_hash)           │
- │ 2-7s   Stage A: fetch HTML (5s timeout)                │
- │ 7-15s  Limpeza + extração local (h1, meta, OG, JSON-LD)│
- │ 15-18s Decide: conteúdo OK | Fallback OG | Fallback IA │
- │ 18-32s IA-1 EXTRAÇÃO  → 10 infos + confianca_extracao  │
- │ 32-45s IA-2 ANÁLISE   → keywords, ângulo, viral, ideias│
- │ 45-58s IA-3 GERAÇÃO   → 5 títulos + rascunho final     │
- │ 58-60s Buffer / salvar trend_items / responder         │
- └─────────────────────────────────────────────────────────┘
-```
+Refatoração orientada por palavras-chave configuráveis (bloqueio, penhora, juros, score, lei do superendividamento, renegociação, limpeza de nome, acordo, etc.) com painel interativo de tags, insights ancorados na dor + necessidade de **DSV antes do pagamento ao banco**, e títulos que obrigatoriamente carregam keywords detectadas.
 
-UX recebe **3 eventos via SSE** (`stage:extracted`, `stage:analyzed`, `stage:generated`) — cada um pinta uma parte da tela. Sensação: IA trabalhando ao vivo.
+---
 
-## UI final (1228×796 — exatamente o seu print, com os incrementos)
+## 1. Painel "Tags de Monitoramento" (Bloco 1 — UI)
+
+Novo componente `MonitoringTagsPanel` exibido acima dos campos de URL/idioma/template no `TrendScraper`.
 
 ```text
-┌────────────────────────────────────────────────────────────────┐
-│ [🔥 Raspar URL]  [📡 Vitrine Make.com]                          │
-├────────────────────────────────┬───────────────────────────────┤
-│ 1. Configurar Raspagem         │ 3. Escolher Template (5)      │
-│ [URL_____________] [Raspar▶]   │ Educar Inspirar Entreter      │
-│ Idioma:[auto▾] Qtd:[10▾]       │ Convencer Anunciar            │
-│ ▰▰▰▰▰▰▱▱▱▱ 60% Analisando…     │ (clique = só re-roda IA-3)    │
-│ 🟢 Confiança: Alta (87/100)    │                               │
-├────────────────────────────────┼───────────────────────────────┤
-│ 2. Informações Capturadas      │ 4. Rascunho Gerado pela IA    │
-│ 1. Título      [✏️] [Título]   │ Título sugerido (editável):   │
-│ 2. Resumo      [✏️] [Resumo]   │ {h1 reescrito}                │
-│ 3. Keyword           [Keyword] │ 5 variações: [viral][autorid] │
-│ … 10 itens, todos editáveis    │ [alerta][oportun][direto]     │
-│ Palavras-chave SEO: chips ✏️   │ Rascunho: …                   │
-│                                │ [Regenerar][Copiar][Salvar]   │
-└────────────────────────────────┴───────────────────────────────┘
- ⓘ 1.Cole URL ▸ 2.Raspar ▸ 3.Revisar ▸ 4.Template ▸ 5.Salvar
+┌─ 🎯 Tags de Monitoramento ─────────────── [Restaurar padrão] ─┐
+│  Escolha as dores que a IA deve priorizar na raspagem.         │
+│                                                                │
+│  Bloqueio judicial ✓   Penhora ✓   Juros abusivos ✓            │
+│  Score ✓   Lei do superendividamento ✓   Renegociação ✓        │
+│  Limpeza de nome ✓   Regularização ✓   Acordo ✓                │
+│  Recuperação financeira ✓   Negativação ✓   SPC/Serasa ✓       │
+│                                                                │
+│  ➕ Adicionar tag custom: [_______________] [+]                  │
+│                                                                │
+│  ✅ 9 tags ativas · ⚠️ Mín. 3 · persistido por usuário          │
+└────────────────────────────────────────────────────────────────┘
 ```
 
-Estados visuais do progresso:
+Comportamento:
+- Chips selecionáveis (toggle on/off) com cor dourada DSV quando ativos.
+- Input para adicionar custom tag (lowercase, kebab/slug, máx 32 chars, sem `#`).
+- Botão "X" em hover remove tag custom; defaults nunca são deletáveis (só desativados).
+- Persistência em `localStorage` com chave `dsv:monitoring_tags:v1` (estado por usuário no client; backend lê o que vier no payload).
+- Validação: mínimo 3 tags ativas para habilitar "Raspar agora".
+- Defaults DSV (sempre disponíveis, marcados por padrão):
+  - **Dor jurídica**: `bloqueio judicial`, `penhora`, `juros abusivos`, `lei do superendividamento`, `negativação`
+  - **Score / cadastro**: `score`, `spc`, `serasa`, `consulta cpf`
+  - **Reabilitação**: `renegociação`, `limpeza de nome`, `regularização`, `acordo`, `recuperação financeira`
 
-- **0–30%** "🔎 Buscando conteúdo da página…"
-- **30–70%** "🧠 Analisando informações relevantes…"
-- **70–100%** "✍️ Gerando rascunho estratégico…"
-- **>8s sem mudar de etapa**: "Conteúdo mais complexo — aprofundando a análise para melhorar a qualidade" (texto secundário, sem assustar)
+Estado é passado como `keywords_alvo: string[]` no payload do `start()`.
 
-Score de confiança aparece como badge colorido **assim que o stage A termina**: 🟢 Alta (≥75) / 🟡 Média (40-74) / 🔴 Baixa (<40).
+---
 
-## Backend: Edge function `scrape-trend` (3 estágios + SSE)
+## 2. Edge Function `scrape-trend` — Refatoração orientada por keywords
 
-Arquivo: `supabase/functions/scrape-trend/index.ts`
-
-Responde `**text/event-stream**` com 4 eventos:
-
-```text
-event: stage:fetched     data: { confianca, fonte_extracao, raw }
-event: stage:extracted   data: { titulo, resumo, …10 infos }
-event: stage:analyzed    data: { keywords, angulo, nivel_viral, ideias_de_conteudo, emocao_predominante }
-event: stage:generated   data: { titulos_gerados[5], template_escolhido, rascunho_post }
-event: done              data: { trend_id, total_ms }
-```
-
-### Pipeline (orçamento de 60s, com timeouts por fase)
-
-```text
-TIMEOUT_TOTAL = 60_000
-FETCH_TIMEOUT = 5_000   IA_EXTRACT = 14_000
-PROCESS_LIMIT = 8_000   IA_ANALYZE = 12_000
-                        IA_GENERATE = 13_000
-BUFFER = 8_000
-```
-
-**Fase 0 — Cache (sempre primeiro)**  
-Calcula `url_hash` (mesma função do `trend-capture.ts` já existente). Faz `select` em `trend_items` por `(user_id, url_hash)` com `created_at > now() - 7d`. Se existe e tem `generation_metadata` (vou usar esse campo do `instagram_posts` adaptado, ver "Persistência" abaixo), **retorna o cache em 1 evento `done` com `from_cache:true**` — UX mostra "♻️ Reutilizando análise recente". Você pode forçar bypass clicando "Forçar nova análise".
-
-**Fase 1 — Scraping com fallback em cascata**
-
+### a. Aceitar `keywords_alvo` no body
 ```ts
-// Fallback 1: fetch direto
-try {
-  html = await fetchWithTimeout(url, 5_000)
-  cleaned = stripHtml(html)  // remove scripts/styles/nav/footer/ads
-  extracted = parseLocal(cleaned) // <title>, OG, JSON-LD Article, h1/h2/p
-  confianca = scoreLocal(extracted) // 0-100 baseado em quantos campos vieram
-} catch { confianca = 0 }
-
-// Fallback 2: só OG tags se conteúdo principal falhou
-if (confianca < 30 && html) {
-  extracted = parseOgOnly(html)
-  fonte_extracao = "og_meta"
-  confianca = Math.max(confianca, 40)
-}
-
-// Fallback 3: IA cega (URL + título da página apenas)
-if (confianca < 20) {
-  extracted = await aiExtractFromUrl(url)
-  fonte_extracao = "ia_blind"
-  confianca = 35  // IA cega nunca passa de Médio-baixo
+interface ScrapeRequest {
+  url: string;
+  template?: ...;
+  idioma?: string;
+  force?: boolean;
+  keywords_alvo?: string[]; // NOVO
 }
 ```
+Sanitização: lowercase, dedup, máx 30 itens, máx 32 chars cada.
 
-Emite `stage:fetched` com `confianca` e `fonte_extracao` (`html_full | og_meta | ia_blind | cache`). UI já pinta o badge.
+### b. Detector local de keywords no HTML extraído
+Nova função `detectKeywordHits(parsed, keywords)` que conta ocorrências (case/accent-insensitive) no `fullText + h1 + title + description`. Retorna:
+```ts
+{ matched: string[], hits: Record<string, number>, dor_dominante: string | null }
+```
+Esse objeto é injetado na fase de extração (boost de confiança +10 quando há ≥2 matches) e propagado para análise/geração.
 
-**Fase 2 — IA-1 EXTRAÇÃO** (`google/gemini-3-flash-preview`, tool calling)  
-Tool `extract_trend_info` → 10 campos:
+### c. Tool `extract_trend_info` — novos campos obrigatórios
+- `dores_detectadas: string[]` — subset das `keywords_alvo` realmente encontradas (com sinônimos do texto).
+- `evidencias_dor: string[]` — até 5 trechos curtos do conteúdo que comprovam cada dor.
+- `risco_se_pagar_banco_direto: string` — frase factual: "se a pessoa pagar o banco antes da DSV, perde X / paga Y a mais".
 
+### d. Tool `analyze_trend` — substituir `ideias_de_conteudo` (3) por `insights_dsv` (10)
+```ts
+insights_dsv: {
+  type: "array", minItems: 10, maxItems: 10,
+  items: {
+    type: "object",
+    properties: {
+      fato: { type: "string" },          // o que a notícia mostra
+      dor_relacionada: { type: "string" }, // dor da lista de keywords
+      por_que_dsv_antes: { type: "string" }, // por que precisa DSV ANTES de pagar o banco
+      gatilho_emocional: { enum: ["medo","urgência","esperança","indignação","alívio"] }
+    },
+    required: ["fato","dor_relacionada","por_que_dsv_antes","gatilho_emocional"]
+  }
+}
+```
+Mantém `palavras_chave`, `angulo`, `nivel_viral`, `publico_ideal`, `insight`, `emocao_predominante`. Skip-fallback (quando `remaining < 18s`) também produz 10 insights derivados das `dores_detectadas` (template fixo).
+
+### e. Tool `generate_drafts` — títulos com keyword obrigatória
+- Novo campo no schema de cada título: `keyword_usada: string` (deve estar em `dores_detectadas`).
+- Validação server-side pós-IA: se algum dos 5 títulos não contiver substring de pelo menos 1 keyword detectada (case/accent-insensitive), faz **1 retry** com prompt reforçado: "OBRIGATÓRIO: cada título DEVE conter literalmente uma das palavras: [lista]". Se ainda falhar, faz **patch local**: prepend `[KEYWORD] ` ao título problemático.
+- Prompt do `generate_drafts` recebe instrução explícita: **"Posicione a DSV como passo OBRIGATÓRIO antes de qualquer pagamento ao banco — pagar direto sem DSV gera prejuízo (juros mantidos, score não recupera, risco de novo bloqueio)."**
+
+### f. Persistência
+`analysis_payload` ganha:
 ```json
 {
-  "titulo": "", "resumo": "", "tema": "", "categoria": "",
-  "data_publicacao": "", "fonte": "", "url": "",
-  "entidades": [], "estatisticas": [], "destaque": "",
-  "confianca_extracao": 0
+  "extracted": {...},
+  "analysis": { ..., "insights_dsv": [10 itens] },
+  "generation": {...},
+  "keyword_intel": { "alvo": [...], "matched": [...], "hits": {...}, "dor_dominante": "..." }
 }
 ```
+`keywords` da row `trend_items` passa a ser `[...palavras_chave, ...matched].slice(0,20)` (dedup).
 
-A IA recalibra `confianca_extracao` (média ponderada da `confianca` local + qualidade percebida do conteúdo). Emite `stage:extracted`.
+---
 
-**Fase 3 — IA-2 ANÁLISE ESTRATÉGICA** (mesmo modelo, tool calling)  
-Tool `analyze_trend` → recebe os 10 campos + retorna:
+## 3. Frontend — `TrendScraper` + tipos
 
-```json
-{
-  "palavras_chave": [...8],
-  "angulo": "polêmico|educativo|alerta|oportunidade",
-  "nivel_viral": "baixo|médio|alto",
-  "publico_ideal": "",
-  "insight": "",
-  "emocao_predominante": "medo|desejo|urgência|curiosidade",
-  "ideias_de_conteudo": ["Reels…", "Carrossel…", "Story…"]
-}
-```
+### `src/lib/agenda-api.ts`
+- Novos tipos:
+  ```ts
+  export interface DsvInsight {
+    fato: string;
+    dor_relacionada: string;
+    por_que_dsv_antes: string;
+    gatilho_emocional: "medo"|"urgência"|"esperança"|"indignação"|"alívio";
+  }
+  export interface KeywordIntel {
+    alvo: string[]; matched: string[];
+    hits: Record<string,number>;
+    dor_dominante: string | null;
+  }
+  ```
+- `AnalysisInfo` ganha `insights_dsv?: DsvInsight[]`.
+- `ExtractedInfo` ganha `dores_detectadas?: string[]`, `evidencias_dor?: string[]`, `risco_se_pagar_banco_direto?: string`.
+- `ScrapeState` ganha `keywordIntel: KeywordIntel | null` (vem no `done` event ou já no `stage:fetched`/`stage:extracted`).
+- `start()` aceita `keywords_alvo?: string[]` e propaga no body.
 
-Emite `stage:analyzed`.
+### `src/components/agenda/MonitoringTagsPanel.tsx` (NOVO)
+Componente controlado: `value: string[]`, `onChange(next)`. Renderiza chips defaults + custom, input de adicionar, contador, botão restaurar.
 
-**Fase 4 — IA-3 GERAÇÃO** (mesmo modelo, tool calling)  
-Tool `generate_drafts` → recebe extração + análise + `template_escolhido`. **Template engine real** (não muda só tom — muda **estrutura** do prompt):
+### `src/components/agenda/TrendScraper.tsx`
+- Importa e renderiza `MonitoringTagsPanel` no Card 1, acima do grid URL/idioma/template.
+- `handleStart` envia `keywords_alvo: activeTags`.
+- Card 2 (resultado da captura) ganha bloco "🎯 Dores detectadas" com chips das `dores_detectadas` + frase `risco_se_pagar_banco_direto` em destaque (badge dourado).
+- NOVO Card "💡 10 Insights DSV" entre Card 3 (templates) e Card 4 (rascunho):
+  - Lista numerada 1–10, cada item:
+    - badge da `dor_relacionada` + emoji do `gatilho_emocional`
+    - linha "Fato:" / "Por que DSV antes do banco:" 
+    - botão "Usar como hook →" que substitui o `rascunho_post` por um template gerado client-side: `${fato}\n\n${por_que_dsv_antes}\n\n👉 Procure a DSV ANTES de fechar acordo direto com o banco.`
+- Lista de "Títulos sugeridos" (Card 4) ganha highlight em negrito dourado da `keyword_usada` dentro do texto do título.
 
+---
 
-| Template      | Estrutura do prompt enviado à IA-3                                              |
-| ------------- | ------------------------------------------------------------------------------- |
-| **educar**    | Hook curiosidade → contexto → 3 pontos numerados → mini-conclusão → CTA "salve" |
-| **inspirar**  | Quebra de padrão emocional → história/analogia → insight → CTA "marque alguém"  |
-| **entreter**  | Joke/observação → 2 ironias → punchline → CTA "comenta aí"                      |
-| **convencer** | Dor amplificada → agitação → solução → prova → CTA forte "começa hoje"          |
-| **anunciar**  | Headline notícia → o que mudou → impacto → próximo passo → CTA "leia/clique"    |
+## 4. Arquivos tocados
 
+| Arquivo | Mudança |
+|---|---|
+| `supabase/functions/scrape-trend/index.ts` | Aceita `keywords_alvo`, novo `detectKeywordHits`, schemas tools atualizados (extract+analyze+generate), validação/retry de keyword nos títulos, persiste `keyword_intel` |
+| `src/lib/agenda-api.ts` | Novos tipos `DsvInsight`/`KeywordIntel`, `ExtractedInfo`/`AnalysisInfo` ampliados, `start()` recebe `keywords_alvo`, parser SSE inclui `keyword_intel` no `done` |
+| `src/components/agenda/MonitoringTagsPanel.tsx` | **NOVO** painel interativo de tags (chips + add custom + persistência localStorage) |
+| `src/components/agenda/TrendScraper.tsx` | Integra painel, renderiza dores detectadas + 10 insights DSV + highlight de keywords nos títulos |
 
-Devolve `titulos_gerados[5]` (1 por estilo: viral/autoridade/alerta/oportunidade/direto) + `rascunho_post` (800-1500 chars + hashtags). Emite `stage:generated`.
+Sem mudanças em `dsv-prompts.ts`, no modal de títulos, ou em config Supabase. Lógica de cache existente é preservada — drafts em cache antigos seguem funcionando (campos novos opcionais com fallback "—").
 
-**Fase 5 — Persistência + cache**  
-
-- `upsert` em `trend_items` (user_id + url_hash) com todos os campos do schema atual + `generation_metadata` em `instagram_posts` ao salvar como rascunho. **Não preciso de migration** — `trend_items` já guarda título/resumo/keywords/source_url/etc.; o JSON completo da análise vai num campo extra que adiciono (ver migration mínima abaixo).
-- Emite `event: done` com `trend_id`.
-
-**Guardrails de tempo**:
-
-- Se em 25s ainda estiver na Fase 2 (IA-1), pula análise extra e vai direto pra Fase 4 com prompt simplificado.
-- Em 50s força fechamento e devolve o que tiver com `partial:true`.
-- Erros 429/402 do gateway viram eventos `event: error` com mensagens claras na UI.
-
-### Migration mínima (1 coluna)
-
-```sql
-ALTER TABLE public.trend_items
-  ADD COLUMN IF NOT EXISTS analysis_payload jsonb NOT NULL DEFAULT '{}'::jsonb,
-  ADD COLUMN IF NOT EXISTS confianca_extracao smallint NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS fonte_extracao text NOT NULL DEFAULT 'html_full';
-
--- Política de INSERT própria (hoje só Make.com insere via service role)
-CREATE POLICY "Users insert own trend items"
-  ON public.trend_items FOR INSERT TO authenticated
-  WITH CHECK (auth.uid() = user_id);
-```
-
-`analysis_payload` guarda o JSON completo (5 títulos, ideias, insight, ângulo, emoção…) — assim cache reutiliza tudo sem re-chamar IA.
-
-## Frontend
-
-### Hook novo `useScrapeTrend` em `src/lib/agenda-api.ts`
-
-Não usa `useMutation` padrão — usa **fetch + ReadableStream** para consumir SSE igual ao exemplo do AI Gateway. Estado interno:
-
-```ts
-{
-  stage: "idle" | "fetching" | "extracting" | "analyzing" | "generating" | "done" | "error",
-  progress: 0-100,
-  fromCache: boolean,
-  confianca: number,
-  fonteExtracao: "html_full"|"og_meta"|"ia_blind"|"cache",
-  extracted: {…10 campos} | null,
-  analysis: {…} | null,
-  draft: { titulos_gerados, template_escolhido, rascunho_post } | null,
-  error: string | null,
-}
-```
-
-Cada evento SSE atualiza só sua fatia → React re-renderiza incrementalmente. Aceita `AbortController` para cancelar.
-
-### `TrendScraper.tsx` (componente principal, ~450 linhas)
-
-Grid 2×2 com `lg:grid-cols-2`, empilha mobile. Usa o estado do hook para:
-
-- **Card 1**: input URL + botão Raspar/Cancelar + selects + barra de progresso animada (3 fases) + badge de confiança colorido (aparece após `stage:fetched`) + alerta se `fromCache` com botão "Forçar nova análise".
-- **Card 2**: lista numerada das 10 infos. **Cada item editável inline** (clica no ✏️ → vira `<input>` → blur salva no estado local). Chips de keywords editáveis (clica chip = remove, input no fim = adiciona). Campos com skeleton até `stage:extracted` chegar.
-- **Card 3**: 5 botões de template. Clique em template **diferente** depois de `stage:generated` → dispara endpoint leve `regenerate-draft` que só roda IA-3 com novo template (3-5s, não refaz scraping).
-- **Card 4**: título sugerido grande + 5 variações como tabs/chips clicáveis (selecionar uma vira o título principal) + corpo do rascunho em textarea editável + 3 botões: `Regenerar` (só IA-3), `Copiar` (clipboard), `Salvar Rascunho` (cria post + persiste `analysis_payload` em `trend_items`).
-- **Footer**: 5 passos numerados (estilo do print).
-
-Empty state: ilustração + "Cole uma URL acima para começar" + sugestões de URLs colaveis (3 exemplos clicáveis: noticia.com, blog.tld, …).
-
-Erro: alerta vermelho no Card 1 com mensagem específica:
-
-- 401/403 do site → "Esse site bloqueia scraping. Tentamos via OG tags."
-- timeout → "Site demorou demais. Tente novamente."
-- 402 IA → "Créditos de IA esgotados — adicione créditos no Workspace."
-- 429 IA → "Muitas requisições. Aguarde alguns segundos."
-
-### Endpoint auxiliar `regenerate-draft`
-
-`supabase/functions/regenerate-draft/index.ts` — recebe `{ trend_id, template, edits? }`, lê `analysis_payload` do cache, roda só IA-3 com o novo template + edições do usuário (título/keywords editados), devolve novo rascunho em ~5s. Sem SSE (curto demais para valer a pena).
-
-## Reorganização da rota
-
-`src/routes/agenda.trends.tsx` ganha 2 abas no topo:
-
-- **🔥 Raspar URL** (default) → `<TrendScraper />`
-- **📡 Vitrine Make.com** → `<TrendHub />` (intacto, todo investimento preservado)
-
-## O que NÃO vai entrar (e por quê)
-
-- ❌ **Playwright/Puppeteer/Cheerio nativos** — quebram no Worker. Parsing local feito com regex + DOMParser polyfill leve (já incluído no runtime).
-- ❌ **Redis/BullMQ/fila externa** — uma URL é uma chamada de 60s, síncrona via SSE resolve. Cache é no próprio Postgres.
-- ❌ **Tabela nova `drafts**` — `instagram_posts` já é a tabela de rascunhos do projeto inteiro.
-- ❌ **A/B testing de títulos / auto-aprendizado** — fora de escopo desta entrega; fica como gancho futuro (os 5 títulos já ficam guardados em `analysis_payload`, dá pra construir depois).
-- ❌ **Streaming token-a-token do rascunho** — SSE por estágio (3 eventos) já entrega 90% da percepção de "IA ao vivo" sem complexidade extra de parsing de tokens parciais.
-
-## Arquivos tocados
-
-- ➕ `supabase/functions/scrape-trend/index.ts` (~350 linhas, pipeline 3 estágios + SSE + fallbacks)
-- ➕ `supabase/functions/regenerate-draft/index.ts` (~120 linhas, só IA-3)
-- ➕ `supabase/migrations/<ts>_trend_scraper.sql` (3 colunas + 1 política)
-- ➕ `src/components/agenda/TrendScraper.tsx` (~450 linhas)
-- ➕ `src/components/agenda/TrendScraperProgress.tsx` (~80 linhas, barra de progresso 3-fases)
-- ➕ `src/components/agenda/ConfidenceBadge.tsx` (~40 linhas)
-- ✏️ `src/lib/agenda-api.ts` (+ `useScrapeTrend` SSE, `useRegenerateDraft`, `useSaveTrendDraft`)
-- ✏️ `src/routes/agenda.trends.tsx` (Tabs Raspar URL / Vitrine Make.com)
-
-# 4. 💡 Se você REALMENTE quiser verificar no Instagram
-
-(use só como backup)
-
-## ✔ abordagem menos ruim:
-
-- usar URL do post
-- verificar se retorna status 200
-- buscar OG meta
-
-Mas:
-
-👉 ainda instável
-
-&nbsp;
-
-# 7. ⚠️ Se você insistir em scraping
-
-Então faça assim:
-
-- use proxy rotativo
-- delay aleatório
-- user-agent real
-- cache agressivo
-
-Mesmo assim:  
-👉 não confiável
