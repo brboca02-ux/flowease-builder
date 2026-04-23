@@ -655,13 +655,16 @@ export type Database = {
       }
       trend_items: {
         Row: {
+          analysis_payload: Json
           channel_focus: string[]
+          confianca_extracao: number
           consumed: boolean
           consumed_at: string | null
           consumed_post_id: string | null
           created_at: string
           dopamine_score: number
           expires_at: string
+          fonte_extracao: string
           hook_idea: string
           id: string
           keywords: string[]
@@ -675,13 +678,16 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          analysis_payload?: Json
           channel_focus?: string[]
+          confianca_extracao?: number
           consumed?: boolean
           consumed_at?: string | null
           consumed_post_id?: string | null
           created_at?: string
           dopamine_score?: number
           expires_at?: string
+          fonte_extracao?: string
           hook_idea?: string
           id?: string
           keywords?: string[]
@@ -695,13 +701,16 @@ export type Database = {
           user_id: string
         }
         Update: {
+          analysis_payload?: Json
           channel_focus?: string[]
+          confianca_extracao?: number
           consumed?: boolean
           consumed_at?: string | null
           consumed_post_id?: string | null
           created_at?: string
           dopamine_score?: number
           expires_at?: string
+          fonte_extracao?: string
           hook_idea?: string
           id?: string
           keywords?: string[]

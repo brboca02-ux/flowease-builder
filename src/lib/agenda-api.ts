@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -506,6 +506,247 @@ export function useTrendItems() {
       return (data ?? []) as TrendItem[];
     },
     staleTime: 15_000,
+  });
+}
+
+// =================== Trend Scraper (SSE pipeline) ===================
+
+export type ScrapeStage =
+  | "idle"
+  | "fetching"
+  | "extracting"
+  | "analyzing"
+  | "generating"
+  | "done"
+  | "error";
+
+export interface ExtractedInfo {
+  titulo?: string;
+  resumo?: string;
+  tema?: string;
+  categoria?: string;
+  data_publicacao?: string;
+  fonte?: string;
+  url?: string;
+  entidades?: string[];
+  estatisticas?: string[];
+  destaque?: string;
+  confianca_extracao?: number;
+}
+
+export interface AnalysisInfo {
+  palavras_chave?: string[];
+  angulo?: "polêmico" | "educativo" | "alerta" | "oportunidade";
+  nivel_viral?: "baixo" | "médio" | "alto";
+  publico_ideal?: string;
+  insight?: string;
+  emocao_predominante?: "medo" | "desejo" | "urgência" | "curiosidade";
+  ideias_de_conteudo?: string[];
+}
+
+export interface GenerationInfo {
+  titulos_gerados?: Array<{ estilo: string; texto: string }>;
+  template_escolhido?: "educar" | "inspirar" | "entreter" | "convencer" | "anunciar";
+  rascunho_post?: string;
+}
+
+export interface ScrapeState {
+  stage: ScrapeStage;
+  fromCache: boolean;
+  confianca: number;
+  fonteExtracao: "html_full" | "og_meta" | "ia_blind" | "cache" | "";
+  extracted: ExtractedInfo | null;
+  analysis: AnalysisInfo | null;
+  generation: GenerationInfo | null;
+  trendId: string | null;
+  error: string | null;
+}
+
+const initialScrapeState: ScrapeState = {
+  stage: "idle",
+  fromCache: false,
+  confianca: 0,
+  fonteExtracao: "",
+  extracted: null,
+  analysis: null,
+  generation: null,
+  trendId: null,
+  error: null,
+};
+
+export function useScrapeTrend() {
+  const [state, setState] = useReactState<ScrapeState>(initialScrapeState);
+  const ctrlRef = useReactRef<AbortController | null>(null);
+
+  const reset = useReactCallback(() => {
+    ctrlRef.current?.abort();
+    setState(initialScrapeState);
+  }, []);
+
+  const start = useReactCallback(
+    async (input: {
+      url: string;
+      template?: GenerationInfo["template_escolhido"];
+      idioma?: string;
+      force?: boolean;
+    }) => {
+      ctrlRef.current?.abort();
+      const ctrl = new AbortController();
+      ctrlRef.current = ctrl;
+      setState({ ...initialScrapeState, stage: "fetching" });
+
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (!token) throw new Error("Não autenticado");
+
+        const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scrape-trend`;
+        const resp = await fetch(url, {
+          method: "POST",
+          signal: ctrl.signal,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+          },
+          body: JSON.stringify(input),
+        });
+
+        if (!resp.ok || !resp.body) {
+          let msg = `Erro HTTP ${resp.status}`;
+          try {
+            const j = await resp.json();
+            msg = j.error || j.message || msg;
+          } catch {
+            // ignore
+          }
+          setState((s) => ({ ...s, stage: "error", error: msg }));
+          return;
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          let sepIdx: number;
+          while ((sepIdx = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, sepIdx);
+            buffer = buffer.slice(sepIdx + 2);
+            const lines = block.split("\n");
+            let event = "message";
+            let dataStr = "";
+            for (const line of lines) {
+              if (line.startsWith("event: ")) event = line.slice(7).trim();
+              else if (line.startsWith("data: ")) dataStr += line.slice(6);
+            }
+            if (!dataStr) continue;
+            let payload: Record<string, unknown> = {};
+            try {
+              payload = JSON.parse(dataStr);
+            } catch {
+              continue;
+            }
+
+            if (event === "stage:fetched") {
+              setState((s) => ({
+                ...s,
+                stage: "extracting",
+                confianca: Number(payload.confianca ?? 0),
+                fonteExtracao: (payload.fonte_extracao as ScrapeState["fonteExtracao"]) ?? "",
+                fromCache: Boolean(payload.from_cache),
+              }));
+            } else if (event === "stage:extracted") {
+              setState((s) => ({
+                ...s,
+                stage: "analyzing",
+                extracted: payload as ExtractedInfo,
+                confianca:
+                  typeof payload.confianca_extracao === "number"
+                    ? Math.max(s.confianca, payload.confianca_extracao as number)
+                    : s.confianca,
+              }));
+            } else if (event === "stage:analyzed") {
+              setState((s) => ({ ...s, stage: "generating", analysis: payload as AnalysisInfo }));
+            } else if (event === "stage:generated") {
+              setState((s) => ({ ...s, generation: payload as GenerationInfo }));
+            } else if (event === "done") {
+              setState((s) => ({
+                ...s,
+                stage: "done",
+                trendId: (payload.trend_id as string) ?? null,
+                fromCache: Boolean(payload.from_cache),
+              }));
+            } else if (event === "error") {
+              setState((s) => ({
+                ...s,
+                stage: "error",
+                error: (payload.message as string) ?? "Erro inesperado",
+              }));
+            }
+          }
+        }
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setState((s) => ({
+          ...s,
+          stage: "error",
+          error: (err as Error).message ?? "Erro inesperado",
+        }));
+      }
+    },
+    [],
+  );
+
+  const cancel = useReactCallback(() => {
+    ctrlRef.current?.abort();
+  }, []);
+
+  // Allow local edits to extracted/analysis fields before save/regenerate
+  const updateExtracted = useReactCallback((patch: Partial<ExtractedInfo>) => {
+    setState((s) => ({ ...s, extracted: { ...(s.extracted ?? {}), ...patch } }));
+  }, []);
+  const updateAnalysis = useReactCallback((patch: Partial<AnalysisInfo>) => {
+    setState((s) => ({ ...s, analysis: { ...(s.analysis ?? {}), ...patch } }));
+  }, []);
+  const updateGeneration = useReactCallback((patch: Partial<GenerationInfo>) => {
+    setState((s) => ({ ...s, generation: { ...(s.generation ?? {}), ...patch } }));
+  }, []);
+
+  return { state, start, cancel, reset, updateExtracted, updateAnalysis, updateGeneration };
+}
+
+export function useRegenerateDraft() {
+  return useMutation({
+    mutationFn: async (input: {
+      trend_id: string;
+      template: NonNullable<GenerationInfo["template_escolhido"]>;
+      edits?: { titulo?: string; resumo?: string; palavras_chave?: string[] };
+      idioma?: string;
+    }) => {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) throw new Error("Não autenticado");
+      const r = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+          },
+          body: JSON.stringify(input),
+        },
+      );
+      const data = await r.json();
+      if (!r.ok) throw new Error(data?.message || "Falha ao regenerar");
+      return data as { generation: GenerationInfo; extracted: ExtractedInfo; analysis: AnalysisInfo };
+    },
   });
 }
 
