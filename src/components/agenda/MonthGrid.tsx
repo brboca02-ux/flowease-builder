@@ -1,10 +1,42 @@
-import { useMemo } from "react";
-import type { Post, PostStatus } from "@/lib/agenda-api";
+/**
+ * MonthGrid v2 — "Mesa de Operações Mensal" DSV
+ *
+ * Substitui a versão simples por um grid premium com:
+ * - Thumbnails (lazy via IntersectionObserver) das imagens dos posts
+ * - Drag-and-drop entre dias (mantém o horário, troca só a data)
+ * - Quick preview ao hover (Instagram mockup compacto)
+ * - Indicadores de status: 🔵 azul=agendado, 🟢 verde=publicado, 🔴 vermelho=erro
+ * - Quota diária (posts_per_day do Auto-Pilot) com aviso de override
+ * - Estética DSV: borda dourada, fundo azul marinho profundo, glassmorphism
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  useAutoPilotConfig,
+  useUpdatePost,
+  type Post,
+  type PostStatus,
+} from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
-import { Plus } from "lucide-react";
+import { Plus, AlertTriangle, ImageOff } from "lucide-react";
+import { toast } from "sonner";
 
 interface Props {
-  monthDate: Date; // any date in target month
+  monthDate: Date;
   tz: string;
   posts: Post[];
   expandedYmd: string | null;
@@ -17,13 +49,30 @@ interface Cell {
   date: number;
   inMonth: boolean;
   isToday: boolean;
+  isPast: boolean;
+}
+
+/** Status dot color (canon: azul=agendado, verde=publicado, vermelho=erro). */
+function statusColor(status: PostStatus): string {
+  switch (status) {
+    case "scheduled":
+    case "in_transit":
+    case "publishing":
+    case "sent_to_buffer":
+    case "awaiting_confirmation":
+      return "#3b82f6"; // azul DSV
+    case "posted":
+      return "#10b981"; // verde
+    case "error":
+    case "unknown":
+      return "#ef4444"; // vermelho
+    default:
+      return "#a1a1aa"; // draft
+  }
 }
 
 function buildCells(monthDate: Date, tz: string): Cell[] {
-  // Build month start/end in tz
-  const fmtYmd = (d: Date) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d); // YYYY-MM-DD
-
+  const fmtYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
   const todayYmd = fmtYmd(new Date());
   const yearMonth = new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
@@ -32,13 +81,11 @@ function buildCells(monthDate: Date, tz: string): Cell[] {
   }).format(monthDate);
   const [yStr, mStr] = yearMonth.split("-");
   const year = Number(yStr);
-  const month = Number(mStr) - 1; // 0-based
+  const month = Number(mStr) - 1;
 
   const firstOfMonth = new Date(Date.UTC(year, month, 1, 12));
   const lastOfMonth = new Date(Date.UTC(year, month + 1, 0, 12));
-
-  // Find Sunday on/before firstOfMonth
-  const firstDow = new Date(Date.UTC(year, month, 1, 12)).getUTCDay(); // 0=Sun
+  const firstDow = firstOfMonth.getUTCDay();
   const start = new Date(firstOfMonth);
   start.setUTCDate(start.getUTCDate() - firstDow);
 
@@ -53,35 +100,34 @@ function buildCells(monthDate: Date, tz: string): Cell[] {
       date: Number(ymd.slice(8, 10)),
       inMonth,
       isToday: ymd === todayYmd,
+      isPast: ymd < todayYmd,
     });
   }
   return cells;
 }
 
-function dominantBg(statuses: PostStatus[]): string {
-  if (!statuses.length) return "";
-  // priority: error > publishing > posted > scheduled > sent_to_buffer > awaiting > draft > unknown
-  const priority: PostStatus[] = [
-    "error",
-    "publishing",
-    "posted",
-    "scheduled",
-    "sent_to_buffer",
-    "awaiting_confirmation",
-    "draft",
-    "unknown",
-  ];
-  for (const p of priority) {
-    if (statuses.includes(p)) {
-      const c = STATUS_META[p].dot;
-      return `linear-gradient(135deg, ${c}22 0%, ${c}08 60%, transparent 100%)`;
-    }
-  }
-  return "";
-}
-
-export function MonthGrid({ monthDate, tz, posts, expandedYmd, onToggleDay, onCreate }: Props) {
+export function MonthGrid({
+  monthDate,
+  tz,
+  posts,
+  expandedYmd,
+  onToggleDay,
+  onCreate,
+}: Props) {
   const cells = useMemo(() => buildCells(monthDate, tz), [monthDate, tz]);
+  const { data: autoPilot } = useAutoPilotConfig();
+  const quota = autoPilot?.posts_per_day ?? 3;
+  const updatePost = useUpdatePost();
+
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [hoverYmd, setHoverYmd] = useState<string | null>(null);
+  const [overrideAsk, setOverrideAsk] = useState<{
+    postId: string;
+    targetYmd: string;
+    sourceYmd: string;
+    currentScheduled: string;
+    dayCount: number;
+  } | null>(null);
 
   const byDay = useMemo(() => {
     const map = new Map<string, Post[]>();
@@ -103,15 +149,113 @@ export function MonthGrid({ monthDate, tz, posts, expandedYmd, onToggleDay, onCr
     return map;
   }, [posts, tz]);
 
+  /**
+   * Move um post mantendo o horário (HH:MM) e trocando apenas o dia.
+   * Reconstrói o instante UTC respeitando o offset do timezone do usuário
+   * para o novo dia (cobre transições de DST).
+   */
+  async function movePost(post: Post, targetYmd: string) {
+    if (!post.scheduled_at) {
+      toast.error("Post sem data agendada — defina um horário primeiro.");
+      return;
+    }
+    const sourceDate = new Date(post.scheduled_at);
+    // Extrai HH:MM no tz do usuário
+    const hm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(sourceDate);
+
+    // Constrói "YYYY-MM-DDTHH:MM:00" no tz alvo e converte para UTC iterativamente
+    const naive = `${targetYmd}T${hm}:00`;
+    const guess = new Date(`${naive}Z`);
+    const offsetCheck = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(guess);
+    const parts: Record<string, string> = {};
+    for (const p of offsetCheck) if (p.type !== "literal") parts[p.type] = p.value;
+    const seenAsUtc = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+    );
+    const offsetMs = seenAsUtc - guess.getTime();
+    const finalUtc = new Date(guess.getTime() - offsetMs);
+
+    try {
+      await updatePost.mutateAsync({
+        id: post.id,
+        patch: { scheduled_at: finalUtc.toISOString() },
+      });
+      toast.success(`Movido para ${targetYmd} às ${hm}`, {
+        description: "Banco de dados e Vigia sincronizados.",
+      });
+    } catch (e) {
+      toast.error("Falha ao mover post", {
+        description: e instanceof Error ? e.message : "Erro desconhecido",
+      });
+    }
+  }
+
+  function handleDrop(targetYmd: string, postId: string, sourceYmd: string) {
+    setHoverYmd(null);
+    setDraggingId(null);
+    if (targetYmd === sourceYmd) return;
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return;
+    const existing = byDay.get(targetYmd) ?? [];
+    if (existing.length >= quota) {
+      // override: avisa mas permite (decisão do usuário)
+      setOverrideAsk({
+        postId,
+        targetYmd,
+        sourceYmd,
+        currentScheduled: post.scheduled_at ?? "",
+        dayCount: existing.length,
+      });
+      return;
+    }
+    void movePost(post, targetYmd);
+  }
+
   const weekdayLabels = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   return (
     <div className="flex h-full flex-col">
+      {/* Legend */}
+      <div className="mb-2 flex flex-wrap items-center gap-3 px-1 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full" style={{ background: "#3b82f6" }} />
+          Agendado
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full" style={{ background: "#10b981" }} />
+          Publicado
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full" style={{ background: "#ef4444" }} />
+          Erro
+        </span>
+        <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+          Quota Auto-Pilot: {quota}/dia
+        </span>
+      </div>
+
       <div className="grid grid-cols-7 gap-2 px-1 pb-2">
         {weekdayLabels.map((w) => (
           <div
             key={w}
-            className="text-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-center text-[11px] font-bold uppercase tracking-wider text-amber-600/80"
           >
             {w}
           </div>
@@ -121,72 +265,324 @@ export function MonthGrid({ monthDate, tz, posts, expandedYmd, onToggleDay, onCr
       <div className="grid flex-1 grid-cols-7 grid-rows-6 gap-2 px-1">
         {cells.map((cell) => {
           const dayPosts = byDay.get(cell.ymd) ?? [];
-          const statuses = dayPosts.map((p) => p.status);
-          const bg = dominantBg(statuses);
           const expanded = expandedYmd === cell.ymd;
-          const visible = dayPosts.slice(0, 3);
-          const more = dayPosts.length - visible.length;
+          const isOverQuota = dayPosts.length > quota;
+          const isFull = dayPosts.length >= quota;
+          const isHovered = hoverYmd === cell.ymd && draggingId !== null;
 
           return (
-            <button
+            <div
               key={cell.ymd}
-              type="button"
-              onClick={() => onToggleDay(cell.ymd)}
-              className={`group relative flex min-h-[110px] flex-col rounded-xl border p-2 text-left transition-all hover:shadow-md ${
-                cell.inMonth ? "bg-card" : "bg-muted/30"
-              } ${cell.isToday ? "border-primary shadow-[0_0_0_2px_color-mix(in_oklab,var(--primary)_30%,transparent)]" : "border-border"} ${expanded ? "ring-2 ring-primary" : ""} ${!cell.inMonth ? "opacity-50" : ""}`}
-              style={bg ? { backgroundImage: bg } : undefined}
+              onDragOver={(e) => {
+                if (draggingId) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (hoverYmd !== cell.ymd) setHoverYmd(cell.ymd);
+                }
+              }}
+              onDragLeave={() => {
+                if (hoverYmd === cell.ymd) setHoverYmd(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const postId = e.dataTransfer.getData("text/post-id");
+                const sourceYmd = e.dataTransfer.getData("text/source-ymd");
+                if (postId) handleDrop(cell.ymd, postId, sourceYmd);
+              }}
+              className={[
+                "group relative flex min-h-[120px] flex-col rounded-xl border p-2 text-left transition-all",
+                cell.inMonth
+                  ? "bg-gradient-to-b from-[#0b1d3d]/95 to-[#0b1d3d]/85 text-white"
+                  : "bg-[#0b1d3d]/30 text-white/40",
+                cell.isToday
+                  ? "border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.5),0_8px_24px_-12px_rgba(251,191,36,0.45)]"
+                  : "border-amber-400/15",
+                expanded ? "ring-2 ring-amber-400" : "",
+                isHovered ? "scale-[1.02] border-amber-400 ring-2 ring-amber-300" : "",
+                isOverQuota ? "border-red-400/60" : "",
+                cell.isPast ? "opacity-70" : "",
+              ].join(" ")}
             >
+              {/* Header */}
               <div className="mb-1 flex items-center justify-between">
-                <span
-                  className={`text-sm font-bold ${cell.isToday ? "grid size-6 place-items-center rounded-full bg-primary text-primary-foreground" : "text-foreground"}`}
+                <button
+                  type="button"
+                  onClick={() => onToggleDay(cell.ymd)}
+                  className={[
+                    "text-sm font-bold transition-colors",
+                    cell.isToday
+                      ? "grid size-6 place-items-center rounded-full bg-amber-400 text-[#0b1d3d]"
+                      : "text-white hover:text-amber-300",
+                  ].join(" ")}
                 >
                   {cell.date}
-                </span>
-                {cell.inMonth && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCreate(cell.ymd);
+                </button>
+                <div className="flex items-center gap-1">
+                  {dayPosts.length > 0 && (
+                    <span
+                      className={[
+                        "rounded-full border px-1.5 py-0.5 text-[9px] font-bold",
+                        isOverQuota
+                          ? "border-red-400 bg-red-500/20 text-red-200"
+                          : isFull
+                            ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                            : "border-white/20 bg-white/5 text-white/70",
+                      ].join(" ")}
+                      title={`${dayPosts.length} de ${quota} posts (quota Auto-Pilot)`}
+                    >
+                      {dayPosts.length}/{quota}
+                    </span>
+                  )}
+                  {cell.inMonth && !cell.isPast && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCreate(cell.ymd);
+                      }}
+                      className="grid size-5 cursor-pointer place-items-center rounded-md text-white/50 opacity-0 transition-all hover:bg-amber-400/20 hover:text-amber-300 group-hover:opacity-100"
+                      aria-label="Adicionar post neste dia"
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Posts list */}
+              <div className="flex flex-1 flex-col gap-1 overflow-hidden">
+                {dayPosts.slice(0, 3).map((p) => (
+                  <PostChip
+                    key={p.id}
+                    post={p}
+                    tz={tz}
+                    sourceYmd={cell.ymd}
+                    onDragStart={() => setDraggingId(p.id)}
+                    onDragEnd={() => {
+                      setDraggingId(null);
+                      setHoverYmd(null);
                     }}
-                    className="grid size-5 cursor-pointer place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
-                    aria-label="Adicionar"
+                    onClick={() => onToggleDay(cell.ymd)}
+                  />
+                ))}
+                {dayPosts.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleDay(cell.ymd)}
+                    className="text-[10px] font-semibold text-amber-300/80 hover:text-amber-300"
                   >
-                    <Plus className="size-3.5" />
-                  </span>
+                    + {dayPosts.length - 3} mais
+                  </button>
                 )}
               </div>
 
-              <div className="flex flex-1 flex-col gap-1">
-                {visible.map((p) => {
-                  const meta = STATUS_META[p.status];
-                  const time = p.scheduled_at
-                    ? new Intl.DateTimeFormat("pt-BR", {
-                        timeZone: tz,
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(new Date(p.scheduled_at))
-                    : "—";
-                  return (
-                    <div
-                      key={p.id}
-                      className={`flex items-center gap-1 truncate rounded px-1.5 py-0.5 text-[10px] ${meta.bg} ${meta.fg}`}
-                    >
-                      <span aria-hidden>{meta.emoji}</span>
-                      <span className="truncate font-medium">{time}</span>
-                      <span className="truncate opacity-80">
-                        · {p.title || p.caption.slice(0, 18) || "Sem título"}
-                      </span>
-                    </div>
-                  );
-                })}
-                {more > 0 && (
-                  <div className="text-[10px] font-semibold text-muted-foreground">+{more}</div>
-                )}
-              </div>
-            </button>
+              {/* Drop hint overlay */}
+              {isHovered && (
+                <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-amber-400/10 backdrop-blur-[1px]">
+                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-[#0b1d3d]">
+                    Soltar aqui
+                  </span>
+                </div>
+              )}
+            </div>
           );
         })}
+      </div>
+
+      {/* Quota override dialog */}
+      <AlertDialog
+        open={!!overrideAsk}
+        onOpenChange={(o) => {
+          if (!o) setOverrideAsk(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-amber-500" />
+              Dia já tem {overrideAsk?.dayCount} de {quota} posts
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              A quota diária do Auto-Pilot foi atingida. Mover este post para{" "}
+              <strong>{overrideAsk?.targetYmd}</strong> vai exceder o limite. Confirmar mesmo
+              assim?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!overrideAsk) return;
+                const post = posts.find((p) => p.id === overrideAsk.postId);
+                if (post) void movePost(post, overrideAsk.targetYmd);
+                setOverrideAsk(null);
+              }}
+            >
+              Mover assim mesmo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+// =================== PostChip (draggable + hover preview) ===================
+
+interface ChipProps {
+  post: Post;
+  tz: string;
+  sourceYmd: string;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onClick: () => void;
+}
+
+function PostChip({ post, tz, sourceYmd, onDragStart, onDragEnd, onClick }: ChipProps) {
+  const time = post.scheduled_at
+    ? new Intl.DateTimeFormat("pt-BR", {
+        timeZone: tz,
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(post.scheduled_at))
+    : "—";
+
+  const color = statusColor(post.status);
+  const meta = STATUS_META[post.status];
+  const title = post.title || post.caption.slice(0, 40) || "Sem título";
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <div
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/post-id", post.id);
+            e.dataTransfer.setData("text/source-ymd", sourceYmd);
+            e.dataTransfer.effectAllowed = "move";
+            onDragStart();
+          }}
+          onDragEnd={onDragEnd}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick();
+          }}
+          className="flex cursor-grab items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:border-amber-400/40 hover:bg-white/10 active:cursor-grabbing"
+          title={`${meta.label} • ${time} • ${title}`}
+        >
+          <LazyThumb url={post.media_url} />
+          <span
+            className="size-1.5 shrink-0 rounded-full"
+            style={{ background: color, boxShadow: `0 0 6px ${color}` }}
+          />
+          <span className="shrink-0 font-semibold">{time}</span>
+          <span className="truncate text-white/70">{title}</span>
+        </div>
+      </PopoverTrigger>
+      <PopoverContent
+        side="right"
+        align="start"
+        className="w-[280px] border-amber-400/30 bg-[#0b1d3d] p-0 text-white"
+      >
+        <PostQuickPreview post={post} time={time} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// =================== Lazy thumbnail (IntersectionObserver) ===================
+
+function LazyThumb({ url }: { url: string | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!url) return;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            setVisible(true);
+            io.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [url]);
+
+  return (
+    <div
+      ref={ref}
+      className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-sm bg-white/10"
+    >
+      {url && visible ? (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover"
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.display = "none";
+          }}
+        />
+      ) : url ? null : (
+        <ImageOff className="size-3 text-white/30" />
+      )}
+    </div>
+  );
+}
+
+// =================== Quick preview (Instagram-like, compact) ===================
+
+function PostQuickPreview({ post, time }: { post: Post; time: string }) {
+  const meta = STATUS_META[post.status];
+  return (
+    <div className="overflow-hidden rounded-md">
+      <div className="flex items-center justify-between gap-2 border-b border-amber-400/20 px-3 py-2">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full"
+            style={{ background: statusColor(post.status), boxShadow: `0 0 8px ${statusColor(post.status)}` }}
+          />
+          <span className="text-[11px] font-semibold">{meta.label}</span>
+        </div>
+        <span className="text-[10px] text-amber-300">{time}</span>
+      </div>
+      <div className="aspect-square w-full bg-white/5">
+        {post.media_url ? (
+          <img
+            src={post.media_url}
+            alt="Preview"
+            loading="lazy"
+            className="size-full object-cover"
+          />
+        ) : (
+          <div className="grid size-full place-items-center text-white/30">
+            <div className="text-center">
+              <ImageOff className="mx-auto mb-1 size-6" />
+              <p className="text-[10px]">Sem imagem</p>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="space-y-1 px-3 py-2">
+        {post.title && <p className="text-xs font-semibold">{post.title}</p>}
+        <p className="line-clamp-3 text-[11px] text-white/80">
+          {post.caption || <span className="italic text-white/40">Sem legenda</span>}
+        </p>
+        {post.hashtags?.length > 0 && (
+          <p className="line-clamp-1 text-[10px] text-amber-300/80">
+            {post.hashtags.slice(0, 5).join(" ")}
+            {post.hashtags.length > 5 && " …"}
+          </p>
+        )}
       </div>
     </div>
   );
