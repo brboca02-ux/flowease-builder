@@ -71,15 +71,23 @@ const WORLDS = [
 function AgendaLayout() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: profile } = useProfile();
 
-  // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real:
-  // perfil, autopilot config, perfil de conteúdo, posts, templates, hashtags e runs.
+  // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
   useGlobalRealtimeSync();
 
+  // Route guard: sem usuário autenticado → /login preservando destino.
   useEffect(() => {
-    // Login no longer required — anonymous session created automatically
-  }, [user, loading, navigate]);
+    if (loading) return;
+    if (!user) {
+      void navigate({
+        to: "/login",
+        search: { redirect: location.pathname + location.searchStr, mode: "signin" },
+        replace: true,
+      });
+    }
+  }, [user, loading, navigate, location.pathname, location.searchStr]);
 
   if (loading || !user) {
     return (
