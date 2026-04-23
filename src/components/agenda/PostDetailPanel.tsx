@@ -1006,6 +1006,8 @@ function EditMode(p: EditProps) {
     previous_caption: null,
     external_post_url: null,
     last_publish_attempt_at: null,
+    series_id: null,
+    series_day: null,
   };
 
   return (

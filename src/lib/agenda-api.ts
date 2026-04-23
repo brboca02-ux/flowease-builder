@@ -18,6 +18,9 @@ export type AutoPilotConfigInsert = Database["public"]["Tables"]["auto_pilot_con
 export type AutoPilotConfigUpdate = Database["public"]["Tables"]["auto_pilot_config"]["Update"];
 export type AutopilotRun = Database["public"]["Tables"]["autopilot_runs"]["Row"];
 export type TrendItem = Database["public"]["Tables"]["trend_items"]["Row"];
+export type PostSeries = Database["public"]["Tables"]["post_series"]["Row"];
+export type PostSeriesInsert = Database["public"]["Tables"]["post_series"]["Insert"];
+export type PostSeriesUpdate = Database["public"]["Tables"]["post_series"]["Update"];
 export type ContentCategory = "educational" | "engagement" | "inspirational" | "sales";
 
 export const CATEGORY_META: Record<ContentCategory, { label: string; color: string; emoji: string }> = {
