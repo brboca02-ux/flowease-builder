@@ -149,6 +149,33 @@ export function MonthGrid({
     return map;
   }, [posts, tz]);
 
+  /** Conjunto de chaves "YYYY-MM-DDTHH:MM" que têm 2+ posts no mesmo minuto. */
+  const conflictMinutes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+      if (!p.scheduled_at) continue;
+      const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(
+        new Date(p.scheduled_at),
+      );
+      const hm = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(p.scheduled_at));
+      const key = `${ymd}T${hm}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [posts, tz]);
+
+  /** Dias que contêm pelo menos um conflito de minuto. */
+  const conflictDays = useMemo(() => {
+    const days = new Set<string>();
+    for (const key of conflictMinutes) days.add(key.slice(0, 10));
+    return days;
+  }, [conflictMinutes]);
+
   /**
    * Move um post mantendo o horário (HH:MM) e trocando apenas o dia.
    * Reconstrói o instante UTC respeitando o offset do timezone do usuário
@@ -207,12 +234,51 @@ export function MonthGrid({
     }
   }
 
+  /**
+   * Calcula a chave de minuto (ISO "YYYY-MM-DDTHH:MM") que o post terá
+   * caso seja movido para targetYmd, mantendo o horário original.
+   */
+  function projectedMinuteKey(post: Post, targetYmd: string): string | null {
+    if (!post.scheduled_at) return null;
+    const hm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(post.scheduled_at));
+    return `${targetYmd}T${hm}`;
+  }
+
   function handleDrop(targetYmd: string, postId: string, sourceYmd: string) {
     setHoverYmd(null);
     setDraggingId(null);
     if (targetYmd === sourceYmd) return;
     const post = posts.find((p) => p.id === postId);
     if (!post) return;
+
+    // 🔒 TRAVA DE CONFLITO POR MINUTO — bloqueia se já existir post no mesmo minuto
+    const projectedKey = projectedMinuteKey(post, targetYmd);
+    if (projectedKey) {
+      const existingDay = byDay.get(targetYmd) ?? [];
+      const conflict = existingDay.find((p) => {
+        if (p.id === post.id || !p.scheduled_at) return false;
+        const otherKey = `${targetYmd}T${new Intl.DateTimeFormat("en-GB", {
+          timeZone: tz,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(p.scheduled_at))}`;
+        return otherKey === projectedKey;
+      });
+      if (conflict) {
+        const hm = projectedKey.slice(11);
+        toast.error(`Conflito de horário: ${hm} já tem outro post`, {
+          description: `"${conflict.title || conflict.caption.slice(0, 40) || "Sem título"}" ocupa este minuto. Escolha outro horário.`,
+        });
+        return;
+      }
+    }
+
     const existing = byDay.get(targetYmd) ?? [];
     if (existing.length >= quota) {
       // override: avisa mas permite (decisão do usuário)
@@ -269,6 +335,7 @@ export function MonthGrid({
           const isOverQuota = dayPosts.length > quota;
           const isFull = dayPosts.length >= quota;
           const isHovered = hoverYmd === cell.ymd && draggingId !== null;
+          const hasConflict = conflictDays.has(cell.ymd);
 
           return (
             <div
@@ -300,6 +367,7 @@ export function MonthGrid({
                 expanded ? "ring-2 ring-amber-400" : "",
                 isHovered ? "scale-[1.02] border-amber-400 ring-2 ring-amber-300" : "",
                 isOverQuota ? "border-red-400/60" : "",
+                hasConflict ? "border-red-500 ring-1 ring-red-500/40" : "",
                 cell.isPast ? "opacity-70" : "",
               ].join(" ")}
             >
@@ -318,6 +386,15 @@ export function MonthGrid({
                   {cell.date}
                 </button>
                 <div className="flex items-center gap-1">
+                  {hasConflict && (
+                    <span
+                      className="flex items-center gap-0.5 rounded-full border border-red-500 bg-red-500/20 px-1.5 py-0.5 text-[9px] font-bold text-red-200"
+                      title="Dois ou mais posts agendados para o mesmo minuto"
+                    >
+                      <AlertTriangle className="size-2.5" />
+                      Conflito
+                    </span>
+                  )}
                   {dayPosts.length > 0 && (
                     <span
                       className={[
@@ -351,20 +428,34 @@ export function MonthGrid({
 
               {/* Posts list */}
               <div className="flex flex-1 flex-col gap-1 overflow-hidden">
-                {dayPosts.slice(0, 3).map((p) => (
-                  <PostChip
-                    key={p.id}
-                    post={p}
-                    tz={tz}
-                    sourceYmd={cell.ymd}
-                    onDragStart={() => setDraggingId(p.id)}
-                    onDragEnd={() => {
-                      setDraggingId(null);
-                      setHoverYmd(null);
-                    }}
-                    onClick={() => onToggleDay(cell.ymd)}
-                  />
-                ))}
+                {dayPosts.slice(0, 3).map((p) => {
+                  const pHm = p.scheduled_at
+                    ? new Intl.DateTimeFormat("en-GB", {
+                        timeZone: tz,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      }).format(new Date(p.scheduled_at))
+                    : null;
+                  const inConflict = pHm
+                    ? conflictMinutes.has(`${cell.ymd}T${pHm}`)
+                    : false;
+                  return (
+                    <PostChip
+                      key={p.id}
+                      post={p}
+                      tz={tz}
+                      sourceYmd={cell.ymd}
+                      inConflict={inConflict}
+                      onDragStart={() => setDraggingId(p.id)}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setHoverYmd(null);
+                      }}
+                      onClick={() => onToggleDay(cell.ymd)}
+                    />
+                  );
+                })}
                 {dayPosts.length > 3 && (
                   <button
                     type="button"
@@ -433,12 +524,21 @@ interface ChipProps {
   post: Post;
   tz: string;
   sourceYmd: string;
+  inConflict?: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onClick: () => void;
 }
 
-function PostChip({ post, tz, sourceYmd, onDragStart, onDragEnd, onClick }: ChipProps) {
+function PostChip({
+  post,
+  tz,
+  sourceYmd,
+  inConflict = false,
+  onDragStart,
+  onDragEnd,
+  onClick,
+}: ChipProps) {
   const time = post.scheduled_at
     ? new Intl.DateTimeFormat("pt-BR", {
         timeZone: tz,
@@ -467,8 +567,17 @@ function PostChip({ post, tz, sourceYmd, onDragStart, onDragEnd, onClick }: Chip
             e.stopPropagation();
             onClick();
           }}
-          className="flex cursor-grab items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:border-amber-400/40 hover:bg-white/10 active:cursor-grabbing"
-          title={`${meta.label} • ${time} • ${title}`}
+          className={[
+            "flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:bg-white/10 active:cursor-grabbing",
+            inConflict
+              ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
+              : "border-white/10 bg-white/5 hover:border-amber-400/40",
+          ].join(" ")}
+          title={
+            inConflict
+              ? `⚠ Conflito: outro post agendado para ${time}`
+              : `${meta.label} • ${time} • ${title}`
+          }
         >
           <LazyThumb url={post.media_url} />
           <span
