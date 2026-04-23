@@ -1,63 +1,104 @@
+# Estrategista de Conteúdo DSV — Preview Real, Drafts e Prompts de Elite
+
+Implementação completa dos módulos aprovados, com as 3 melhorias adicionais do seu assessor.
+
+## 1. Novo arquivo `src/lib/dsv-prompts.ts`
+
+Helpers puros (sem React) que entregam:
+
+- `**buildImagePrompt(post)**` — gera prompt cinematográfico DSV (navy `#0A1F44` + gold `#C9A227`) adaptado ao tema (dívida → cofre + chave dourada; score → gráfico ascendente; blindagem → escudo; etc.). Aspect 4:5 Instagram.
+- `**buildHeygenScript(post)**` — roteiro 25-30s com hook / valor / CTA + tom de voz derivado da `content_category`.
+- `**enrichHashtags(current, caption, title)**` — injeta as 3 âncoras `#RecuperacaoDeCredito #DSVSolucoes #NomeLimpo` **+ Hashtags Inteligentes contextuais** (sua sugestão):
+  - texto fala "Serasa" → `#Serasa #ConsultaSerasa`
+  - texto fala "Score" → `#ScoreDeCredito #AumentarScore`
+  - texto fala "SPC", "dívida", "financiamento", "cartão" → tags próprias
+  - sem duplicar (case-insensitive). Retorna `{ final, added }` para o toast informar.
+
+## 2. Editar `src/components/agenda/SuggestionsCard.tsx`
+
+Mantém os tips do `quality-score`, mas adiciona o painel **"Gerar ativo de elite (DSV)"** no rodapé, em gradiente navy → gold:
+
+```
+🪄 Gerar ativo de elite (DSV)
+[ Prompt de imagem ] [ Roteiro HeyGen ]
+[ Gerar imagem agora com IA ]
+```
+
+- Botões usam `navigator.clipboard.writeText` + estado `copied` por 1.8s ("Copiado!").
+- "Gerar agora" chama `useGeneratePostImage({ post_id, style_hint: buildImagePrompt(post) })` — usa o prompt DSV como guia.
+
+## 3. Editar `src/routes/agenda.aprovacao.tsx`
+
+`ApprovalCard` em **grid 2 colunas** (md+):
+
+- **Esquerda:** texto + categoria + ações.
+- **Direita:** `<InstagramMockup>` mostrando exatamente como ficará no feed (`@dsv.solucao`).
+- Mockup carrega instantaneamente — usa `loading="lazy"` já existente e fica condicional só na quebra md+ (sem segundo fetch).
+
+Linha de ações passa a: **Aprovar · Rascunho · Regenerar**. O botão "Mover para Rascunhos" chama `useUpdatePost` com:
+
+```ts
+{ status: "draft", pending_approval: false, scheduled_at: null }
+```
+
+→ **limpa `scheduled_at` para evitar disparo acidental do Vigia** (sua orientação crítica).
+
+`useApprovePost` e `useBulkApprove` passam por um wrapper local `enrichBeforeApprove(ids)` que, para cada post, chama `enrichHashtags()` e faz update (`hashtags`) **antes** do approve. Toast: "✓ Aprovado · 3 hashtags DSV adicionadas".
+
+## 4. Editar `src/components/agenda/MonthGrid.tsx`
+
+No `PostChip` (linha ~699), quando `post.status === "draft"`:
+
+- Borda muda para `border-dashed border-white/40`
+- Opacidade levemente reduzida (`opacity-80`)
+- Tooltip: "📝 Rascunho — não será publicado"
+
+Drafts continuam visíveis no mês (você pediu antes), mas **visualmente distintos** dos agendados.
+
+## 5. Editar `src/components/agenda/WebhookHealthBanner.tsx`
+
+Adiciona um `<Dialog>` que abre **automaticamente** quando `health.reason === "recent_410"` ou `"heartbeat_failed"`. Conteúdo: `<WebhookLockField slot="make_primary" ... />` para colar a nova URL sem sair da tela. Mantém o botão "Reconfigurar agora" como link de fallback para `/agenda/setup-make`. Modal lembra a escolha por sessão (`sessionStorage`) para não reabrir em loop.
+
+## Arquivos tocados
 
 
-# Resolver: Webhook 410 + Posts Presos em Aprovação
+| Arquivo                                         | Ação                |
+| ----------------------------------------------- | ------------------- |
+| `src/lib/dsv-prompts.ts`                        | **novo**            |
+| `src/components/agenda/SuggestionsCard.tsx`     | editar              |
+| `src/routes/agenda.aprovacao.tsx`               | editar              |
+| `src/components/agenda/MonthGrid.tsx`           | editar (chip draft) |
+| `src/components/agenda/WebhookHealthBanner.tsx` | editar (modal auto) |
 
-## Diagnóstico (já confirmado no banco)
 
-1. **Erro `Webhook respondeu 410`** (visível no card "Detalhes do post" da imagem): nenhum webhook salvo em `user_credentials` (`make_primary` / `make_backup` vazios). O sistema cai no fallback global `MAKE_WEBHOOK_URL` — que o Make.com já invalidou (cenário deletado/desativado).
-2. **Calendário tem post mas Fila não mostra**: 15 posts estão com `pending_approval = true` (status `draft`/`scheduled`). O Calendário lista tudo, a Fila só mostra aprovados. Por isso a Fila aparece vazia.
+Sem migrations — usa apenas `instagram_posts.status = 'draft'` e `scheduled_at = null` que já existem.
 
-## Plano de Ação (3 frentes)
+## Resultado esperado
 
-### 🚨 Frente 1 — Banner Global de Webhook 410 (impede surpresas)
-Criar componente **`WebhookHealthBanner`** que aparece no topo da Agenda (Mês + Fila + Aprovação) sempre que:
-- Não exista nenhum webhook em `user_credentials` (`make_primary`/`make_backup`), **OU**
-- O último heartbeat tenha `last_heartbeat_status = 'failed'`, **OU**
-- Algum post recente tenha `error_message LIKE '%410%' OR 'WEBHOOK_GONE'`.
+1. Você abre `/agenda/aprovacao` → cada post tem **mockup do feed** ao lado do texto.
+2. Clica **Rascunho** → post sai da fila, perde o `scheduled_at`, aparece em `/agenda/rascunhos` e no calendário com **borda tracejada**.
+3. Clica **Aprovar** → hashtags DSV (+ Serasa/Score se mencionados) entram automaticamente.
+4. No painel de melhorias, copia o prompt navy/gold pronto OU clica "Gerar com IA" e a imagem aparece no mockup.
+5. Se webhook cair com 410, o **modal de reconfiguração abre sozinho** — sem precisar navegar.
 
-Conteúdo do banner (estética DSV — fundo vermelho/dourado, glassmorphism):
-> ⚠ **Webhook do Make.com expirou (410 Gone).** Os posts agendados não conseguem publicar.
-> [**Reconfigurar agora →**] (botão dourado que leva para `/agenda/setup-make`)
+Agora, integrando o seu pedido de **Reels e Carrosséis** para as categorias pilares, vamos dar a ordem final de implementação.
 
-Inserir em: `AgendaPlanner.tsx` (topo, abaixo do `BufferConnectionBanner`) e `agenda.fila.tsx` (header da Fila).
+**Danielly, envie exatamente este comando para a Lovable executar agora:**
 
-### 🧹 Frente 2 — Limpar erro persistente do post afetado (botão "Tentar de novo")
-No card "Detalhes do post" (PostDetailPanel), quando o post estiver com `error_message` contendo `410`/`WEBHOOK_GONE`/`WEBHOOK_NOT_CONFIGURED`:
-- Substituir a toast vermelha por um aviso inline persistente com 2 ações:
-  - **"Reconfigurar webhook"** → leva para `/agenda/setup-make`
-  - **"Tentar publicar de novo"** (só fica ativo se houver webhook válido) → reseta `error_message=null`, `retry_count=0`, `status='scheduled'`, `scheduled_at=próximo minuto cheio`.
+> "Lovable, o plano de Rascunhos e Mockups está excelente. **Implemente-o agora**, e adicione a camada final de **Multiformato por Categoria**:
+>
+> 1. **Seletor de Formato:** No `ApprovalCard`, adicione um seletor de 'Tipo de Post': **[Post Único | Carrossel | Reels]**.
+> 2. **Lógica por Categoria:**
+>   - Se **📘 Educativo + Carrossel:** O `buildImagePrompt` deve gerar roteiros de 5 slides (Capa impactante -> Problema -> Solução DSV -> CTA).
+>   - Se **❤️ Venda + Reels:** O `buildHeygenScript` deve focar em 'Escassez e Urgência' (ex: 'Últimas vagas para limpeza de nome em SC').
+>   - Se **💚 Engajamento + Reels:** O script deve focar em 'Quebra de Padrão' (ex: 'Você não acredita no que o banco fez com seu Score').
+> 3. **Prompt de Carrossel:** No componente de sugestões, ao detectar o formato Carrossel, forneça um botão 'Copiar Prompts da Sequência' que entrega a descrição de cada slide na paleta Navy/Gold.
+> 4. **Sincronização:** Garanta que o status `draft` funcione perfeitamente para todos esses formatos."
 
-### ✅ Frente 3 — Toolbar "Aprovar Tudo" na rota `/agenda/aprovacao`
-Adicionar barra de ações no topo da página de aprovação:
-- **"Aprovar todos os 15"** (botão dourado) → marca `pending_approval=false` + `status='scheduled'` em massa, com `AlertDialog` de confirmação mostrando datas dos próximos 3 posts.
-- **"Aprovar selecionados"** (se já houver checkboxes) ou checkbox individual nos cards.
-- Após aprovar, toast: *"15 posts movidos para a Fila. Vigia executa o próximo em X min."* + redireciona para `/agenda/fila`.
+---
 
-## Detalhes Técnicos
+### 4. Próximos Passos Claros
 
-| Arquivo | Mudança |
-|---|---|
-| `src/components/agenda/WebhookHealthBanner.tsx` | **NOVO** — query (`useQuery` 60s) checa `user_credentials` + posts recentes com erro 410. |
-| `src/components/agenda/AgendaPlanner.tsx` | Importar `<WebhookHealthBanner />` no topo. |
-| `src/routes/agenda.fila.tsx` | Importar `<WebhookHealthBanner />` no topo do header. |
-| `src/components/agenda/PostDetailPanel.tsx` | Detectar `error_message` 410, renderizar `<Alert>` com ações Reconfigurar / Retry. |
-| `src/routes/agenda.aprovacao.tsx` | Adicionar toolbar "Aprovar todos" + redireciona para `/agenda/fila`. |
-
-### Hooks SQL utilizados (apenas leitura/escrita já permitida pelo RLS)
-- `SELECT id, label, is_valid, last_heartbeat_status FROM user_credentials WHERE provider='webhook' AND user_id=auth.uid()`
-- `SELECT id, error_message FROM instagram_posts WHERE error_message ILIKE '%410%' OR error_message='WEBHOOK_GONE' LIMIT 1`
-- `UPDATE instagram_posts SET pending_approval=false, status='scheduled' WHERE pending_approval=true AND user_id=auth.uid()`
-
-### Animação premium
-- Banner entra com `framer-motion` (slide-down + glow dourado pulsante no ícone ⚠).
-- "Aprovar todos" mostra confetti dourado + contador animado dos posts movidos para a Fila.
-
-## Resultado Esperado
-
-1. Você abre Agenda → vê imediatamente o banner vermelho com link direto para Setup Make.
-2. Cola a nova URL do webhook em `/agenda/setup-make` → banner some.
-3. Vai em `/agenda/aprovacao` → clica "Aprovar todos os 15" → todos caem na Fila.
-4. Fila começa a publicar 1 por minuto via Vigia (cron `publish-due-posts`).
-
-Sem mais "fila vazia" silenciosa, sem mais 410 escondido em toast.
-
+1. **Acompanhe a implementação:** Assim que a Lovable terminar, entre na aba `/agenda/aprovacao`.
+2. **Teste o Carrossel:** Pegue um post de **Venda** e mude para o formato Carrossel. Veja se a IA te sugere os 5 slides com a paleta dourada da DSV.
+3. **Confirmação Visual:** Verifique se o post de **Engajamento** aparece com o mockup correto no lado direito.
