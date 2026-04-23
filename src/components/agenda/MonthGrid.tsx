@@ -207,12 +207,51 @@ export function MonthGrid({
     }
   }
 
+  /**
+   * Calcula a chave de minuto (ISO "YYYY-MM-DDTHH:MM") que o post terá
+   * caso seja movido para targetYmd, mantendo o horário original.
+   */
+  function projectedMinuteKey(post: Post, targetYmd: string): string | null {
+    if (!post.scheduled_at) return null;
+    const hm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(post.scheduled_at));
+    return `${targetYmd}T${hm}`;
+  }
+
   function handleDrop(targetYmd: string, postId: string, sourceYmd: string) {
     setHoverYmd(null);
     setDraggingId(null);
     if (targetYmd === sourceYmd) return;
     const post = posts.find((p) => p.id === postId);
     if (!post) return;
+
+    // 🔒 TRAVA DE CONFLITO POR MINUTO — bloqueia se já existir post no mesmo minuto
+    const projectedKey = projectedMinuteKey(post, targetYmd);
+    if (projectedKey) {
+      const existingDay = byDay.get(targetYmd) ?? [];
+      const conflict = existingDay.find((p) => {
+        if (p.id === post.id || !p.scheduled_at) return false;
+        const otherKey = `${targetYmd}T${new Intl.DateTimeFormat("en-GB", {
+          timeZone: tz,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(p.scheduled_at))}`;
+        return otherKey === projectedKey;
+      });
+      if (conflict) {
+        const hm = projectedKey.slice(11);
+        toast.error(`Conflito de horário: ${hm} já tem outro post`, {
+          description: `"${conflict.title || conflict.caption.slice(0, 40) || "Sem título"}" ocupa este minuto. Escolha outro horário.`,
+        });
+        return;
+      }
+    }
+
     const existing = byDay.get(targetYmd) ?? [];
     if (existing.length >= quota) {
       // override: avisa mas permite (decisão do usuário)
