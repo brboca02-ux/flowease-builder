@@ -201,8 +201,18 @@ function dispatchEvent(evt: Record<string, unknown>, events: BatchEvents) {
 }
 
 // ============== Realtime fallback ==================================
+//
+// IMPORTANTE: a subscription deve depender APENAS do batchId.
+// Se incluirmos `onChange` na deps do useEffect, qualquer re-render
+// do consumer (que recria a callback) destrói + recria o canal,
+// matando o realtime continuamente. Solução: ref estável p/ callback.
 
 export function useBatchRealtime(batchId: string | null, onChange: (row: Creative) => void) {
+  const cbRef = useRef(onChange);
+  useEffect(() => {
+    cbRef.current = onChange;
+  }, [onChange]);
+
   useEffect(() => {
     if (!batchId) return;
     const channel = supabase
@@ -211,15 +221,15 @@ export function useBatchRealtime(batchId: string | null, onChange: (row: Creativ
         "postgres_changes",
         { event: "*", schema: "public", table: "acelera_creatives", filter: `batch_id=eq.${batchId}` },
         (payload) => {
-          const row = payload.new as Creative | undefined;
-          if (row) onChange(row);
+          const row = (payload.new ?? payload.old) as Creative | undefined;
+          if (row) cbRef.current(row);
         },
       )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [batchId, onChange]);
+  }, [batchId]);
 }
 
 // ============== Histórico ==========================================
