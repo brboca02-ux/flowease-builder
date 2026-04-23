@@ -201,8 +201,18 @@ function dispatchEvent(evt: Record<string, unknown>, events: BatchEvents) {
 }
 
 // ============== Realtime fallback ==================================
+//
+// IMPORTANTE: a subscription deve depender APENAS do batchId.
+// Se incluirmos `onChange` na deps do useEffect, qualquer re-render
+// do consumer (que recria a callback) destrói + recria o canal,
+// matando o realtime continuamente. Solução: ref estável p/ callback.
 
 export function useBatchRealtime(batchId: string | null, onChange: (row: Creative) => void) {
+  const cbRef = useRef(onChange);
+  useEffect(() => {
+    cbRef.current = onChange;
+  }, [onChange]);
+
   useEffect(() => {
     if (!batchId) return;
     const channel = supabase
@@ -211,15 +221,15 @@ export function useBatchRealtime(batchId: string | null, onChange: (row: Creativ
         "postgres_changes",
         { event: "*", schema: "public", table: "acelera_creatives", filter: `batch_id=eq.${batchId}` },
         (payload) => {
-          const row = payload.new as Creative | undefined;
-          if (row) onChange(row);
+          const row = (payload.new ?? payload.old) as Creative | undefined;
+          if (row) cbRef.current(row);
         },
       )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [batchId, onChange]);
+  }, [batchId]);
 }
 
 // ============== Histórico ==========================================
@@ -484,9 +494,28 @@ export function useAceleraBatch() {
         error: row.error_message || undefined,
       };
       const prev = slots.get(row.slot_index);
-      // Não regride status (done > processing > queued)
-      const order: Record<CreativeStatus, number> = { queued: 0, processing: 1, error: 2, done: 3 };
-      if (prev && order[prev.status] > order[evt.status]) return s;
+      // Anti-regressão: terminal (done/error) não volta para queued/processing
+      // exceto quando o usuário explicitamente regerou (status local = processing
+      // E imageUrl no realtime IGUAL à anterior = evento atrasado, ignorar).
+      if (prev) {
+        const wasTerminal = prev.status === "done" || prev.status === "error";
+        const incomingTerminal = evt.status === "done" || evt.status === "error";
+        // 1. Se local é "processing" (regeração em curso) e incoming é terminal antigo
+        //    com mesma imageUrl, ignora — é eco do estado pré-regeneração.
+        if (
+          prev.status === "processing" &&
+          incomingTerminal &&
+          evt.status === "done" &&
+          evt.imageUrl &&
+          prev.imageUrl === evt.imageUrl
+        ) {
+          return s;
+        }
+        // 2. Se local é terminal e incoming é não-terminal SEM dados novos, ignora.
+        if (wasTerminal && !incomingTerminal && !evt.imageUrl) {
+          return s;
+        }
+      }
       slots.set(row.slot_index, { ...prev, ...evt });
       const counts = countSlots(slots, s.total);
       return { ...s, slots, ...counts };
