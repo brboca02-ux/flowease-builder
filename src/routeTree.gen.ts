@@ -32,6 +32,7 @@ import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/pub
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
 import { Route as ApiPublicHooksStorageCleanupRouteImport } from './routes/api/public/hooks/storage-cleanup'
+import { Route as ApiPublicHooksResumeStuckJobsRouteImport } from './routes/api/public/hooks/resume-stuck-jobs'
 import { Route as ApiPublicHooksPublishDuePostsRouteImport } from './routes/api/public/hooks/publish-due-posts'
 import { Route as ApiPublicHooksMakeHeartbeatRouteImport } from './routes/api/public/hooks/make-heartbeat'
 import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/public/hooks/make-callback'
@@ -158,6 +159,12 @@ const ApiPublicHooksStorageCleanupRoute =
     path: '/api/public/hooks/storage-cleanup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksResumeStuckJobsRoute =
+  ApiPublicHooksResumeStuckJobsRouteImport.update({
+    id: '/api/public/hooks/resume-stuck-jobs',
+    path: '/api/public/hooks/resume-stuck-jobs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksPublishDuePostsRoute =
   ApiPublicHooksPublishDuePostsRouteImport.update({
     id: '/api/public/hooks/publish-due-posts',
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/make-heartbeat': typeof ApiPublicHooksMakeHeartbeatRoute
   '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
+  '/api/public/hooks/resume-stuck-jobs': typeof ApiPublicHooksResumeStuckJobsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -243,6 +251,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/make-heartbeat': typeof ApiPublicHooksMakeHeartbeatRoute
   '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
+  '/api/public/hooks/resume-stuck-jobs': typeof ApiPublicHooksResumeStuckJobsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -274,6 +283,7 @@ export interface FileRoutesById {
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
   '/api/public/hooks/make-heartbeat': typeof ApiPublicHooksMakeHeartbeatRoute
   '/api/public/hooks/publish-due-posts': typeof ApiPublicHooksPublishDuePostsRoute
+  '/api/public/hooks/resume-stuck-jobs': typeof ApiPublicHooksResumeStuckJobsRoute
   '/api/public/hooks/storage-cleanup': typeof ApiPublicHooksStorageCleanupRoute
   '/api/public/hooks/test-autopilot': typeof ApiPublicHooksTestAutopilotRoute
   '/api/public/hooks/test-make-webhook': typeof ApiPublicHooksTestMakeWebhookRoute
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/make-heartbeat'
     | '/api/public/hooks/publish-due-posts'
+    | '/api/public/hooks/resume-stuck-jobs'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/make-heartbeat'
     | '/api/public/hooks/publish-due-posts'
+    | '/api/public/hooks/resume-stuck-jobs'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -365,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/make-callback'
     | '/api/public/hooks/make-heartbeat'
     | '/api/public/hooks/publish-due-posts'
+    | '/api/public/hooks/resume-stuck-jobs'
     | '/api/public/hooks/storage-cleanup'
     | '/api/public/hooks/test-autopilot'
     | '/api/public/hooks/test-make-webhook'
@@ -384,6 +397,7 @@ export interface RootRouteChildren {
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
   ApiPublicHooksMakeHeartbeatRoute: typeof ApiPublicHooksMakeHeartbeatRoute
   ApiPublicHooksPublishDuePostsRoute: typeof ApiPublicHooksPublishDuePostsRoute
+  ApiPublicHooksResumeStuckJobsRoute: typeof ApiPublicHooksResumeStuckJobsRoute
   ApiPublicHooksStorageCleanupRoute: typeof ApiPublicHooksStorageCleanupRoute
   ApiPublicHooksTestAutopilotRoute: typeof ApiPublicHooksTestAutopilotRoute
   ApiPublicHooksTestMakeWebhookRoute: typeof ApiPublicHooksTestMakeWebhookRoute
@@ -553,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksStorageCleanupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/resume-stuck-jobs': {
+      id: '/api/public/hooks/resume-stuck-jobs'
+      path: '/api/public/hooks/resume-stuck-jobs'
+      fullPath: '/api/public/hooks/resume-stuck-jobs'
+      preLoaderRoute: typeof ApiPublicHooksResumeStuckJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/publish-due-posts': {
       id: '/api/public/hooks/publish-due-posts'
       path: '/api/public/hooks/publish-due-posts'
@@ -637,6 +658,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,
   ApiPublicHooksMakeHeartbeatRoute: ApiPublicHooksMakeHeartbeatRoute,
   ApiPublicHooksPublishDuePostsRoute: ApiPublicHooksPublishDuePostsRoute,
+  ApiPublicHooksResumeStuckJobsRoute: ApiPublicHooksResumeStuckJobsRoute,
   ApiPublicHooksStorageCleanupRoute: ApiPublicHooksStorageCleanupRoute,
   ApiPublicHooksTestAutopilotRoute: ApiPublicHooksTestAutopilotRoute,
   ApiPublicHooksTestMakeWebhookRoute: ApiPublicHooksTestMakeWebhookRoute,
