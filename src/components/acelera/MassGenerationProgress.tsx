@@ -1,4 +1,5 @@
-import { CheckCircle2, Loader2, AlertCircle, Clock } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Timer } from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface Props {
   total: number;
@@ -7,18 +8,52 @@ interface Props {
   queued: number;
   failed: number;
   isRunning: boolean;
+  startedAt: number | null;
 }
 
-export function MassGenerationProgress({ total, done, processing, queued, failed, isRunning }: Props) {
+function formatETA(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  const restSec = sec - min * 60;
+  return `${min}m${restSec.toString().padStart(2, "0")}`;
+}
+
+export function MassGenerationProgress({
+  total,
+  done,
+  processing,
+  queued,
+  failed,
+  isRunning,
+  startedAt,
+}: Props) {
   const finished = done + failed;
   const pct = total > 0 ? Math.round((finished / total) * 100) : 0;
 
+  // ETA reativo: recalcula a cada 1s enquanto rodando
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isRunning) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [isRunning]);
+
+  const elapsed = startedAt ? now - startedAt : 0;
+  const remaining = total - finished;
+  const eta =
+    isRunning && finished > 0 && remaining > 0
+      ? Math.round((elapsed / finished) * remaining)
+      : 0;
+
   return (
     <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 backdrop-blur">
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-3 font-mono text-[11px] font-bold uppercase tracking-wider">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
           <span className="text-white/80">
-            {finished}<span className="text-white/40">/{total}</span>
+            {finished}
+            <span className="text-white/40">/{total}</span>
           </span>
           <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">
             <CheckCircle2 className="mr-0.5 inline size-3" />
@@ -39,7 +74,14 @@ export function MassGenerationProgress({ total, done, processing, queued, failed
             </span>
           )}
         </div>
-        <span className="font-mono text-xs font-black tabular-nums text-amber-300">{pct}%</span>
+        <div className="flex items-center gap-3">
+          {isRunning && eta > 0 && (
+            <span className="flex items-center gap-1 font-mono text-[10px] text-white/50">
+              <Timer className="size-3" /> ~{formatETA(eta)} restantes
+            </span>
+          )}
+          <span className="font-mono text-xs font-black tabular-nums text-amber-300">{pct}%</span>
+        </div>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
         <div

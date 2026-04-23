@@ -258,6 +258,14 @@ export function useRecentCreatives(limit = 24) {
 
 // ============== Hook de orquestração do lote ======================
 
+export type BatchLogLevel = "info" | "success" | "warn" | "error";
+export interface BatchLogEntry {
+  ts: number;
+  level: BatchLogLevel;
+  message: string;
+  meta?: Record<string, unknown>;
+}
+
 export interface BatchState {
   batchId: string | null;
   total: number;
@@ -269,6 +277,43 @@ export interface BatchState {
   isRunning: boolean;
   errorMessage: string | null;
   errorCode: string | null;
+  startedAt: number | null;
+  finishedAt: number | null;
+  logs: BatchLogEntry[];
+}
+
+const MAX_LOGS = 200;
+
+async function regenerateSlotApi(args: {
+  batchId: string;
+  slotIndex: number;
+}): Promise<{ imageUrl: string; variation?: string | null }> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("Sessão expirada — faça login novamente.");
+
+  const res = await fetch("/api/acelera/regenerate-slot", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ batchId: args.batchId, slotIndex: args.slotIndex }),
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    imageUrl?: string;
+    variation?: string | null;
+    error?: string;
+    code?: string;
+  };
+  if (!res.ok || !json.ok) {
+    const message = json.error || `Erro ${res.status}`;
+    const error = new Error(message) as Error & { code?: string };
+    error.code = json.code;
+    throw error;
+  }
+  return { imageUrl: String(json.imageUrl), variation: json.variation ?? null };
 }
 
 export function useAceleraBatch() {
@@ -276,12 +321,25 @@ export function useAceleraBatch() {
   const handleRef = useRef<BatchHandle | null>(null);
   const qc = useQueryClient();
 
+  const pushLog = useCallback((entry: Omit<BatchLogEntry, "ts">) => {
+    setState((s) => {
+      const logs = [...s.logs, { ...entry, ts: Date.now() }].slice(-MAX_LOGS);
+      return { ...s, logs };
+    });
+  }, []);
+
   const start = useCallback(
     async (payload: BatchRequest) => {
-      setState({ ...emptyState(), isRunning: true, total: payload.count });
+      setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
+      pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos` });
+
       const handle = await startBatchSSE(payload, {
         onStart: ({ total, batchId }) => {
           setState((s) => ({ ...s, batchId, total, queued: total }));
+          pushLog({
+            level: "info",
+            message: `Lote ${batchId.slice(0, 8)} reservado — ${total} slots em fila`,
+          });
         },
         onSlot: (e) => {
           setState((s) => {
@@ -291,30 +349,128 @@ export function useAceleraBatch() {
             const counts = countSlots(slots, s.total);
             return { ...s, slots, ...counts };
           });
+          if (e.status === "done") {
+            pushLog({
+              level: "success",
+              message: `Slot #${String(e.index + 1).padStart(2, "0")} concluído${e.variation ? ` (${e.variation})` : ""}`,
+            });
+          } else if (e.status === "error") {
+            pushLog({
+              level: "error",
+              message: `Slot #${String(e.index + 1).padStart(2, "0")} falhou: ${e.error || "erro desconhecido"}`,
+            });
+          } else if (e.status === "processing") {
+            pushLog({
+              level: "info",
+              message: `Slot #${String(e.index + 1).padStart(2, "0")} em geração…`,
+            });
+          }
         },
-        onComplete: ({ batchId }) => {
-          setState((s) => ({ ...s, isRunning: false }));
+        onComplete: ({ batchId, success, failed, total }) => {
+          setState((s) => ({ ...s, isRunning: false, finishedAt: Date.now() }));
+          pushLog({
+            level: failed > 0 ? "warn" : "success",
+            message: `Lote concluído — ${success}/${total} OK${failed > 0 ? `, ${failed} falharam` : ""}`,
+          });
           void qc.invalidateQueries({ queryKey: ["acelera", "batch", batchId] });
           void qc.invalidateQueries({ queryKey: ["acelera", "recent"] });
         },
         onError: ({ code, message }) => {
-          setState((s) => ({ ...s, isRunning: false, errorCode: code || null, errorMessage: message }));
+          setState((s) => ({
+            ...s,
+            isRunning: false,
+            errorCode: code || null,
+            errorMessage: message,
+            finishedAt: Date.now(),
+          }));
+          pushLog({ level: "error", message: `Erro no lote: ${message}`, meta: { code } });
         },
       });
       handleRef.current = handle;
     },
-    [qc],
+    [pushLog, qc],
   );
 
   const abort = useCallback(() => {
     handleRef.current?.abort();
-    setState((s) => ({ ...s, isRunning: false }));
-  }, []);
+    setState((s) => ({ ...s, isRunning: false, finishedAt: Date.now() }));
+    pushLog({ level: "warn", message: "Lote abortado pelo usuário" });
+  }, [pushLog]);
 
   const reset = useCallback(() => {
     handleRef.current?.abort();
     setState(emptyState());
   }, []);
+
+  const regenerateSlot = useCallback(
+    async (slotIndex: number) => {
+      const batchId = state.batchId;
+      if (!batchId) {
+        pushLog({ level: "error", message: "Sem lote ativo para regerar" });
+        return;
+      }
+      // optimistic: marca como processing imediatamente
+      setState((s) => {
+        const slots = new Map(s.slots);
+        const prev = slots.get(slotIndex);
+        slots.set(slotIndex, {
+          ...prev,
+          index: slotIndex,
+          status: "processing",
+          error: undefined,
+        });
+        const counts = countSlots(slots, s.total);
+        return { ...s, slots, ...counts };
+      });
+      pushLog({
+        level: "info",
+        message: `Regerando slot #${String(slotIndex + 1).padStart(2, "0")}…`,
+      });
+      try {
+        const r = await regenerateSlotApi({ batchId, slotIndex });
+        setState((s) => {
+          const slots = new Map(s.slots);
+          const prev = slots.get(slotIndex);
+          slots.set(slotIndex, {
+            ...prev,
+            index: slotIndex,
+            status: "done",
+            imageUrl: r.imageUrl,
+            variation: r.variation || prev?.variation,
+            error: undefined,
+          });
+          const counts = countSlots(slots, s.total);
+          return { ...s, slots, ...counts };
+        });
+        pushLog({
+          level: "success",
+          message: `Slot #${String(slotIndex + 1).padStart(2, "0")} regerado`,
+        });
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        const code = (e as { code?: string }).code;
+        setState((s) => {
+          const slots = new Map(s.slots);
+          const prev = slots.get(slotIndex);
+          slots.set(slotIndex, {
+            ...prev,
+            index: slotIndex,
+            status: "error",
+            error: message,
+          });
+          const counts = countSlots(slots, s.total);
+          return { ...s, slots, ...counts };
+        });
+        pushLog({
+          level: "error",
+          message: `Slot #${String(slotIndex + 1).padStart(2, "0")} falhou ao regerar: ${message}`,
+          meta: { code },
+        });
+        throw e;
+      }
+    },
+    [state.batchId, pushLog],
+  );
 
   // Realtime fallback: se SSE silenciar, ainda atualizamos o grid via DB.
   useBatchRealtime(state.batchId, (row) => {
@@ -342,7 +498,7 @@ export function useAceleraBatch() {
     [state.slots],
   );
 
-  return { state, slots: slotsArr, start, abort, reset };
+  return { state, slots: slotsArr, start, abort, reset, regenerateSlot };
 }
 
 function emptyState(): BatchState {
@@ -357,6 +513,9 @@ function emptyState(): BatchState {
     isRunning: false,
     errorMessage: null,
     errorCode: null,
+    startedAt: null,
+    finishedAt: null,
+    logs: [],
   };
 }
 

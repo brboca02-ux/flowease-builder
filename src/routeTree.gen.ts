@@ -24,6 +24,7 @@ import { Route as AgendaFilaRouteImport } from './routes/agenda.fila'
 import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as AgendaAceleraIaRouteImport } from './routes/agenda.acelera-ia'
+import { Route as ApiAceleraRegenerateSlotRouteImport } from './routes/api/acelera/regenerate-slot'
 import { Route as ApiAceleraGenerateBatchRouteImport } from './routes/api/acelera/generate-batch'
 import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
@@ -110,6 +111,12 @@ const AgendaAceleraIaRoute = AgendaAceleraIaRouteImport.update({
   path: '/acelera-ia',
   getParentRoute: () => AgendaRoute,
 } as any)
+const ApiAceleraRegenerateSlotRoute =
+  ApiAceleraRegenerateSlotRouteImport.update({
+    id: '/api/acelera/regenerate-slot',
+    path: '/api/acelera/regenerate-slot',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAceleraGenerateBatchRoute = ApiAceleraGenerateBatchRouteImport.update({
   id: '/api/acelera/generate-batch',
   path: '/api/acelera/generate-batch',
@@ -187,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
+  '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda': typeof AgendaIndexRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
+  '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
@@ -241,6 +250,7 @@ export interface FileRoutesById {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
+  '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
   '/api/public/hooks/infra-status': typeof ApiPublicHooksInfraStatusRoute
   '/api/public/hooks/make-callback': typeof ApiPublicHooksMakeCallbackRoute
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/agenda/'
     | '/api/acelera/generate-batch'
+    | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/agenda'
     | '/api/acelera/generate-batch'
+    | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
@@ -323,6 +335,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/agenda/'
     | '/api/acelera/generate-batch'
+    | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
     | '/api/public/hooks/infra-status'
     | '/api/public/hooks/make-callback'
@@ -339,6 +352,7 @@ export interface RootRouteChildren {
   AgendaRoute: typeof AgendaRouteWithChildren
   FluxosRoute: typeof FluxosRoute
   ApiAceleraGenerateBatchRoute: typeof ApiAceleraGenerateBatchRoute
+  ApiAceleraRegenerateSlotRoute: typeof ApiAceleraRegenerateSlotRoute
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
   ApiPublicHooksInfraStatusRoute: typeof ApiPublicHooksInfraStatusRoute
   ApiPublicHooksMakeCallbackRoute: typeof ApiPublicHooksMakeCallbackRoute
@@ -457,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaAceleraIaRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/api/acelera/regenerate-slot': {
+      id: '/api/acelera/regenerate-slot'
+      path: '/api/acelera/regenerate-slot'
+      fullPath: '/api/acelera/regenerate-slot'
+      preLoaderRoute: typeof ApiAceleraRegenerateSlotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/acelera/generate-batch': {
       id: '/api/acelera/generate-batch'
       path: '/api/acelera/generate-batch'
@@ -568,6 +589,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgendaRoute: AgendaRouteWithChildren,
   FluxosRoute: FluxosRoute,
   ApiAceleraGenerateBatchRoute: ApiAceleraGenerateBatchRoute,
+  ApiAceleraRegenerateSlotRoute: ApiAceleraRegenerateSlotRoute,
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
   ApiPublicHooksInfraStatusRoute: ApiPublicHooksInfraStatusRoute,
   ApiPublicHooksMakeCallbackRoute: ApiPublicHooksMakeCallbackRoute,

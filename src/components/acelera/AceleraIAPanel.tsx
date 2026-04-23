@@ -5,22 +5,24 @@
  *   "setup"  → Blocos 1 (imagem), 2 (prompt), 3 (produto), 4 (variações)
  *              → Botão "Visualizar prompt" abre PromptPreviewModal
  *              → Confirmação inicia o lote e transiciona para "active"
- *   "active" → ActiveSetupSummary (header compacto) + MassGenerationProgress
+ *   "active" → ActiveSetupSummary (header compacto) + MassGenerationProgress (com ETA)
+ *              + BatchEventLog (logs visíveis em tempo real)
  *              + CreativeGrid em tempo real (SSE + fallback realtime)
- *              + CreativePreviewModal ao clicar lupa
- *              + Botão "Voltar ao setup" preserva criativos no estado
+ *              + Retry de slot individual via /api/acelera/regenerate-slot
+ *              + BatchSummary ao terminar (download all, retry failed, novo lote)
  *
  * UX premium:
  *   - Transição AnimatePresence slide+fade entre estágios
  *   - Skeletons com animação acelera-shimmer
- *   - Toasts em erros 429/402/genéricos
+ *   - Toasts em erros 429/402/genéricos (via useEffect, sem re-disparo)
  *   - Validação bloqueia geração se setup incompleto
  *   - Header com glow dourado pulsante quando isRunning
+ *   - Anti black-box: cada evento aparece no log + cada erro é acionável
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Eye, AlertTriangle } from "lucide-react";
+import { Sparkles, Eye, AlertTriangle, Square } from "lucide-react";
 import { toast } from "sonner";
 
 import { ReferenceUploader } from "./ReferenceUploader";
@@ -32,6 +34,8 @@ import { ActiveSetupSummary } from "./ActiveSetupSummary";
 import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
 import { CreativePreviewModal } from "./CreativePreviewModal";
+import { BatchEventLog } from "./BatchEventLog";
+import { BatchSummary } from "./BatchSummary";
 
 import {
   useAceleraBatch,
@@ -102,7 +106,7 @@ export function AceleraIAPanel() {
   const validation = useMemo(() => validateInputs(setup), [setup]);
   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
-  const { state, slots, start, abort, reset } = useAceleraBatch();
+  const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
 
   // Build a per-slot prompt for the lupa modal (mirrors backend convention).
   const slotPrompt = useCallback(
@@ -117,6 +121,49 @@ export function AceleraIAPanel() {
     },
     [finalPrompt],
   );
+
+  // ----------- Toast em transições de erro (useEffect — não dispara em re-render) -----------
+  // Usa ref para garantir 1 toast por código de erro, não a cada re-render.
+  const lastErrorCodeRef = useRef<string | null>(null);
+  const lastErrorMsgRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.errorCode && state.errorCode !== lastErrorCodeRef.current) {
+      lastErrorCodeRef.current = state.errorCode;
+      if (state.errorCode === "RATE_LIMIT") {
+        toast.error("Limite de IA atingido — aguarde 30s e tente novamente.");
+      } else if (state.errorCode === "PAYMENT_REQUIRED") {
+        toast.error("Créditos esgotados — adicione créditos na sua workspace.");
+      } else if (state.errorMessage) {
+        toast.error(state.errorMessage);
+      }
+    } else if (
+      !state.errorCode &&
+      state.errorMessage &&
+      state.errorMessage !== lastErrorMsgRef.current
+    ) {
+      lastErrorMsgRef.current = state.errorMessage;
+      toast.error(state.errorMessage);
+    }
+    if (!state.errorCode) lastErrorCodeRef.current = null;
+    if (!state.errorMessage) lastErrorMsgRef.current = null;
+  }, [state.errorCode, state.errorMessage]);
+
+  // ----------- Toast quando o lote termina com sucesso pleno -----------
+  const completeAnnouncedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const finishedKey = state.batchId && !state.isRunning && state.finishedAt
+      ? `${state.batchId}:${state.finishedAt}`
+      : null;
+    if (!finishedKey || finishedKey === completeAnnouncedRef.current) return;
+    completeAnnouncedRef.current = finishedKey;
+    if (state.failed === 0 && state.done > 0) {
+      toast.success(`Lote concluído — ${state.done}/${state.total} criativos prontos`);
+    } else if (state.failed > 0 && state.done > 0) {
+      toast.warning(
+        `Lote parcial — ${state.done} OK, ${state.failed} falharam. Reprocessar disponível.`,
+      );
+    }
+  }, [state.batchId, state.isRunning, state.finishedAt, state.done, state.failed, state.total]);
 
   // ----------- Handlers -----------
 
@@ -169,21 +216,76 @@ export function AceleraIAPanel() {
 
   function handleNewBatch() {
     reset();
+    completeAnnouncedRef.current = null;
+    lastErrorCodeRef.current = null;
+    lastErrorMsgRef.current = null;
     setStage("setup");
   }
 
-  // Toast on backend error code transitions
-  useMemo(() => {
-    if (state.errorCode === "RATE_LIMIT") {
-      toast.error("Limite de IA atingido — aguarde 30s e tente novamente.");
-    } else if (state.errorCode === "PAYMENT_REQUIRED") {
-      toast.error("Créditos esgotados — adicione créditos na sua workspace.");
-    } else if (state.errorMessage && !state.errorCode) {
-      toast.error(state.errorMessage);
+  const handleRetrySlot = useCallback(
+    async (slot: BatchSlotEvent) => {
+      try {
+        await regenerateSlot(slot.index);
+        toast.success(`Slot #${String(slot.index + 1).padStart(2, "0")} regerado`);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Falha ao regerar slot");
+      }
+    },
+    [regenerateSlot],
+  );
+
+  const handleRetryAllFailed = useCallback(async () => {
+    const failedSlots = slots.filter((s) => s.status === "error");
+    if (failedSlots.length === 0) return;
+    toast.message(`Reprocessando ${failedSlots.length} slot(s)…`);
+    // sequencial para não saturar rate limit
+    for (const s of failedSlots) {
+      try {
+        await regenerateSlot(s.index);
+      } catch {
+        // erro individual já loga + atualiza estado; segue o resto
+      }
     }
-  }, [state.errorCode, state.errorMessage]);
+  }, [slots, regenerateSlot]);
+
+  const handleDownloadAll = useCallback(async () => {
+    const doneSlots = slots.filter((s) => s.status === "done" && s.imageUrl);
+    if (doneSlots.length === 0) {
+      toast.error("Nenhum criativo pronto para baixar");
+      return;
+    }
+    toast.message(`Iniciando download de ${doneSlots.length} criativos…`);
+    let ok = 0;
+    let fail = 0;
+    for (const s of doneSlots) {
+      try {
+        const r = await fetch(s.imageUrl!);
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `acelera-criativo-${String(s.index + 1).padStart(3, "0")}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        ok++;
+        // pequeno delay entre downloads para o navegador não bloquear
+        await new Promise((res) => setTimeout(res, 120));
+      } catch {
+        fail++;
+      }
+    }
+    if (fail === 0) toast.success(`${ok} criativos baixados`);
+    else toast.warning(`${ok} baixados, ${fail} falharam`);
+  }, [slots]);
 
   const promptSummary = basePrompt.replace(/\s+/g, " ").slice(0, 140);
+
+  const showSummary =
+    !state.isRunning && state.finishedAt !== null && state.total > 0 && state.batchId !== null;
+  const durationMs =
+    state.startedAt && state.finishedAt ? state.finishedAt - state.startedAt : 0;
 
   return (
     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
@@ -211,14 +313,26 @@ export function AceleraIAPanel() {
             </p>
           </div>
 
-          {stage === "active" && !state.isRunning && state.total > 0 && (
-            <button
-              onClick={handleNewBatch}
-              className="self-start rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-500/20 sm:self-end"
-            >
-              + Novo lote
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
+            {stage === "active" && state.isRunning && (
+              <button
+                onClick={() => {
+                  if (window.confirm("Interromper a geração agora?")) abort();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-red-200 transition hover:bg-red-500/20"
+              >
+                <Square className="size-3" /> Parar
+              </button>
+            )}
+            {stage === "active" && !state.isRunning && state.total > 0 && (
+              <button
+                onClick={handleNewBatch}
+                className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-500/20"
+              >
+                + Novo lote
+              </button>
+            )}
+          </div>
         </div>
 
         <AnimatePresence mode="wait">
@@ -300,20 +414,42 @@ export function AceleraIAPanel() {
                 queued={state.queued}
                 failed={state.failed}
                 isRunning={state.isRunning}
+                startedAt={state.startedAt}
               />
 
               {state.errorMessage && (
                 <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                  <span>{state.errorMessage}</span>
+                  <span className="flex-1">{state.errorMessage}</span>
+                  {state.errorCode && (
+                    <span className="rounded bg-red-500/20 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider">
+                      {state.errorCode}
+                    </span>
+                  )}
                 </div>
+              )}
+
+              {showSummary && (
+                <BatchSummary
+                  total={state.total || count}
+                  done={state.done}
+                  failed={state.failed}
+                  durationMs={durationMs}
+                  onDownloadAll={() => void handleDownloadAll()}
+                  onRetryFailed={() => void handleRetryAllFailed()}
+                  onNewBatch={handleNewBatch}
+                  hasFailed={state.failed > 0}
+                />
               )}
 
               <CreativeGrid
                 total={state.total || count}
                 slots={slots}
                 onPreviewSlot={(s) => setZoomSlot(s)}
+                onRetrySlot={(s) => void handleRetrySlot(s)}
               />
+
+              <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
             </motion.div>
           )}
         </AnimatePresence>
