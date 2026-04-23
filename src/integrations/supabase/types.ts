@@ -1326,6 +1326,10 @@ export type Database = {
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
+      verify_internal_hook_secret: {
+        Args: { _candidate: string }
+        Returns: boolean
+      }
     }
     Enums: {
       credential_provider: "openai" | "webhook" | "buffer" | "google_sheets"
