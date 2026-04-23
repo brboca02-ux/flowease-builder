@@ -2,8 +2,22 @@
  * InstagramMockup — preview realista de um post no feed.
  * Não é pixel-perfect (evita parecer clone), mas comunica claramente
  * como o post vai aparecer no Instagram.
+ *
+ * Suporta 4 formatos: feed, reels (9:16 + overlay de Reels),
+ * carousel (4:5 + setas laterais + paginação) e story.
  */
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from "lucide-react";
+import {
+  Heart,
+  MessageCircle,
+  Send,
+  Bookmark,
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Music2,
+  Eye,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -13,7 +27,7 @@ interface Props {
   imageLoading?: boolean;
   caption: string;
   hashtags: string[];
-  postType?: "feed" | "reels" | "story";
+  postType?: "feed" | "reels" | "story" | "carousel";
 }
 
 export function InstagramMockup({
@@ -25,8 +39,11 @@ export function InstagramMockup({
   hashtags,
   postType = "feed",
 }: Props) {
-  const aspectClass = postType === "feed" ? "aspect-[4/5]" : "aspect-[9/16]";
+  const aspectClass =
+    postType === "reels" || postType === "story" ? "aspect-[9/16]" : "aspect-[4/5]";
   const truncatedCaption = caption.length > 120 ? caption.slice(0, 120) + "…" : caption;
+  const isCarousel = postType === "carousel";
+  const isReels = postType === "reels";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
@@ -43,18 +60,15 @@ export function InstagramMockup({
         </div>
         <div className="flex-1 leading-tight">
           <div className="text-xs font-semibold">{username}</div>
-          <div className="text-[10px] text-muted-foreground">Patrocinado</div>
+          <div className="text-[10px] text-muted-foreground">
+            {isReels ? "Reels · áudio original" : "Patrocinado"}
+          </div>
         </div>
         <MoreHorizontal className="size-4 text-muted-foreground" />
       </div>
 
-      {/* Image */}
-      <div
-        className={cn(
-          "relative w-full overflow-hidden bg-muted",
-          aspectClass,
-        )}
-      >
+      {/* Image / media */}
+      <div className={cn("relative w-full overflow-hidden bg-muted", aspectClass)}>
         {imageLoading ? (
           <div className="grid size-full place-items-center">
             <div className="text-center">
@@ -76,16 +90,74 @@ export function InstagramMockup({
               <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-amber-500/20 text-amber-600">
                 📷
               </div>
-              <p className="text-xs font-medium text-muted-foreground">
-                Sem imagem ainda
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">Sem imagem ainda</p>
               <p className="mt-1 text-[10px] text-muted-foreground/70">
                 Use "Gerar com IA" ou faça upload
               </p>
             </div>
           </div>
         )}
+
+        {/* === Overlays por formato === */}
+        {isReels && (
+          <>
+            {/* Badge Reels canto superior direito */}
+            <div className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+              <Play className="size-3 fill-white" />
+              Reels
+            </div>
+            {/* Contador de views canto inferior esquerdo */}
+            <div className="absolute bottom-12 left-2 flex items-center gap-1 text-[10px] font-semibold text-white drop-shadow-lg">
+              <Eye className="size-3" />
+              12,4 mil
+            </div>
+            {/* Barra de áudio inferior */}
+            <div className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-md bg-black/40 px-2 py-1 text-[10px] text-white backdrop-blur">
+              <Music2 className="size-3 shrink-0" />
+              <span className="truncate">áudio original · @dsv.solucao</span>
+            </div>
+          </>
+        )}
+
+        {isCarousel && (
+          <>
+            {/* Badge slide counter canto superior direito */}
+            <div className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+              1/5
+            </div>
+            {/* Setas laterais */}
+            <button
+              type="button"
+              aria-hidden
+              className="absolute left-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-neutral-800 shadow-md ring-1 ring-black/5"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-hidden
+              className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-neutral-800 shadow-md ring-1 ring-black/5"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </>
+        )}
       </div>
+
+      {/* Dots paginação (Carrossel) — fora da imagem para imitar o IG */}
+      {isCarousel && (
+        <div className="flex items-center justify-center gap-1 py-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span
+              key={i}
+              className={cn(
+                "size-1.5 rounded-full transition-colors",
+                i === 0 ? "bg-blue-500" : "bg-muted-foreground/30",
+              )}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Action bar */}
       <div className="flex items-center gap-3 px-3 py-2">
@@ -97,13 +169,13 @@ export function InstagramMockup({
 
       {/* Likes + caption */}
       <div className="space-y-1 px-3 pb-3">
-        <p className="text-xs font-semibold">1.234 curtidas</p>
+        <p className="text-xs font-semibold">
+          {isReels ? "8.917 curtidas" : "1.234 curtidas"}
+        </p>
         <p className="text-xs leading-relaxed">
           <span className="font-semibold">{username}</span>{" "}
           <span className="whitespace-pre-line">{truncatedCaption}</span>
-          {caption.length > 120 && (
-            <span className="text-muted-foreground"> mais</span>
-          )}
+          {caption.length > 120 && <span className="text-muted-foreground"> mais</span>}
         </p>
         {hashtags.length > 0 && (
           <p className="text-xs text-blue-600 dark:text-blue-400">

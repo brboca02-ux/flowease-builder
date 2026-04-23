@@ -961,7 +961,7 @@ export type Database = {
         | "posted"
         | "error"
         | "unknown"
-      post_type: "feed" | "reels" | "story"
+      post_type: "feed" | "reels" | "story" | "carousel"
       queue_status: "queued" | "running" | "done" | "failed"
       step_status:
         | "pending"
@@ -1133,7 +1133,7 @@ export const Constants = {
         "error",
         "unknown",
       ],
-      post_type: ["feed", "reels", "story"],
+      post_type: ["feed", "reels", "story", "carousel"],
       queue_status: ["queued", "running", "done", "failed"],
       step_status: [
         "pending",

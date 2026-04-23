@@ -51,6 +51,7 @@ const DURATION_RULES: Record<PostType, { min: number; max: number }> = {
   feed: { min: 3, max: 60 },
   reels: { min: 3, max: 90 },
   story: { min: 1, max: 60 },
+  carousel: { min: 3, max: 60 },
 };
 
 function aspectMatches(aspect: number, rules: AspectRule[]): AspectRule | null {
