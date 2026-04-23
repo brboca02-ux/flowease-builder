@@ -1,16 +1,70 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { TrendingUp, Link as LinkIcon, Radio } from "lucide-react";
 import { TrendHub } from "@/components/agenda/TrendHub";
+import { TrendScraper } from "@/components/agenda/TrendScraper";
+import { cn } from "@/lib/utils";
+
+type Tab = "scraper" | "vitrine";
+
+function TrendsPage() {
+  const [tab, setTab] = useState<Tab>("scraper");
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <TrendingUp className="size-6 text-primary" />
+          Tendências
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Cole uma URL e deixe a IA transformar em rascunho — ou explore as tendências
+          capturadas automaticamente pelo seu cérebro Make.com.
+        </p>
+      </header>
+
+      <div className="flex gap-1 rounded-md border border-input p-1 w-fit">
+        <button
+          type="button"
+          onClick={() => setTab("scraper")}
+          className={cn(
+            "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+            tab === "scraper"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted",
+          )}
+        >
+          <LinkIcon className="size-3.5" /> Raspar URL
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("vitrine")}
+          className={cn(
+            "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+            tab === "vitrine"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted",
+          )}
+        >
+          <Radio className="size-3.5" /> Vitrine Make.com
+        </button>
+      </div>
+
+      {tab === "scraper" ? <TrendScraper /> : <TrendHub />}
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/agenda/trends")({
   head: () => ({
     meta: [
-      { title: "Trend Hub — Tendências em alta para o seu nicho" },
+      { title: "Tendências — Raspar URL ou explorar hype capturado" },
       {
         name: "description",
         content:
-          "Notícias de hype capturadas em portais de elite, classificadas por potencial viral e prontas para virar post.",
+          "Cole uma URL e a IA transforma em rascunho pronto. Ou explore tendências de portais top capturadas automaticamente pelo cérebro Make.com.",
       },
     ],
   }),
-  component: TrendHub,
+  component: TrendsPage,
 });
