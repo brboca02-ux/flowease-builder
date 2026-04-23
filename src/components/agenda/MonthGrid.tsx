@@ -149,6 +149,33 @@ export function MonthGrid({
     return map;
   }, [posts, tz]);
 
+  /** Conjunto de chaves "YYYY-MM-DDTHH:MM" que têm 2+ posts no mesmo minuto. */
+  const conflictMinutes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+      if (!p.scheduled_at) continue;
+      const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(
+        new Date(p.scheduled_at),
+      );
+      const hm = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(p.scheduled_at));
+      const key = `${ymd}T${hm}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [posts, tz]);
+
+  /** Dias que contêm pelo menos um conflito de minuto. */
+  const conflictDays = useMemo(() => {
+    const days = new Set<string>();
+    for (const key of conflictMinutes) days.add(key.slice(0, 10));
+    return days;
+  }, [conflictMinutes]);
+
   /**
    * Move um post mantendo o horário (HH:MM) e trocando apenas o dia.
    * Reconstrói o instante UTC respeitando o offset do timezone do usuário
