@@ -367,6 +367,7 @@ export function MonthGrid({
                 expanded ? "ring-2 ring-amber-400" : "",
                 isHovered ? "scale-[1.02] border-amber-400 ring-2 ring-amber-300" : "",
                 isOverQuota ? "border-red-400/60" : "",
+                hasConflict ? "border-red-500 ring-1 ring-red-500/40" : "",
                 cell.isPast ? "opacity-70" : "",
               ].join(" ")}
             >
