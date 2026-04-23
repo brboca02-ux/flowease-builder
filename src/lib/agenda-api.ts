@@ -750,6 +750,52 @@ export function useRegenerateDraft() {
   });
 }
 
+export type TitleStyle = "viral" | "autoridade" | "alerta" | "oportunidade" | "direto";
+
+export interface TitleDraft {
+  titulo: string;
+  estilo: TitleStyle;
+  rascunho: {
+    hook: string;
+    contexto: string;
+    desenvolvimento: string;
+    insight: string;
+    cta: string;
+  };
+  post_completo: string;
+}
+
+export function useGenerateTitleDraft() {
+  return useMutation({
+    mutationFn: async (input: {
+      trend_id: string;
+      titulo: string;
+      estilo: TitleStyle;
+      template?: NonNullable<GenerationInfo["template_escolhido"]>;
+      idioma?: string;
+    }) => {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) throw new Error("Não autenticado");
+      const r = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-title-draft`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+          },
+          body: JSON.stringify(input),
+        },
+      );
+      const data = await r.json();
+      if (!r.ok) throw new Error(data?.message || "Falha ao gerar rascunho");
+      return data as { draft: TitleDraft };
+    },
+  });
+}
+
 export function useConsumeTrend() {
   const qc = useQueryClient();
   return useMutation({
