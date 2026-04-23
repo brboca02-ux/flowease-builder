@@ -1,0 +1,313 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sparkles, Link as LinkIcon, RefreshCw, Save, X, FileText, Wand2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  useScrapeTrend,
+  useRegenerateDraft,
+  type GenerationInfo,
+} from "@/lib/agenda-api";
+import { TrendScraperProgress } from "./TrendScraperProgress";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+import { cn } from "@/lib/utils";
+
+const TEMPLATES: Array<{
+  id: NonNullable<GenerationInfo["template_escolhido"]>;
+  label: string;
+  emoji: string;
+  desc: string;
+}> = [
+  { id: "educar", label: "Educar", emoji: "💡", desc: "Ensina algo de valor" },
+  { id: "inspirar", label: "Inspirar", emoji: "✨", desc: "Motiva à ação" },
+  { id: "entreter", label: "Entreter", emoji: "🎬", desc: "Diverte e prende" },
+  { id: "convencer", label: "Convencer", emoji: "🎯", desc: "Quebra objeções" },
+  { id: "anunciar", label: "Anunciar", emoji: "📣", desc: "Convida à venda" },
+];
+
+export function TrendScraper() {
+  const [url, setUrl] = useState("");
+  const [idioma, setIdioma] = useState("pt-BR");
+  const [template, setTemplate] =
+    useState<NonNullable<GenerationInfo["template_escolhido"]>>("educar");
+  const [force, setForce] = useState(false);
+
+  const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
+  const regen = useRegenerateDraft();
+
+  const isRunning =
+    state.stage !== "idle" && state.stage !== "done" && state.stage !== "error";
+
+  function handleStart() {
+    if (!url.trim()) {
+      toast.error("Cole uma URL para começar");
+      return;
+    }
+    try {
+      new URL(url);
+    } catch {
+      toast.error("URL inválida");
+      return;
+    }
+    void start({ url: url.trim(), template, idioma, force });
+  }
+
+  async function handleRegenerate(newTemplate: NonNullable<GenerationInfo["template_escolhido"]>) {
+    if (!state.trendId) return;
+    setTemplate(newTemplate);
+    try {
+      const r = await regen.mutateAsync({
+        trend_id: state.trendId,
+        template: newTemplate,
+        idioma,
+      });
+      updateGeneration(r.generation);
+      toast.success(`Rascunho regerado com template "${newTemplate}"`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  function handleCopy() {
+    const text = state.generation?.rascunho_post ?? "";
+    if (!text) return;
+    void navigator.clipboard.writeText(text);
+    toast.success("Rascunho copiado!");
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* CARD 1 — Configuração */}
+      <Card className="space-y-3 p-4">
+        <div className="flex items-center gap-2">
+          <LinkIcon className="size-4 text-primary" />
+          <h3 className="text-sm font-semibold">Configuração da raspagem</h3>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-[1fr_140px_140px_auto]">
+          <div className="space-y-1">
+            <Label htmlFor="trend-url" className="text-xs">URL da página</Label>
+            <Input
+              id="trend-url"
+              type="url"
+              placeholder="https://exemplo.com/noticia"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              disabled={isRunning}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs">Idioma</Label>
+            <Select value={idioma} onValueChange={setIdioma} disabled={isRunning}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pt-BR">Português</SelectItem>
+                <SelectItem value="en-US">Inglês</SelectItem>
+                <SelectItem value="es-ES">Espanhol</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs">Template inicial</Label>
+            <Select
+              value={template}
+              onValueChange={(v) => setTemplate(v as typeof template)}
+              disabled={isRunning}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {TEMPLATES.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.emoji} {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-end">
+            {isRunning ? (
+              <Button onClick={cancel} variant="outline" className="gap-1.5">
+                <X className="size-4" /> Cancelar
+              </Button>
+            ) : (
+              <Button onClick={handleStart} className="gap-1.5">
+                <Sparkles className="size-4" /> Raspar agora
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={force}
+            onChange={(e) => setForce(e.target.checked)}
+            disabled={isRunning}
+            className="size-3.5 rounded border-input"
+          />
+          Ignorar cache (forçar nova extração)
+        </label>
+      </Card>
+
+      {/* CARD 2 — Captura em andamento / resultado */}
+      {(isRunning || state.stage === "done" || state.stage === "error") && (
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Captura</h3>
+            {state.stage === "done" && (
+              <ConfidenceBadge
+                score={state.confianca}
+                source={state.fromCache ? "cache" : state.fonteExtracao}
+              />
+            )}
+          </div>
+
+          <TrendScraperProgress stage={state.stage} />
+
+          {state.stage === "error" && (
+            <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+              <p className="font-semibold">Falha na raspagem</p>
+              <p className="text-xs">{state.error}</p>
+              <Button
+                onClick={reset}
+                size="sm"
+                variant="outline"
+                className="mt-2 gap-1"
+              >
+                <RefreshCw className="size-3.5" /> Tentar de novo
+              </Button>
+            </div>
+          )}
+
+          {state.extracted && state.stage !== "error" && (
+            <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
+              <div>
+                <span className="text-xs font-semibold uppercase text-muted-foreground">Título</span>
+                <p className="font-medium">{state.extracted.titulo ?? "—"}</p>
+              </div>
+              {state.extracted.resumo && (
+                <div>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">Resumo</span>
+                  <p className="text-muted-foreground">{state.extracted.resumo}</p>
+                </div>
+              )}
+              {state.analysis?.angulo && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    {state.analysis.angulo}
+                  </span>
+                  {state.analysis.nivel_viral && (
+                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      viral: {state.analysis.nivel_viral}
+                    </span>
+                  )}
+                  {state.analysis.emocao_predominante && (
+                    <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {state.analysis.emocao_predominante}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* CARD 3 — Templates (regenerar) */}
+      {state.stage === "done" && state.trendId && (
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <Wand2 className="size-4 text-primary" />
+            <h3 className="text-sm font-semibold">Trocar template</h3>
+            <span className="ml-auto text-xs text-muted-foreground">
+              regenera o rascunho sem nova raspagem
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {TEMPLATES.map((t) => {
+              const active = state.generation?.template_escolhido === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={regen.isPending}
+                  onClick={() => handleRegenerate(t.id)}
+                  className={cn(
+                    "flex flex-col items-start gap-0.5 rounded-lg border p-2.5 text-left transition-colors",
+                    active
+                      ? "border-primary bg-primary/5 ring-1 ring-primary"
+                      : "border-input hover:bg-muted",
+                    regen.isPending && "opacity-50",
+                  )}
+                >
+                  <span className="text-base">{t.emoji}</span>
+                  <span className="text-sm font-semibold">{t.label}</span>
+                  <span className="text-[10px] text-muted-foreground">{t.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* CARD 4 — Rascunho final */}
+      {state.stage === "done" && state.generation?.rascunho_post && (
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <FileText className="size-4 text-primary" />
+            <h3 className="text-sm font-semibold">Rascunho gerado</h3>
+            <span className="ml-auto text-xs text-muted-foreground">
+              template: {state.generation.template_escolhido}
+            </span>
+          </div>
+
+          {state.generation.titulos_gerados && state.generation.titulos_gerados.length > 0 && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">Títulos sugeridos</Label>
+              <div className="space-y-1">
+                {state.generation.titulos_gerados.map((t, i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 text-sm"
+                  >
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                      {t.estilo}
+                    </span>
+                    <span className="flex-1">{t.texto}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="draft-text" className="text-xs">Post (editável)</Label>
+            <Textarea
+              id="draft-text"
+              value={state.generation.rascunho_post ?? ""}
+              onChange={(e) => updateGeneration({ rascunho_post: e.target.value })}
+              rows={10}
+              className="font-mono text-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5">
+              <Save className="size-3.5" /> Copiar texto
+            </Button>
+            <Button onClick={reset} variant="ghost" size="sm" className="gap-1.5">
+              <RefreshCw className="size-3.5" /> Nova raspagem
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
