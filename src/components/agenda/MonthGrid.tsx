@@ -641,8 +641,11 @@ interface ChipProps {
   tz: string;
   sourceYmd: string;
   inConflict?: boolean;
+  isGolden?: boolean;
+  isRecentlyMoved?: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
+  onShift: (deltaMin: number) => void;
   onClick: () => void;
 }
 
@@ -651,8 +654,11 @@ function PostChip({
   tz,
   sourceYmd,
   inConflict = false,
+  isGolden = false,
+  isRecentlyMoved = false,
   onDragStart,
   onDragEnd,
+  onShift,
   onClick,
 }: ChipProps) {
   const time = post.scheduled_at
@@ -684,15 +690,21 @@ function PostChip({
             onClick();
           }}
           className={[
-            "flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:bg-white/10 active:cursor-grabbing",
+            "group/chip relative flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/10 active:cursor-grabbing",
             inConflict
               ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
-              : "border-white/10 bg-white/5 hover:border-amber-400/40",
+              : isGolden
+                ? "border-amber-400/70 bg-gradient-to-r from-amber-400/10 via-amber-300/5 to-transparent shadow-[0_0_10px_rgba(201,168,76,0.25)] hover:border-amber-300"
+                : "border-white/10 bg-white/5 hover:border-amber-400/40",
+            isRecentlyMoved &&
+              "scale-[1.04] border-amber-300 shadow-[0_0_18px_rgba(201,168,76,0.55)] ring-2 ring-amber-300/60",
           ].join(" ")}
           title={
             inConflict
               ? `⚠ Conflito: outro post agendado para ${time}`
-              : `${meta.label} • ${time} • ${title}`
+              : isGolden
+                ? `✨ Slot de Ouro DSV — ${time} • ${title}`
+                : `${meta.label} • ${time} • ${title}`
           }
         >
           <LazyThumb url={post.media_url} />
@@ -700,8 +712,44 @@ function PostChip({
             className="size-1.5 shrink-0 rounded-full"
             style={{ background: color, boxShadow: `0 0 6px ${color}` }}
           />
+          {isGolden && (
+            <Sparkles
+              className="size-2.5 shrink-0 text-amber-300"
+              aria-label="Slot de Ouro"
+            />
+          )}
           <span className="shrink-0 font-semibold">{time}</span>
           <span className="truncate text-white/70">{title}</span>
+
+          {/* Botões ±30min — só aparecem no hover, evitam ruído visual */}
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/chip:opacity-100">
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShift(-30);
+              }}
+              className="grid size-4 place-items-center rounded text-white/60 hover:bg-amber-400/20 hover:text-amber-300"
+              title="Adiantar 30 min"
+              aria-label="Adiantar 30 minutos"
+            >
+              <Minus className="size-2.5" />
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShift(30);
+              }}
+              className="grid size-4 place-items-center rounded text-white/60 hover:bg-amber-400/20 hover:text-amber-300"
+              title="Atrasar 30 min"
+              aria-label="Atrasar 30 minutos"
+            >
+              <Plus className="size-2.5" />
+            </button>
+          </div>
         </div>
       </PopoverTrigger>
       <PopoverContent
