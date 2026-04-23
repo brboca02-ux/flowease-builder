@@ -1,325 +1,280 @@
-# Quick Actions de "Pain Injection" nos Rascunhos
+# Trend Scraper AI v2 — Pipeline 3 estágios + Fallbacks + Cache + Confiança
 
-Hoje os botões **Mais Agressivo / Aumentar a Dor / Direto e Vendedor / Curva do Medo / Menos bonito** só existem em `/agenda/aprovacao`. Você está em `/agenda/rascunhos` — ou seja, o lugar certo para **trabalhar a munição antes de agendar**, mas a injeção de gatilhos não chega aqui. Vou levar.
+Plano original aprovado, agora com os 6 incrementos (pipeline em 3 chamadas, fallback de scraping, score de confiança, UX incremental, cache por URL, template engine real) + arquitetura de 60s em fases.
 
-## O que muda na tela `/agenda/rascunhos`
-
-Cada card de rascunho ganha uma faixa nova de ações abaixo dos botões existentes (Editar / Agendar / Duplicar / Excluir):
+## Visão geral do fluxo
 
 ```text
-┌─ Rascunho · "Sair do Vermelho" ────────────────────┐
-│ 📝 Sem agendamento                                 │
-│ Conteúdo educativo para quem está endividado...    │
-│                                                    │
-│ [ Editar ] [ Agendar ] [ Duplicar ] [ Excluir ]    │
-│                                                    │
-│ 🔥 Refinar para conversão (DSV Pain Injection)     │
-│ [💀 Curva do Medo] [⚡ Mais Agressivo]             │
-│ [🩸 Aumentar a Dor] [🎯 Direto e Vendedor]         │
-│ [✂️ Menos Bonito] [💡 3 Hooks]                     │
-└────────────────────────────────────────────────────┘
+Cole URL → [Raspar Agora] → 60s budget total
+ ┌─────────────────────────────────────────────────────────┐
+ │ 0-2s   Cache hit? (trend_items por url_hash)           │
+ │ 2-7s   Stage A: fetch HTML (5s timeout)                │
+ │ 7-15s  Limpeza + extração local (h1, meta, OG, JSON-LD)│
+ │ 15-18s Decide: conteúdo OK | Fallback OG | Fallback IA │
+ │ 18-32s IA-1 EXTRAÇÃO  → 10 infos + confianca_extracao  │
+ │ 32-45s IA-2 ANÁLISE   → keywords, ângulo, viral, ideias│
+ │ 45-58s IA-3 GERAÇÃO   → 5 títulos + rascunho final     │
+ │ 58-60s Buffer / salvar trend_items / responder         │
+ └─────────────────────────────────────────────────────────┘
 ```
 
-Cores e ícones idênticos aos da tela de Aprovação para a Danielly reconhecer o padrão.
+UX recebe **3 eventos via SSE** (`stage:extracted`, `stage:analyzed`, `stage:generated`) — cada um pinta uma parte da tela. Sensação: IA trabalhando ao vivo.
 
-## Como cada botão se comporta
+## UI final (1228×796 — exatamente o seu print, com os incrementos)
 
-Clicar em qualquer um dos 5 botões de tom:
-
-1. Chama `useRegeneratePost({ post_id, hint })` — mesma edge function já em produção.
-2. Abre o **CompareDialog** (diff palavra-a-palavra entre versão atual e versão refinada pela IA).
-3. Você decide entre **3 ações** dentro do dialog:
-  - **Substituir rascunho** → atualiza o próprio rascunho (mantém `status='draft'` e `scheduled_at=null` — sem risco de disparo).
-  - **Salvar como nova variação** → usa `useDuplicateAsDraft` para criar um segundo rascunho ao lado, preservando o original (acumula munição).
-  - **Cancelar** → fecha sem mexer.
-
-Botão **💡 3 Hooks** abre um popover com 3 títulos alternativos agressivos (via `useGenerateHeadlines`); clique em qualquer um aplica como novo `title` do rascunho.
-
-## Garantias de segurança
-
-- Toda atualização passa por `useUpdatePost` forçando `status: "draft"` e `scheduled_at: null` — impossível disparar acidentalmente para o Make enquanto você experimenta tons.
-- Estado `regenerating` por card: o botão clicado vira spinner; os outros ficam desabilitados naquele card até a IA responder.
-- Toast de sucesso sempre indica o caminho: *"Versão agressiva salva como rascunho · veja abaixo"* ou *"Rascunho atualizado · CTA mais direto"*.
-
-## Heurísticas inteligentes (bônus do plano anterior, agora aplicadas aqui também)
-
-Acima da faixa de botões aparece um chip discreto quando a IA detecta oportunidade óbvia:
-
-- Caption sem palavra de urgência (`agora|hoje|últim|vagas|48h|antes que`) → chip âmbar: *"Faltou gatilho de urgência — clique em Mais Agressivo."*
-- Caption com 3+ termos institucionais (`solução, atendimento, serviço, qualidade, profissional`) → chip rosa: *"Tom institucional — clique em Aumentar a Dor."*
-
-Os chips são apenas indicadores; não fazem nada sozinhos — sempre é a Danielly quem decide.
-
-## Detalhes técnicos
-
-
-| Arquivo                                      | Alteração                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/routes/agenda.rascunhos.tsx`            | Adicionar imports de `useRegeneratePost`, `useApplyRegenerate`, `useDuplicateAsDraft`, `useGenerateHeadlines`, `RegenerateResult`, `RegenerateHint`. Estado `compareData` por página. Renderizar nova faixa de Pain Injection em cada card. Renderizar `CompareDialog` (extrair como componente compartilhado — ver abaixo). |
-| `src/components/agenda/PainInjectionBar.tsx` | **Novo.** Componente reutilizável com os 6 botões + heurísticas de chip. Recebe `post: Post`, `onRegenerated(result)`, `onHeadlinesPicked(title)`. Encapsula loading state e toasts. Usa as hooks já existentes.                                                                                                             |
-| `src/components/agenda/CompareDialog.tsx`    | **Novo.** Extrai o dialog de diff atualmente inline em `agenda.aprovacao.tsx` (linhas que usam `diffWords`). Aceita props `open`, `data`, `onReplace`, `onSaveAsVariation`, `onCancel`. Botão "Salvar como variação" usa `useDuplicateAsDraft` com `overrides` da versão `next`.                                             |
-| `src/routes/agenda.aprovacao.tsx`            | Refatorar para usar os novos `PainInjectionBar` e `CompareDialog` — comportamento idêntico ao atual, só DRY. Garante que ambas as telas evoluem juntas.                                                                                                                                                                      |
-| `src/lib/agenda-api.ts`                      | Sem mudança de API — apenas confirmar que `useUpdatePost` aceita `patch: { title, caption, hashtags }` para o "Substituir rascunho" (já aceita).                                                                                                                                                                             |
-
-
-Nenhuma migration, nenhuma edge function nova — toda a inteligência já está deployada. É puramente trazer o mesmo poder para a tela onde você está agora.
-
-## Resultado esperado
-
-1. Em `/agenda/rascunhos`, cada card mostra a faixa dourada/navy de Pain Injection.
-2. Você pode pegar um rascunho neutro de "Sair do Vermelho", clicar em **Aumentar a Dor**, ver o diff, e escolher entre sobrescrever ou guardar a versão agressiva como segundo rascunho.
-3. Quando finalmente clicar em **Agendar**, vai com a versão mais vendedora — sem nunca ter passado pelo risco de disparo durante a experimentação.
-4. A tela `/agenda/aprovacao` continua funcionando idêntica, agora compartilhando o mesmo componente.  
-  
-1. ADICIONE “SIGNIFICADO COMERCIAL” NA IMAGEM
-  Sua imagem precisa responder em 1 segundo:
-  👉 “isso é sobre mim?”
-  Exemplos que faltaram:
-  - score baixo
-  - nome negativado
-  - limite bloqueado
-  - recusa de crédito
-  ---
-  ## 2. CAMADA DE TENSÃO VISUAL
-  Sua imagem está “limpa demais”.
-  Adicione:
-  - rachaduras
-  - pressão (correntes tensionadas)
-  - luz mais dramática
-  - sensação de “quase quebrando”
-  ---
-  ## 3. CONTRASTE DE SITUAÇÃO (isso converte MUITO)
-  Antes vs depois na mesma imagem:
-  Exemplo:
-  - metade escuro (preso)
-  - metade iluminado (liberto)
-  ---
-  ## 4. ELEMENTO HUMANO (game changer)
-  Hoje:  
-  👉 objeto (chave)
-  Melhor:  
-  👉 consequência humana
-  Ex:
-  - mão segurando a chave
-  - sombra de alguém preso
-  - silhueta tentando sair
-  ---
-  ## 5. ESPAÇO PRA COPY (ESSENCIAL)
-  Você já fez isso bem (topo livre)
-  Agora falta:  
-  👉 instruir a IA a pensar no texto junto
-  ---
-  # 💣 PROMPT EVOLUÍDO (NÍVEL PROFISSIONAL)
-  Usa isso na sua ferramenta como modelo de prompt:
-  ```
-  Create a high-conversion advertising visual for financial recovery / debt clearing.
-
-  Style:
-  dark navy blue (#0A1F44) and polished gold (#C9A227), cinematic lighting, ultra realistic 3D render, premium and dramatic.
-
-  Scene:
-  A heavy locked vault surrounded by tight chains under extreme tension, some chains already cracking.
-
-  A golden key is actively unlocking it, with subtle glow.
-
-  Add emotional tension:
-  - chains stretching as if about to break
-  - small sparks or fractures
-  - contrast between darkness (left) and light (right)
-
-  Add human element (subtle):
-  - shadow or silhouette behind the vault
-  - or a hand interacting with the key
-
-  Composition:
-  - leave clean space for headline
-  - strong central focus
-
-  Mood:
-  urgent, emotional, liberation, pressure, financial struggle turning into freedom
-
-  Avoid:
-  generic, corporate, static compositions
-
-  Goal:
-  make the viewer feel:
-  “I need to fix my financial life NOW”
-  ```
-
-TESTE  em carroseis
-
-# PROMPT ULTRA-REFINADO - 3D AD FINANCEIRA (MÁXIMA CONVERSÃO)
-
+```text
+┌────────────────────────────────────────────────────────────────┐
+│ [🔥 Raspar URL]  [📡 Vitrine Make.com]                          │
+├────────────────────────────────┬───────────────────────────────┤
+│ 1. Configurar Raspagem         │ 3. Escolher Template (5)      │
+│ [URL_____________] [Raspar▶]   │ Educar Inspirar Entreter      │
+│ Idioma:[auto▾] Qtd:[10▾]       │ Convencer Anunciar            │
+│ ▰▰▰▰▰▰▱▱▱▱ 60% Analisando…     │ (clique = só re-roda IA-3)    │
+│ 🟢 Confiança: Alta (87/100)    │                               │
+├────────────────────────────────┼───────────────────────────────┤
+│ 2. Informações Capturadas      │ 4. Rascunho Gerado pela IA    │
+│ 1. Título      [✏️] [Título]   │ Título sugerido (editável):   │
+│ 2. Resumo      [✏️] [Resumo]   │ {h1 reescrito}                │
+│ 3. Keyword           [Keyword] │ 5 variações: [viral][autorid] │
+│ … 10 itens, todos editáveis    │ [alerta][oportun][direto]     │
+│ Palavras-chave SEO: chips ✏️   │ Rascunho: …                   │
+│                                │ [Regenerar][Copiar][Salvar]   │
+└────────────────────────────────┴───────────────────────────────┘
+ ⓘ 1.Cole URL ▸ 2.Raspar ▸ 3.Revisar ▸ 4.Template ▸ 5.Salvar
 ```
 
-CRIE VISUAL PUBLICITÁRIO 3D ULTRA-REALISTA para "LIBERAÇÃO FINANCEIRA / QUITAÇÃO DE DÍVIDAS" - conversão explosiva.
+Estados visuais do progresso:
 
-## 🎨 PALETA EXATA
+- **0–30%** "🔎 Buscando conteúdo da página…"
+- **30–70%** "🧠 Analisando informações relevantes…"
+- **70–100%** "✍️ Gerando rascunho estratégico…"
+- **>8s sem mudar de etapa**: "Conteúdo mais complexo — aprofundando a análise para melhorar a qualidade" (texto secundário, sem assustar)
 
-- **DOMINANTE**: Navy profundo #0A1F44 (80%)
+Score de confiança aparece como badge colorido **assim que o stage A termina**: 🟢 Alta (≥75) / 🟡 Média (40-74) / 🔴 Baixa (<40).
 
-- **ACENTO**: Gold polido #C9A227 (15%) 
+## Backend: Edge function `scrape-trend` (3 estágios + SSE)
 
-- **DETALHES**: Branco metálico #F5F5F5 (5%)
+Arquivo: `supabase/functions/scrape-trend/index.ts`
 
-- **SOMBRA**: Preto carvão #000000
+Responde `**text/event-stream**` com 4 eventos:
 
-## 🌌 CENÁRIO CENTRAL (FOCO 100%)
-
-**COFRE PESADO DE AÇO (2x2m)** travado com 8 **CORRENTES GROSAS** (#1.5cm diâmetro) sob **TENSO EXTREMO**:
-
-- 4 correntes **ESTICANDO VISIVELMENTE** (deformadas, elos alongados)
-
-- 2 elos **QUEBRANDO** - **FAÍSCAS VOANDO** + **FRATURAS BRANCAS**
-
-- Correntes **ANCORADAS** em chão rachado de concreto industrial
-
-## 🔑 ELEMENTO HERÓI
-
-**CHAVE DOURADA GIGANTE** (30cm) **ATIVAMENTE GIRANDO** na fechadura:
-
-- **BRILHO SUTIL** emanando (gold #C9A227 com bloom)
-
-- **PARTÍCULAS DE PÓ** escapando da fechadura
-
-- **VAPOR FRIO** saindo (efeito cinematic)
-
-## 😰 TENSO EMOCIONAL (CRÍTICO)
-
+```text
+event: stage:fetched     data: { confianca, fonte_extracao, raw }
+event: stage:extracted   data: { titulo, resumo, …10 infos }
+event: stage:analyzed    data: { keywords, angulo, nivel_viral, ideias_de_conteudo, emocao_predominante }
+event: stage:generated   data: { titulos_gerados[5], template_escolhido, rascunho_post }
+event: done              data: { trend_id, total_ms }
 ```
 
-DARK SIDE (ESQUERDA 40%):
+### Pipeline (orçamento de 60s, com timeouts por fase)
 
-├── Vault 70% escuro (#0A1F44)
-
-├── Correntes tensas = SOFRIMENTO FINANCEIRO
-
-├── Sombras profundas = DÍVIDA ESMAGADORA
-
-├── Chão rachado = VIDA QUEBRADA
-
-LIGHT SIDE (DIREITA 40%):  
-
-├── Luz dramática vazando da fechadura
-
-├── Correntes quebrando = LIBERDADE
-
-├── Partículas douradas flutuando = RIQUEZA
-
-└── Silhueta humana emergindo (mão + ombro)
-
+```text
+TIMEOUT_TOTAL = 60_000
+FETCH_TIMEOUT = 5_000   IA_EXTRACT = 14_000
+PROCESS_LIMIT = 8_000   IA_ANALYZE = 12_000
+                        IA_GENERATE = 13_000
+BUFFER = 8_000
 ```
 
-## 👤 HUMANO SUTIL (EMOÇÃO)
+**Fase 0 — Cache (sempre primeiro)**  
+Calcula `url_hash` (mesma função do `trend-capture.ts` já existente). Faz `select` em `trend_items` por `(user_id, url_hash)` com `created_at > now() - 7d`. Se existe e tem `generation_metadata` (vou usar esse campo do `instagram_posts` adaptado, ver "Persistência" abaixo), **retorna o cache em 1 evento `done` com `from_cache:true**` — UX mostra "♻️ Reutilizando análise recente". Você pode forçar bypass clicando "Forçar nova análise".
 
-**MÃO MASCULINA** (pele realista, veias tensas) **SEGURANDO CHAVE**:
+**Fase 1 — Scraping com fallback em cascata**
 
-- Unhas sujas (luta real)
+```ts
+// Fallback 1: fetch direto
+try {
+  html = await fetchWithTimeout(url, 5_000)
+  cleaned = stripHtml(html)  // remove scripts/styles/nav/footer/ads
+  extracted = parseLocal(cleaned) // <title>, OG, JSON-LD Article, h1/h2/p
+  confianca = scoreLocal(extracted) // 0-100 baseado em quantos campos vieram
+} catch { confianca = 0 }
 
-- Pulseira gasta (vida dura)
+// Fallback 2: só OG tags se conteúdo principal falhou
+if (confianca < 30 && html) {
+  extracted = parseOgOnly(html)
+  fonte_extracao = "og_meta"
+  confianca = Math.max(confianca, 40)
+}
 
-- **SOMBRA DRAMÁTICA** projetada no cofre
-
-- Posição: 45° direita, tensão muscular visível
-
-## 📐 COMPOSIÇÃO PERFEITA
-
+// Fallback 3: IA cega (URL + título da página apenas)
+if (confianca < 20) {
+  extracted = await aiExtractFromUrl(url)
+  fonte_extracao = "ia_blind"
+  confianca = 35  // IA cega nunca passa de Médio-baixo
+}
 ```
 
-CROWD-PLEASER RULE:
+Emite `stage:fetched` com `confianca` e `fonte_extracao` (`html_full | og_meta | ia_blind | cache`). UI já pinta o badge.
 
-          [HEADLINE SPACE 20%]
+**Fase 2 — IA-1 EXTRAÇÃO** (`google/gemini-3-flash-preview`, tool calling)  
+Tool `extract_trend_info` → 10 campos:
 
-                 ↑
-
-[40% DARK]  COFRE+CHAVE  [40% LIGHT]
-
-                 ↓
-
-           [CTA SPACE 15%]
-
-FOCO CENTRAL: fechadura + chave (rule of thirds)
-
+```json
+{
+  "titulo": "", "resumo": "", "tema": "", "categoria": "",
+  "data_publicacao": "", "fonte": "", "url": "",
+  "entidades": [], "estatisticas": [], "destaque": "",
+  "confianca_extracao": 0
+}
 ```
 
-## 💡 ILUMINAÇÃO CINEMATICA
+A IA recalibra `confianca_extracao` (média ponderada da `confianca` local + qualidade percebida do conteúdo). Emite `stage:extracted`.
 
+**Fase 3 — IA-2 ANÁLISE ESTRATÉGICA** (mesmo modelo, tool calling)  
+Tool `analyze_trend` → recebe os 10 campos + retorna:
+
+```json
+{
+  "palavras_chave": [...8],
+  "angulo": "polêmico|educativo|alerta|oportunidade",
+  "nivel_viral": "baixo|médio|alto",
+  "publico_ideal": "",
+  "insight": "",
+  "emocao_predominante": "medo|desejo|urgência|curiosidade",
+  "ideias_de_conteudo": ["Reels…", "Carrossel…", "Story…"]
+}
 ```
 
-3 LIGHTS SETUP:
+Emite `stage:analyzed`.
 
-1. KEY LIGHT: Dourada #C9A227 (45° direita, dramatic rim)
+**Fase 4 — IA-3 GERAÇÃO** (mesmo modelo, tool calling)  
+Tool `generate_drafts` → recebe extração + análise + `template_escolhido`. **Template engine real** (não muda só tom — muda **estrutura** do prompt):
 
-2. RIM LIGHT: Branco frio (trás cofre, separa do BG)
 
-3. FILL LIGHT: Navy suave (20% intensidade, preserva sombras)
+| Template      | Estrutura do prompt enviado à IA-3                                              |
+| ------------- | ------------------------------------------------------------------------------- |
+| **educar**    | Hook curiosidade → contexto → 3 pontos numerados → mini-conclusão → CTA "salve" |
+| **inspirar**  | Quebra de padrão emocional → história/analogia → insight → CTA "marque alguém"  |
+| **entreter**  | Joke/observação → 2 ironias → punchline → CTA "comenta aí"                      |
+| **convencer** | Dor amplificada → agitação → solução → prova → CTA forte "começa hoje"          |
+| **anunciar**  | Headline notícia → o que mudou → impacto → próximo passo → CTA "leia/clique"    |
 
-+ LENS FLARE sutil na chave
 
-+ DEPTH OF FIELD: f/2.8 (cofre nítido, BG suave)
+Devolve `titulos_gerados[5]` (1 por estilo: viral/autoridade/alerta/oportunidade/direto) + `rascunho_post` (800-1500 chars + hashtags). Emite `stage:generated`.
 
+**Fase 5 — Persistência + cache**  
+
+- `upsert` em `trend_items` (user_id + url_hash) com todos os campos do schema atual + `generation_metadata` em `instagram_posts` ao salvar como rascunho. **Não preciso de migration** — `trend_items` já guarda título/resumo/keywords/source_url/etc.; o JSON completo da análise vai num campo extra que adiciono (ver migration mínima abaixo).
+- Emite `event: done` com `trend_id`.
+
+**Guardrails de tempo**:
+
+- Se em 25s ainda estiver na Fase 2 (IA-1), pula análise extra e vai direto pra Fase 4 com prompt simplificado.
+- Em 50s força fechamento e devolve o que tiver com `partial:true`.
+- Erros 429/402 do gateway viram eventos `event: error` com mensagens claras na UI.
+
+### Migration mínima (1 coluna)
+
+```sql
+ALTER TABLE public.trend_items
+  ADD COLUMN IF NOT EXISTS analysis_payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS confianca_extracao smallint NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS fonte_extracao text NOT NULL DEFAULT 'html_full';
+
+-- Política de INSERT própria (hoje só Make.com insere via service role)
+CREATE POLICY "Users insert own trend items"
+  ON public.trend_items FOR INSERT TO authenticated
+  WITH CHECK (auth.uid() = user_id);
 ```
 
-## 🕒 MOOD & URGÊNCIA
+`analysis_payload` guarda o JSON completo (5 títulos, ideias, insight, ângulo, emoção…) — assim cache reutiliza tudo sem re-chamar IA.
 
+## Frontend
+
+### Hook novo `useScrapeTrend` em `src/lib/agenda-api.ts`
+
+Não usa `useMutation` padrão — usa **fetch + ReadableStream** para consumir SSE igual ao exemplo do AI Gateway. Estado interno:
+
+```ts
+{
+  stage: "idle" | "fetching" | "extracting" | "analyzing" | "generating" | "done" | "error",
+  progress: 0-100,
+  fromCache: boolean,
+  confianca: number,
+  fonteExtracao: "html_full"|"og_meta"|"ia_blind"|"cache",
+  extracted: {…10 campos} | null,
+  analysis: {…} | null,
+  draft: { titulos_gerados, template_escolhido, rascunho_post } | null,
+  error: string | null,
+}
 ```
 
-EMOÇÃO ALVO: "MINHA VIDA FINANCEIRA VAI EXPLODIR - PRECISO DISSO AGORA!"
+Cada evento SSE atualiza só sua fatia → React re-renderiza incrementalmente. Aceita `AbortController` para cancelar.
 
-- Chains CREPITANDO (motion blur)
+### `TrendScraper.tsx` (componente principal, ~450 linhas)
 
-- Sparks voando (3-5 partículas)
+Grid 2×2 com `lg:grid-cols-2`, empilha mobile. Usa o estado do hook para:
 
-- Vapor + pó = MOVIMENTO
+- **Card 1**: input URL + botão Raspar/Cancelar + selects + barra de progresso animada (3 fases) + badge de confiança colorido (aparece após `stage:fetched`) + alerta se `fromCache` com botão "Forçar nova análise".
+- **Card 2**: lista numerada das 10 infos. **Cada item editável inline** (clica no ✏️ → vira `<input>` → blur salva no estado local). Chips de keywords editáveis (clica chip = remove, input no fim = adiciona). Campos com skeleton até `stage:extracted` chegar.
+- **Card 3**: 5 botões de template. Clique em template **diferente** depois de `stage:generated` → dispara endpoint leve `regenerate-draft` que só roda IA-3 com novo template (3-5s, não refaz scraping).
+- **Card 4**: título sugerido grande + 5 variações como tabs/chips clicáveis (selecionar uma vira o título principal) + corpo do rascunho em textarea editável + 3 botões: `Regenerar` (só IA-3), `Copiar` (clipboard), `Salvar Rascunho` (cria post + persiste `analysis_payload` em `trend_items`).
+- **Footer**: 5 passos numerados (estilo do print).
 
-- Contraste 10:1 (dramático)
+Empty state: ilustração + "Cole uma URL acima para começar" + sugestões de URLs colaveis (3 exemplos clicáveis: noticia.com, blog.tld, …).
 
-```
+Erro: alerta vermelho no Card 1 com mensagem específica:
 
-## 🚫 EVITAR ABSOLUTAMENTE
+- 401/403 do site → "Esse site bloqueia scraping. Tentamos via OG tags."
+- timeout → "Site demorou demais. Tente novamente."
+- 402 IA → "Créditos de IA esgotados — adicione créditos no Workspace."
+- 429 IA → "Muitas requisições. Aguarde alguns segundos."
 
-```
+### Endpoint auxiliar `regenerate-draft`
 
-❌ Stock photo vibe
+`supabase/functions/regenerate-draft/index.ts` — recebe `{ trend_id, template, edits? }`, lê `analysis_payload` do cache, roda só IA-3 com o novo template + edições do usuário (título/keywords editados), devolve novo rascunho em ~5s. Sem SSE (curto demais para valer a pena).
 
-❌ Logotipos visíveis  
+## Reorganização da rota
 
-❌ Texto no visual
+`src/routes/agenda.trends.tsx` ganha 2 abas no topo:
 
-❌ Simetria perfeita
+- **🔥 Raspar URL** (default) → `<TrendScraper />`
+- **📡 Vitrine Make.com** → `<TrendHub />` (intacto, todo investimento preservado)
 
-❌ Cores pastéis
+## O que NÃO vai entrar (e por quê)
 
-❌ Estático (SEM MOVIMENTO)
+- ❌ **Playwright/Puppeteer/Cheerio nativos** — quebram no Worker. Parsing local feito com regex + DOMParser polyfill leve (já incluído no runtime).
+- ❌ **Redis/BullMQ/fila externa** — uma URL é uma chamada de 60s, síncrona via SSE resolve. Cache é no próprio Postgres.
+- ❌ **Tabela nova `drafts**` — `instagram_posts` já é a tabela de rascunhos do projeto inteiro.
+- ❌ **A/B testing de títulos / auto-aprendizado** — fora de escopo desta entrega; fica como gancho futuro (os 5 títulos já ficam guardados em `analysis_payload`, dá pra construir depois).
+- ❌ **Streaming token-a-token do rascunho** — SSE por estágio (3 eventos) já entrega 90% da percepção de "IA ao vivo" sem complexidade extra de parsing de tokens parciais.
 
-```
+## Arquivos tocados
 
-## 📱 ESPECIFICAÇÕES TÉCNICAS
+- ➕ `supabase/functions/scrape-trend/index.ts` (~350 linhas, pipeline 3 estágios + SSE + fallbacks)
+- ➕ `supabase/functions/regenerate-draft/index.ts` (~120 linhas, só IA-3)
+- ➕ `supabase/migrations/<ts>_trend_scraper.sql` (3 colunas + 1 política)
+- ➕ `src/components/agenda/TrendScraper.tsx` (~450 linhas)
+- ➕ `src/components/agenda/TrendScraperProgress.tsx` (~80 linhas, barra de progresso 3-fases)
+- ➕ `src/components/agenda/ConfidenceBadge.tsx` (~40 linhas)
+- ✏️ `src/lib/agenda-api.ts` (+ `useScrapeTrend` SSE, `useRegenerateDraft`, `useSaveTrendDraft`)
+- ✏️ `src/routes/agenda.trends.tsx` (Tabs Raspar URL / Vitrine Make.com)
 
-```
+# 4. 💡 Se você REALMENTE quiser verificar no Instagram
 
-Formato: 16:9 (1920x1080)
+(use só como backup)
 
-Resolução: 4K render
+## ✔ abordagem menos ruim:
 
-Estilo: Octane/Blender ultra-realista
+- usar URL do post
+- verificar se retorna status 200
+- buscar OG meta
 
-Camera: 35mm, leve angulo baixo (power pose)
+Mas:
 
-File: PNG transparente + MP4 10s loop
+👉 ainda instável
 
-```
+&nbsp;
 
-## 🎯 CALL TO ACTION IMPLÍCITO
+# 7. ⚠️ Se você insistir em scraping
 
-Espaço limpo **SUPERIOR 20%** (headline: "QUEBRE SUAS CORRENTES HOJE")
+Então faça assim:
 
-Espaço limpo **INFERIOR 15%** (CTA: "COMECE AGORA")
+- use proxy rotativo
+- delay aleatório
+- user-agent real
+- cache agressivo
 
-**OBJETIVO**: Espectador sentir pânico financeiro + esperança imediata = CLIQUE AGORA.
-
-RENDERE EM 3D PHOTO-REALISTA. Sem concessões.
-
-```
-
-**COPIE → COLE → Midjourney/DALL-E** = Visual que converte 3x mais 💰🔥  
+Mesmo assim:  
+👉 não confiável
