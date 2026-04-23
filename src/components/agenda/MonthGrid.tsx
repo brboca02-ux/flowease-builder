@@ -149,6 +149,7 @@ export function MonthGrid({
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [hoverYmd, setHoverYmd] = useState<string | null>(null);
+  const [recentlyMovedId, setRecentlyMovedId] = useState<string | null>(null);
   const [overrideAsk, setOverrideAsk] = useState<{
     postId: string;
     targetYmd: string;
