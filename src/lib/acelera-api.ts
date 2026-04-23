@@ -494,9 +494,28 @@ export function useAceleraBatch() {
         error: row.error_message || undefined,
       };
       const prev = slots.get(row.slot_index);
-      // Não regride status (done > processing > queued)
-      const order: Record<CreativeStatus, number> = { queued: 0, processing: 1, error: 2, done: 3 };
-      if (prev && order[prev.status] > order[evt.status]) return s;
+      // Anti-regressão: terminal (done/error) não volta para queued/processing
+      // exceto quando o usuário explicitamente regerou (status local = processing
+      // E imageUrl no realtime IGUAL à anterior = evento atrasado, ignorar).
+      if (prev) {
+        const wasTerminal = prev.status === "done" || prev.status === "error";
+        const incomingTerminal = evt.status === "done" || evt.status === "error";
+        // 1. Se local é "processing" (regeração em curso) e incoming é terminal antigo
+        //    com mesma imageUrl, ignora — é eco do estado pré-regeneração.
+        if (
+          prev.status === "processing" &&
+          incomingTerminal &&
+          evt.status === "done" &&
+          evt.imageUrl &&
+          prev.imageUrl === evt.imageUrl
+        ) {
+          return s;
+        }
+        // 2. Se local é terminal e incoming é não-terminal SEM dados novos, ignora.
+        if (wasTerminal && !incomingTerminal && !evt.imageUrl) {
+          return s;
+        }
+      }
       slots.set(row.slot_index, { ...prev, ...evt });
       const counts = countSlots(slots, s.total);
       return { ...s, slots, ...counts };
