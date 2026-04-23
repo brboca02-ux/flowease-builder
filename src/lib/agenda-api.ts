@@ -623,6 +623,7 @@ export function useScrapeTrend() {
       template?: GenerationInfo["template_escolhido"];
       idioma?: string;
       force?: boolean;
+      keywords_alvo?: string[];
     }) => {
       ctrlRef.current?.abort();
       const ctrl = new AbortController();
@@ -693,6 +694,8 @@ export function useScrapeTrend() {
                 confianca: Number(payload.confianca ?? 0),
                 fonteExtracao: (payload.fonte_extracao as ScrapeState["fonteExtracao"]) ?? "",
                 fromCache: Boolean(payload.from_cache),
+                keywordIntel:
+                  (payload.keyword_intel as KeywordIntel | undefined) ?? s.keywordIntel,
               }));
             } else if (event === "stage:extracted") {
               setState((s) => ({
@@ -714,6 +717,8 @@ export function useScrapeTrend() {
                 stage: "done",
                 trendId: (payload.trend_id as string) ?? null,
                 fromCache: Boolean(payload.from_cache),
+                keywordIntel:
+                  (payload.keyword_intel as KeywordIntel | undefined) ?? s.keywordIntel,
               }));
             } else if (event === "error") {
               setState((s) => ({
