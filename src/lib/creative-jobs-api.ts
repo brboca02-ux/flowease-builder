@@ -1,0 +1,272 @@
+/**
+ * Hooks client-side do Acelera IA piloto automático.
+ * - useCreativeDraft       : hidrata por id
+ * - useRecommendedBases    : ranking de copy reutilizável
+ * - useCreativeJob         : job + items (com realtime + invalidação)
+ * - useStartCreativeJob    : cria job (tem deduplicação)
+ * - useCancelCreativeJob   : aborta lote
+ * - useRetryCreativeJobItem: reabre 1 slot
+ * - useCreativeJobsHistory : tabela de histórico
+ * - useCreativeAnalytics   : dispara eventos de auditoria
+ */
+
+import { useEffect, useMemo } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  cancelCreativeJob,
+  createCreativeDraft,
+  getCreativeDraft,
+  getJobWithItems,
+  listCreativeJobs,
+  listRecommendedBases,
+  logCreativeEvent,
+  retryCreativeJobItem,
+  startCreativeJob,
+} from "@/lib/creative-jobs.functions";
+import type { Database } from "@/integrations/supabase/types";
+
+// ====== Tipos públicos =================================================
+
+export type CreativeJobRow = Database["public"]["Tables"]["creative_jobs"]["Row"];
+export type CreativeJobItemRow = Database["public"]["Tables"]["creative_job_items"]["Row"];
+export type CreativeDraftRow = Database["public"]["Tables"]["creative_drafts"]["Row"];
+
+export interface RecommendedBase {
+  id: string;
+  title: string | null;
+  caption: string;
+  content_category: string | null;
+  post_type: string | null;
+  status: string;
+  scheduled_at: string | null;
+  posted_at: string | null;
+  quality_score: number | null;
+  recommendation_score: number;
+  created_at: string;
+}
+
+// ====== Draft ===========================================================
+
+export function useCreativeDraft(draftId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["creative-draft", draftId],
+    enabled: !!draftId,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { draft } = await getCreativeDraft({ data: { draftId: draftId! } });
+      return draft;
+    },
+  });
+}
+
+export function useCreateCreativeDraft() {
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof createCreativeDraft>[0]["data"]) => {
+      const r = await createCreativeDraft({ data: input });
+      return r;
+    },
+  });
+}
+
+// ====== Recommended bases ==============================================
+
+export function useRecommendedBases(limit = 24) {
+  return useQuery({
+    queryKey: ["recommended-bases", limit],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { bases } = await listRecommendedBases({ data: { limit } });
+      return bases as unknown as RecommendedBase[];
+    },
+  });
+}
+
+// ====== Job + items + realtime =========================================
+
+export interface JobBundle {
+  job: CreativeJobRow | null;
+  items: CreativeJobItemRow[];
+  draft: CreativeDraftRow | null;
+}
+
+export function useCreativeJob(jobId: string | null | undefined) {
+  const qc = useQueryClient();
+
+  const query = useQuery<JobBundle>({
+    queryKey: ["creative-job", jobId],
+    enabled: !!jobId,
+    refetchInterval: (q) => {
+      const data = q.state.data as JobBundle | undefined;
+      if (!data?.job) return false;
+      // só faz polling longo enquanto rodando — realtime cobre o resto
+      return ["queued", "processing"].includes(data.job.status) ? 8_000 : false;
+    },
+    queryFn: async () => {
+      const r = await getJobWithItems({ data: { jobId: jobId! } });
+      return {
+        job: r.job as CreativeJobRow | null,
+        items: r.items as CreativeJobItemRow[],
+        draft: r.draft as CreativeDraftRow | null,
+      };
+    },
+  });
+
+  useEffect(() => {
+    if (!jobId) return;
+    const channel = supabase
+      .channel(`creative-job:${jobId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "creative_job_items",
+          filter: `job_id=eq.${jobId}`,
+        },
+        (payload) => {
+          patchItem(qc, jobId, payload.new as CreativeJobItemRow);
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "creative_jobs",
+          filter: `id=eq.${jobId}`,
+        },
+        (payload) => {
+          patchJob(qc, jobId, payload.new as CreativeJobRow);
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [jobId, qc]);
+
+  return query;
+}
+
+function patchItem(qc: QueryClient, jobId: string, row: CreativeJobItemRow) {
+  qc.setQueryData<JobBundle>(["creative-job", jobId], (prev) => {
+    if (!prev) return prev;
+    const items = [...prev.items];
+    const idx = items.findIndex((it) => it.slot_index === row.slot_index);
+    if (idx >= 0) items[idx] = { ...items[idx], ...row };
+    else items.push(row);
+    items.sort((a, b) => a.slot_index - b.slot_index);
+    return { ...prev, items };
+  });
+}
+
+function patchJob(qc: QueryClient, jobId: string, row: CreativeJobRow) {
+  qc.setQueryData<JobBundle>(["creative-job", jobId], (prev) => {
+    if (!prev) return prev;
+    return { ...prev, job: { ...prev.job, ...row } as CreativeJobRow };
+  });
+}
+
+// ====== Start / Cancel / Retry ========================================
+
+export function useStartCreativeJob() {
+  return useMutation({
+    mutationFn: async (input: Parameters<typeof startCreativeJob>[0]["data"]) => {
+      return await startCreativeJob({ data: input });
+    },
+  });
+}
+
+export function useCancelCreativeJob() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (jobId: string) => {
+      return await cancelCreativeJob({ data: { jobId } });
+    },
+    onSuccess: (_d, jobId) => {
+      void qc.invalidateQueries({ queryKey: ["creative-job", jobId] });
+      void qc.invalidateQueries({ queryKey: ["creative-jobs-history"] });
+    },
+  });
+}
+
+export function useRetryCreativeJobItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (args: { jobId: string; slotIndex: number }) => {
+      return await retryCreativeJobItem({ data: args });
+    },
+    onSuccess: (_d, args) => {
+      void qc.invalidateQueries({ queryKey: ["creative-job", args.jobId] });
+      // dispara o stream pra retomar
+      void fetch(`/api/acelera/job/${args.jobId}/stream`, { method: "GET" }).catch(() => {});
+    },
+  });
+}
+
+// ====== Histórico =====================================================
+
+export function useCreativeJobsHistory(opts?: { limit?: number; status?: CreativeJobRow["status"] }) {
+  return useQuery({
+    queryKey: ["creative-jobs-history", opts?.limit ?? 30, opts?.status ?? "all"],
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { jobs } = await listCreativeJobs({
+        data: { limit: opts?.limit ?? 30, status: opts?.status },
+      });
+      return jobs as CreativeJobRow[];
+    },
+  });
+}
+
+// ====== Analytics =====================================================
+
+export function useCreativeAnalytics() {
+  return useMemo(
+    () => ({
+      track: (event: string, payload?: Record<string, unknown>, ids?: { jobId?: string; draftId?: string }) => {
+        void logCreativeEvent({
+          data: {
+            event,
+            payload: payload ?? {},
+            jobId: ids?.jobId ?? null,
+            draftId: ids?.draftId ?? null,
+          },
+        }).catch(() => {
+          /* analytics nunca quebra UX */
+        });
+      },
+    }),
+    [],
+  );
+}
+
+// ====== Helper: contadores derivados ==================================
+
+export interface JobCounts {
+  total: number;
+  done: number;
+  failed: number;
+  processing: number;
+  queued: number;
+}
+
+export function deriveJobCounts(items: CreativeJobItemRow[]): JobCounts {
+  let done = 0,
+    failed = 0,
+    processing = 0,
+    queued = 0;
+  for (const it of items) {
+    if (it.status === "done") done++;
+    else if (it.status === "error") failed++;
+    else if (it.status === "processing") processing++;
+    else if (it.status === "queued" || it.status === "skipped") queued++;
+  }
+  return { total: items.length, done, failed, processing, queued };
+}
