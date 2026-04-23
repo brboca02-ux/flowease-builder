@@ -196,17 +196,19 @@ export const startCreativeJob = createServerFn({ method: "POST" })
     });
 
     // 3) tenta inserir job (unique constraint impede duplicação)
+    type JobInsert = Database["public"]["Tables"]["creative_jobs"]["Insert"];
+    const newJob: JobInsert = {
+      user_id: String(userId),
+      draft_id: data.draftId,
+      idempotency_key: idempotencyKey,
+      status: "queued",
+      total: draft.count,
+      prompt_version: PROMPT_VERSION,
+      layout_spec: draft.layout as never,
+    };
     const { data: jobRow, error: insertErr } = await supabase
       .from("creative_jobs")
-      .insert({
-        user_id: String(userId),
-        draft_id: data.draftId,
-        idempotency_key: idempotencyKey,
-        status: "queued",
-        total: draft.count,
-        prompt_version: PROMPT_VERSION,
-        layout_spec: (draft.layout as unknown as Record<string, unknown>) ?? {},
-      })
+      .insert(newJob)
       .select("id, status, created_at")
       .single();
 
