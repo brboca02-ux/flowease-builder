@@ -307,6 +307,7 @@ function ApprovalPage() {
             onMoveToDraft={() => moveToDraft(p)}
             onChangeFormat={(f) => changeFormat(p, f)}
             onRegenerated={(result) => setCompareData({ id: p.id, result, source: p })}
+            onCreateSeries={() => setCreateSeriesOpen(true)}
           />
         ))}
       </div>
