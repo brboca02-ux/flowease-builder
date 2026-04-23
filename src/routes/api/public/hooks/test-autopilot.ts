@@ -5,6 +5,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { withInternalSecretHeaders } from "@/lib/internal-hook-auth.server";
 
 interface TickResponse {
   ok: boolean;
@@ -79,7 +80,7 @@ export const Route = createFileRoute("/api/public/hooks/test-autopilot")({
           const tickUrl = `${url.origin}/api/public/hooks/auto-pilot-tick`;
           const res = await fetch(tickUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: withInternalSecretHeaders(),
             body: JSON.stringify({}),
           });
           tickResult = (await res.json()) as TickResponse;
