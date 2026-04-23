@@ -532,6 +532,31 @@ export interface ExtractedInfo {
   estatisticas?: string[];
   destaque?: string;
   confianca_extracao?: number;
+  // DSV: dores detectadas via tags de monitoramento
+  dores_detectadas?: string[];
+  evidencias_dor?: string[];
+  risco_se_pagar_banco_direto?: string;
+}
+
+export type DsvEmotion =
+  | "medo"
+  | "urgência"
+  | "esperança"
+  | "indignação"
+  | "alívio";
+
+export interface DsvInsight {
+  fato: string;
+  dor_relacionada: string;
+  por_que_dsv_antes: string;
+  gatilho_emocional: DsvEmotion;
+}
+
+export interface KeywordIntel {
+  alvo: string[];
+  matched: string[];
+  hits: Record<string, number>;
+  dor_dominante: string | null;
 }
 
 export interface AnalysisInfo {
@@ -542,10 +567,17 @@ export interface AnalysisInfo {
   insight?: string;
   emocao_predominante?: "medo" | "desejo" | "urgência" | "curiosidade";
   ideias_de_conteudo?: string[];
+  insights_dsv?: DsvInsight[];
+}
+
+export interface GeneratedTitle {
+  estilo: string;
+  texto: string;
+  keyword_usada?: string;
 }
 
 export interface GenerationInfo {
-  titulos_gerados?: Array<{ estilo: string; texto: string }>;
+  titulos_gerados?: GeneratedTitle[];
   template_escolhido?: "educar" | "inspirar" | "entreter" | "convencer" | "anunciar";
   rascunho_post?: string;
 }
@@ -558,6 +590,7 @@ export interface ScrapeState {
   extracted: ExtractedInfo | null;
   analysis: AnalysisInfo | null;
   generation: GenerationInfo | null;
+  keywordIntel: KeywordIntel | null;
   trendId: string | null;
   error: string | null;
 }
@@ -570,6 +603,7 @@ const initialScrapeState: ScrapeState = {
   extracted: null,
   analysis: null,
   generation: null,
+  keywordIntel: null,
   trendId: null,
   error: null,
 };
