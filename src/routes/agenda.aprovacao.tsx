@@ -40,6 +40,7 @@ import {
 import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
+import { ModelosNavigation } from "@/components/agenda/ModelosNavigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -256,46 +257,15 @@ function ApprovalPage() {
 
   return (
     <div className="space-y-3 p-4">
-      {/* Format Tabs (acima das categorias) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Formato:
-        </span>
-        <FilterChip
-          active={formatFilter === "all"}
-          onClick={() => setFormatFilter("all")}
-          label={`Todos (${posts.length})`}
-        />
-        {(Object.keys(FORMAT_META) as PostType[]).map((f) => (
-          <FilterChip
-            key={f}
-            active={formatFilter === f}
-            onClick={() => setFormatFilter(f)}
-            label={`${FORMAT_META[f].emoji} ${FORMAT_META[f].label} (${formatCounts[f] ?? 0})`}
-          />
-        ))}
-      </div>
-
-      {/* Category Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Categoria:
-        </span>
-        <FilterChip
-          active={filter === "all"}
-          onClick={() => setFilter("all")}
-          label={`Todas (${posts.length})`}
-        />
-        {(Object.keys(CATEGORY_META) as ContentCategory[]).map((c) => (
-          <FilterChip
-            key={c}
-            active={filter === c}
-            onClick={() => setFilter(c)}
-            label={`${CATEGORY_META[c].emoji} ${CATEGORY_META[c].label} (${counts[c] ?? 0})`}
-            color={CATEGORY_META[c].color}
-          />
-        ))}
-      </div>
+      {/* Premium Navigation: Formato (N1) + Categoria (N2) */}
+      <ModelosNavigation
+        posts={posts}
+        filters={{ format: formatFilter, category: filter }}
+        onFiltersChange={({ format, category }) => {
+          setFormatFilter(format);
+          setFilter(category);
+        }}
+      />
 
       {/* Bulk actions */}
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2 text-sm">
