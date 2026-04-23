@@ -1,11 +1,15 @@
 // Edge function: scrape-trend
 // Pipeline em 3 estágios de IA + fallbacks de scraping + score de confiança.
+// Refatoração DSV: orientação por palavras-chave configuráveis ("tags de
+// monitoramento") + 10 insights ancorados na dor + títulos com keyword
+// obrigatória.
+//
 // Streaming via Server-Sent Events:
-//   event: stage:fetched     -> { confianca, fonte_extracao, raw }
-//   event: stage:extracted   -> { 10 campos do conteúdo capturado }
-//   event: stage:analyzed    -> { keywords, ângulo, viral, ideias, emoção }
+//   event: stage:fetched     -> { confianca, fonte_extracao, raw, keyword_intel }
+//   event: stage:extracted   -> { 10 campos do conteúdo capturado + dores }
+//   event: stage:analyzed    -> { palavras-chave, ângulo, viral, 10 insights DSV }
 //   event: stage:generated   -> { 5 títulos, template, rascunho }
-//   event: done              -> { from_cache, total_ms, partial }
+//   event: done              -> { from_cache, total_ms, partial, keyword_intel }
 //   event: error             -> { code, message }
 
 import "https://deno.land/std@0.224.0/dotenv/load.ts";
@@ -29,7 +33,100 @@ const FETCH_TIMEOUT = 5_000;
 const IA_EXTRACT_TIMEOUT = 14_000;
 const IA_ANALYZE_TIMEOUT = 12_000;
 const IA_GENERATE_TIMEOUT = 13_000;
-const HARD_DEADLINE_MS = 50_000;
+
+// ----------------- DSV defaults -----------------
+
+const DSV_DEFAULT_KEYWORDS = [
+  "bloqueio judicial",
+  "penhora",
+  "juros abusivos",
+  "lei do superendividamento",
+  "negativacao",
+  "score",
+  "spc",
+  "serasa",
+  "consulta cpf",
+  "renegociacao",
+  "limpeza de nome",
+  "regularizacao",
+  "acordo",
+  "recuperacao financeira",
+];
+
+// Sinônimos detectáveis no texto, mapeados para a keyword canônica.
+const KEYWORD_SYNONYMS: Record<string, RegExp[]> = {
+  "bloqueio judicial": [/bloqueio judicial/i, /penhora online/i, /sisbajud/i, /bacenjud/i],
+  penhora: [/penhora/i, /penhorad[oa]/i],
+  "juros abusivos": [/juros abusiv/i, /juros altos/i, /taxas abusiv/i],
+  "lei do superendividamento": [/superendivid/i, /lei 14\.?181/i, /14181/],
+  negativacao: [/negativ/i, /nome sujo/i, /nome negativ/i, /protesto/i],
+  score: [/\bscore\b/i, /pontua[cç][aã]o de cr[eé]dito/i],
+  spc: [/\bspc\b/i],
+  serasa: [/serasa/i],
+  "consulta cpf": [/consulta(?:\s+do)?\s+cpf/i, /cpf bloqueado/i, /cpf restrito/i],
+  renegociacao: [/renegoci/i, /renegociar d[ií]vida/i, /repactua/i],
+  "limpeza de nome": [/limpeza de nome/i, /limpar (?:o )?nome/i, /nome limpo/i],
+  regularizacao: [/regulariza/i, /regularizar (?:o )?cpf/i],
+  acordo: [/\bacordo\b/i, /acordo extrajudicial/i],
+  "recuperacao financeira": [/recupera[cç][aã]o financeira/i, /sair do vermelho/i, /reabilita[cç][aã]o financeira/i],
+};
+
+function sanitizeKeywordList(input: unknown): string[] {
+  if (!Array.isArray(input)) return [...DSV_DEFAULT_KEYWORDS];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of input) {
+    if (typeof item !== "string") continue;
+    const norm = item
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9 ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 32);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(norm);
+    if (out.length >= 30) break;
+  }
+  return out.length >= 1 ? out : [...DSV_DEFAULT_KEYWORDS];
+}
+
+interface KeywordIntel {
+  alvo: string[];
+  matched: string[];
+  hits: Record<string, number>;
+  dor_dominante: string | null;
+}
+
+function detectKeywordHits(corpus: string, keywords: string[]): KeywordIntel {
+  const hits: Record<string, number> = {};
+  const matched: string[] = [];
+  for (const kw of keywords) {
+    const regexes = KEYWORD_SYNONYMS[kw] ?? [
+      new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
+    ];
+    let count = 0;
+    for (const re of regexes) {
+      const matches = corpus.match(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"));
+      if (matches) count += matches.length;
+    }
+    if (count > 0) {
+      hits[kw] = count;
+      matched.push(kw);
+    }
+  }
+  let dor_dominante: string | null = null;
+  let max = 0;
+  for (const [kw, n] of Object.entries(hits)) {
+    if (n > max) {
+      max = n;
+      dor_dominante = kw;
+    }
+  }
+  return { alvo: keywords, matched, hits, dor_dominante };
+}
 
 // ----------------- helpers -----------------
 
@@ -216,6 +313,13 @@ function scoreLocal(p: ParseResult): number {
   return Math.min(100, s);
 }
 
+function stripAccents(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 // ----------------- AI gateway -----------------
 
 interface ToolDef {
@@ -269,7 +373,8 @@ async function callAi(
 
 const TOOL_EXTRACT: ToolDef = {
   name: "extract_trend_info",
-  description: "Extrai 10 informações estratégicas do conteúdo de uma página web.",
+  description:
+    "Extrai informações estratégicas + DORES detectadas para a estratégia DSV (recuperação de crédito).",
   parameters: {
     type: "object",
     properties: {
@@ -300,6 +405,23 @@ const TOOL_EXTRACT: ToolDef = {
         maximum: 100,
         description: "Quão confiante está na qualidade da extração com base no conteúdo recebido",
       },
+      dores_detectadas: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Subset das KEYWORDS_ALVO que aparecem (literalmente ou por sinônimo) no conteúdo. Use exatamente os termos da lista de KEYWORDS_ALVO.",
+      },
+      evidencias_dor: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Até 5 trechos curtos (máx 200 chars cada) do conteúdo que comprovam as dores detectadas.",
+      },
+      risco_se_pagar_banco_direto: {
+        type: "string",
+        description:
+          "Frase factual e específica explicando o que o devedor PERDE se pagar o banco direto sem passar pela DSV antes (ex.: mantém juros, score não recupera, novo bloqueio).",
+      },
     },
     required: [
       "titulo",
@@ -313,13 +435,17 @@ const TOOL_EXTRACT: ToolDef = {
       "estatisticas",
       "destaque",
       "confianca_extracao",
+      "dores_detectadas",
+      "evidencias_dor",
+      "risco_se_pagar_banco_direto",
     ],
   },
 };
 
 const TOOL_ANALYZE: ToolDef = {
   name: "analyze_trend",
-  description: "Análise estratégica de uma tendência para conteúdo de redes sociais.",
+  description:
+    "Análise estratégica DSV: 10 insights ancorados em dores, mostrando por que a DSV deve agir ANTES do pagamento ao banco.",
   parameters: {
     type: "object",
     properties: {
@@ -342,7 +468,38 @@ const TOOL_ANALYZE: ToolDef = {
       ideias_de_conteudo: {
         type: "array",
         items: { type: "string" },
-        description: "3 ideias acionáveis (ex: 'Reels com 3 dados', 'Carrossel passo a passo', 'Story enquete')",
+        description: "3 ideias acionáveis de formato (ex: Reels, Carrossel, Story)",
+      },
+      insights_dsv: {
+        type: "array",
+        minItems: 10,
+        maxItems: 10,
+        description:
+          "EXATAMENTE 10 insights. Cada item liga um FATO da matéria a uma DOR detectada e mostra por que o devedor precisa procurar a DSV ANTES de pagar o banco.",
+        items: {
+          type: "object",
+          properties: {
+            fato: {
+              type: "string",
+              description: "Fato concreto da matéria (até 180 chars).",
+            },
+            dor_relacionada: {
+              type: "string",
+              description:
+                "Uma das KEYWORDS_ALVO/dores_detectadas. Use exatamente um termo da lista.",
+            },
+            por_que_dsv_antes: {
+              type: "string",
+              description:
+                "Frase específica explicando por que esse fato reforça a necessidade de agir com a DSV ANTES de pagar o banco. Mencione consequência concreta (ex.: juros mantidos, perda de score, risco de novo bloqueio).",
+            },
+            gatilho_emocional: {
+              type: "string",
+              enum: ["medo", "urgência", "esperança", "indignação", "alívio"],
+            },
+          },
+          required: ["fato", "dor_relacionada", "por_que_dsv_antes", "gatilho_emocional"],
+        },
       },
     },
     required: [
@@ -353,13 +510,15 @@ const TOOL_ANALYZE: ToolDef = {
       "insight",
       "emocao_predominante",
       "ideias_de_conteudo",
+      "insights_dsv",
     ],
   },
 };
 
 const TOOL_GENERATE: ToolDef = {
   name: "generate_drafts",
-  description: "Gera 5 títulos otimizados e o rascunho final do post para o template escolhido.",
+  description:
+    "Gera 5 títulos otimizados (cada um carregando UMA keyword de dor obrigatoriamente) + rascunho final.",
   parameters: {
     type: "object",
     properties: {
@@ -374,9 +533,13 @@ const TOOL_GENERATE: ToolDef = {
               type: "string",
               enum: ["viral", "autoridade", "alerta", "oportunidade", "direto"],
             },
-            texto: { type: "string", description: "Headline (máx 90 chars)" },
+            texto: { type: "string", description: "Headline (máx 90 chars). DEVE conter literalmente uma KEYWORD_DE_DOR." },
+            keyword_usada: {
+              type: "string",
+              description: "Qual KEYWORD_DE_DOR (uma das dores_detectadas) foi inserida no título.",
+            },
           },
-          required: ["estilo", "texto"],
+          required: ["estilo", "texto", "keyword_usada"],
         },
       },
       template_escolhido: {
@@ -385,7 +548,8 @@ const TOOL_GENERATE: ToolDef = {
       },
       rascunho_post: {
         type: "string",
-        description: "Post final pronto: 800-1500 caracteres, com hashtags ao final",
+        description:
+          "Post final pronto: 800-1500 caracteres. Posiciona a DSV como passo OBRIGATÓRIO antes de pagar o banco. Hashtags ao final.",
       },
     },
     required: ["titulos_gerados", "template_escolhido", "rascunho_post"],
@@ -406,6 +570,53 @@ const TEMPLATE_PLAYBOOKS: Record<string, string> = {
   anunciar:
     "Estrutura NOTÍCIA: headline factual (o que aconteceu) → o que mudou → impacto no público → próximo passo prático → CTA 'leia mais / clique para entender'. Tom de breaking news.",
 };
+
+// ----------------- Validação / patch de títulos -----------------
+
+interface RawTitle {
+  estilo: string;
+  texto: string;
+  keyword_usada?: string;
+}
+
+function titleHasKeyword(text: string, keywords: string[]): string | null {
+  const norm = stripAccents(text);
+  for (const kw of keywords) {
+    const kwNorm = stripAccents(kw);
+    if (kwNorm && norm.includes(kwNorm)) return kw;
+    const synonyms = KEYWORD_SYNONYMS[kw] ?? [];
+    for (const re of synonyms) {
+      if (re.test(text)) return kw;
+    }
+  }
+  return null;
+}
+
+function patchTitlesWithKeywords(
+  titles: RawTitle[],
+  doresDetectadas: string[],
+): { titles: RawTitle[]; allValid: boolean } {
+  if (doresDetectadas.length === 0) return { titles, allValid: true };
+  const out: RawTitle[] = [];
+  let allValid = true;
+  for (let i = 0; i < titles.length; i++) {
+    const t = titles[i];
+    const found = titleHasKeyword(t.texto, doresDetectadas);
+    if (found) {
+      out.push({ ...t, keyword_usada: t.keyword_usada || found });
+    } else {
+      allValid = false;
+      const kw = doresDetectadas[i % doresDetectadas.length];
+      const label = kw.charAt(0).toUpperCase() + kw.slice(1);
+      out.push({
+        ...t,
+        texto: `${label}: ${t.texto}`.slice(0, 110),
+        keyword_usada: kw,
+      });
+    }
+  }
+  return { titles: out, allValid };
+}
 
 // ----------------- SSE writer -----------------
 
@@ -446,6 +657,7 @@ interface ScrapeRequest {
   qtd?: number;
   idioma?: string;
   force?: boolean;
+  keywords_alvo?: string[];
 }
 
 Deno.serve(async (req) => {
@@ -518,13 +730,18 @@ Deno.serve(async (req) => {
       const url = body.url;
       const hash = await urlHashHex(url);
       const lang = body.idioma === "auto" || !body.idioma ? "português" : body.idioma;
+      const keywordsAlvo = sanitizeKeywordList(body.keywords_alvo);
 
       // ---------- Fase 0: cache ----------
+      // Cache leva keywords em conta: chaves diferentes geram resultados diferentes.
+      const keywordsKey = keywordsAlvo.slice().sort().join("|");
       if (!body.force) {
         const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
         const { data: cached } = await admin
           .from("trend_items")
-          .select("id, title, summary, source_name, source_url, keywords, analysis_payload, confianca_extracao, fonte_extracao")
+          .select(
+            "id, title, summary, source_name, source_url, keywords, analysis_payload, confianca_extracao, fonte_extracao",
+          )
           .eq("user_id", userId)
           .eq("url_hash", hash)
           .gte("created_at", sevenDaysAgo)
@@ -533,11 +750,20 @@ Deno.serve(async (req) => {
           .maybeSingle();
 
         const payload = cached?.analysis_payload as Record<string, unknown> | undefined;
-        if (cached && payload && payload.rascunho_post) {
+        const cachedIntel = payload?.keyword_intel as KeywordIntel | undefined;
+        const cachedKey = cachedIntel?.alvo?.slice().sort().join("|") ?? "";
+        if (
+          cached &&
+          payload &&
+          payload.rascunho_post !== undefined &&
+          payload.generation &&
+          cachedKey === keywordsKey
+        ) {
           await sse.send("stage:fetched", {
             confianca: cached.confianca_extracao,
             fonte_extracao: "cache",
             from_cache: true,
+            keyword_intel: cachedIntel ?? null,
           });
           await sse.send("stage:extracted", payload.extracted ?? {});
           await sse.send("stage:analyzed", payload.analysis ?? {});
@@ -547,6 +773,7 @@ Deno.serve(async (req) => {
             from_cache: true,
             total_ms: Date.now() - start,
             partial: false,
+            keyword_intel: cachedIntel ?? null,
           });
           await sse.close();
           return;
@@ -577,14 +804,45 @@ Deno.serve(async (req) => {
         confianca = Math.max(confianca, 25);
       }
 
-      await sse.send("stage:fetched", { confianca, fonte_extracao: fonteExtracao, from_cache: false });
+      // ---------- Detecção local de keywords ----------
+      const corpus = [
+        parsed?.title ?? "",
+        parsed?.h1 ?? "",
+        parsed?.description ?? "",
+        parsed?.ogTitle ?? "",
+        parsed?.ogDescription ?? "",
+        parsed?.fullText ?? "",
+      ].join("\n");
+      const keywordIntel = detectKeywordHits(corpus, keywordsAlvo);
+      // Boost de confiança quando há ≥2 dores detectadas localmente.
+      if (keywordIntel.matched.length >= 2) {
+        confianca = Math.min(100, confianca + 10);
+      }
+
+      await sse.send("stage:fetched", {
+        confianca,
+        fonte_extracao: fonteExtracao,
+        from_cache: false,
+        keyword_intel: keywordIntel,
+      });
 
       // ---------- Fase 2: IA-1 EXTRAÇÃO ----------
+      const keywordsAlvoStr = keywordsAlvo.join(", ");
+      const matchedStr = keywordIntel.matched.join(", ") || "(nenhuma detectada localmente)";
+
       let extractionInput: string;
+      const dsvHeader = [
+        `KEYWORDS_ALVO (dores que importam para a DSV — recuperação de crédito): ${keywordsAlvoStr}.`,
+        `Dores já detectadas localmente no texto: ${matchedStr}.`,
+        `Foco: identifique cada KEYWORD_ALVO presente, traga evidências curtas e explique o RISCO de pagar o banco SEM passar pela DSV antes.`,
+      ].join("\n");
+
       if (fonteExtracao === "ia_blind") {
-        extractionInput = `URL: ${url}\n\nNão foi possível extrair conteúdo HTML útil dessa página. Use seu conhecimento sobre essa URL/domínio para inferir o tema, categoria e contexto provável da página. Se for impossível inferir, devolva valores genéricos honestos e confianca_extracao baixa (15-30).`;
+        extractionInput = `${dsvHeader}\n\nURL: ${url}\n\nNão foi possível extrair conteúdo HTML útil. Use seu conhecimento sobre essa URL/domínio para inferir tema e contexto. Se for impossível, devolva valores genéricos honestos com confianca_extracao baixa (15-30) e dores_detectadas vazia.`;
       } else if (fonteExtracao === "og_meta" && parsed) {
         extractionInput = [
+          dsvHeader,
+          "",
           `URL: ${url}`,
           `Título da página: ${parsed.title || parsed.ogTitle}`,
           `Meta descrição: ${parsed.description || parsed.ogDescription}`,
@@ -595,6 +853,8 @@ Deno.serve(async (req) => {
           ? `\nDados estruturados (JSON-LD): ${JSON.stringify(parsed.jsonLd).slice(0, 1500)}`
           : "";
         extractionInput = [
+          dsvHeader,
+          "",
           `URL: ${url}`,
           `Título: ${parsed.title}`,
           `H1: ${parsed.h1}`,
@@ -607,12 +867,12 @@ Deno.serve(async (req) => {
           ld,
         ].join("\n");
       } else {
-        extractionInput = `URL: ${url}\nNão foi possível obter HTML.`;
+        extractionInput = `${dsvHeader}\n\nURL: ${url}\nNão foi possível obter HTML.`;
       }
 
       const extractTimeout = Math.min(IA_EXTRACT_TIMEOUT, Math.max(4_000, remaining() - 25_000));
       const extracted = (await callAi(
-        `Você é um analista de conteúdo. Extraia informações estratégicas de páginas web em ${lang}. Reescreva (não copie literal). Seja preciso e factual.`,
+        `Você é um analista de conteúdo da DSV Soluções (recuperação de crédito). Extraia informações estratégicas em ${lang}, sempre destacando dores financeiras (bloqueio, penhora, juros, score, negativação, renegociação, limpeza de nome). Reescreva, não copie literal.`,
         extractionInput,
         TOOL_EXTRACT,
         extractTimeout,
@@ -621,35 +881,94 @@ Deno.serve(async (req) => {
       // garante o url
       extracted.url = url;
 
+      // Se a IA listou poucas dores mas a detecção local achou mais, complementa.
+      const aiDores = Array.isArray(extracted.dores_detectadas)
+        ? (extracted.dores_detectadas as string[]).map((s) => stripAccents(String(s)))
+        : [];
+      const finalDores: string[] = [];
+      const seenDores = new Set<string>();
+      for (const d of [...(extracted.dores_detectadas as string[] | undefined ?? []), ...keywordIntel.matched]) {
+        const norm = stripAccents(String(d));
+        if (!norm || seenDores.has(norm)) continue;
+        // Aceita só se está na lista alvo (case-insensitive).
+        const canonical = keywordsAlvo.find((kw) => stripAccents(kw) === norm);
+        if (!canonical) continue;
+        seenDores.add(norm);
+        finalDores.push(canonical);
+      }
+      extracted.dores_detectadas = finalDores;
+      void aiDores; // referência para clareza
+
       await sse.send("stage:extracted", extracted);
 
-      // Hard-deadline check: se passou de HARD_DEADLINE, ainda assim gera, mas pula análise extra
+      // Hard-deadline check
       const skipAnalyze = remaining() < 18_000;
 
       // ---------- Fase 3: IA-2 ANÁLISE ----------
       let analysis: Record<string, unknown>;
       if (skipAnalyze) {
+        const fallbackInsights = Array.from({ length: 10 }).map((_, i) => {
+          const dor = finalDores[i % Math.max(1, finalDores.length)] ?? "negativacao";
+          return {
+            fato: (extracted.destaque as string | undefined) || `Ponto ${i + 1} da matéria`,
+            dor_relacionada: dor,
+            por_que_dsv_antes: `Pagar direto o banco sem a DSV mantém os juros e não recupera o score — a DSV negocia ANTES e protege o CPF da próxima cobrança ligada a ${dor}.`,
+            gatilho_emocional: i % 2 === 0 ? "urgência" : "medo",
+          };
+        });
         analysis = {
-          palavras_chave: (extracted.entidades as string[] | undefined)?.slice(0, 5) ?? [],
-          angulo: "educativo",
+          palavras_chave: finalDores.slice(0, 8).length > 0 ? finalDores.slice(0, 8) : keywordsAlvo.slice(0, 8),
+          angulo: "alerta",
           nivel_viral: "médio",
-          publico_ideal: "Audiência geral interessada no tema.",
+          publico_ideal: "Pessoas endividadas que pensam em pagar o banco sem orientação.",
           insight: (extracted.destaque as string | undefined) ?? "",
-          emocao_predominante: "curiosidade",
+          emocao_predominante: "urgência",
           ideias_de_conteudo: [
-            "Reels com 3 pontos principais",
-            "Carrossel didático em 5 slides",
-            "Story com enquete sobre o tema",
+            "Reels com 3 erros de quem paga o banco direto",
+            "Carrossel: passo a passo da renegociação correta",
+            "Story enquete: 'Você já pensou em quitar tudo de uma vez?'",
           ],
+          insights_dsv: fallbackInsights,
         };
       } else {
         const analyzeTimeout = Math.min(IA_ANALYZE_TIMEOUT, Math.max(4_000, remaining() - 14_000));
+        const analyzeInput = [
+          `KEYWORDS_ALVO: ${keywordsAlvoStr}`,
+          `DORES_DETECTADAS: ${finalDores.join(", ") || "(nenhuma)"}`,
+          "",
+          "REGRAS DOS 10 INSIGHTS:",
+          "1) Cada insight conecta um FATO da matéria a UMA dor da lista DORES_DETECTADAS (ou KEYWORDS_ALVO se DORES_DETECTADAS estiver vazio).",
+          "2) Cada insight DEVE explicitar por que o devedor precisa procurar a DSV ANTES de fechar acordo / pagar o banco direto. Use consequências concretas: juros mantidos, score travado, novo bloqueio judicial, perda do desconto correto, renegociação amarrada, etc.",
+          "3) Distribua os 5 gatilhos emocionais (medo, urgência, esperança, indignação, alívio) entre os 10 insights.",
+          "",
+          `Conteúdo extraído:\n${JSON.stringify(extracted, null, 2)}`,
+        ].join("\n");
+
         analysis = (await callAi(
-          `Você é um estrategista de conteúdo para redes sociais (Instagram/TikTok). Trabalhe sempre em ${lang}.`,
-          `Conteúdo extraído:\n${JSON.stringify(extracted, null, 2)}\n\nGere a análise estratégica completa.`,
+          `Você é o estrategista de conteúdo da DSV Soluções (recuperação de crédito). Trabalhe em ${lang}. A DSV NUNCA é apresentada como opcional: é o passo OBRIGATÓRIO antes do devedor pagar o banco.`,
+          analyzeInput,
           TOOL_ANALYZE,
           analyzeTimeout,
         )) as Record<string, unknown>;
+      }
+
+      // Garante 10 insights mesmo se a IA devolveu menos.
+      const aiInsights = Array.isArray(analysis.insights_dsv)
+        ? (analysis.insights_dsv as Array<Record<string, unknown>>)
+        : [];
+      if (aiInsights.length < 10) {
+        const baseDor = finalDores[0] ?? keywordsAlvo[0] ?? "negativacao";
+        while (aiInsights.length < 10) {
+          aiInsights.push({
+            fato: (extracted.destaque as string | undefined) ?? "Ponto de atenção da matéria",
+            dor_relacionada: finalDores[aiInsights.length % Math.max(1, finalDores.length)] ?? baseDor,
+            por_que_dsv_antes:
+              "Pagar o banco direto sem passar pela DSV antes mantém juros e mantém o nome exposto — a DSV negocia primeiro para garantir desconto real e proteção do CPF.",
+            gatilho_emocional:
+              ["medo", "urgência", "esperança", "indignação", "alívio"][aiInsights.length % 5],
+          });
+        }
+        analysis.insights_dsv = aiInsights.slice(0, 10);
       }
 
       await sse.send("stage:analyzed", analysis);
@@ -661,12 +980,53 @@ Deno.serve(async (req) => {
         : `Escolha o melhor template entre: educar, inspirar, entreter, convencer, anunciar — baseado no ângulo "${analysis.angulo}" e emoção "${analysis.emocao_predominante}". Estruturas:\n${Object.entries(TEMPLATE_PLAYBOOKS).map(([k, v]) => `- ${k}: ${v}`).join("\n")}`;
 
       const generateTimeout = Math.min(IA_GENERATE_TIMEOUT, Math.max(5_000, remaining() - 4_000));
-      const generation = (await callAi(
-        `Você é um copywriter sênior de Instagram em ${lang}. Reescreva sempre — nunca copie literal. Use frases curtas, escaneáveis, com gatilhos emocionais coerentes com o ângulo. Hashtags relevantes ao final.`,
-        `Extração:\n${JSON.stringify(extracted, null, 2)}\n\nAnálise:\n${JSON.stringify(analysis, null, 2)}\n\n${playbookText}\n\nGere 5 títulos (1 por estilo: viral, autoridade, alerta, oportunidade, direto) e o rascunho final completo (800-1500 chars, com hashtags).`,
+      const doresParaTitulo = finalDores.length > 0 ? finalDores : keywordsAlvo.slice(0, 5);
+      const generationPrompt = [
+        `KEYWORDS_DE_DOR (escolha UMA por título e coloque LITERALMENTE no texto): ${doresParaTitulo.join(", ")}`,
+        "",
+        `Extração:\n${JSON.stringify(extracted, null, 2)}`,
+        "",
+        `Análise (com 10 insights DSV):\n${JSON.stringify(analysis, null, 2)}`,
+        "",
+        playbookText,
+        "",
+        "REGRAS OBRIGATÓRIAS:",
+        "1) Cada um dos 5 títulos DEVE conter LITERALMENTE pelo menos uma KEYWORD_DE_DOR no texto.",
+        "2) Devolva qual keyword foi usada em 'keyword_usada'.",
+        "3) O rascunho_post DEVE posicionar a DSV como passo OBRIGATÓRIO antes de o devedor pagar o banco.",
+        "4) Inclua 1-2 dos 10 insights_dsv no corpo do post.",
+      ].join("\n");
+
+      let generation = (await callAi(
+        `Você é copywriter sênior de Instagram da DSV Soluções, em ${lang}. Frases curtas, escaneáveis. Hashtags relevantes ao final. NUNCA omita a DSV — ela aparece SEMPRE como passo prévio obrigatório ao pagamento ao banco.`,
+        generationPrompt,
         TOOL_GENERATE,
         generateTimeout,
       )) as Record<string, unknown>;
+
+      // Validação de keyword obrigatória nos títulos.
+      let titulos = (generation.titulos_gerados as RawTitle[] | undefined) ?? [];
+      let { titles: patched, allValid } = patchTitlesWithKeywords(titulos, doresParaTitulo);
+      if (!allValid && remaining() > 7_000) {
+        // Retry: pede novamente reforçando a obrigatoriedade.
+        try {
+          const retryTimeout = Math.min(8_000, Math.max(4_000, remaining() - 4_000));
+          const retry = (await callAi(
+            `Você é copywriter sênior de Instagram da DSV Soluções em ${lang}. ATENÇÃO MÁXIMA: cada título DEVE conter literalmente uma das palavras: ${doresParaTitulo.join(", ")}.`,
+            generationPrompt + "\n\nO rascunho gerado anteriormente NÃO obedeceu à regra 1. Reescreva os 5 títulos garantindo a presença literal da keyword.",
+            TOOL_GENERATE,
+            retryTimeout,
+          )) as Record<string, unknown>;
+          const retryTitulos = (retry.titulos_gerados as RawTitle[] | undefined) ?? [];
+          const { titles: retryPatched } = patchTitlesWithKeywords(retryTitulos, doresParaTitulo);
+          generation = { ...retry, rascunho_post: retry.rascunho_post ?? generation.rascunho_post };
+          patched = retryPatched;
+        } catch (e) {
+          console.warn("retry generate failed:", (e as Error).message);
+        }
+      }
+      generation.titulos_gerados = patched;
+      titulos = patched;
 
       await sse.send("stage:generated", generation);
 
@@ -676,7 +1036,11 @@ Deno.serve(async (req) => {
           ? Math.round((extracted.confianca_extracao + confianca) / 2)
           : confianca;
 
-      const keywords = (analysis.palavras_chave as string[] | undefined) ?? [];
+      const palavrasChave = (analysis.palavras_chave as string[] | undefined) ?? [];
+      const dedupKeywords = Array.from(
+        new Set([...palavrasChave, ...finalDores].map((s) => String(s).trim()).filter(Boolean)),
+      ).slice(0, 20);
+
       const sourceName =
         (extracted.fonte as string | undefined)?.trim() ||
         parsed?.ogSite ||
@@ -693,15 +1057,15 @@ Deno.serve(async (req) => {
           analysis.nivel_viral === "alto" ? 85 : analysis.nivel_viral === "médio" ? 60 : 35,
         suggested_format: "feed" as const,
         hook_idea:
-          ((generation.titulos_gerados as Array<{ estilo: string; texto: string }> | undefined) ?? [])
-            .find((t) => t.estilo === "viral")?.texto?.slice(0, 500) ?? "",
-        keywords: keywords.slice(0, 20),
+          (titulos.find((t) => t.estilo === "viral")?.texto?.slice(0, 500)) ?? "",
+        keywords: dedupKeywords,
         channel_focus: ["instagram"],
         expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         analysis_payload: {
           extracted,
           analysis,
           generation,
+          keyword_intel: keywordIntel,
         },
         confianca_extracao: finalConfianca,
         fonte_extracao: fonteExtracao,
@@ -718,6 +1082,7 @@ Deno.serve(async (req) => {
         from_cache: false,
         total_ms: Date.now() - start,
         partial: false,
+        keyword_intel: keywordIntel,
       });
     } catch (err) {
       const msg = (err as Error).message ?? "unknown";
