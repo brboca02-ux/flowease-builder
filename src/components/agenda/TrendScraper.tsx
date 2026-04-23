@@ -64,7 +64,12 @@ export function TrendScraper() {
     preloadedKeyRef.current = sig;
 
     let cancelled = false;
+    const sleep = (ms: number) =>
+      new Promise<void>((res) => setTimeout(res, ms));
     (async () => {
+      // Atraso inicial: dá tempo do usuário ler o resultado antes de gastar IA
+      await sleep(1500);
+      let backoff = 2500; // espaçamento entre chamadas (evita 429 do gateway)
       for (const t of titulos) {
         if (cancelled) return;
         const estilo = t.estilo as TitleStyle;
@@ -81,9 +86,17 @@ export function TrendScraper() {
           if (cancelled) return;
           draftCacheRef.current.set(key, { draft: r.draft, loadedAt: Date.now() });
           bumpCache();
-        } catch {
-          // silencioso — usuário pode regerar pelo modal
+        } catch (err) {
+          const msg = (err as Error)?.message ?? "";
+          // Em rate-limit, aborta a pré-geração silenciosamente:
+          // o usuário ainda pode abrir o modal e gerar sob demanda.
+          if (/429|rate.?limit|muitas requisi/i.test(msg)) {
+            return;
+          }
+          // outros erros: segue para o próximo
         }
+        if (cancelled) return;
+        await sleep(backoff);
       }
     })();
     return () => {
