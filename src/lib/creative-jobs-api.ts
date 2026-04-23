@@ -65,9 +65,19 @@ export function useCreativeDraft(draftId: string | null | undefined) {
   });
 }
 
+export type CreateCreativeDraftInput = {
+  sourcePostId?: string | null;
+  originScreen: "rascunho" | "aprovacao" | "tendencia" | "manual" | "autopilot";
+  productInfo: string;
+  basePrompt?: string;
+  referenceImageUrl?: string | null;
+  variations?: string[];
+  count?: number;
+};
+
 export function useCreateCreativeDraft() {
   return useMutation({
-    mutationFn: async (input: Parameters<typeof createCreativeDraft>[0]["data"]) => {
+    mutationFn: async (input: CreateCreativeDraftInput) => {
       const r = await createCreativeDraft({ data: input });
       return r;
     },
