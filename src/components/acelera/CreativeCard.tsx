@@ -1,0 +1,108 @@
+import { motion } from "framer-motion";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw } from "lucide-react";
+import type { BatchSlotEvent } from "@/lib/acelera-api";
+
+interface Props {
+  slot: BatchSlotEvent;
+  onPreview: () => void;
+  onRetry?: () => void;
+}
+
+export function CreativeCard({ slot, onPreview, onRetry }: Props) {
+  const status = slot.status;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.92 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: "spring", stiffness: 300, damping: 25 }}
+      className={`group relative aspect-square overflow-hidden rounded-xl border bg-slate-950/80 ${
+        status === "done"
+          ? "border-emerald-400/40 shadow-[0_0_20px_-5px_rgba(16,185,129,0.4)]"
+          : status === "error"
+            ? "border-red-500/50"
+            : status === "processing"
+              ? "border-amber-400/40 shadow-[0_0_20px_-5px_rgba(212,175,55,0.4)]"
+              : "border-white/10"
+      }`}
+    >
+      {/* Imagem (done) */}
+      {status === "done" && slot.imageUrl && (
+        <motion.img
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          src={slot.imageUrl}
+          alt={`Criativo ${slot.index + 1}`}
+          className="h-full w-full object-cover"
+        />
+      )}
+
+      {/* Skeleton processing */}
+      {status === "processing" && (
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="acelera-shimmer absolute inset-0" />
+          <div className="absolute inset-0 grid place-items-center">
+            <div className="flex flex-col items-center gap-2 text-amber-300">
+              <Loader2 className="size-7 animate-spin" />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Gerando</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Queued */}
+      {status === "queued" && (
+        <div className="absolute inset-0 grid place-items-center text-white/30">
+          <Clock className="size-7" />
+        </div>
+      )}
+
+      {/* Error */}
+      {status === "error" && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
+          <AlertCircle className="size-7 text-red-400" />
+          <p className="line-clamp-3 text-[10px] text-red-200">{slot.error || "Erro"}</p>
+          {onRetry && (
+            <button
+              onClick={onRetry}
+              className="flex items-center gap-1 rounded-md border border-red-400/40 bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-200 hover:bg-red-500/20"
+            >
+              <RefreshCw className="size-3" /> Tentar
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Slot number */}
+      <span className="absolute left-1.5 top-1.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/70 backdrop-blur">
+        #{String(slot.index + 1).padStart(2, "0")}
+      </span>
+
+      {/* Variation badge */}
+      {slot.variation && (
+        <span className="absolute bottom-1.5 left-1.5 right-1.5 truncate rounded-md bg-slate-950/85 px-1.5 py-0.5 text-center font-mono text-[9px] text-white/70 backdrop-blur">
+          {slot.variation}
+        </span>
+      )}
+
+      {/* Done overlay */}
+      {status === "done" && (
+        <>
+          <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-emerald-950 shadow-lg">
+            <CheckCircle2 className="size-3" /> Validado
+          </span>
+          <button
+            onClick={onPreview}
+            className="absolute inset-0 grid place-items-center bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/60 group-hover:opacity-100"
+          >
+            <span className="flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-950">
+              <Search className="size-3.5" /> Lupa
+            </span>
+          </button>
+        </>
+      )}
+    </motion.div>
+  );
+}
