@@ -41,6 +41,10 @@ import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { ModelosNavigation } from "@/components/agenda/ModelosNavigation";
+import { SeriesTabs, type SeriesFilter } from "@/components/agenda/SeriesTabs";
+import { CreateSeriesModal } from "@/components/agenda/CreateSeriesModal";
+import { SeriesProgressBadge } from "@/components/agenda/SeriesProgressBadge";
+import { SeriesMarkerButton } from "@/components/agenda/SeriesMarkerButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,13 +110,24 @@ function ApprovalPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<ContentCategory | "all">("all");
   const [formatFilter, setFormatFilter] = useState<PostType | "all">("all");
+  const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>("all");
+  const [createSeriesOpen, setCreateSeriesOpen] = useState(false);
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
 
   const filtered = posts.filter(
     (p) =>
       (filter === "all" || p.content_category === filter) &&
-      (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter),
+      (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter) &&
+      (seriesFilter === "all" ||
+        (seriesFilter === "none" ? !p.series_id : p.series_id === seriesFilter)),
   );
+
+  // Contagens por série (incluindo 'all' e 'none' para SeriesTabs)
+  const seriesCounts: Record<string, number> = { all: posts.length, none: 0 };
+  for (const p of posts) {
+    if (!p.series_id) seriesCounts.none = (seriesCounts.none ?? 0) + 1;
+    else seriesCounts[p.series_id] = (seriesCounts[p.series_id] ?? 0) + 1;
+  }
 
   function toggleSel(id: string) {
     setSelected((prev) => {
@@ -251,7 +266,20 @@ function ApprovalPage() {
         }}
       />
 
-      {/* Bulk actions */}
+      {/* Series Tabs (N1.5) — abaixo do FormatTabs */}
+      <SeriesTabs
+        activeSeries={seriesFilter}
+        postsCounts={seriesCounts}
+        onSeriesChange={setSeriesFilter}
+        onCreateClick={() => setCreateSeriesOpen(true)}
+      />
+
+      <CreateSeriesModal
+        open={createSeriesOpen}
+        onOpenChange={setCreateSeriesOpen}
+        onCreated={(id) => setSeriesFilter(id)}
+      />
+
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2 text-sm">
         <Button size="sm" variant="ghost" onClick={selectAllVisible}>
           Selecionar todos visíveis
@@ -279,6 +307,7 @@ function ApprovalPage() {
             onMoveToDraft={() => moveToDraft(p)}
             onChangeFormat={(f) => changeFormat(p, f)}
             onRegenerated={(result) => setCompareData({ id: p.id, result, source: p })}
+            onCreateSeries={() => setCreateSeriesOpen(true)}
           />
         ))}
       </div>
@@ -301,6 +330,7 @@ function ApprovalCard({
   onMoveToDraft,
   onChangeFormat,
   onRegenerated,
+  onCreateSeries,
 }: {
   post: Post;
   selected: boolean;
@@ -309,6 +339,7 @@ function ApprovalCard({
   onMoveToDraft: () => Promise<void> | void;
   onChangeFormat: (f: PostType) => Promise<void> | void;
   onRegenerated: (r: RegenerateResult) => void;
+  onCreateSeries: () => void;
 }) {
   const cat = (post.content_category ?? "educational") as ContentCategory;
   const meta = CATEGORY_META[cat];
@@ -382,6 +413,10 @@ function ApprovalCard({
               <span className="text-xs text-muted-foreground">📅 {scheduledLabel}</span>
             </div>
             {post.title && <p className="font-semibold">{post.title}</p>}
+
+            {/* Series progress badge — só aparece se vinculado */}
+            <SeriesProgressBadge seriesId={post.series_id} seriesDay={post.series_day} />
+
             <p className="whitespace-pre-line text-sm text-muted-foreground">{post.caption}</p>
             {post.hashtags.length > 0 && (
               <p className="text-xs text-blue-600 dark:text-blue-400">{post.hashtags.join(" ")}</p>
@@ -395,6 +430,13 @@ function ApprovalCard({
               <Button size="sm" variant="outline" onClick={onMoveToDraft}>
                 <FileEdit className="mr-1 size-3.5" /> Rascunho
               </Button>
+
+              <SeriesMarkerButton
+                postId={post.id}
+                currentSeriesId={post.series_id}
+                currentSeriesDay={post.series_day}
+                onCreateNew={onCreateSeries}
+              />
 
               {/* Select de formato — persiste em post_type */}
               <Select value={formatType} onValueChange={(v) => onChangeFormat(v as PostType)}>

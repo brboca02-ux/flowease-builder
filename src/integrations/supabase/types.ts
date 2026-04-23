@@ -380,6 +380,8 @@ export type Database = {
           quality_score: number | null
           retry_count: number
           scheduled_at: string | null
+          series_day: number | null
+          series_id: string | null
           service_update_id: string | null
           source: string
           status: Database["public"]["Enums"]["post_status"]
@@ -412,6 +414,8 @@ export type Database = {
           quality_score?: number | null
           retry_count?: number
           scheduled_at?: string | null
+          series_day?: number | null
+          series_id?: string | null
           service_update_id?: string | null
           source?: string
           status?: Database["public"]["Enums"]["post_status"]
@@ -444,6 +448,8 @@ export type Database = {
           quality_score?: number | null
           retry_count?: number
           scheduled_at?: string | null
+          series_day?: number | null
+          series_id?: string | null
           service_update_id?: string | null
           source?: string
           status?: Database["public"]["Enums"]["post_status"]
@@ -452,7 +458,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "instagram_posts_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "post_series"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_events: {
         Row: {
@@ -488,6 +502,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      post_series: {
+        Row: {
+          color: string
+          created_at: string
+          current_day: number
+          description: string
+          emoji: string
+          id: string
+          name: string
+          status: string
+          total_days: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          current_day?: number
+          description?: string
+          emoji?: string
+          id?: string
+          name: string
+          status?: string
+          total_days?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          current_day?: number
+          description?: string
+          emoji?: string
+          id?: string
+          name?: string
+          status?: string
+          total_days?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       post_templates: {
         Row: {
