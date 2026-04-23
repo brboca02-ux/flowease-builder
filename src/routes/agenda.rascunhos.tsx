@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useDrafts,
   useDeletePost,
@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { PostDetailPanel } from "@/components/agenda/PostDetailPanel";
 import { PainInjectionBar } from "@/components/agenda/PainInjectionBar";
 import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
+import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/ModelosNavigation";
 import { formatScheduledLocal } from "@/lib/timezone";
 import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -45,6 +46,16 @@ function RascunhosPage() {
   const [editing, setEditing] = useState<Post | null>(null);
   const [creating, setCreating] = useState(false);
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
+  const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
+
+  const filteredDrafts = useMemo(() => {
+    return drafts.filter((p) => {
+      const fMatch = filters.format === "all" || (p.post_type ?? "feed") === filters.format;
+      const cMatch =
+        filters.category === "all" || (p.content_category ?? "educational") === filters.category;
+      return fMatch && cMatch;
+    });
+  }, [drafts, filters]);
 
   async function scheduleNow(p: Post) {
     if (!p.scheduled_at) {
