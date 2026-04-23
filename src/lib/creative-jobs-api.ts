@@ -186,9 +186,26 @@ function patchJob(qc: QueryClient, jobId: string, row: CreativeJobRow) {
 
 // ====== Start / Cancel / Retry ========================================
 
+export type StartCreativeJobInput = {
+  draftId: string;
+  referenceImageUrl: string;
+  basePrompt: string;
+  productInfo: string;
+  variations: string[];
+  count: number;
+  layoutSpec?: {
+    logoPosition?: "top-left" | "top-right" | "top-center";
+    presenterPosition?: "right" | "left" | "center";
+    headlinePosition?: "center" | "top" | "bottom";
+    ctaPosition?: "bottom-center" | "bottom-right" | "bottom-left";
+    aspectRatio?: "1:1" | "4:5" | "9:16";
+    brandColors?: string[];
+  };
+};
+
 export function useStartCreativeJob() {
   return useMutation({
-    mutationFn: async (input: Parameters<typeof startCreativeJob>[0]["data"]) => {
+    mutationFn: async (input: StartCreativeJobInput) => {
       return await startCreativeJob({ data: input });
     },
   });
