@@ -335,6 +335,7 @@ export function MonthGrid({
           const isOverQuota = dayPosts.length > quota;
           const isFull = dayPosts.length >= quota;
           const isHovered = hoverYmd === cell.ymd && draggingId !== null;
+          const hasConflict = conflictDays.has(cell.ymd);
 
           return (
             <div
