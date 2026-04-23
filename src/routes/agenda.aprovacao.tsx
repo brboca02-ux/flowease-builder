@@ -41,6 +41,10 @@ import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { ModelosNavigation } from "@/components/agenda/ModelosNavigation";
+import { SeriesTabs, type SeriesFilter } from "@/components/agenda/SeriesTabs";
+import { CreateSeriesModal } from "@/components/agenda/CreateSeriesModal";
+import { SeriesProgressBadge } from "@/components/agenda/SeriesProgressBadge";
+import { SeriesMarkerButton } from "@/components/agenda/SeriesMarkerButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,13 +110,24 @@ function ApprovalPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<ContentCategory | "all">("all");
   const [formatFilter, setFormatFilter] = useState<PostType | "all">("all");
+  const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>("all");
+  const [createSeriesOpen, setCreateSeriesOpen] = useState(false);
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
 
   const filtered = posts.filter(
     (p) =>
       (filter === "all" || p.content_category === filter) &&
-      (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter),
+      (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter) &&
+      (seriesFilter === "all" ||
+        (seriesFilter === "none" ? !p.series_id : p.series_id === seriesFilter)),
   );
+
+  // Contagens por série (incluindo 'all' e 'none' para SeriesTabs)
+  const seriesCounts: Record<string, number> = { all: posts.length, none: 0 };
+  for (const p of posts) {
+    if (!p.series_id) seriesCounts.none = (seriesCounts.none ?? 0) + 1;
+    else seriesCounts[p.series_id] = (seriesCounts[p.series_id] ?? 0) + 1;
+  }
 
   function toggleSel(id: string) {
     setSelected((prev) => {
