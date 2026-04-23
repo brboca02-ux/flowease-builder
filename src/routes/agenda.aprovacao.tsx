@@ -17,7 +17,6 @@ import {
   Target,
   Scissors,
   Lightbulb,
-  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +30,6 @@ import {
   useRegeneratePost,
   useApplyRegenerate,
   useGenerateHeadlines,
-  useDuplicateAsDraft,
   CATEGORY_META,
   type ContentCategory,
   type Post,
@@ -41,6 +39,7 @@ import {
 } from "@/lib/agenda-api";
 import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
+import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,8 +58,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { diffWords } from "diff";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/agenda/aprovacao")({
@@ -108,11 +105,7 @@ function ApprovalPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<ContentCategory | "all">("all");
   const [formatFilter, setFormatFilter] = useState<PostType | "all">("all");
-  const [compareData, setCompareData] = useState<{
-    id: string;
-    result: RegenerateResult;
-    source: Post;
-  } | null>(null);
+  const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
 
   const filtered = posts.filter(
     (p) =>
@@ -606,99 +599,3 @@ function ApprovalCard({
   );
 }
 
-function CompareDialog({
-  data,
-  onClose,
-}: {
-  data: { id: string; result: RegenerateResult; source: Post };
-  onClose: () => void;
-}) {
-  const apply = useApplyRegenerate();
-  const duplicate = useDuplicateAsDraft();
-  const { previous, next } = data.result;
-  const diff = diffWords(previous.caption, next.caption);
-
-  async function accept() {
-    try {
-      await apply.mutateAsync({ id: data.id, previous, next });
-      toast.success("Versão nova aplicada");
-      onClose();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-
-  async function saveAsDraft() {
-    try {
-      await duplicate.mutateAsync({
-        source: data.source,
-        overrides: { title: next.title, caption: next.caption, hashtags: next.hashtags },
-      });
-      toast.success("Rascunho salvo · munição acumulada", {
-        description: "Veja em Rascunhos a qualquer momento.",
-        action: {
-          label: "Ver rascunhos",
-          onClick: () => {
-            window.location.href = "/agenda/rascunhos";
-          },
-        },
-      });
-      onClose();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>Comparar versões</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-md border border-border p-3">
-            <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Antes</p>
-            <p className="whitespace-pre-line text-sm">{previous.caption}</p>
-          </div>
-          <div className="rounded-md border-2 border-primary p-3">
-            <p className="mb-2 text-xs font-bold uppercase text-primary">Depois</p>
-            <p className="whitespace-pre-line text-sm">{next.caption}</p>
-          </div>
-        </div>
-        <div className="rounded-md border border-border bg-muted/30 p-3">
-          <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Diff</p>
-          <p className="whitespace-pre-wrap text-xs">
-            {diff.map((part, i) => (
-              <span
-                key={i}
-                className={cn(
-                  part.added && "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400",
-                  part.removed && "bg-destructive/20 text-destructive line-through",
-                )}
-              >
-                {part.value}
-              </span>
-            ))}
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>
-            Manter original
-          </Button>
-          <Button variant="outline" onClick={saveAsDraft} disabled={duplicate.isPending}>
-            {duplicate.isPending ? (
-              <Loader2 className="mr-1 size-4 animate-spin" />
-            ) : (
-              <Save className="mr-1 size-4" />
-            )}
-            Salvar como rascunho
-          </Button>
-          <Button onClick={accept} disabled={apply.isPending}>
-            {apply.isPending ? <Loader2 className="mr-1 size-4 animate-spin" /> : <Zap className="mr-1 size-4" />}
-            Aceitar nova
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
