@@ -905,10 +905,11 @@ function FormatToggle({
   const items: { type: PostType; label: string; Icon: typeof Frame }[] = [
     { type: "feed", label: "Feed", Icon: Frame },
     { type: "reels", label: "Reels", Icon: Clapperboard },
+    { type: "carousel", label: "Carrossel", Icon: Frame },
     { type: "story", label: "Story", Icon: Smartphone },
   ];
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-4 gap-2">
       {items.map(({ type, label, Icon }) => {
         const active = value === type;
         return (
