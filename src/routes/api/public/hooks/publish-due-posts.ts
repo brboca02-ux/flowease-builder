@@ -102,16 +102,48 @@ async function resolveMediaUrl(
   return data.signedUrl;
 }
 
-async function validateMediaUrl(url: string): Promise<boolean> {
-  try {
-    const res = await withTimeout(
-      fetch(url, { method: "HEAD", redirect: "follow" }),
-      8_000,
-    );
-    return res.ok;
-  } catch {
-    return false;
+interface MediaCheck {
+  ok: boolean;
+  reason?: string;
+  contentType?: string;
+  contentLength?: number;
+}
+
+/**
+ * Valida URL de mídia com retry. Aceita só image/* ou video/*.
+ * Retorna detalhes para diagnóstico.
+ */
+async function validateMediaUrl(url: string): Promise<MediaCheck> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await withTimeout(
+        fetch(url, { method: "HEAD", redirect: "follow" }),
+        8_000,
+      );
+      if (!res.ok) {
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 500 * attempt));
+          continue;
+        }
+        return { ok: false, reason: `HTTP ${res.status}` };
+      }
+      const ct = res.headers.get("content-type") ?? "";
+      const cl = Number(res.headers.get("content-length") ?? "0");
+      if (!ct.startsWith("image/") && !ct.startsWith("video/")) {
+        return { ok: false, reason: `Content-Type inválido: ${ct}`, contentType: ct };
+      }
+      if (cl > 0 && cl < 1024) {
+        return { ok: false, reason: `Arquivo muito pequeno (${cl} bytes)`, contentLength: cl };
+      }
+      return { ok: true, contentType: ct, contentLength: cl };
+    } catch (err) {
+      if (attempt >= 3) {
+        return { ok: false, reason: (err as Error).message };
+      }
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
   }
+  return { ok: false, reason: "validation exhausted" };
 }
 
 /**
@@ -289,13 +321,22 @@ async function processPost(
       await recordMetric(admin, post.user_id, false, "MEDIA_INVALID");
       return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
     }
-    const ok = await validateMediaUrl(resolvedMediaUrl);
-    if (!ok) {
+    let check = await validateMediaUrl(resolvedMediaUrl);
+    if (!check.ok) {
+      // Regenera signed URL UMA vez (a anterior pode ter expirado / corrompido)
+      console.warn("[publisher] media check falhou, regerando signed URL:", check.reason);
+      const regen = await resolveMediaUrl(admin, post.media_url);
+      if (regen) {
+        resolvedMediaUrl = regen;
+        check = await validateMediaUrl(regen);
+      }
+    }
+    if (!check.ok) {
       await admin
         .from("instagram_posts")
         .update({
           status: "error",
-          error_message: "MEDIA_EXPIRED",
+          error_message: `MEDIA_EXPIRED: ${check.reason ?? "unknown"}`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", post.id);
@@ -303,7 +344,7 @@ async function processPost(
         post_id: post.id,
         user_id: post.user_id,
         event_type: "publish_attempt",
-        payload: { ok: false, reason: "MEDIA_EXPIRED" },
+        payload: { ok: false, reason: "MEDIA_EXPIRED", detail: check.reason },
       });
       await recordMetric(admin, post.user_id, false, "MEDIA_EXPIRED");
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
