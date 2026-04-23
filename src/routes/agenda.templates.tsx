@@ -182,21 +182,6 @@ function DSVTemplateCard({ template: t, onUse, pending }: { template: DSVTemplat
   );
 }
 
-function FilterChip({ active, onClick, label, color }: { active: boolean; onClick: () => void; label: string; color?: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-background text-muted-foreground hover:border-foreground/50"
-      }`}
-      style={active && color ? { background: color, borderColor: color, color: "white" } : undefined}
-    >
-      {label}
-    </button>
-  );
-}
 
 function CustomTemplates() {
   const { data: templates = [] } = useTemplates();
