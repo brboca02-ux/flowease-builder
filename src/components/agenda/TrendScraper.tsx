@@ -1,22 +1,37 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Link as LinkIcon, RefreshCw, Save, X, FileText, Wand2, MousePointerClick } from "lucide-react";
+import {
+  Sparkles,
+  Link as LinkIcon,
+  RefreshCw,
+  Save,
+  X,
+  FileText,
+  Wand2,
+  MousePointerClick,
+  AlertTriangle,
+  Lightbulb,
+  ShieldAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   useScrapeTrend,
   useRegenerateDraft,
   useGenerateTitleDraft,
+  type DsvEmotion,
+  type DsvInsight,
   type GenerationInfo,
   type TitleStyle,
 } from "@/lib/agenda-api";
 import { TrendScraperProgress } from "./TrendScraperProgress";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { TitleDraftModal, type TitleDraftCacheEntry } from "./TitleDraftModal";
+import { MonitoringTagsPanel } from "./MonitoringTagsPanel";
 import { cn } from "@/lib/utils";
 
 const TEMPLATES: Array<{
@@ -32,12 +47,50 @@ const TEMPLATES: Array<{
   { id: "anunciar", label: "Anunciar", emoji: "📣", desc: "Convida à venda" },
 ];
 
+const EMOTION_META: Record<DsvEmotion, { emoji: string; tone: string }> = {
+  medo: { emoji: "😨", tone: "bg-rose-500/10 text-rose-700 dark:text-rose-300" },
+  urgência: { emoji: "⚡", tone: "bg-orange-500/10 text-orange-700 dark:text-orange-300" },
+  esperança: { emoji: "🌅", tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  indignação: { emoji: "🔥", tone: "bg-red-600/10 text-red-700 dark:text-red-300" },
+  alívio: { emoji: "💆", tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
+};
+
+function stripAccents(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/**
+ * Realça (em <strong> dourado) o trecho do título que coincide com a keyword.
+ * Compara sem acento/case. Se não casar, devolve o título cru.
+ */
+function HighlightedTitle({ text, keyword }: { text: string; keyword?: string | null }) {
+  if (!keyword) return <>{text}</>;
+  const normTitle = stripAccents(text);
+  const normKw = stripAccents(keyword);
+  if (!normKw) return <>{text}</>;
+  const idx = normTitle.indexOf(normKw);
+  if (idx < 0) return <>{text}</>;
+  const before = text.slice(0, idx);
+  const match = text.slice(idx, idx + keyword.length);
+  const after = text.slice(idx + keyword.length);
+  return (
+    <>
+      {before}
+      <strong className="font-semibold text-amber-700 dark:text-amber-300">
+        {match}
+      </strong>
+      {after}
+    </>
+  );
+}
+
 export function TrendScraper() {
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("pt-BR");
   const [template, setTemplate] =
     useState<NonNullable<GenerationInfo["template_escolhido"]>>("educar");
   const [force, setForce] = useState(false);
+  const [keywordsAlvo, setKeywordsAlvo] = useState<string[]>([]);
 
   const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
   const regen = useRegenerateDraft();
@@ -52,8 +105,7 @@ export function TrendScraper() {
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTitle, setActiveTitle] = useState<{ texto: string; estilo: TitleStyle } | null>(null);
 
-  // Pré-geração invisível: quando termina a raspagem, dispara em background
-  // a geração de rascunho dos 5 títulos sugeridos (1 por vez, sem bloquear UI).
+  // Pré-geração invisível
   const preloadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (state.stage !== "done" || !state.trendId) return;
@@ -67,9 +119,8 @@ export function TrendScraper() {
     const sleep = (ms: number) =>
       new Promise<void>((res) => setTimeout(res, ms));
     (async () => {
-      // Atraso inicial: dá tempo do usuário ler o resultado antes de gastar IA
       await sleep(1500);
-      let backoff = 2500; // espaçamento entre chamadas (evita 429 do gateway)
+      const backoff = 2500;
       for (const t of titulos) {
         if (cancelled) return;
         const estilo = t.estilo as TitleStyle;
@@ -88,12 +139,9 @@ export function TrendScraper() {
           bumpCache();
         } catch (err) {
           const msg = (err as Error)?.message ?? "";
-          // Em rate-limit, aborta a pré-geração silenciosamente:
-          // o usuário ainda pode abrir o modal e gerar sob demanda.
           if (/429|rate.?limit|muitas requisi/i.test(msg)) {
             return;
           }
-          // outros erros: segue para o próximo
         }
         if (cancelled) return;
         await sleep(backoff);
@@ -108,6 +156,11 @@ export function TrendScraper() {
   const isRunning =
     state.stage !== "idle" && state.stage !== "done" && state.stage !== "error";
 
+  const insights: DsvInsight[] = useMemo(
+    () => state.analysis?.insights_dsv ?? [],
+    [state.analysis?.insights_dsv],
+  );
+
   function handleStart() {
     if (!url.trim()) {
       toast.error("Cole uma URL para começar");
@@ -119,7 +172,17 @@ export function TrendScraper() {
       toast.error("URL inválida");
       return;
     }
-    void start({ url: url.trim(), template, idioma, force });
+    if (keywordsAlvo.length < 3) {
+      toast.error("Selecione pelo menos 3 tags de monitoramento");
+      return;
+    }
+    void start({
+      url: url.trim(),
+      template,
+      idioma,
+      force,
+      keywords_alvo: keywordsAlvo,
+    });
   }
 
   async function handleRegenerate(newTemplate: NonNullable<GenerationInfo["template_escolhido"]>) {
@@ -145,8 +208,28 @@ export function TrendScraper() {
     toast.success("Rascunho copiado!");
   }
 
+  function applyInsightAsHook(ins: DsvInsight) {
+    const block = [
+      `🚨 ${ins.fato}`,
+      "",
+      `👉 ${ins.por_que_dsv_antes}`,
+      "",
+      "Procure a DSV ANTES de fechar acordo direto com o banco.",
+      "Limpeza de nome, renegociação real, score em recuperação. #DSVSolucoes",
+    ].join("\n");
+    updateGeneration({ rascunho_post: block });
+    toast.success("Insight aplicado como hook do post");
+  }
+
   return (
     <div className="space-y-4">
+      {/* CARD 0 — Tags de Monitoramento */}
+      <MonitoringTagsPanel
+        value={keywordsAlvo}
+        onChange={setKeywordsAlvo}
+        disabled={isRunning}
+      />
+
       {/* CARD 1 — Configuração */}
       <Card className="space-y-3 p-4">
         <div className="flex items-center gap-2">
@@ -264,6 +347,38 @@ export function TrendScraper() {
                   <p className="text-muted-foreground">{state.extracted.resumo}</p>
                 </div>
               )}
+
+              {/* Dores detectadas + risco DSV */}
+              {(state.extracted.dores_detectadas?.length ?? 0) > 0 && (
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase text-amber-800 dark:text-amber-300">
+                    <AlertTriangle className="size-3.5" /> Dores detectadas
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {state.extracted.dores_detectadas!.map((d) => (
+                      <span
+                        key={d}
+                        className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                      >
+                        {d}
+                        {state.keywordIntel?.hits[d]
+                          ? ` · ${state.keywordIntel.hits[d]}×`
+                          : ""}
+                      </span>
+                    ))}
+                  </div>
+                  {state.extracted.risco_se_pagar_banco_direto && (
+                    <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-900 dark:text-amber-100">
+                      <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
+                      <span>
+                        <span className="font-semibold">Risco se pagar o banco direto: </span>
+                        {state.extracted.risco_se_pagar_banco_direto}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+
               {state.analysis?.angulo && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -323,6 +438,61 @@ export function TrendScraper() {
         </Card>
       )}
 
+      {/* CARD 3.5 — 10 Insights DSV */}
+      {state.stage === "done" && insights.length > 0 && (
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <Lightbulb className="size-4 text-amber-500" />
+            <h3 className="text-sm font-semibold">10 Insights DSV — antes do banco</h3>
+            <span className="ml-auto text-[10px] text-muted-foreground">
+              clique em "usar como hook" para reescrever o post
+            </span>
+          </div>
+          <ol className="space-y-2">
+            {insights.slice(0, 10).map((ins, i) => {
+              const meta = EMOTION_META[ins.gatilho_emocional] ?? EMOTION_META.urgência;
+              return (
+                <li
+                  key={i}
+                  className="rounded-lg border bg-muted/20 p-2.5 text-sm"
+                >
+                  <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200">
+                      {ins.dor_relacionada}
+                    </span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", meta.tone)}>
+                      {meta.emoji} {ins.gatilho_emocional}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => applyInsightAsHook(ins)}
+                      className="ml-auto h-6 gap-1 text-[10px]"
+                    >
+                      <Sparkles className="size-3" /> Usar como hook
+                    </Button>
+                  </div>
+                  <p className="text-xs">
+                    <span className="font-semibold text-foreground">Fato: </span>
+                    <span className="text-muted-foreground">{ins.fato}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      Por que DSV antes do banco:{" "}
+                    </span>
+                    <span className="text-muted-foreground">{ins.por_que_dsv_antes}</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      )}
+
       {/* CARD 4 — Rascunho final */}
       {state.stage === "done" && state.generation?.rascunho_post && (
         <Card className="space-y-3 p-4">
@@ -359,7 +529,17 @@ export function TrendScraper() {
                       <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
                         {t.estilo}
                       </span>
-                      <span className="flex-1">{t.texto}</span>
+                      <span className="flex-1">
+                        <HighlightedTitle text={t.texto} keyword={t.keyword_usada} />
+                      </span>
+                      {t.keyword_usada && (
+                        <span
+                          title={`Keyword de dor: ${t.keyword_usada}`}
+                          className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200"
+                        >
+                          🎯 {t.keyword_usada}
+                        </span>
+                      )}
                       {cached && (
                         <span
                           title="Rascunho pré-gerado"
