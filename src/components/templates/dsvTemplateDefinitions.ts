@@ -1,8 +1,9 @@
-import type { ContentCategory } from "@/lib/agenda-api";
+import type { ContentCategory, PostType } from "@/lib/agenda-api";
 
 export interface DSVTemplate {
   id: string;
   category: ContentCategory;
+  post_type: PostType;
   name: string;
   hook: string;
   caption: string;
