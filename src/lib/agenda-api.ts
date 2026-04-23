@@ -792,9 +792,21 @@ export interface RegenerateResult {
   next: { title: string | null; caption: string; hashtags: string[]; content_category: ContentCategory };
 }
 
+export type RegenerateHint =
+  | "tone_shift"
+  | "compress"
+  | "category_change"
+  | "full"
+  | "vary"
+  | "aggressive"
+  | "pain"
+  | "direct"
+  | "seller"
+  | "fear_curve";
+
 export function useRegeneratePost() {
   return useMutation({
-    mutationFn: async ({ post_id, hint, new_category }: { post_id: string; hint: string; new_category?: ContentCategory }) => {
+    mutationFn: async ({ post_id, hint, new_category }: { post_id: string; hint: RegenerateHint; new_category?: ContentCategory }) => {
       const { data, error } = await supabase.functions.invoke("regenerate-post", {
         body: { post_id, hint, new_category },
       });
@@ -802,6 +814,58 @@ export function useRegeneratePost() {
       const payload = data as { ok: boolean; previous: RegenerateResult["previous"]; next: RegenerateResult["next"]; error?: string };
       if (!payload.ok) throw new Error(payload.error ?? "Falha");
       return { previous: payload.previous, next: payload.next };
+    },
+  });
+}
+
+/** Gera 3 títulos alternativos agressivos via regenerate-post com hint=headlines_only. */
+export function useGenerateHeadlines() {
+  return useMutation({
+    mutationFn: async (post_id: string): Promise<string[]> => {
+      const { data, error } = await supabase.functions.invoke("regenerate-post", {
+        body: { post_id, hint: "headlines_only" },
+      });
+      if (error) throw error;
+      const payload = data as { ok: boolean; headlines?: string[]; error?: string };
+      if (!payload.ok) throw new Error(payload.error ?? "Falha");
+      return payload.headlines ?? [];
+    },
+  });
+}
+
+/** Duplica um post como rascunho (acumula munição de marketing). */
+export function useDuplicateAsDraft() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { source: Post; overrides?: Partial<Pick<Post, "title" | "caption" | "hashtags">> }) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      const { source, overrides } = input;
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .insert({
+          user_id: auth.user.id,
+          title: overrides?.title ?? source.title,
+          caption: overrides?.caption ?? source.caption,
+          hashtags: overrides?.hashtags ?? source.hashtags,
+          media_url: source.media_url,
+          media_type: source.media_type,
+          post_type: source.post_type,
+          content_category: source.content_category,
+          status: "draft",
+          pending_approval: false,
+          scheduled_at: null,
+          source: "manual",
+          timezone: source.timezone,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as Post;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts", "drafts"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
     },
   });
 }
