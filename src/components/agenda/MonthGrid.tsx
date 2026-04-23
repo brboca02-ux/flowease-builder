@@ -428,20 +428,34 @@ export function MonthGrid({
 
               {/* Posts list */}
               <div className="flex flex-1 flex-col gap-1 overflow-hidden">
-                {dayPosts.slice(0, 3).map((p) => (
-                  <PostChip
-                    key={p.id}
-                    post={p}
-                    tz={tz}
-                    sourceYmd={cell.ymd}
-                    onDragStart={() => setDraggingId(p.id)}
-                    onDragEnd={() => {
-                      setDraggingId(null);
-                      setHoverYmd(null);
-                    }}
-                    onClick={() => onToggleDay(cell.ymd)}
-                  />
-                ))}
+                {dayPosts.slice(0, 3).map((p) => {
+                  const pHm = p.scheduled_at
+                    ? new Intl.DateTimeFormat("en-GB", {
+                        timeZone: tz,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      }).format(new Date(p.scheduled_at))
+                    : null;
+                  const inConflict = pHm
+                    ? conflictMinutes.has(`${cell.ymd}T${pHm}`)
+                    : false;
+                  return (
+                    <PostChip
+                      key={p.id}
+                      post={p}
+                      tz={tz}
+                      sourceYmd={cell.ymd}
+                      inConflict={inConflict}
+                      onDragStart={() => setDraggingId(p.id)}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setHoverYmd(null);
+                      }}
+                      onClick={() => onToggleDay(cell.ymd)}
+                    />
+                  );
+                })}
                 {dayPosts.length > 3 && (
                   <button
                     type="button"
