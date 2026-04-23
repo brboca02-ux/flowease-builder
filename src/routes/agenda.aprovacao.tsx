@@ -410,6 +410,10 @@ function ApprovalCard({
               <span className="text-xs text-muted-foreground">📅 {scheduledLabel}</span>
             </div>
             {post.title && <p className="font-semibold">{post.title}</p>}
+
+            {/* Series progress badge — só aparece se vinculado */}
+            <SeriesProgressBadge seriesId={post.series_id} seriesDay={post.series_day} />
+
             <p className="whitespace-pre-line text-sm text-muted-foreground">{post.caption}</p>
             {post.hashtags.length > 0 && (
               <p className="text-xs text-blue-600 dark:text-blue-400">{post.hashtags.join(" ")}</p>
@@ -423,6 +427,13 @@ function ApprovalCard({
               <Button size="sm" variant="outline" onClick={onMoveToDraft}>
                 <FileEdit className="mr-1 size-3.5" /> Rascunho
               </Button>
+
+              <SeriesMarkerButton
+                postId={post.id}
+                currentSeriesId={post.series_id}
+                currentSeriesDay={post.series_day}
+                onCreateNew={onCreateSeries}
+              />
 
               {/* Select de formato — persiste em post_type */}
               <Select value={formatType} onValueChange={(v) => onChangeFormat(v as PostType)}>
