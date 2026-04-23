@@ -41,6 +41,56 @@ export function TrendScraper() {
 
   const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
   const regen = useRegenerateDraft();
+  const titleDraftMut = useGenerateTitleDraft();
+
+  // Cache local de rascunhos por (titulo + estilo) — chave: `${titulo}::${estilo}`
+  const draftCacheRef = useRef<Map<string, TitleDraftCacheEntry>>(new Map());
+  const [, forceCacheRender] = useState(0);
+  const bumpCache = () => forceCacheRender((n) => n + 1);
+
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [activeTitle, setActiveTitle] = useState<{ texto: string; estilo: TitleStyle } | null>(null);
+
+  // Pré-geração invisível: quando termina a raspagem, dispara em background
+  // a geração de rascunho dos 5 títulos sugeridos (1 por vez, sem bloquear UI).
+  const preloadedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.stage !== "done" || !state.trendId) return;
+    const titulos = state.generation?.titulos_gerados ?? [];
+    if (titulos.length === 0) return;
+    const sig = `${state.trendId}::${titulos.map((t) => t.texto).join("|")}`;
+    if (preloadedKeyRef.current === sig) return;
+    preloadedKeyRef.current = sig;
+
+    let cancelled = false;
+    (async () => {
+      for (const t of titulos) {
+        if (cancelled) return;
+        const estilo = t.estilo as TitleStyle;
+        const key = `${t.texto}::${estilo}`;
+        if (draftCacheRef.current.has(key)) continue;
+        try {
+          const r = await titleDraftMut.mutateAsync({
+            trend_id: state.trendId!,
+            titulo: t.texto,
+            estilo,
+            template: state.generation?.template_escolhido,
+            idioma,
+          });
+          if (cancelled) return;
+          draftCacheRef.current.set(key, { draft: r.draft, loadedAt: Date.now() });
+          bumpCache();
+        } catch {
+          // silencioso — usuário pode regerar pelo modal
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.stage, state.trendId, state.generation?.titulos_gerados]);
 
   const isRunning =
     state.stage !== "idle" && state.stage !== "done" && state.stage !== "error";
