@@ -575,15 +575,15 @@ const initialScrapeState: ScrapeState = {
 };
 
 export function useScrapeTrend() {
-  const [state, setState] = useReactState<ScrapeState>(initialScrapeState);
-  const ctrlRef = useReactRef<AbortController | null>(null);
+  const [state, setState] = useState<ScrapeState>(initialScrapeState);
+  const ctrlRef = useRef<AbortController | null>(null);
 
-  const reset = useReactCallback(() => {
+  const reset = useCallback(() => {
     ctrlRef.current?.abort();
     setState(initialScrapeState);
   }, []);
 
-  const start = useReactCallback(
+  const start = useCallback(
     async (input: {
       url: string;
       template?: GenerationInfo["template_escolhido"];
@@ -702,18 +702,18 @@ export function useScrapeTrend() {
     [],
   );
 
-  const cancel = useReactCallback(() => {
+  const cancel = useCallback(() => {
     ctrlRef.current?.abort();
   }, []);
 
   // Allow local edits to extracted/analysis fields before save/regenerate
-  const updateExtracted = useReactCallback((patch: Partial<ExtractedInfo>) => {
+  const updateExtracted = useCallback((patch: Partial<ExtractedInfo>) => {
     setState((s) => ({ ...s, extracted: { ...(s.extracted ?? {}), ...patch } }));
   }, []);
-  const updateAnalysis = useReactCallback((patch: Partial<AnalysisInfo>) => {
+  const updateAnalysis = useCallback((patch: Partial<AnalysisInfo>) => {
     setState((s) => ({ ...s, analysis: { ...(s.analysis ?? {}), ...patch } }));
   }, []);
-  const updateGeneration = useReactCallback((patch: Partial<GenerationInfo>) => {
+  const updateGeneration = useCallback((patch: Partial<GenerationInfo>) => {
     setState((s) => ({ ...s, generation: { ...(s.generation ?? {}), ...patch } }));
   }, []);
 
