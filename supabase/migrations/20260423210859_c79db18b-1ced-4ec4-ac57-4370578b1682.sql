@@ -1,0 +1,1 @@
+alter view public.recommended_bases set (security_invoker = on);

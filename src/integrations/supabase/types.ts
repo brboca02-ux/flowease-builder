@@ -218,6 +218,241 @@ export type Database = {
         }
         Relationships: []
       }
+      creative_drafts: {
+        Row: {
+          base_prompt: string
+          consumed_at: string | null
+          consumed_by_job: string | null
+          count: number
+          created_at: string
+          id: string
+          origin_screen: string
+          product_info: string
+          reference_image_url: string | null
+          source_post_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          variations: string[]
+        }
+        Insert: {
+          base_prompt?: string
+          consumed_at?: string | null
+          consumed_by_job?: string | null
+          count?: number
+          created_at?: string
+          id?: string
+          origin_screen: string
+          product_info: string
+          reference_image_url?: string | null
+          source_post_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          variations?: string[]
+        }
+        Update: {
+          base_prompt?: string
+          consumed_at?: string | null
+          consumed_by_job?: string | null
+          count?: number
+          created_at?: string
+          id?: string
+          origin_screen?: string
+          product_info?: string
+          reference_image_url?: string | null
+          source_post_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          variations?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_drafts_source_post_id_fkey"
+            columns: ["source_post_id"]
+            isOneToOne: false
+            referencedRelation: "instagram_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_drafts_source_post_id_fkey"
+            columns: ["source_post_id"]
+            isOneToOne: false
+            referencedRelation: "recommended_bases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creative_job_items: {
+        Row: {
+          attempts: number
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          id: string
+          image_url: string | null
+          job_id: string
+          prompt: string
+          slot_index: number
+          status: string
+          updated_at: string
+          user_id: string
+          variation: string | null
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          image_url?: string | null
+          job_id: string
+          prompt: string
+          slot_index: number
+          status?: string
+          updated_at?: string
+          user_id: string
+          variation?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          image_url?: string | null
+          job_id?: string
+          prompt?: string
+          slot_index?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+          variation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_job_items_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "creative_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creative_job_logs: {
+        Row: {
+          created_at: string
+          draft_id: string | null
+          event: string
+          id: string
+          job_id: string | null
+          payload: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          draft_id?: string | null
+          event: string
+          id?: string
+          job_id?: string | null
+          payload?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          draft_id?: string | null
+          event?: string
+          id?: string
+          job_id?: string | null
+          payload?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_job_logs_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "creative_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_job_logs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "creative_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creative_jobs: {
+        Row: {
+          created_at: string
+          done: number
+          draft_id: string | null
+          error_code: string | null
+          error_message: string | null
+          failed: number
+          finished_at: string | null
+          id: string
+          idempotency_key: string
+          last_heartbeat_at: string | null
+          layout_spec: Json
+          prompt_version: string
+          started_at: string | null
+          status: string
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          done?: number
+          draft_id?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed?: number
+          finished_at?: string | null
+          id?: string
+          idempotency_key: string
+          last_heartbeat_at?: string | null
+          layout_spec?: Json
+          prompt_version?: string
+          started_at?: string | null
+          status?: string
+          total: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          done?: number
+          draft_id?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          failed?: number
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string
+          last_heartbeat_at?: string | null
+          layout_spec?: Json
+          prompt_version?: string
+          started_at?: string | null
+          status?: string
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_jobs_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "creative_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       execution_queue: {
         Row: {
           created_at: string
@@ -547,6 +782,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "instagram_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_events_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "recommended_bases"
             referencedColumns: ["id"]
           },
         ]
@@ -989,7 +1231,51 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      recommended_bases: {
+        Row: {
+          caption: string | null
+          content_category: string | null
+          created_at: string | null
+          id: string | null
+          post_type: Database["public"]["Enums"]["post_type"] | null
+          posted_at: string | null
+          quality_score: number | null
+          recommendation_score: number | null
+          scheduled_at: string | null
+          status: Database["public"]["Enums"]["post_status"] | null
+          title: string | null
+          user_id: string | null
+        }
+        Insert: {
+          caption?: string | null
+          content_category?: string | null
+          created_at?: string | null
+          id?: string | null
+          post_type?: Database["public"]["Enums"]["post_type"] | null
+          posted_at?: string | null
+          quality_score?: number | null
+          recommendation_score?: never
+          scheduled_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          title?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          caption?: string | null
+          content_category?: string | null
+          created_at?: string | null
+          id?: string | null
+          post_type?: Database["public"]["Enums"]["post_type"] | null
+          posted_at?: string | null
+          quality_score?: number | null
+          recommendation_score?: never
+          scheduled_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          title?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       claim_due_posts: {
