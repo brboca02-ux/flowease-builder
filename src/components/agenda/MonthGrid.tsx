@@ -524,12 +524,21 @@ interface ChipProps {
   post: Post;
   tz: string;
   sourceYmd: string;
+  inConflict?: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onClick: () => void;
 }
 
-function PostChip({ post, tz, sourceYmd, onDragStart, onDragEnd, onClick }: ChipProps) {
+function PostChip({
+  post,
+  tz,
+  sourceYmd,
+  inConflict = false,
+  onDragStart,
+  onDragEnd,
+  onClick,
+}: ChipProps) {
   const time = post.scheduled_at
     ? new Intl.DateTimeFormat("pt-BR", {
         timeZone: tz,
@@ -558,8 +567,17 @@ function PostChip({ post, tz, sourceYmd, onDragStart, onDragEnd, onClick }: Chip
             e.stopPropagation();
             onClick();
           }}
-          className="flex cursor-grab items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:border-amber-400/40 hover:bg-white/10 active:cursor-grabbing"
-          title={`${meta.label} • ${time} • ${title}`}
+          className={[
+            "flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:bg-white/10 active:cursor-grabbing",
+            inConflict
+              ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
+              : "border-white/10 bg-white/5 hover:border-amber-400/40",
+          ].join(" ")}
+          title={
+            inConflict
+              ? `⚠ Conflito: outro post agendado para ${time}`
+              : `${meta.label} • ${time} • ${title}`
+          }
         >
           <LazyThumb url={post.media_url} />
           <span
