@@ -906,6 +906,16 @@ export type Database = {
           schedule: string
         }[]
       }
+      get_heartbeat_cron_status: {
+        Args: never
+        Returns: {
+          active: boolean
+          jobname: string
+          last_run: string
+          last_status: string
+          schedule: string
+        }[]
+      }
       record_publish_metric: {
         Args: {
           _error_code?: string
