@@ -698,20 +698,24 @@ function PostChip({
           }}
           className={[
             "group/chip relative flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/10 active:cursor-grabbing",
-            inConflict
-              ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
-              : isGolden
-                ? "border-amber-400/70 bg-gradient-to-r from-amber-400/10 via-amber-300/5 to-transparent shadow-[0_0_10px_rgba(201,168,76,0.25)] hover:border-amber-300"
-                : "border-white/10 bg-white/5 hover:border-amber-400/40",
+            post.status === "draft"
+              ? "border-dashed border-white/40 bg-white/[0.03] opacity-80 hover:border-white/60 hover:opacity-100"
+              : inConflict
+                ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
+                : isGolden
+                  ? "border-amber-400/70 bg-gradient-to-r from-amber-400/10 via-amber-300/5 to-transparent shadow-[0_0_10px_rgba(201,168,76,0.25)] hover:border-amber-300"
+                  : "border-white/10 bg-white/5 hover:border-amber-400/40",
             isRecentlyMoved &&
               "scale-[1.04] border-amber-300 shadow-[0_0_18px_rgba(201,168,76,0.55)] ring-2 ring-amber-300/60",
           ].join(" ")}
           title={
-            inConflict
-              ? `⚠ Conflito: outro post agendado para ${time}`
-              : isGolden
-                ? `✨ Slot de Ouro DSV — ${time} • ${title}`
-                : `${meta.label} • ${time} • ${title}`
+            post.status === "draft"
+              ? `📝 Rascunho — não será publicado • ${title}`
+              : inConflict
+                ? `⚠ Conflito: outro post agendado para ${time}`
+                : isGolden
+                  ? `✨ Slot de Ouro DSV — ${time} • ${title}`
+                  : `${meta.label} • ${time} • ${title}`
           }
         >
           <LazyThumb url={post.media_url} />
