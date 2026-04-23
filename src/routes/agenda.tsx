@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, Link, useNavigate, useMatches } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, useNavigate, useMatches, useLocation } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
