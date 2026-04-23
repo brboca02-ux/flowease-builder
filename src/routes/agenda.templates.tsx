@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useTemplates,
   useCreateTemplate,
@@ -8,6 +8,7 @@ import {
   CATEGORY_META,
   type ContentCategory,
   type PostType,
+  type Post,
 } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { Trash2, Plus, FileText, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { DSV_TEMPLATES, type DSVTemplate } from "@/components/templates/dsvTemplateDefinitions";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/ModelosNavigation";
 
 export const Route = createFileRoute("/agenda/templates")({
   head: () => ({ meta: [{ title: "Templates — Agenda Instagram" }] }),
@@ -51,9 +53,33 @@ function TemplatesPage() {
 
 function DSVTemplatesGrid() {
   const create = useCreatePost();
-  const [filter, setFilter] = useState<ContentCategory | "all">("all");
+  const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
-  const filtered = filter === "all" ? DSV_TEMPLATES : DSV_TEMPLATES.filter((t) => t.category === filter);
+  // Adapter: ModelosNavigation lê post_type e content_category de Post[].
+  // Convertemos cada DSVTemplate em um shape mínimo compatível para reaproveitar
+  // os contadores e a UI hierárquica (Formato + Categoria).
+  const postsLike = useMemo<Post[]>(
+    () =>
+      DSV_TEMPLATES.map(
+        (t) =>
+          ({
+            id: t.id,
+            post_type: t.post_type,
+            content_category: t.category,
+          }) as unknown as Post,
+      ),
+    [],
+  );
+
+  const filtered = useMemo(
+    () =>
+      DSV_TEMPLATES.filter((t) => {
+        const fMatch = filters.format === "all" || t.post_type === filters.format;
+        const cMatch = filters.category === "all" || t.category === filters.category;
+        return fMatch && cMatch;
+      }),
+    [filters],
+  );
 
   async function useTemplate(t: DSVTemplate) {
     try {
@@ -61,7 +87,7 @@ function DSVTemplatesGrid() {
         title: t.name,
         caption: t.caption,
         hashtags: t.hashtags,
-        post_type: "feed",
+        post_type: t.post_type,
         status: "draft",
         source: "template",
         content_category: t.category,
@@ -83,29 +109,31 @@ function DSVTemplatesGrid() {
         </p>
       </div>
 
-      {/* Filter chips */}
-      <div className="flex flex-wrap gap-2">
-        <FilterChip active={filter === "all"} onClick={() => setFilter("all")} label={`Todos (${DSV_TEMPLATES.length})`} />
-        {(Object.keys(CATEGORY_META) as ContentCategory[]).map((c) => {
-          const count = DSV_TEMPLATES.filter((t) => t.category === c).length;
-          if (count === 0) return null;
-          return (
-            <FilterChip
-              key={c}
-              active={filter === c}
-              onClick={() => setFilter(c)}
-              label={`${CATEGORY_META[c].emoji} ${CATEGORY_META[c].label} (${count})`}
-              color={CATEGORY_META[c].color}
-            />
-          );
-        })}
-      </div>
+      {/* Navegação hierárquica: Formato (N1) + Categoria (N2) */}
+      <ModelosNavigation
+        posts={postsLike}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((t) => (
-          <DSVTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
-        ))}
-      </div>
+      {filtered.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center gap-2 p-8 text-center">
+          <p className="text-sm font-medium">Nenhum modelo com esses filtros</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setFilters({ format: "all", category: "all" })}
+          >
+            Limpar filtros
+          </Button>
+        </Card>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((t) => (
+            <DSVTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
