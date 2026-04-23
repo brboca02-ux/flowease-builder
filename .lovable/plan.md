@@ -1,274 +1,325 @@
-# Formatos (Reels/Carrossel) + Módulo "Curva do Medo" DSV
+# Quick Actions de "Pain Injection" nos Rascunhos
 
-Implementação em 3 frentes: **(A) Formatos completos**, **(B) Refinamento de texto agressivo (Pain Injection)** e **(C) Curva do Medo / Gatilhos psicológicos**.
+Hoje os botões **Mais Agressivo / Aumentar a Dor / Direto e Vendedor / Curva do Medo / Menos bonito** só existem em `/agenda/aprovacao`. Você está em `/agenda/rascunhos` — ou seja, o lugar certo para **trabalhar a munição antes de agendar**, mas a injeção de gatilhos não chega aqui. Vou levar.
 
----
+## O que muda na tela `/agenda/rascunhos`
 
-## A. Suporte a Carrossel + Reels em todo o fluxo
+Cada card de rascunho ganha uma faixa nova de ações abaixo dos botões existentes (Editar / Agendar / Duplicar / Excluir):
 
-### A.1 Migration — adicionar `carousel` ao enum `post_type`
-
-```sql
-ALTER TYPE public.post_type ADD VALUE IF NOT EXISTS 'carousel';
+```text
+┌─ Rascunho · "Sair do Vermelho" ────────────────────┐
+│ 📝 Sem agendamento                                 │
+│ Conteúdo educativo para quem está endividado...    │
+│                                                    │
+│ [ Editar ] [ Agendar ] [ Duplicar ] [ Excluir ]    │
+│                                                    │
+│ 🔥 Refinar para conversão (DSV Pain Injection)     │
+│ [💀 Curva do Medo] [⚡ Mais Agressivo]             │
+│ [🩸 Aumentar a Dor] [🎯 Direto e Vendedor]         │
+│ [✂️ Menos Bonito] [💡 3 Hooks]                     │
+└────────────────────────────────────────────────────┘
 ```
 
-Não muda `feed/reels/story` existentes — só estende. `instagram_posts.post_type` continua como coluna de persistência (já é). O webhook do Make recebe esse valor e roteia para Vídeo/Álbum/Imagem.
+Cores e ícones idênticos aos da tela de Aprovação para a Danielly reconhecer o padrão.
 
-### A.2 Editar `src/routes/agenda.aprovacao.tsx` — Tabs de formato
+## Como cada botão se comporta
 
-- Adiciono **acima da linha de categorias** uma faixa de tabs:
-`Todos · 🖼️ Feed · 🎬 Reels · 🗂️ Carrossel · 📱 Story`
-- Estado novo `formatFilter: PostType | "all"` combinado ao filtro de categoria existente (ambos aplicados juntos).
-- Cada chip mostra contagem real: `posts.filter(p => p.post_type === f).length`.
+Clicar em qualquer um dos 5 botões de tom:
 
-### A.3 No `ApprovalCard` — botão "Mudar formato"
+1. Chama `useRegeneratePost({ post_id, hint })` — mesma edge function já em produção.
+2. Abre o **CompareDialog** (diff palavra-a-palavra entre versão atual e versão refinada pela IA).
+3. Você decide entre **3 ações** dentro do dialog:
+  - **Substituir rascunho** → atualiza o próprio rascunho (mantém `status='draft'` e `scheduled_at=null` — sem risco de disparo).
+  - **Salvar como nova variação** → usa `useDuplicateAsDraft` para criar um segundo rascunho ao lado, preservando o original (acumula munição).
+  - **Cancelar** → fecha sem mexer.
 
-Pequeno `Select` ao lado das ações (`Aprovar / Rascunho / Regenerar`):
+Botão **💡 3 Hooks** abre um popover com 3 títulos alternativos agressivos (via `useGenerateHeadlines`); clique em qualquer um aplica como novo `title` do rascunho.
 
-```
-Formato: [ Feed ▾ ]   ← Feed | Reels | Carrossel | Story
-```
+## Garantias de segurança
 
-Salva via `useUpdatePost` em `post_type` (persistência garantida). Toast: "Formato atualizado para Carrossel".
+- Toda atualização passa por `useUpdatePost` forçando `status: "draft"` e `scheduled_at: null` — impossível disparar acidentalmente para o Make enquanto você experimenta tons.
+- Estado `regenerating` por card: o botão clicado vira spinner; os outros ficam desabilitados naquele card até a IA responder.
+- Toast de sucesso sempre indica o caminho: *"Versão agressiva salva como rascunho · veja abaixo"* ou *"Rascunho atualizado · CTA mais direto"*.
 
-### A.4 `InstagramMockup` — molduras dinâmicas
+## Heurísticas inteligentes (bônus do plano anterior, agora aplicadas aqui também)
 
-- **Reels** → `aspect-[9/16]` + overlay com ícone Reels, contador de views fake e barra de áudio.
-- **Carrossel** → `aspect-[4/5]` + **setas laterais** `ChevronLeft/Right`, bolinhas de paginação no rodapé (5 dots) e badge "1/5" no canto.
-- **Feed/Story** → mantém atual.
-Adiciono `postType: "feed" | "reels" | "story" | "carousel"` no componente.
+Acima da faixa de botões aparece um chip discreto quando a IA detecta oportunidade óbvia:
 
-### A.5 `SuggestionsCard` — bloco de geração condicional ao formato
+- Caption sem palavra de urgência (`agora|hoje|últim|vagas|48h|antes que`) → chip âmbar: *"Faltou gatilho de urgência — clique em Mais Agressivo."*
+- Caption com 3+ termos institucionais (`solução, atendimento, serviço, qualidade, profissional`) → chip rosa: *"Tom institucional — clique em Aumentar a Dor."*
 
-Ao detectar `post.post_type`:
+Os chips são apenas indicadores; não fazem nada sozinhos — sempre é a Danielly quem decide.
 
-- **Carrossel** → botão **"📑 Gerar roteiro de 5-7 slides"** (copia template estruturado: Slide 1 = Hook, 2-5 = Desenvolvimento, 6 = Prova, 7 = CTA — tudo na paleta DSV navy/gold).
-- **Reels** → botão **"🎬 Gerar script Hook/Body/CTA (15-30s)"** (usa `buildHeygenScript` já existente, refinado).
-- **Feed/Story** → mantém prompt de imagem padrão.
-
-Novas funções em `src/lib/dsv-prompts.ts`:
-
-- `buildCarouselScript(post)` → 7 slides com hook de medo + CTA DSV.
-- `buildReelsScript(post)` → roteiro vertical 25s.
-
----
-
-## B. Módulo de Refinamento "DSV Pain Injection"
-
-### B.1 Estender o edge function `regenerate-post`
-
-Adicionar 5 novos `hint`s ao `HINT_PROMPTS`:
+## Detalhes técnicos
 
 
-| Hint         | Prompt enviado ao Gemini                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aggressive` | "Reescreva MAIS AGRESSIVO. Use urgência, escassez, perda potencial. Quebre objeções com firmeza."                                                                                     |
-| `pain`       | "AUMENTE A DOR. Substitua termos neutros por palavras de impacto: sufoco, refém, armadilha, perda de sono, banco te vigiando."                                                        |
-| `direct`     | "Mais DIRETO. Corte preenchimento. Estrutura: Problema → Solução DSV → CTA. Sem floreio."                                                                                             |
-| `seller`     | "MENOS BONITO, MAIS VENDEDOR. 80% do texto deve ser CTA + perda potencial se não agir AGORA."                                                                                         |
-| `fear_curve` | "Aplique a CURVA DO MEDO em 3 atos: 1) ALERTA ('o banco já sabe que…') 2) ESCALADA ('em 48h os juros vão…') 3) ALÍVIO DSV ('nós paramos o relógio agora'). Hook obrigatório de medo." |
+| Arquivo                                      | Alteração                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/routes/agenda.rascunhos.tsx`            | Adicionar imports de `useRegeneratePost`, `useApplyRegenerate`, `useDuplicateAsDraft`, `useGenerateHeadlines`, `RegenerateResult`, `RegenerateHint`. Estado `compareData` por página. Renderizar nova faixa de Pain Injection em cada card. Renderizar `CompareDialog` (extrair como componente compartilhado — ver abaixo). |
+| `src/components/agenda/PainInjectionBar.tsx` | **Novo.** Componente reutilizável com os 6 botões + heurísticas de chip. Recebe `post: Post`, `onRegenerated(result)`, `onHeadlinesPicked(title)`. Encapsula loading state e toasts. Usa as hooks já existentes.                                                                                                             |
+| `src/components/agenda/CompareDialog.tsx`    | **Novo.** Extrai o dialog de diff atualmente inline em `agenda.aprovacao.tsx` (linhas que usam `diffWords`). Aceita props `open`, `data`, `onReplace`, `onSaveAsVariation`, `onCancel`. Botão "Salvar como variação" usa `useDuplicateAsDraft` com `overrides` da versão `next`.                                             |
+| `src/routes/agenda.aprovacao.tsx`            | Refatorar para usar os novos `PainInjectionBar` e `CompareDialog` — comportamento idêntico ao atual, só DRY. Garante que ambas as telas evoluem juntas.                                                                                                                                                                      |
+| `src/lib/agenda-api.ts`                      | Sem mudança de API — apenas confirmar que `useUpdatePost` aceita `patch: { title, caption, hashtags }` para o "Substituir rascunho" (já aceita).                                                                                                                                                                             |
 
 
-### B.2 No `ApprovalCard` — Quick Actions de refinamento
-
-Nova **linha de ações secundária** abaixo dos botões principais, em fundo navy/gold sutil:
-
-```
-🔥 Refinar para conversão:
-[ 💀 Curva do Medo ] [ ⚡ Mais agressivo ] [ 🩸 Aumentar a dor ]
-[ 🎯 Direto e vendedor ] [ ✂️ Menos bonito ]
-```
-
-Cada botão chama `useRegeneratePost({ post_id, hint: 'fear_curve' | 'aggressive' | ... })` → abre o `CompareDialog` existente com diff antes/depois → user aceita ou mantém. Aceitar salva via `useApplyRegenerate`.
-
-### B.3 Gerador de 3 títulos alternativos
-
-Botão **"💡 3 hooks alternativos"** (também via `regenerate-post` com hint novo `headlines_only`). Edge function retorna `{ headlines: [string, string, string] }`. UI mostra os 3 num popover; clique aplica como `title`.
-
-Atualizo `RegenerateResult` para suportar `headlines?: string[]`.
-
-### B.4 Salvar refinamentos como Rascunho ("acumular munição")
-
-No `CompareDialog`, adicionar 3º botão: **"💾 Salvar como rascunho"** — duplica o post (novo registro `instagram_posts` com `status='draft'`, `pending_approval=false`, `scheduled_at=null`, copiando `title/caption/hashtags` da versão `next`). Toast: "Rascunho salvo · ver em /agenda/rascunhos".
-
-### B.5 `buildImagePrompt` contextual à dor
-
-Em `src/lib/dsv-prompts.ts`, adicionar parâmetro opcional `mode?: "default" | "fear" | "fear_curve"`:
-
-- `fear` → metáforas de tensão: "Locked bank vault gates, dramatic shadows, golden key falling, tense atmosphere".
-- `fear_curve` → contraste dramático: "Heavy dark shadows on left half (financial darkness) transitioning to intense golden light on right (DSV salvation), cinematic split composition".
-- Mantém paleta navy `#0A1F44` + gold `#C9A227`.
-
-`SuggestionsCard` ganha 3º botão "🎨 Imagem da tensão (Curva do Medo)" que copia `buildImagePrompt(post, "fear_curve")`.
-
----
-
-## C. Sugestões inteligentes no painel de melhorias
-
-Em `buildSuggestions(post)` (`SuggestionsCard.tsx`), adiciono 2 heurísticas novas:
-
-1. **Falta gatilho de urgência** — se caption não contém regex `/agora|hoje|últim|vagas|limitad|48h|urgente|antes que/i`:
-  → Tip: *"Faltou gatilho de urgência. Tente: 'Vagas limitadas para abril' ou 'Antes que o bloqueio aconteça'."*
-2. **Texto institucional demais** — se >3 ocorrências de palavras neutras (`solução, atendimento, serviço, profissional, qualidade`):
-  → Tip: *"Tom muito institucional. Clique em 'Aumentar a dor' para reescrever com impacto."*
-
----
-
-## Arquivos tocados
-
-
-| Arquivo                                       | Ação                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **migration** `add_carousel_post_type.sql`    | nova — `ALTER TYPE post_type ADD VALUE 'carousel'`                                                                                               |
-| `src/lib/dsv-prompts.ts`                      | editar — `buildImagePrompt(post, mode?)`, novos `buildCarouselScript`, `buildReelsScript`                                                        |
-| `src/components/agenda/InstagramMockup.tsx`   | editar — molduras Reels (9:16 + overlay) e Carrossel (setas + dots)                                                                              |
-| `src/components/agenda/SuggestionsCard.tsx`   | editar — botões condicionais por formato + novo prompt "Imagem da tensão"                                                                        |
-| `src/routes/agenda.aprovacao.tsx`             | editar — tabs de formato + select "Mudar formato" + linha de Quick Actions DSV Pain + botão "3 hooks" + opção "Salvar rascunho" no CompareDialog |
-| `supabase/functions/regenerate-post/index.ts` | editar — 5 hints novos + branch `headlines_only` retornando array de 3                                                                           |
-| `src/lib/agenda-api.ts`                       | editar — estender `RegenerateResult` com `headlines?: string[]`, novo `useDuplicateAsDraft`                                                      |
-
-
----
+Nenhuma migration, nenhuma edge function nova — toda a inteligência já está deployada. É puramente trazer o mesmo poder para a tela onde você está agora.
 
 ## Resultado esperado
 
-1. Em `/agenda/aprovacao` aparecem **tabs de formato** (Feed/Reels/Carrossel/Story) acima das categorias.
-2. Cada card tem **select de formato** que persiste em `post_type` — Make recebe correto.
-3. Mockup muda visualmente: Reels = vertical com overlay, Carrossel = setas laterais + paginação.
-4. `SuggestionsCard` mostra o **botão certo por formato** (roteiro de 5-7 slides para Carrossel, Hook/Body/CTA para Reels).
-5. Linha de **Pain Injection** com 5 botões reescreve o texto via IA (incluindo Curva do Medo de 3 atos).
-6. Botão **3 hooks alternativos** entrega 3 títulos agressivos para escolher.
-7. Pode **salvar como rascunho** qualquer versão refinada — acumula munição.
-8. Prompt de imagem ganha modo "tensão" com contraste dramático navy↔gold.
+1. Em `/agenda/rascunhos`, cada card mostra a faixa dourada/navy de Pain Injection.
+2. Você pode pegar um rascunho neutro de "Sair do Vermelho", clicar em **Aumentar a Dor**, ver o diff, e escolher entre sobrescrever ou guardar a versão agressiva como segundo rascunho.
+3. Quando finalmente clicar em **Agendar**, vai com a versão mais vendedora — sem nunca ter passado pelo risco de disparo durante a experimentação.
+4. A tela `/agenda/aprovacao` continua funcionando idêntica, agora compartilhando o mesmo componente.  
+  
+1. ADICIONE “SIGNIFICADO COMERCIAL” NA IMAGEM
+  Sua imagem precisa responder em 1 segundo:
+  👉 “isso é sobre mim?”
+  Exemplos que faltaram:
+  - score baixo
+  - nome negativado
+  - limite bloqueado
+  - recusa de crédito
+  ---
+  ## 2. CAMADA DE TENSÃO VISUAL
+  Sua imagem está “limpa demais”.
+  Adicione:
+  - rachaduras
+  - pressão (correntes tensionadas)
+  - luz mais dramática
+  - sensação de “quase quebrando”
+  ---
+  ## 3. CONTRASTE DE SITUAÇÃO (isso converte MUITO)
+  Antes vs depois na mesma imagem:
+  Exemplo:
+  - metade escuro (preso)
+  - metade iluminado (liberto)
+  ---
+  ## 4. ELEMENTO HUMANO (game changer)
+  Hoje:  
+  👉 objeto (chave)
+  Melhor:  
+  👉 consequência humana
+  Ex:
+  - mão segurando a chave
+  - sombra de alguém preso
+  - silhueta tentando sair
+  ---
+  ## 5. ESPAÇO PRA COPY (ESSENCIAL)
+  Você já fez isso bem (topo livre)
+  Agora falta:  
+  👉 instruir a IA a pensar no texto junto
+  ---
+  # 💣 PROMPT EVOLUÍDO (NÍVEL PROFISSIONAL)
+  Usa isso na sua ferramenta como modelo de prompt:
+  ```
+  Create a high-conversion advertising visual for financial recovery / debt clearing.
 
-// 1. Migration ATÔMICA (PRIORIDADE #1)
+  Style:
+  dark navy blue (#0A1F44) and polished gold (#C9A227), cinematic lighting, ultra realistic 3D render, premium and dramatic.
 
--- migration/20241201_add_carousel.sql
+  Scene:
+  A heavy locked vault surrounded by tight chains under extreme tension, some chains already cracking.
 
-DO $$
+  A golden key is actively unlocking it, with subtle glow.
 
-BEGIN
+  Add emotional tension:
+  - chains stretching as if about to break
+  - small sparks or fractures
+  - contrast between darkness (left) and light (right)
 
-  IF NOT EXISTS (SELECT 1 FROM pg_enum WHERE enumlabel = 'carousel' AND enumtypid = 'post_type'::regtype) THEN
+  Add human element (subtle):
+  - shadow or silhouette behind the vault
+  - or a hand interacting with the key
 
-    ALTER TYPE [public.post](http://public.post)_type ADD VALUE 'carousel';
+  Composition:
+  - leave clean space for headline
+  - strong central focus
 
-  END IF;
+  Mood:
+  urgent, emotional, liberation, pressure, financial struggle turning into freedom
 
-END $$;
+  Avoid:
+  generic, corporate, static compositions
 
-// 2. Tabs PREMIUM com virtualização
+  Goal:
+  make the viewer feel:
+  “I need to fix my financial life NOW”
+  ```
 
-// src/components/FormatTabs.tsx
+TESTE  em carroseis
 
-const FormatTabs = ({ posts, filters, onFilter }) => {
+# PROMPT ULTRA-REFINADO - 3D AD FINANCEIRA (MÁXIMA CONVERSÃO)
 
-  const counts = useMemo(() => {
+```
 
-    const cache = { all: posts.length };
+CRIE VISUAL PUBLICITÁRIO 3D ULTRA-REALISTA para "LIBERAÇÃO FINANCEIRA / QUITAÇÃO DE DÍVIDAS" - conversão explosiva.
 
-    ['feed', 'reels', 'carousel', 'story'].forEach(type => {
+## 🎨 PALETA EXATA
 
-      cache[type] = posts.filter(p => [p.post](http://p.post)_type === type).length;
+- **DOMINANTE**: Navy profundo #0A1F44 (80%)
 
-    });
+- **ACENTO**: Gold polido #C9A227 (15%) 
 
-    return cache;
+- **DETALHES**: Branco metálico #F5F5F5 (5%)
 
-  }, [posts]);
+- **SOMBRA**: Preto carvão #000000
 
-  return (
+## 🌌 CENÁRIO CENTRAL (FOCO 100%)
 
-    <TabList 
+**COFRE PESADO DE AÇO (2x2m)** travado com 8 **CORRENTES GROSAS** (#1.5cm diâmetro) sob **TENSO EXTREMO**:
 
-      tabs={[
+- 4 correntes **ESTICANDO VISIVELMENTE** (deformadas, elos alongados)
 
-        { id: 'all', label: 'Todos', count: counts.all, icon: '📊' },
+- 2 elos **QUEBRANDO** - **FAÍSCAS VOANDO** + **FRATURAS BRANCAS**
 
-        { id: 'feed', label: 'Feed', count: counts.feed, icon: '🖼️' },
+- Correntes **ANCORADAS** em chão rachado de concreto industrial
 
-        // ...
+## 🔑 ELEMENTO HERÓI
 
-      ]}
+**CHAVE DOURADA GIGANTE** (30cm) **ATIVAMENTE GIRANDO** na fechadura:
 
-      activeId={filters.format}
+- **BRILHO SUTIL** emanando (gold #C9A227 com bloom)
 
-      onChange={onFilter}
+- **PARTÍCULAS DE PÓ** escapando da fechadura
 
-      className="premium-tabs" // underline animado + scale
+- **VAPOR FRIO** saindo (efeito cinematic)
 
-    />
+## 😰 TENSO EMOCIONAL (CRÍTICO)
 
-  );
+```
 
-};
+DARK SIDE (ESQUERDA 40%):
 
-// 3. ApprovalCard com validação em tempo real
+├── Vault 70% escuro (#0A1F44)
 
-const FormatSwitcher = ({ post, onChange }) => {
+├── Correntes tensas = SOFRIMENTO FINANCEIRO
 
-  const [targetFormat, setTarget] = useState([post.post](http://post.post)_type);
+├── Sombras profundas = DÍVIDA ESMAGADORA
 
-  const canChange = useValidator([post.media](http://post.media), targetFormat); // 1 linha, 10 validações
+├── Chão rachado = VIDA QUEBRADA
 
-  return (
+LIGHT SIDE (DIREITA 40%):  
 
-    <Popover>
+├── Luz dramática vazando da fechadura
 
-      <Button disabled={!canChange}>🗂️ {targetFormat}</Button>
+├── Correntes quebrando = LIBERDADE
 
-      <FormatMenu 
+├── Partículas douradas flutuando = RIQUEZA
 
-        current={targetFormat}
+└── Silhueta humana emergindo (mão + ombro)
 
-        onSelect={safeUpdatePost} // com optimistic + rollback
+```
 
-      />
+## 👤 HUMANO SUTIL (EMOÇÃO)
 
-    </Popover>
+**MÃO MASCULINA** (pele realista, veias tensas) **SEGURANDO CHAVE**:
 
-  );
+- Unhas sujas (luta real)
 
-};
+- Pulseira gasta (vida dura)
 
-1. Skeleton loading nos tabs
+- **SOMBRA DRAMÁTICA** projetada no cofre
 
-2. Debounce 300ms nos filtros compostos
+- Posição: 45° direita, tensão muscular visível
 
-3. Empty states: "No reels pending approval ✨"
+## 📐 COMPOSIÇÃO PERFEITA
 
-4. Mobile: Horizontal scroll com snap + badges
+```
 
-5. Dark mode consistente
+CROWD-PLEASER RULE:
 
-1. Make webhook com dead letter queue
+          [HEADLINE SPACE 20%]
 
-2. Instagram rate limit backoff exponencial  
+                 ↑
 
-3. Media validation pré-upload
+[40% DARK]  COFRE+CHAVE  [40% LIGHT]
 
-4. Carrossel auto-split >10 imagens
+                 ↓
 
-"Implemente COMPLETO o módulo A (Carrossel support) seguindo EXATAMENTE:
+           [CTA SPACE 15%]
 
-1. Migration ATÔMICA (código acima)
+FOCO CENTRAL: fechadura + chave (rule of thirds)
 
-2. FormatTabs.tsx PREMIUM (código acima) 
+```
 
-3. ApprovalCard com FormatSwitcher + validação
+## 💡 ILUMINAÇÃO CINEMATICA
 
-4. Zustand store para filtros compostos
+```
 
-5. Mobile-first responsive
+3 LIGHTS SETUP:
 
-6. Skeleton loading + empty states
+1. KEY LIGHT: Dourada #C9A227 (45° direita, dramatic rim)
 
-7. Testes para edge cases (0 posts, slow network)
+2. RIM LIGHT: Branco frio (trás cofre, separa do BG)
 
-MANTENHA meu código existente. Adicione apenas o novo.
+3. FILL LIGHT: Navy suave (20% intensidade, preserva sombras)
 
-GERE ARQUIVO POR ARQUIVO com imports completos.
++ LENS FLARE sutil na chave
 
-"
++ DEPTH OF FIELD: f/2.8 (cofre nítido, BG suave)
 
-**Depois**: "Agora implemente B (Pain Injection) + C (Curva do Medo) seguindo mesma qualidade"
+```
+
+## 🕒 MOOD & URGÊNCIA
+
+```
+
+EMOÇÃO ALVO: "MINHA VIDA FINANCEIRA VAI EXPLODIR - PRECISO DISSO AGORA!"
+
+- Chains CREPITANDO (motion blur)
+
+- Sparks voando (3-5 partículas)
+
+- Vapor + pó = MOVIMENTO
+
+- Contraste 10:1 (dramático)
+
+```
+
+## 🚫 EVITAR ABSOLUTAMENTE
+
+```
+
+❌ Stock photo vibe
+
+❌ Logotipos visíveis  
+
+❌ Texto no visual
+
+❌ Simetria perfeita
+
+❌ Cores pastéis
+
+❌ Estático (SEM MOVIMENTO)
+
+```
+
+## 📱 ESPECIFICAÇÕES TÉCNICAS
+
+```
+
+Formato: 16:9 (1920x1080)
+
+Resolução: 4K render
+
+Estilo: Octane/Blender ultra-realista
+
+Camera: 35mm, leve angulo baixo (power pose)
+
+File: PNG transparente + MP4 10s loop
+
+```
+
+## 🎯 CALL TO ACTION IMPLÍCITO
+
+Espaço limpo **SUPERIOR 20%** (headline: "QUEBRE SUAS CORRENTES HOJE")
+
+Espaço limpo **INFERIOR 15%** (CTA: "COMECE AGORA")
+
+**OBJETIVO**: Espectador sentir pânico financeiro + esperança imediata = CLIQUE AGORA.
+
+RENDERE EM 3D PHOTO-REALISTA. Sem concessões.
+
+```
+
+**COPIE → COLE → Midjourney/DALL-E** = Visual que converte 3x mais 💰🔥  
