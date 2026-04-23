@@ -23,6 +23,7 @@ import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 import { Route as AgendaFilaRouteImport } from './routes/agenda.fila'
 import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
+import { Route as AgendaAceleraIaRouteImport } from './routes/agenda.acelera-ia'
 import { Route as ApiAceleraGenerateBatchRouteImport } from './routes/api/acelera/generate-batch'
 import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
@@ -104,6 +105,11 @@ const AgendaAprovacaoRoute = AgendaAprovacaoRouteImport.update({
   path: '/aprovacao',
   getParentRoute: () => AgendaRoute,
 } as any)
+const AgendaAceleraIaRoute = AgendaAceleraIaRouteImport.update({
+  id: '/acelera-ia',
+  path: '/acelera-ia',
+  getParentRoute: () => AgendaRoute,
+} as any)
 const ApiAceleraGenerateBatchRoute = ApiAceleraGenerateBatchRouteImport.update({
   id: '/api/acelera/generate-batch',
   path: '/api/acelera/generate-batch',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/fluxos': typeof FluxosRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/fluxos'
+    | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
     | '/agenda/fila'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/fluxos'
+    | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
     | '/agenda/fila'
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/fluxos'
+    | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
     | '/agenda/fila'
@@ -438,6 +450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaAprovacaoRouteImport
       parentRoute: typeof AgendaRoute
     }
+    '/agenda/acelera-ia': {
+      id: '/agenda/acelera-ia'
+      path: '/acelera-ia'
+      fullPath: '/agenda/acelera-ia'
+      preLoaderRoute: typeof AgendaAceleraIaRouteImport
+      parentRoute: typeof AgendaRoute
+    }
     '/api/acelera/generate-batch': {
       id: '/api/acelera/generate-batch'
       path: '/api/acelera/generate-batch'
@@ -512,6 +531,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AgendaRouteChildren {
+  AgendaAceleraIaRoute: typeof AgendaAceleraIaRoute
   AgendaAprovacaoRoute: typeof AgendaAprovacaoRoute
   AgendaDebugRoute: typeof AgendaDebugRoute
   AgendaFilaRoute: typeof AgendaFilaRoute
@@ -526,6 +546,7 @@ interface AgendaRouteChildren {
 }
 
 const AgendaRouteChildren: AgendaRouteChildren = {
+  AgendaAceleraIaRoute: AgendaAceleraIaRoute,
   AgendaAprovacaoRoute: AgendaAprovacaoRoute,
   AgendaDebugRoute: AgendaDebugRoute,
   AgendaFilaRoute: AgendaFilaRoute,

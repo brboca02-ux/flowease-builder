@@ -19,6 +19,7 @@ import {
   FileEdit,
   TrendingUp,
   ListOrdered,
+  Sparkles,
 } from "lucide-react";
 
 export const Route = createFileRoute("/agenda")({
@@ -54,6 +55,7 @@ const TABS: TabDef[] = [
   { to: "/agenda/rascunhos", label: "Rascunhos", icon: FileEdit, exact: true },
   { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },
+  { to: "/agenda/acelera-ia", label: "Acelera IA", icon: Sparkles, exact: true },
   { to: "/agenda/templates", label: "Templates", icon: FileText, exact: true },
   { to: "/agenda/health", label: "Saúde", icon: Activity, exact: true },
   { to: "/agenda/debug", label: "Debug", icon: Bug, exact: true },
