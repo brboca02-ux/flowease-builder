@@ -1150,3 +1150,149 @@ export function useResolvedMediaUrl(post: Pick<Post, "id" | "media_url"> | null 
   });
 }
 
+// =================== Post Series ===================
+
+export const SERIES_EMOJIS = ["🔥", "💎", "💰", "🚀", "⚡", "🎯", "🏆", "🌟", "💪", "🧠"] as const;
+
+export function useSeries(opts: { activeOnly?: boolean } = {}) {
+  return useQuery({
+    queryKey: ["series", { activeOnly: opts.activeOnly ?? false }],
+    queryFn: async () => {
+      let q = supabase.from("post_series").select("*").order("created_at", { ascending: false });
+      if (opts.activeOnly) q = q.in("status", ["active", "paused"]);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as PostSeries[];
+    },
+  });
+}
+
+export function useSeriesById(id: string | null | undefined) {
+  return useQuery({
+    queryKey: ["series", "by-id", id],
+    queryFn: async () => {
+      if (!id) return null;
+      const { data, error } = await supabase
+        .from("post_series")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as PostSeries | null) ?? null;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useCreateSeries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      name: string;
+      description?: string;
+      total_days: number;
+      emoji?: string;
+      color?: string;
+    }) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Não autenticado");
+      const insert: PostSeriesInsert = {
+        user_id: auth.user.id,
+        name: input.name,
+        description: input.description ?? "",
+        total_days: input.total_days,
+        emoji: input.emoji ?? "🔥",
+        color: input.color ?? "#C9A227",
+      };
+      const { data, error } = await supabase
+        .from("post_series")
+        .insert(insert)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as PostSeries;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
+  });
+}
+
+export function useUpdateSeries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: PostSeriesUpdate }) => {
+      const { data, error } = await supabase
+        .from("post_series")
+        .update(patch)
+        .eq("id", id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as PostSeries;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
+  });
+}
+
+export function useDeleteSeries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("post_series").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["series"] });
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+    },
+  });
+}
+
+/**
+ * Vincula (ou desvincula) um post a uma série, definindo o dia.
+ * - Passar series_id=null limpa o vínculo.
+ * - Se series_day for omitido ao vincular, usa current_day+1 da série.
+ */
+export function useAssignPostToSeries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      post_id,
+      series_id,
+      series_day,
+    }: {
+      post_id: string;
+      series_id: string | null;
+      series_day?: number | null;
+    }) => {
+      let day: number | null = series_day ?? null;
+      if (series_id && day === null) {
+        const { data: s, error: se } = await supabase
+          .from("post_series")
+          .select("current_day,total_days")
+          .eq("id", series_id)
+          .single();
+        if (se) throw se;
+        const next = Math.min((s?.current_day ?? 0) + 1, s?.total_days ?? 30);
+        day = next;
+      }
+      const patch = series_id
+        ? { series_id, series_day: day }
+        : { series_id: null, series_day: null };
+      const { data, error } = await supabase
+        .from("instagram_posts")
+        .update(patch)
+        .eq("id", post_id)
+        .select("*")
+        .single();
+      if (error) throw error;
+      return data as Post;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pending-approval"] });
+      qc.invalidateQueries({ queryKey: ["series"] });
+    },
+  });
+}
+
