@@ -98,19 +98,40 @@ export function TitleDraftModal({
 
   async function load(force: boolean) {
     if (!trendId) return;
-    try {
-      const r = await gen.mutateAsync({
-        trend_id: trendId,
-        titulo: force ? editTitle : titulo,
-        estilo,
-        template,
-        idioma,
-      });
-      cache.set(cacheKey, { draft: r.draft, loadedAt: Date.now() });
-      setDraft(r.draft);
-      onCacheUpdate();
-    } catch (e) {
-      toast.error((e as Error).message);
+    const sleep = (ms: number) =>
+      new Promise<void>((res) => setTimeout(res, ms));
+    // Tenta até 3x com backoff progressivo em caso de 429 (rate limit do gateway).
+    const delays = [0, 1500, 4000];
+    for (let attempt = 0; attempt < delays.length; attempt++) {
+      if (delays[attempt]) await sleep(delays[attempt]);
+      try {
+        const r = await gen.mutateAsync({
+          trend_id: trendId,
+          titulo: force ? editTitle : titulo,
+          estilo,
+          template,
+          idioma,
+        });
+        cache.set(cacheKey, { draft: r.draft, loadedAt: Date.now() });
+        setDraft(r.draft);
+        onCacheUpdate();
+        return;
+      } catch (e) {
+        const msg = (e as Error)?.message ?? "";
+        const isRateLimit = /429|rate.?limit|muitas requisi/i.test(msg);
+        if (isRateLimit && attempt < delays.length - 1) {
+          if (attempt === 0) {
+            toast.message("Aguardando IA liberar (rate limit)…");
+          }
+          continue;
+        }
+        toast.error(
+          isRateLimit
+            ? "IA com muitas requisições. Tente novamente em alguns segundos."
+            : msg,
+        );
+        return;
+      }
     }
   }
 
