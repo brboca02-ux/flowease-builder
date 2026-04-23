@@ -32,8 +32,36 @@ import {
   type PostStatus,
 } from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
-import { Plus, AlertTriangle, ImageOff } from "lucide-react";
+import { Plus, AlertTriangle, ImageOff, Minus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+
+/** Slots de Ouro DSV — horários estratégicos de alta conversão (HH:MM). */
+const GOLDEN_SLOTS = ["08:00", "12:15", "18:30"] as const;
+/** Janela de magnetismo: se HH:MM estiver a ≤ N min de um Golden Slot, "snap" para ele. */
+const GOLDEN_MAGNET_MINUTES = 12;
+/** Intervalo mínimo entre dois posts no mesmo dia para evitar canibalização (min). */
+const CANNIBAL_THRESHOLD_MINUTES = 240;
+
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(":").map(Number);
+  return h * 60 + m;
+}
+function minutesToHm(min: number): string {
+  const m = ((min % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+function nearestGolden(hm: string): string | null {
+  const target = hmToMinutes(hm);
+  let best: { slot: string; diff: number } | null = null;
+  for (const slot of GOLDEN_SLOTS) {
+    const diff = Math.abs(hmToMinutes(slot) - target);
+    if (!best || diff < best.diff) best = { slot, diff };
+  }
+  return best && best.diff <= GOLDEN_MAGNET_MINUTES ? best.slot : null;
+}
+function isGoldenSlot(hm: string): boolean {
+  return GOLDEN_SLOTS.includes(hm as (typeof GOLDEN_SLOTS)[number]);
+}
 
 interface Props {
   monthDate: Date;
