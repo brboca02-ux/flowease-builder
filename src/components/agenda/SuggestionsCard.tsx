@@ -1,7 +1,12 @@
-import type { Post } from "@/lib/agenda-api";
+import type { Post, PostType } from "@/lib/agenda-api";
 import { useGeneratePostImage } from "@/lib/agenda-api";
 import { scoreCaption } from "@/lib/quality-score";
-import { buildImagePrompt, buildHeygenScript } from "@/lib/dsv-prompts";
+import {
+  buildImagePrompt,
+  buildHeygenScript,
+  buildReelsScript,
+  buildCarouselScript,
+} from "@/lib/dsv-prompts";
 import {
   Lightbulb,
   AlertTriangle,
@@ -11,6 +16,9 @@ import {
   Wand2,
   Loader2,
   Video,
+  LayoutGrid,
+  Flame,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -20,6 +28,9 @@ interface Suggestion {
   icon: "warn" | "tip" | "media";
   text: string;
 }
+
+const URGENCY_REGEX = /agora|hoje|últim|vagas|limitad|48h|urgente|antes que/i;
+const NEUTRAL_WORDS = /(solução|atendimento|serviço|profissional|qualidade)/gi;
 
 function buildSuggestions(post: Post): Suggestion[] {
   const out: Suggestion[] = [];
@@ -45,24 +56,64 @@ function buildSuggestions(post: Post): Suggestion[] {
       });
     }
   }
+  // Heurística DSV: falta urgência
+  if (!URGENCY_REGEX.test(post.caption)) {
+    out.push({
+      icon: "tip",
+      text: "Faltou gatilho de urgência. Tente 'Vagas limitadas para abril' ou 'Antes que o bloqueio aconteça'.",
+    });
+  }
+  // Heurística DSV: tom institucional demais
+  const neutralCount = (post.caption.match(NEUTRAL_WORDS) ?? []).length;
+  if (neutralCount >= 3) {
+    out.push({
+      icon: "warn",
+      text: "Tom muito institucional. Use 'Aumentar a dor' para reescrever com impacto psicológico.",
+    });
+  }
   return out;
 }
+
+type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
 
 export function SuggestionsCard({ post }: { post: Post }) {
   const suggestions = buildSuggestions(post);
   const generateImage = useGeneratePostImage();
-  const [copied, setCopied] = useState<"image" | "heygen" | null>(null);
+  const [copied, setCopied] = useState<CopyKind | null>(null);
 
-  async function copyPrompt(kind: "image" | "heygen") {
-    const text = kind === "image" ? buildImagePrompt(post) : buildHeygenScript(post);
+  const formatType = (post.post_type ?? "feed") as PostType;
+  const isCarousel = formatType === "carousel";
+  const isReels = formatType === "reels";
+
+  async function copyPrompt(kind: CopyKind) {
+    let text = "";
+    let label = "";
+    switch (kind) {
+      case "image":
+        text = buildImagePrompt(post);
+        label = "Prompt de imagem copiado — cole no Nano Banana / Midjourney";
+        break;
+      case "image_fear":
+        text = buildImagePrompt(post, "fear_curve");
+        label = "Prompt da Curva do Medo copiado — cole no Nano Banana / Midjourney";
+        break;
+      case "heygen":
+        text = buildHeygenScript(post);
+        label = "Roteiro HeyGen copiado — cole no avatar e ajuste a voz";
+        break;
+      case "reels":
+        text = buildReelsScript(post);
+        label = "Script de Reels copiado (Hook/Body/CTA — 15-30s)";
+        break;
+      case "carousel":
+        text = buildCarouselScript(post);
+        label = "Roteiro do Carrossel copiado (7 slides DSV)";
+        break;
+    }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(kind);
-      toast.success(
-        kind === "image"
-          ? "Prompt de imagem copiado — cole no Nano Banana / Midjourney"
-          : "Roteiro HeyGen copiado — cole no avatar e ajuste a voz",
-      );
+      toast.success(label);
       setTimeout(() => setCopied(null), 1800);
     } catch {
       toast.error("Não consegui acessar a área de transferência");
@@ -117,9 +168,34 @@ export function SuggestionsCard({ post }: { post: Post }) {
         </div>
         <p className="mb-3 text-[11px] leading-relaxed text-white/70">
           Prompts pré-formatados na paleta{" "}
-          <span className="font-semibold text-[#C9A227]">Azul Marinho + Dourado</span>, adaptados ao tema deste post.
-          Cole no seu gerador favorito ou use a IA agora.
+          <span className="font-semibold text-[#C9A227]">Azul Marinho + Dourado</span>, adaptados ao formato{" "}
+          <span className="font-semibold capitalize text-[#C9A227]">{formatType}</span>.
         </p>
+
+        {/* Bloco condicional por formato */}
+        {isCarousel && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => copyPrompt("carousel")}
+            className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+          >
+            <LayoutGrid className="mr-1.5 size-3.5" />
+            {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
+          </Button>
+        )}
+        {isReels && (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => copyPrompt("reels")}
+            className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+          >
+            <Video className="mr-1.5 size-3.5" />
+            {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
+          </Button>
+        )}
+
         <div className="grid gap-2 sm:grid-cols-2">
           <Button
             type="button"
@@ -135,13 +211,27 @@ export function SuggestionsCard({ post }: { post: Post }) {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => copyPrompt("heygen")}
+            onClick={() => copyPrompt("image_fear")}
             className="border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
           >
-            <Video className="mr-1.5 size-3.5" />
-            {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen"}
+            <Flame className="mr-1.5 size-3.5" />
+            {copied === "image_fear" ? "Copiado!" : "Imagem da tensão (Curva do Medo)"}
           </Button>
         </div>
+
+        {!isReels && !isCarousel && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => copyPrompt("heygen")}
+            className="mt-2 w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+          >
+            <Zap className="mr-1.5 size-3.5" />
+            {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
+          </Button>
+        )}
+
         <Button
           type="button"
           size="sm"
