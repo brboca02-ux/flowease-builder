@@ -425,6 +425,13 @@ export function MonthGrid({
           <span className="size-2 rounded-full" style={{ background: "#ef4444" }} />
           Erro
         </span>
+        <span
+          className="flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-gradient-to-r from-amber-400/10 to-transparent px-2 py-0.5 text-[10px] font-semibold text-amber-700"
+          title="Slots de Ouro DSV — horários estratégicos com magnetismo no drag-and-drop"
+        >
+          <Sparkles className="size-3" />
+          Slots de Ouro: {GOLDEN_SLOTS.join(" • ")}
+        </span>
         <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
           Quota Auto-Pilot: {quota}/dia
         </span>
