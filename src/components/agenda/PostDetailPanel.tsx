@@ -505,6 +505,7 @@ export function PostDetailPanel({
 // ============== VIEW MODE ==============
 
 function ViewMode({ post }: { post: Post }) {
+  const update = useUpdatePost();
   const meta = (post.generation_metadata ?? {}) as Record<string, unknown>;
   const viralScore =
     typeof meta.viral_score === "number" ? meta.viral_score : null;
