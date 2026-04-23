@@ -27,14 +27,16 @@ export function CreativeCard({ slot, onPreview, onRetry }: Props) {
               : "border-white/10"
       }`}
     >
-      {/* Imagem (done) */}
+      {/* Imagem (done) — key inclui imageUrl para forçar remount em regeneração */}
       {status === "done" && slot.imageUrl && (
         <motion.img
+          key={slot.imageUrl}
           initial={{ opacity: 0, scale: 1.05 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.4 }}
           src={slot.imageUrl}
           alt={`Criativo ${slot.index + 1}`}
+          loading="lazy"
           className="h-full w-full object-cover"
         />
       )}
