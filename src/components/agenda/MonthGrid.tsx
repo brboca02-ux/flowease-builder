@@ -206,25 +206,35 @@ export function MonthGrid({
   }, [conflictMinutes]);
 
   /**
-   * Move um post mantendo o horário (HH:MM) e trocando apenas o dia.
-   * Reconstrói o instante UTC respeitando o offset do timezone do usuário
-   * para o novo dia (cobre transições de DST).
+   * Move um post mantendo o horário (HH:MM) e trocando o dia, OU aplicando
+   * um novo HH:MM (usado por ±30min e snap aos Slots de Ouro).
+   * Reconstrói o instante UTC respeitando o offset do timezone (cobre DST).
    */
-  async function movePost(post: Post, targetYmd: string) {
-    if (!post.scheduled_at) {
+  async function movePost(post: Post, targetYmd: string, overrideHm?: string) {
+    if (!post.scheduled_at && !overrideHm) {
       toast.error("Post sem data agendada — defina um horário primeiro.");
       return;
     }
-    const sourceDate = new Date(post.scheduled_at);
-    // Extrai HH:MM no tz do usuário
-    const hm = new Intl.DateTimeFormat("en-GB", {
+    const sourceDate = post.scheduled_at ? new Date(post.scheduled_at) : new Date();
+    const originalHm = new Intl.DateTimeFormat("en-GB", {
       timeZone: tz,
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     }).format(sourceDate);
 
-    // Constrói "YYYY-MM-DDTHH:MM:00" no tz alvo e converte para UTC iterativamente
+    let hm = overrideHm ?? originalHm;
+
+    // ✨ Magnetismo Slots de Ouro (apenas em drag entre dias, não em ±30min)
+    let snapped = false;
+    if (!overrideHm) {
+      const snap = nearestGolden(hm);
+      if (snap && snap !== hm) {
+        hm = snap;
+        snapped = true;
+      }
+    }
+
     const naive = `${targetYmd}T${hm}:00`;
     const guess = new Date(`${naive}Z`);
     const offsetCheck = new Intl.DateTimeFormat("en-US", {
@@ -253,9 +263,19 @@ export function MonthGrid({
         id: post.id,
         patch: { scheduled_at: finalUtc.toISOString() },
       });
-      toast.success(`Movido para ${targetYmd} às ${hm}`, {
-        description: "Banco de dados e Vigia sincronizados.",
-      });
+      // Anima o card destino por ~700ms
+      setRecentlyMovedId(post.id);
+      window.setTimeout(() => setRecentlyMovedId((cur) => (cur === post.id ? null : cur)), 800);
+
+      if (snapped) {
+        toast.success(`✨ Snap em Slot de Ouro — ${hm}`, {
+          description: `Movido para ${targetYmd}. Horário estratégico de alta conversão.`,
+        });
+      } else {
+        toast.success(`Movido para ${targetYmd} às ${hm}`, {
+          description: "Banco de dados e Vigia sincronizados.",
+        });
+      }
     } catch (e) {
       toast.error("Falha ao mover post", {
         description: e instanceof Error ? e.message : "Erro desconhecido",
