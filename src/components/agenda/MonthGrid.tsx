@@ -386,6 +386,15 @@ export function MonthGrid({
                   {cell.date}
                 </button>
                 <div className="flex items-center gap-1">
+                  {hasConflict && (
+                    <span
+                      className="flex items-center gap-0.5 rounded-full border border-red-500 bg-red-500/20 px-1.5 py-0.5 text-[9px] font-bold text-red-200"
+                      title="Dois ou mais posts agendados para o mesmo minuto"
+                    >
+                      <AlertTriangle className="size-2.5" />
+                      Conflito
+                    </span>
+                  )}
                   {dayPosts.length > 0 && (
                     <span
                       className={[
