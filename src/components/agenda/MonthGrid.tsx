@@ -32,8 +32,36 @@ import {
   type PostStatus,
 } from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
-import { Plus, AlertTriangle, ImageOff } from "lucide-react";
+import { Plus, AlertTriangle, ImageOff, Minus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+
+/** Slots de Ouro DSV — horários estratégicos de alta conversão (HH:MM). */
+const GOLDEN_SLOTS = ["08:00", "12:15", "18:30"] as const;
+/** Janela de magnetismo: se HH:MM estiver a ≤ N min de um Golden Slot, "snap" para ele. */
+const GOLDEN_MAGNET_MINUTES = 12;
+/** Intervalo mínimo entre dois posts no mesmo dia para evitar canibalização (min). */
+const CANNIBAL_THRESHOLD_MINUTES = 240;
+
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(":").map(Number);
+  return h * 60 + m;
+}
+function minutesToHm(min: number): string {
+  const m = ((min % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+function nearestGolden(hm: string): string | null {
+  const target = hmToMinutes(hm);
+  let best: { slot: string; diff: number } | null = null;
+  for (const slot of GOLDEN_SLOTS) {
+    const diff = Math.abs(hmToMinutes(slot) - target);
+    if (!best || diff < best.diff) best = { slot, diff };
+  }
+  return best && best.diff <= GOLDEN_MAGNET_MINUTES ? best.slot : null;
+}
+function isGoldenSlot(hm: string): boolean {
+  return GOLDEN_SLOTS.includes(hm as (typeof GOLDEN_SLOTS)[number]);
+}
 
 interface Props {
   monthDate: Date;
@@ -121,6 +149,7 @@ export function MonthGrid({
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [hoverYmd, setHoverYmd] = useState<string | null>(null);
+  const [recentlyMovedId, setRecentlyMovedId] = useState<string | null>(null);
   const [overrideAsk, setOverrideAsk] = useState<{
     postId: string;
     targetYmd: string;
@@ -177,25 +206,35 @@ export function MonthGrid({
   }, [conflictMinutes]);
 
   /**
-   * Move um post mantendo o horário (HH:MM) e trocando apenas o dia.
-   * Reconstrói o instante UTC respeitando o offset do timezone do usuário
-   * para o novo dia (cobre transições de DST).
+   * Move um post mantendo o horário (HH:MM) e trocando o dia, OU aplicando
+   * um novo HH:MM (usado por ±30min e snap aos Slots de Ouro).
+   * Reconstrói o instante UTC respeitando o offset do timezone (cobre DST).
    */
-  async function movePost(post: Post, targetYmd: string) {
-    if (!post.scheduled_at) {
+  async function movePost(post: Post, targetYmd: string, overrideHm?: string) {
+    if (!post.scheduled_at && !overrideHm) {
       toast.error("Post sem data agendada — defina um horário primeiro.");
       return;
     }
-    const sourceDate = new Date(post.scheduled_at);
-    // Extrai HH:MM no tz do usuário
-    const hm = new Intl.DateTimeFormat("en-GB", {
+    const sourceDate = post.scheduled_at ? new Date(post.scheduled_at) : new Date();
+    const originalHm = new Intl.DateTimeFormat("en-GB", {
       timeZone: tz,
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     }).format(sourceDate);
 
-    // Constrói "YYYY-MM-DDTHH:MM:00" no tz alvo e converte para UTC iterativamente
+    let hm = overrideHm ?? originalHm;
+
+    // ✨ Magnetismo Slots de Ouro (apenas em drag entre dias, não em ±30min)
+    let snapped = false;
+    if (!overrideHm) {
+      const snap = nearestGolden(hm);
+      if (snap && snap !== hm) {
+        hm = snap;
+        snapped = true;
+      }
+    }
+
     const naive = `${targetYmd}T${hm}:00`;
     const guess = new Date(`${naive}Z`);
     const offsetCheck = new Intl.DateTimeFormat("en-US", {
@@ -224,9 +263,19 @@ export function MonthGrid({
         id: post.id,
         patch: { scheduled_at: finalUtc.toISOString() },
       });
-      toast.success(`Movido para ${targetYmd} às ${hm}`, {
-        description: "Banco de dados e Vigia sincronizados.",
-      });
+      // Anima o card destino por ~700ms
+      setRecentlyMovedId(post.id);
+      window.setTimeout(() => setRecentlyMovedId((cur) => (cur === post.id ? null : cur)), 800);
+
+      if (snapped) {
+        toast.success(`✨ Snap em Slot de Ouro — ${hm}`, {
+          description: `Movido para ${targetYmd}. Horário estratégico de alta conversão.`,
+        });
+      } else {
+        toast.success(`Movido para ${targetYmd} às ${hm}`, {
+          description: "Banco de dados e Vigia sincronizados.",
+        });
+      }
     } catch (e) {
       toast.error("Falha ao mover post", {
         description: e instanceof Error ? e.message : "Erro desconhecido",
@@ -294,6 +343,70 @@ export function MonthGrid({
     void movePost(post, targetYmd);
   }
 
+  /**
+   * Ajuste fino ±N minutos no mesmo dia. Bloqueia se houver conflito de minuto
+   * e avisa (sem bloquear) se houver canibalização (<4h).
+   */
+  function shiftMinutes(post: Post, deltaMin: number) {
+    if (!post.scheduled_at) {
+      toast.error("Post sem horário — abra o editor para definir.");
+      return;
+    }
+    const sourceDate = new Date(post.scheduled_at);
+    const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(sourceDate);
+    const currentHm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(sourceDate);
+    const newMin = hmToMinutes(currentHm) + deltaMin;
+    if (newMin < 0 || newMin >= 1440) {
+      toast.error("Horário fora do dia — use drag-and-drop para outra data.");
+      return;
+    }
+    const newHm = minutesToHm(newMin);
+
+    const sameDay = byDay.get(ymd) ?? [];
+    const clash = sameDay.find((p) => {
+      if (p.id === post.id || !p.scheduled_at) return false;
+      const otherHm = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(p.scheduled_at));
+      return otherHm === newHm;
+    });
+    if (clash) {
+      toast.error(`Conflito: ${newHm} já tem outro post`, {
+        description: `"${clash.title || clash.caption.slice(0, 40) || "Sem título"}" ocupa este minuto.`,
+      });
+      return;
+    }
+
+    const tooClose = sameDay.find((p) => {
+      if (p.id === post.id || !p.scheduled_at) return false;
+      const otherMin = hmToMinutes(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: tz,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(p.scheduled_at)),
+      );
+      const diff = Math.abs(otherMin - newMin);
+      return diff > 0 && diff < CANNIBAL_THRESHOLD_MINUTES;
+    });
+    if (tooClose) {
+      toast.warning("Aviso de canibalização: posts a menos de 4h", {
+        description: `"${tooClose.title || "Outro post"}" está perto. Movimento aplicado mesmo assim.`,
+      });
+    }
+
+    void movePost(post, ymd, newHm);
+  }
+
   const weekdayLabels = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   return (
@@ -311,6 +424,13 @@ export function MonthGrid({
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-full" style={{ background: "#ef4444" }} />
           Erro
+        </span>
+        <span
+          className="flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-gradient-to-r from-amber-400/10 to-transparent px-2 py-0.5 text-[10px] font-semibold text-amber-700"
+          title="Slots de Ouro DSV — horários estratégicos com magnetismo no drag-and-drop"
+        >
+          <Sparkles className="size-3" />
+          Slots de Ouro: {GOLDEN_SLOTS.join(" • ")}
         </span>
         <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
           Quota Auto-Pilot: {quota}/dia
@@ -447,11 +567,14 @@ export function MonthGrid({
                       tz={tz}
                       sourceYmd={cell.ymd}
                       inConflict={inConflict}
+                      isGolden={pHm ? isGoldenSlot(pHm) : false}
+                      isRecentlyMoved={recentlyMovedId === p.id}
                       onDragStart={() => setDraggingId(p.id)}
                       onDragEnd={() => {
                         setDraggingId(null);
                         setHoverYmd(null);
                       }}
+                      onShift={(delta) => shiftMinutes(p, delta)}
                       onClick={() => onToggleDay(cell.ymd)}
                     />
                   );
@@ -525,8 +648,11 @@ interface ChipProps {
   tz: string;
   sourceYmd: string;
   inConflict?: boolean;
+  isGolden?: boolean;
+  isRecentlyMoved?: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
+  onShift: (deltaMin: number) => void;
   onClick: () => void;
 }
 
@@ -535,8 +661,11 @@ function PostChip({
   tz,
   sourceYmd,
   inConflict = false,
+  isGolden = false,
+  isRecentlyMoved = false,
   onDragStart,
   onDragEnd,
+  onShift,
   onClick,
 }: ChipProps) {
   const time = post.scheduled_at
@@ -568,15 +697,21 @@ function PostChip({
             onClick();
           }}
           className={[
-            "flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all hover:bg-white/10 active:cursor-grabbing",
+            "group/chip relative flex cursor-grab items-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] text-white/90 backdrop-blur-sm transition-all duration-300 ease-out hover:bg-white/10 active:cursor-grabbing",
             inConflict
               ? "border-red-500/80 bg-red-500/15 hover:border-red-400"
-              : "border-white/10 bg-white/5 hover:border-amber-400/40",
+              : isGolden
+                ? "border-amber-400/70 bg-gradient-to-r from-amber-400/10 via-amber-300/5 to-transparent shadow-[0_0_10px_rgba(201,168,76,0.25)] hover:border-amber-300"
+                : "border-white/10 bg-white/5 hover:border-amber-400/40",
+            isRecentlyMoved &&
+              "scale-[1.04] border-amber-300 shadow-[0_0_18px_rgba(201,168,76,0.55)] ring-2 ring-amber-300/60",
           ].join(" ")}
           title={
             inConflict
               ? `⚠ Conflito: outro post agendado para ${time}`
-              : `${meta.label} • ${time} • ${title}`
+              : isGolden
+                ? `✨ Slot de Ouro DSV — ${time} • ${title}`
+                : `${meta.label} • ${time} • ${title}`
           }
         >
           <LazyThumb url={post.media_url} />
@@ -584,8 +719,44 @@ function PostChip({
             className="size-1.5 shrink-0 rounded-full"
             style={{ background: color, boxShadow: `0 0 6px ${color}` }}
           />
+          {isGolden && (
+            <Sparkles
+              className="size-2.5 shrink-0 text-amber-300"
+              aria-label="Slot de Ouro"
+            />
+          )}
           <span className="shrink-0 font-semibold">{time}</span>
           <span className="truncate text-white/70">{title}</span>
+
+          {/* Botões ±30min — só aparecem no hover, evitam ruído visual */}
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/chip:opacity-100">
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShift(-30);
+              }}
+              className="grid size-4 place-items-center rounded text-white/60 hover:bg-amber-400/20 hover:text-amber-300"
+              title="Adiantar 30 min"
+              aria-label="Adiantar 30 minutos"
+            >
+              <Minus className="size-2.5" />
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShift(30);
+              }}
+              className="grid size-4 place-items-center rounded text-white/60 hover:bg-amber-400/20 hover:text-amber-300"
+              title="Atrasar 30 min"
+              aria-label="Atrasar 30 minutos"
+            >
+              <Plus className="size-2.5" />
+            </button>
+          </div>
         </div>
       </PopoverTrigger>
       <PopoverContent
