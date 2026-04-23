@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      acelera_creatives: {
+        Row: {
+          batch_id: string
+          created_at: string
+          error_message: string | null
+          id: string
+          image_url: string | null
+          prompt: string
+          prompt_settings: Json
+          reference_image_url: string | null
+          slot_index: number
+          status: string
+          updated_at: string
+          user_id: string
+          variation: string | null
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          image_url?: string | null
+          prompt?: string
+          prompt_settings?: Json
+          reference_image_url?: string | null
+          slot_index: number
+          status?: string
+          updated_at?: string
+          user_id: string
+          variation?: string | null
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          image_url?: string | null
+          prompt?: string
+          prompt_settings?: Json
+          reference_image_url?: string | null
+          slot_index?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+          variation?: string | null
+        }
+        Relationships: []
+      }
       ai_media_cache: {
         Row: {
           cache_key: string
