@@ -6,7 +6,6 @@ import {
   useDeleteTemplate,
   useCreatePost,
   CATEGORY_META,
-  type ContentCategory,
   type PostType,
   type Post,
 } from "@/lib/agenda-api";
