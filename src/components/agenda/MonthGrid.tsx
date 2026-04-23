@@ -343,6 +343,70 @@ export function MonthGrid({
     void movePost(post, targetYmd);
   }
 
+  /**
+   * Ajuste fino ±N minutos no mesmo dia. Bloqueia se houver conflito de minuto
+   * e avisa (sem bloquear) se houver canibalização (<4h).
+   */
+  function shiftMinutes(post: Post, deltaMin: number) {
+    if (!post.scheduled_at) {
+      toast.error("Post sem horário — abra o editor para definir.");
+      return;
+    }
+    const sourceDate = new Date(post.scheduled_at);
+    const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(sourceDate);
+    const currentHm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(sourceDate);
+    const newMin = hmToMinutes(currentHm) + deltaMin;
+    if (newMin < 0 || newMin >= 1440) {
+      toast.error("Horário fora do dia — use drag-and-drop para outra data.");
+      return;
+    }
+    const newHm = minutesToHm(newMin);
+
+    const sameDay = byDay.get(ymd) ?? [];
+    const clash = sameDay.find((p) => {
+      if (p.id === post.id || !p.scheduled_at) return false;
+      const otherHm = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(p.scheduled_at));
+      return otherHm === newHm;
+    });
+    if (clash) {
+      toast.error(`Conflito: ${newHm} já tem outro post`, {
+        description: `"${clash.title || clash.caption.slice(0, 40) || "Sem título"}" ocupa este minuto.`,
+      });
+      return;
+    }
+
+    const tooClose = sameDay.find((p) => {
+      if (p.id === post.id || !p.scheduled_at) return false;
+      const otherMin = hmToMinutes(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: tz,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date(p.scheduled_at)),
+      );
+      const diff = Math.abs(otherMin - newMin);
+      return diff > 0 && diff < CANNIBAL_THRESHOLD_MINUTES;
+    });
+    if (tooClose) {
+      toast.warning("Aviso de canibalização: posts a menos de 4h", {
+        description: `"${tooClose.title || "Outro post"}" está perto. Movimento aplicado mesmo assim.`,
+      });
+    }
+
+    void movePost(post, ymd, newHm);
+  }
+
   const weekdayLabels = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   return (
