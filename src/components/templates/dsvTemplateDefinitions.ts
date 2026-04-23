@@ -1,8 +1,9 @@
-import type { ContentCategory } from "@/lib/agenda-api";
+import type { ContentCategory, PostType } from "@/lib/agenda-api";
 
 export interface DSVTemplate {
   id: string;
   category: ContentCategory;
+  post_type: PostType;
   name: string;
   hook: string;
   caption: string;
@@ -13,6 +14,7 @@ export const DSV_TEMPLATES: DSVTemplate[] = [
   {
     id: "dsv-mito-divida",
     category: "educational",
+    post_type: "carousel",
     name: "Mito da Dívida Paga",
     hook: "Limpe o nome ANTES de quitar",
     caption: `🚨 MITO QUE TRAVA SEU CRÉDITO
@@ -30,6 +32,7 @@ Na DSV Soluções, retiramos seu nome dos órgãos de proteção ANTES da quita�
   {
     id: "dsv-checkup-credito",
     category: "sales",
+    post_type: "feed",
     name: "Checkup Crédito Express",
     hook: "Diagnóstico grátis em 5 min",
     caption: `🔍 CHECKUP DE CRÉDITO EXPRESS — GRÁTIS
@@ -47,6 +50,7 @@ Em 5 minutos no WhatsApp, mostramos:
   {
     id: "dsv-trava-score",
     category: "engagement",
+    post_type: "feed",
     name: "O que trava seu Score?",
     hook: "Qual destes você tem?",
     caption: `❓ ENQUETE: o que mais trava seu Score hoje?
@@ -64,6 +68,7 @@ Comenta a letra aqui embaixo 👇
   {
     id: "dsv-vida-nova",
     category: "inspirational",
+    post_type: "reels",
     name: "Vida Nova, Nome Limpo",
     hook: "Recomeço financeiro de verdade",
     caption: `💚 VIDA NOVA COMEÇA COM NOME LIMPO
@@ -78,6 +83,7 @@ Se você tá lendo isso agora pensando "será que ainda dá tempo?" — dá. Sem
   {
     id: "dsv-manual-protocolo",
     category: "educational",
+    post_type: "carousel",
     name: "Manual do Protocolo",
     hook: "Pagamento ANTES do protocolo",
     caption: `📋 REGRA DE OURO DA DSV
@@ -96,6 +102,7 @@ Atendimento sério desde o primeiro contato.`,
   {
     id: "dsv-limpeza-rapida",
     category: "sales",
+    post_type: "reels",
     name: "Limpeza em 24h/48h",
     hook: "Urgência na limpeza",
     caption: `⚡ NOME LIMPO EM 24h a 48h
