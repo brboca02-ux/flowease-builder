@@ -321,13 +321,22 @@ async function processPost(
       await recordMetric(admin, post.user_id, false, "MEDIA_INVALID");
       return { id: post.id, outcome: "error", reason: "MEDIA_INVALID" };
     }
-    const ok = await validateMediaUrl(resolvedMediaUrl);
-    if (!ok) {
+    let check = await validateMediaUrl(resolvedMediaUrl);
+    if (!check.ok) {
+      // Regenera signed URL UMA vez (a anterior pode ter expirado / corrompido)
+      console.warn("[publisher] media check falhou, regerando signed URL:", check.reason);
+      const regen = await resolveMediaUrl(admin, post.media_url);
+      if (regen) {
+        resolvedMediaUrl = regen;
+        check = await validateMediaUrl(regen);
+      }
+    }
+    if (!check.ok) {
       await admin
         .from("instagram_posts")
         .update({
           status: "error",
-          error_message: "MEDIA_EXPIRED",
+          error_message: `MEDIA_EXPIRED: ${check.reason ?? "unknown"}`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", post.id);
@@ -335,7 +344,7 @@ async function processPost(
         post_id: post.id,
         user_id: post.user_id,
         event_type: "publish_attempt",
-        payload: { ok: false, reason: "MEDIA_EXPIRED" },
+        payload: { ok: false, reason: "MEDIA_EXPIRED", detail: check.reason },
       });
       await recordMetric(admin, post.user_id, false, "MEDIA_EXPIRED");
       return { id: post.id, outcome: "error", reason: "MEDIA_EXPIRED" };
