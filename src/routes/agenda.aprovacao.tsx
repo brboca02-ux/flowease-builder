@@ -330,6 +330,7 @@ function ApprovalCard({
   onMoveToDraft,
   onChangeFormat,
   onRegenerated,
+  onCreateSeries,
 }: {
   post: Post;
   selected: boolean;
@@ -338,6 +339,7 @@ function ApprovalCard({
   onMoveToDraft: () => Promise<void> | void;
   onChangeFormat: (f: PostType) => Promise<void> | void;
   onRegenerated: (r: RegenerateResult) => void;
+  onCreateSeries: () => void;
 }) {
   const cat = (post.content_category ?? "educational") as ContentCategory;
   const meta = CATEGORY_META[cat];
