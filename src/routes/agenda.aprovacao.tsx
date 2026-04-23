@@ -266,7 +266,20 @@ function ApprovalPage() {
         }}
       />
 
-      {/* Bulk actions */}
+      {/* Series Tabs (N1.5) — abaixo do FormatTabs */}
+      <SeriesTabs
+        activeSeries={seriesFilter}
+        postsCounts={seriesCounts}
+        onSeriesChange={setSeriesFilter}
+        onCreateClick={() => setCreateSeriesOpen(true)}
+      />
+
+      <CreateSeriesModal
+        open={createSeriesOpen}
+        onOpenChange={setCreateSeriesOpen}
+        onCreated={(id) => setSeriesFilter(id)}
+      />
+
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2 text-sm">
         <Button size="sm" variant="ghost" onClick={selectAllVisible}>
           Selecionar todos visíveis
