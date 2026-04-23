@@ -8,11 +8,14 @@ import {
   useProfile,
   useRealtimePosts,
   type Post,
+  type RegenerateResult,
 } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PostDetailPanel } from "@/components/agenda/PostDetailPanel";
+import { PainInjectionBar } from "@/components/agenda/PainInjectionBar";
+import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { formatScheduledLocal } from "@/lib/timezone";
 import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +44,7 @@ function RascunhosPage() {
 
   const [editing, setEditing] = useState<Post | null>(null);
   const [creating, setCreating] = useState(false);
+  const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
 
   async function scheduleNow(p: Post) {
     if (!p.scheduled_at) {
@@ -109,75 +113,95 @@ function RascunhosPage() {
           </Link>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {drafts.map((p) => (
             <Card
               key={p.id}
-              className="flex flex-col gap-3 p-4 transition hover:border-primary/40 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 p-4 transition hover:border-primary/40"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="bg-muted text-muted-foreground">
-                    📝 Rascunho
-                  </Badge>
-                  {p.scheduled_at &&
-                    (() => {
-                      const f = formatScheduledLocal(p.scheduled_at, tz);
-                      return f ? (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <CalendarClock className="size-3" />
-                          {f.date} · {f.time}
-                        </span>
-                      ) : null;
-                    })()}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="bg-muted text-muted-foreground">
+                      📝 Rascunho
+                    </Badge>
+                    {p.scheduled_at &&
+                      (() => {
+                        const f = formatScheduledLocal(p.scheduled_at, tz);
+                        return f ? (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarClock className="size-3" />
+                            {f.date} · {f.time}
+                          </span>
+                        ) : null;
+                      })()}
+                  </div>
+                  <h3 className="mt-1.5 truncate text-sm font-semibold">
+                    {p.title?.trim() || <span className="text-muted-foreground">Sem título</span>}
+                  </h3>
+                  {p.caption && (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{p.caption}</p>
+                  )}
                 </div>
-                <h3 className="mt-1.5 truncate text-sm font-semibold">
-                  {p.title?.trim() || <span className="text-muted-foreground">Sem título</span>}
-                </h3>
-                {p.caption && (
-                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{p.caption}</p>
-                )}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditing(p)}
+                    title="Editar"
+                  >
+                    <Pencil className="size-3.5" /> Editar
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => scheduleNow(p)}
+                    title="Mover para agendado"
+                    disabled={update.isPending}
+                  >
+                    <CalendarClock className="size-3.5" /> Agendar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDuplicate(p)}
+                    title="Duplicar"
+                    disabled={dup.isPending}
+                  >
+                    <Copy className="size-3.5" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDelete(p)}
+                    title="Excluir"
+                    className="text-destructive hover:text-destructive"
+                    disabled={del.isPending}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setEditing(p)}
-                  title="Editar"
-                >
-                  <Pencil className="size-3.5" /> Editar
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => scheduleNow(p)}
-                  title="Mover para agendado"
-                  disabled={update.isPending}
-                >
-                  <CalendarClock className="size-3.5" /> Agendar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => handleDuplicate(p)}
-                  title="Duplicar"
-                  disabled={dup.isPending}
-                >
-                  <Copy className="size-3.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => handleDelete(p)}
-                  title="Excluir"
-                  className="text-destructive hover:text-destructive"
-                  disabled={del.isPending}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
+
+              {/* === DSV Pain Injection — refinar tom antes de agendar === */}
+              <PainInjectionBar
+                post={p}
+                compact
+                onRegenerated={(result) =>
+                  setCompareData({ id: p.id, result, source: p })
+                }
+              />
             </Card>
           ))}
         </div>
+      )}
+
+      {compareData && (
+        <CompareDialog
+          data={compareData}
+          onClose={() => setCompareData(null)}
+          replaceLabel="Substituir rascunho"
+          draftLabel="Salvar como variação"
+        />
       )}
 
       <PostDetailPanel
