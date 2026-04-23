@@ -1,137 +1,326 @@
 
 
-# Diagnóstico + Plano Estratégico — Piloto Automático (Acelera IA + Ecossistema Atual)
+# Plano — Piloto Automático Real para o Acelera IA
 
-Atuando como assessor sênior. Diagnóstico crítico do que já existe + plano executável para implementar o módulo Acelera IA aprovado, integrando-o ao ecossistema (Trend Scanner, AutoPilot, Make.com, AutoFlow).
-
----
-
-## 1. Diagnóstico geral (direto)
-
-O projeto tem **base sólida**: TanStack Start + Lovable Cloud, RLS em todas tabelas, fluxo SSE já validado no `scrape-trend`, AutoPilot com cron, Make.com integrado, Trend Scanner DSV refatorado. Mas hoje há **3 fragilidades estruturais** que vão quebrar quando o Acelera IA entrar:
-
-1. **Acopla­mento ao Lovable AI Gateway sem fallback** — todo pipeline (texto, imagem, análise) depende de 1 fornecedor. Rate limit (429) ou créditos (402) param a operação inteira.
-2. **Sem fila persistente de jobs** — geração em lote hoje viveria só na memória do edge function (limite ~50s no Cloudflare Worker). Lote de 24 imagens não cabe em 1 request.
-3. **Storage sem limpeza** — bucket `post-media` cresce indefinidamente; `acelera-creatives` vai piorar (até 48 imagens/lote). Sem TTL, custo escala linear.
-
-UX hoje: TabNav da `/agenda` tem 11 abas — saturado. Adicionar "Acelera IA" exige hierarquia (sub-nav ou destacar como "novo módulo").
-
-## 2. Problemas encontrados
-
-### Técnico
-| # | Problema | Impacto |
-|---|---|---|
-| T1 | Edge functions Cloudflare têm timeout duro de ~30s grátis / 50s pago | Lote >6 imagens estoura |
-| T2 | SSE em CF Worker não garante entrega ordenada se o cliente reconecta | Estados de card podem ficar inconsistentes |
-| T3 | Não há `pg_cron` worker para Acelera (atual só roda autopilot) | Sem retry assíncrono se browser fechar |
-| T4 | `LOVABLE_API_KEY` único = single point of failure | 1 erro 402 trava texto + imagem |
-| T5 | Tabelas sem `created_at` index em algumas queries | Slow scans quando `acelera_creatives` crescer |
-| T6 | Browser FormData → base64 no client = bloqueia main thread em imagens >2MB | Jank perceptível |
-
-### UX/UI
-| # | Problema | Impacto |
-|---|---|---|
-| U1 | 11 tabs lado a lado → overflow horizontal em <1280px | Tabs somem em laptop comum |
-| U2 | Nenhum onboarding para Acelera IA — usuário não sabe o que esperar | Abandono no primeiro uso |
-| U3 | Sem feedback de custo estimado (quantos créditos = N imagens) | Usuário gera 48 e queima cota |
-| U4 | Modal de prompt preview pode parecer "obstáculo" se mal apresentado | Fricção desnecessária |
-| U5 | Cards de erro hoje em outros módulos não diferenciam erro recuperável vs fatal | Usuário não sabe se deve tentar de novo |
-
-### Automação
-| # | Problema | Impacto |
-|---|---|---|
-| A1 | Make.com é dependência externa não monitorada por health check próprio | Falha silenciosa |
-| A2 | `auto-pilot-tick` e novo lote de criativos podem competir pelo mesmo rate-limit | Cascata de 429 |
-
-## 3. Riscos e falhas futuras
-
-- **R1** — Lote de 24 imagens com rate limit estrangulado: 6 cards ficam em "processing" para sempre se o browser reconectar e perder o stream. **Mitigação**: realtime (`postgres_changes`) como fallback automático, não opcional.
-- **R2** — Custo de storage explode em 60 dias se cada usuário gerar 5 lotes/dia. **Mitigação**: bucket lifecycle (delete após 30 dias) + UI para "favoritar" criativos que sobrevivem ao TTL.
-- **R3** — Identidade visual quebrar: Gemini-2.5-flash-image ignora instruções espaciais ~30% das vezes. **Mitigação**: prompt estruturado + validação automática pós-geração (segundo passo de IA verifica se layout está correto antes de marcar `done`).
-- **R4** — Prompt injection via `productInfo` para vazar prompts de outros usuários. **Mitigação**: sanitização server-side (já no plano) + nunca incluir `system:` ou outros campos no prompt do usuário.
-- **R5** — Realtime broadcast de `acelera_creatives` para usuário errado se RLS falhar. **Mitigação**: filtrar canal por `user_id=eq.{uid}`, nunca confiar só no policy.
-
-## 4. Melhorias recomendadas (priorizadas)
-
-### P0 — Bloqueante para Acelera IA funcionar
-- **M1** Migração SQL: tabela + bucket + RLS + realtime publication + storage policies (1 arquivo).
-- **M2** Edge function `generate-creative-batch` com **arquitetura híbrida**: SSE para feedback ao vivo + persistência slot-a-slot na tabela (fallback realtime). Concorrência semáforo 4. Retry 1× em 429/timeout. Sanitização anti-injection.
-- **M3** Prompt estruturado com **invariantes de layout** (logo top-left, apresentador right, headline center, CTA bottom-center) explicitamente declarados — variações limitadas a cores/expressões/iluminação.
-- **M4** Frontend: rota nova `/agenda/acelera-ia` + 11 componentes (panel, uploader com anotações SVG, prompt editor, variation toggles, modal de preview, summary header, progress bar, grid responsivo, card 4-estados, modal lupa).
-- **M5** Validação client-side bloqueante (imagem ✓, produto ≥20ch, prompt ≥10ch, count 6–48, ≥1 variação) antes de abrir modal de preview.
-- **M6** Tratamento explícito 429/402 com toast amigável e instrução de ação.
-
-### P1 — Qualidade premium (mesma sprint)
-- **M7** Modal "Lupa" no card `done`: imagem ampliada + prompt específico + botão regenerar slot.
-- **M8** Realtime fallback automático: se SSE silencia >20s, conecta `supabase.channel` em `postgres_changes`.
-- **M9** Botão "Voltar ao setup" preserva estado do grid (não regera).
-- **M10** Reorganizar TabNav: agrupar tabs em 2 níveis (Conteúdo / Operação / Sistema) com indicador "Novo" em Acelera IA.
-- **M11** Indicador de **custo estimado** ao lado do slider de quantidade ("~24 créditos").
-
-### P2 — Próximos sprints
-- **M12** `pg_cron` para limpeza: deletar `acelera_creatives` + storage objects >30 dias não favoritados.
-- **M13** Coluna `is_favorite boolean` + UI estrela no card.
-- **M14** Health check próprio do Make.com (já tem heartbeat — expandir para Acelera).
-- **M15** Validação pós-geração: segundo prompt de IA confere se layout respeita invariantes; se não, retry automático.
-- **M16** Botão "Aplicar este criativo a um post agendado" (integra Acelera ↔ Agenda).
-
-## 5. Sugestões específicas para Lovable
-
-- **L1** Usar `AnimatePresence` do framer-motion (já no projeto) para reveal de imagens (`scale 0.95→1` + fade 300ms) — sem dependência nova.
-- **L2** Skeleton de processing com shimmer **dinâmico** colorizado pela variação (CSS `@keyframes` + `--accent` por card).
-- **L3** Componentes `shadcn/ui` (já presentes) para Dialog, Slider, Toggle, Toast — zero dependência nova.
-- **L4** Lovable AI Gateway com modelo `google/gemini-2.5-flash-image` (Nano Banana) — multimodal, suporta `image_url` na mesma chamada.
-- **L5** `lovable-uploads` storage já existe — reutilizar para imagens de referência se o usuário não quiser bucket dedicado.
-- **L6** Toast de erro 402 leva direto a Settings → Workspace → Usage (link relativo).
-
-## 6. Próximos passos (ordem de execução)
-
-1. **Aplicar migração SQL** — tabela `acelera_creatives` + bucket + RLS + realtime + storage policies.
-2. **Criar edge function** `generate-creative-batch` (SSE + concorrência 4 + retry + sanitização + prompt estruturado).
-3. **Registrar função** no `supabase/config.toml` com `verify_jwt = true`.
-4. **Lib frontend**: `src/lib/prompt-sanitizer.ts` + `src/lib/acelera-api.ts`.
-5. **11 componentes** em `src/components/acelera/`.
-6. **Rota** `src/routes/agenda.acelera-ia.tsx` + adicionar tab "Acelera IA" em `src/routes/agenda.tsx` (com badge "Novo").
-7. **Smoke test** manual: lote de 6 imagens, verificar SSE, recarregar página no meio (validar fallback realtime).
+Diagnóstico aceito integralmente. O plano anterior era handoff bonito; este é arquitetura. Tudo abaixo é executável dentro do stack atual (TanStack Start + Lovable Cloud), sem dependências novas e sem quebrar fluxos existentes (drafts, AutoPilot, Make.com, Trend Scanner).
 
 ---
 
-## Arquitetura final (texto)
+## 1. Modelo de dados — fundações persistentes
 
-```text
-[ReferenceUploader] ──┐
-[ProductInfoCard]   ──┼──> validateInputs() ──> PromptPreviewModal
-[PromptAutoEditor]  ──┤        (P0/M5)              │
-[VariationToggles]  ──┘                             │ confirmar
-                                                    ▼
-                                  POST /functions/v1/generate-creative-batch
-                                                    │ JWT
-                                                    ▼
-                            ┌─── pre-insert N rows (queued) ───┐
-                            │                                   │
-                            │  semáforo concorrência=4          │
-                            │  ┌─→ slot.processing → AI Gateway │
-                            │  │     ├─ 429/timeout → retry 1× │
-                            │  │     └─ done → upload storage  │
-                            │  │              → update done    │
-                            │  └─ SSE event push                │
-                            └────────────┬──────────────────────┘
-                                         │
-        Frontend ◂── SSE stream (primary) ┤
-                  ◂── postgres_changes ───┘ (fallback se SSE cair)
-                         │
-                         ▼
-                   CreativeGrid (4 estados por card)
-                         │
-                         ▼
-                   CreativePreviewModal (lupa + regerar slot)
+### 1.1 Migração SQL nova: `creative_drafts` + `creative_jobs` + `creative_job_items` + `creative_job_logs`
+
+```sql
+-- bases reaproveitáveis (origem do seed para o lote)
+create table public.creative_drafts (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null,
+  source_post_id  uuid references public.instagram_posts(id) on delete set null,
+  origin_screen   text not null check (origin_screen in ('rascunho','aprovacao','tendencia','manual','autopilot')),
+  product_info    text not null,
+  base_prompt     text not null default '',
+  reference_image_url text,
+  variations      text[] not null default '{}',
+  count           smallint not null default 12 check (count between 1 and 48),
+  status          text not null default 'ready' check (status in ('ready','consumed','expired','archived')),
+  consumed_at     timestamptz,
+  consumed_by_job uuid,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+-- jobs orquestrados (substituem o "start" volátil)
+create table public.creative_jobs (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null,
+  draft_id        uuid references public.creative_drafts(id) on delete set null,
+  idempotency_key text not null,
+  status          text not null default 'queued'
+    check (status in ('queued','processing','partial_success','completed','failed','cancelled')),
+  total           smallint not null,
+  done            smallint not null default 0,
+  failed          smallint not null default 0,
+  prompt_version  text not null,
+  layout_spec     jsonb not null default '{}',
+  error_code      text,
+  error_message   text,
+  started_at      timestamptz,
+  finished_at     timestamptz,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  unique (user_id, idempotency_key)
+);
+
+-- itens individuais (1 por slot do lote)
+create table public.creative_job_items (
+  id            uuid primary key default gen_random_uuid(),
+  job_id        uuid not null references public.creative_jobs(id) on delete cascade,
+  user_id       uuid not null,
+  slot_index    smallint not null,
+  variation     text,
+  prompt        text not null,
+  status        text not null default 'queued'
+    check (status in ('queued','processing','done','error','skipped')),
+  attempts      smallint not null default 0,
+  image_url     text,
+  error_code    text,
+  error_message text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  unique (job_id, slot_index)
+);
+
+-- trilha de auditoria (inclui retomadas e conflitos)
+create table public.creative_job_logs (
+  id         uuid primary key default gen_random_uuid(),
+  job_id     uuid references public.creative_jobs(id) on delete cascade,
+  draft_id   uuid references public.creative_drafts(id) on delete cascade,
+  user_id    uuid not null,
+  event      text not null,   -- draft_created, draft_loaded, draft_conflict, recovery_used, batch_started, item_failed, batch_completed...
+  payload    jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
 ```
 
-## Resumo de impacto
+- RLS `auth.uid() = user_id` em todas (select/insert/update/delete) — espelha o padrão do projeto.
+- Triggers `set_updated_at` reaproveitam função existente.
+- Trigger `consumed_at`/`consumed_by_job` quando `creative_jobs` muda para `processing`.
+- Index: `creative_jobs(user_id, status, created_at DESC)`, `creative_drafts(user_id, status, updated_at DESC)`, `creative_job_items(job_id, slot_index)`.
+- Realtime habilitado em `creative_jobs` e `creative_job_items` (substitui o fallback frágil do `acelera_creatives`).
+- Tabela `acelera_creatives` antiga **fica como histórico**; nova rota grava em `creative_job_items` e migra leituras gradualmente — sem breaking changes.
 
-- **16 arquivos novos**: 1 migração SQL, 1 edge function, 2 libs, 11 componentes, 1 rota
-- **2 arquivos editados**: `src/routes/agenda.tsx` (+ tab), `supabase/config.toml` (+ função)
-- **Sem breaking changes** em Trend Scanner, AutoPilot, Make.com, AutoFlow
-- **Sem dependências novas** no `package.json`
-- **Sem custos adicionais** além do uso normal do Lovable AI (créditos por imagem gerada)
+### 1.2 View de "bases recomendadas"
+
+```sql
+create or replace view public.recommended_bases as
+select
+  p.id, p.user_id, p.title, p.caption, p.content_category, p.post_type,
+  p.status, p.scheduled_at, p.posted_at, p.quality_score, p.created_at,
+  -- score composto (recência + qualidade + caption utilizável + status válido)
+  (
+    coalesce(p.quality_score,50)::float * 0.40
+    + (case when length(coalesce(p.caption,'')) between 80 and 800 then 25 else 5 end)
+    + (case when p.status = 'posted' then 25
+            when p.status = 'scheduled' then 15
+            when p.status = 'awaiting_confirmation' then 5 else 0 end)
+    + greatest(0, 30 - extract(epoch from (now() - coalesce(p.posted_at, p.scheduled_at, p.created_at))) / 86400)
+  ) as recommendation_score
+from public.instagram_posts p
+where p.status in ('posted','scheduled')   -- "awaiting_confirmation" SAI: não é aprovado
+  and length(coalesce(p.caption,'')) >= 40;
+```
+
+Resolve o ponto 2.1.7 (semântica torta) e o ponto P1.6 (ranking real).
+
+---
+
+## 2. Camada de servidor — orquestração de verdade
+
+### 2.1 Server functions (`createServerFn`) em `src/lib/creative-jobs.functions.ts`
+
+| Função | Método | Uso |
+|---|---|---|
+| `createCreativeDraft` | POST | grava `creative_drafts`, retorna `id` (substitui sessionStorage) |
+| `getCreativeDraft` | GET | busca por id, valida posse e expiração |
+| `listRecommendedBases` | GET | lê `recommended_bases` ordenado por score, limite 24 |
+| `startCreativeJob` | POST | cria `creative_jobs` + N `creative_job_items` em transação, com `idempotency_key` derivada de `draft_id + hash(prompt+variations+count)` |
+| `cancelCreativeJob` | POST | marca `status='cancelled'`, aborta itens `queued` |
+| `retryCreativeJobItem` | POST | um único slot, sem regerar lote |
+| `getJobWithItems` | GET | hidrata painel ativo |
+
+Todas com `requireSupabaseAuth`, validação Zod e logs em `creative_job_logs`.
+
+### 2.2 Server route SSE: `src/routes/api/acelera/job.$jobId.stream.ts`
+
+Substitui `/api/acelera/generate-batch` (que misturava criação + execução + stream).
+
+- `GET` autenticado por cookie de sessão.
+- Lê job + itens, dispara worker interno com **semáforo de 4** concorrentes.
+- Cada item: chama Lovable AI Gateway (`google/gemini-2.5-flash-image`) com prompt sanitizado, faz upload no bucket `acelera-creatives`, atualiza `creative_job_items` e emite SSE.
+- **Retry inteligente:** 429 → backoff 30s + 1 retry; 402 → falha imediata e marca job `failed` com `error_code='PAYMENT_REQUIRED'`; timeout → retry 1x.
+- **Idempotência:** se o job já está `processing` em outro stream, novo cliente apenas se conecta ao realtime (não duplica execução).
+- Heartbeat a cada 15s (`event: ping`) para manter conexão viva.
+- Ao terminar: `status='completed'` ou `'partial_success'` (se houver item em erro) ou `'failed'` (se 100% falhou).
+
+### 2.3 Edge function de retomada `creative-job-resumer`
+
+- Cron a cada 2 minutos via `pg_cron` + `pg_net` para `/api/public/hooks/resume-stuck-jobs`.
+- Pega jobs `processing` sem update há > 90s, requeue itens travados, log em `creative_job_logs`.
+- Resolve o risco alto #1 (perda silenciosa) e #4 (falha invisível).
+
+---
+
+## 3. Front-end — produto, não atalho
+
+### 3.1 Botão DSV no `SuggestionsCard.tsx` (imagem 2)
+
+Substitui o handoff sessionStorage por **draft persistido**:
+
+```text
+[Gerar 1 imagem agora]                ← ação rápida (já existe)
+─────────────────────────────────────
+[ ★ Abrir lote avançado com este copy ]   ← ação avançada
+   12 variações · usa este post como base
+```
+
+Hierarquia cognitiva clara (resolve 2.1.2):
+- **Ação rápida:** botão padrão dourado simples, single-shot, resposta imediata.
+- **Ação avançada:** card-button maior com micro-comparação ("1 imagem agora vs 12 variações"), separador `border-t` e label "AÇÃO AVANÇADA" em mono uppercase.
+
+Comportamento ao clicar:
+1. Chama `createCreativeDraft({ source_post_id, product_info: sanitize(title+caption), base_prompt: derive(post), origin_screen: 'rascunho' })`.
+2. Recebe `draft_id`.
+3. Navega `useNavigate()` para `/agenda/acelera-ia` com search param `?draft=<id>`.
+4. Toast confirma + **chip persistente** aparece no destino (não some em 4s).
+
+Sanitização de `product_info`:
+- Rejeita caption < 40 chars → toast "Caption curta — abra o editor antes".
+- Remove emojis duplicados, hashtags soltas, links nus.
+- Score mínimo de qualidade (reaproveita `scoreCaption`).
+- Se title vazio, usa primeira frase da caption.
+
+### 3.2 Painel Acelera IA — refator
+
+#### 3.2.1 Hidratação por draft id (substitui sessionStorage)
+
+`AceleraIAPanel.tsx` lê `?draft` via `Route.useSearch()`:
+- Se presente: `useQuery(getCreativeDraft)` → popula campos.
+- **Modal de conflito** (não `confirm()`) se já houver setup em andamento:
+  ```
+  ┌─ Carregar nova base? ──────────────────────────┐
+  │ Você tem um setup ativo:                       │
+  │   "Defesa contra Superendividamento" (12 imgs) │
+  │                                                │
+  │ A base recebida do rascunho é:                 │
+  │   "Como negociar dívidas em 48h"               │
+  │                                                │
+  │  [ Substituir ]  [ Mesclar ]  [ Manter atual ] │
+  └────────────────────────────────────────────────┘
+  ```
+
+#### 3.2.2 Chip persistente de base ativa
+
+Logo abaixo do header do painel, sempre visível enquanto houver draft ativo:
+
+```
+┌─ Base ativa ───────────────────────────────────────────┐
+│ 📌 Post "Defesa contra superendividamento"             │
+│    categoria: educacional · carregado há 2 min         │
+│    [Trocar base] [Ver origem ↗] [Limpar]               │
+└────────────────────────────────────────────────────────┘
+```
+
+Resolve 2.2.2 (origem invisível) e P0.5.
+
+#### 3.2.3 Fileira "Bases recomendadas" (substitui "Aprovados recentes")
+
+Renomeada e regrabada. Renderizada na coluna direita, **acima** dos toggles de variações (não na área amarela vazia da imagem 1 — aquela área agora hospeda o **chip de base ativa** e o botão **"Adicionar imagem de referência"** com hint visual destacado, resolvendo o vazio sem encher de scroll horizontal).
+
+Componente novo `RecommendedBasesPanel.tsx`:
+- Layout **grid 2x2** em desktop (não scroll horizontal — resolve 2.1.6), scroll apenas em mobile.
+- Cada card mostra **agora**:
+  - Status colorido + categoria
+  - Headline completa (2 linhas, não truncada agressivamente)
+  - **2 primeiras linhas da caption** (resolve 2.1.5)
+  - Quality score como mini-bar dourado
+  - Data relativa ("há 3 dias")
+  - Hover/click → `RecommendedBasePreviewModal` com caption inteira + ação "Usar como base"
+- Estados: `loading` (skeleton), `empty` (CTA "Aprove ou publique posts para alimentar o ranking"), `error` (com botão "Tentar novamente"), `ranking-low` (alerta "Suas melhores bases ainda têm score baixo — refine copy").
+- Botão "Ver todas (24)" abre drawer lateral com lista completa + filtros (categoria, status, data).
+
+#### 3.2.4 Botão de geração — fluxo P0.2
+
+Atual: `start({...})` chama SSE direto.
+Novo:
+1. `startCreativeJob({ draft_id, prompt_version: 'v2', layout_spec })` → cria job + items + retorna `job_id`.
+2. UI navega para estado `active` com `job_id` na URL: `/agenda/acelera-ia/job/$jobId`.
+3. Componente abre EventSource em `/api/acelera/job/<jobId>/stream`.
+4. **Refresh da página retoma o job** (lê `creative_job_items` + reconecta stream).
+
+### 3.3 Dashboard de jobs (P0.2 + P1.8)
+
+Nova rota `src/routes/agenda.acelera-ia.historico.tsx`:
+- Tabela de jobs com filtros (status, data, origem).
+- Click → drawer com timeline de eventos do `creative_job_logs`, métricas (taxa de sucesso, retries, latência média), e ações:
+  - `Reabrir` (carrega como novo draft com mesma base)
+  - `Retry items falhos` (chama `retryCreativeJobItem` em lote)
+  - `Exportar como ZIP` (já existente, mantido)
+
+Sub-aba na rota `/agenda/acelera-ia` com tabs: **Novo Lote** | **Em andamento** | **Histórico**.
+
+### 3.4 Tratamento de estados críticos (resolve 2.2.3)
+
+Cada superfície ganha matriz explícita: `idle` · `loading` · `empty` · `error` · `partial` · `recovering` · `cancelled`. Implementado via discriminated union em cada hook (`useCreativeJob`, `useRecommendedBases`, `useCreativeDraft`).
+
+### 3.5 Analytics (P1.8)
+
+Hook `useCreativeAnalytics` que dispara `INSERT` em `creative_job_logs` (eventos do front também são auditáveis):
+`click_generate_now`, `click_send_to_acelera`, `draft_created`, `draft_loaded`, `draft_conflict`, `batch_started`, `batch_completed`, `batch_failed`, `recovery_used`, `base_recommended_clicked`, `base_recommended_used`, `idempotency_key_collision`.
+
+---
+
+## 4. Arquivos afetados
+
+**Novos (12):**
+- `supabase/migrations/<timestamp>_creative_jobs_system.sql`
+- `src/lib/creative-jobs.functions.ts` (server functions)
+- `src/lib/creative-jobs-api.ts` (hooks client)
+- `src/lib/creative-prompt-builder.ts` (sanitização + versionamento de prompt)
+- `src/routes/api/acelera/job.$jobId.stream.ts` (SSE worker)
+- `src/routes/api/public/hooks/resume-stuck-jobs.ts` (cron de retomada)
+- `src/routes/agenda.acelera-ia.historico.tsx`
+- `src/routes/agenda.acelera-ia.job.$jobId.tsx`
+- `src/components/acelera/RecommendedBasesPanel.tsx`
+- `src/components/acelera/RecommendedBasePreviewModal.tsx`
+- `src/components/acelera/ActiveBaseChip.tsx`
+- `src/components/acelera/DraftConflictModal.tsx`
+- `src/components/acelera/JobsHistoryTable.tsx`
+- `src/components/acelera/JobTimelineDrawer.tsx`
+
+**Editados (5):**
+- `src/components/agenda/SuggestionsCard.tsx` — hierarquia rápida vs avançada + draft persistido
+- `src/components/acelera/AceleraIAPanel.tsx` — hidratação por `?draft`, chip ativo, modal conflito, novo fluxo `startCreativeJob`
+- `src/components/acelera/AceleraIAPanel.tsx` — tabs Novo/Andamento/Histórico
+- `src/lib/acelera-api.ts` — deprecate `useAceleraBatch` (mantido para compat) e expõe novo `useCreativeJobStream`
+- `src/routes/agenda.tsx` — sub-tabs do Acelera IA
+
+**Sem mudanças:** `acelera_creatives` (mantida como histórico legado), AutoPilot, Make.com, Trend Scanner, Buffer, fluxos de drafts/aprovação/agenda.
+
+---
+
+## 5. Mapa de problemas → solução
+
+| Problema do diagnóstico | Tratado em |
+|---|---|
+| 2.1.1 promessa mal enquadrada | 3.1 nova copy + ação avançada |
+| 2.1.2 CTAs competindo | 3.1 hierarquia rápida vs avançada |
+| 2.1.3 fluxo só por toast | 3.2.2 chip persistente + 3.3 timeline |
+| 2.1.4 `confirm()` antipremium | 3.2.1 `DraftConflictModal` |
+| 2.1.5 cards fracos | 3.2.3 caption preview + score + modal |
+| 2.1.6 scroll horizontal | 3.2.3 grid 2x2 + drawer "ver todas" |
+| 2.1.7 semântica "aprovados" | 1.2 view + 3.2.3 renomeação |
+| 2.2.1 brilho excessivo | 3.1 ação avançada usa contorno + label, não glow extra |
+| 2.2.2 origem invisível | 3.2.2 chip persistente |
+| 2.2.3 estados críticos | 3.4 matriz explícita |
+| 2.3.1 sessionStorage frágil | 1.1 `creative_drafts` + 3.1 navegação por id |
+| 2.3.2 integridade do dado | 3.1 sanitização + score mínimo |
+| 2.3.3 sem persistência | 1.1 jobs persistidos |
+| 2.3.4 sem observabilidade | 1.1 `creative_job_logs` + 3.5 analytics |
+| 2.3.5 listagem ≠ inteligência | 1.2 view com score composto |
+| 2.4 buracos backend | 1.1 + 1.2 + 2.1 + 2.2 + 2.3 |
+| Risco alto #1 perda silenciosa | 2.3 cron de retomada |
+| Risco alto #2 duplicação | 2.1 `idempotency_key` único |
+| Risco alto #3 inconsistência UI/exec | 3.2.4 URL com job_id + realtime |
+| Risco alto #4 edge cases | 3.4 matriz de estados |
+| Risco alto #5 métrica falsa | 3.5 eventos de batch_completed real |
+
+---
+
+## 6. Sem custos novos, sem dependências novas
+
+- Lovable AI Gateway: já habilitado (créditos só por imagem gerada).
+- Supabase: dentro da quota Lovable Cloud (4 tabelas pequenas, view, realtime).
+- pg_cron + pg_net: já em uso.
+- Sem npm packages adicionais.
+- Migração reversível (`drop` em ordem inversa) e rota legada `/api/acelera/generate-batch` permanece por 1 versão para back-compat antes de remover.
 
