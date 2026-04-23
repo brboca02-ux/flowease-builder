@@ -110,6 +110,14 @@ function RascunhosPage() {
         </Button>
       </div>
 
+      {!isLoading && drafts.length > 0 && (
+        <ModelosNavigation
+          posts={drafts}
+          filters={filters}
+          onFiltersChange={setFilters}
+        />
+      )}
+
       {!isLoading && drafts.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-3 p-10 text-center">
           <FileEdit className="size-10 text-muted-foreground" />
@@ -123,9 +131,20 @@ function RascunhosPage() {
             </Button>
           </Link>
         </Card>
+      ) : !isLoading && filteredDrafts.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center gap-2 p-8 text-center">
+          <p className="text-sm font-medium">Nenhum rascunho com esses filtros</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setFilters({ format: "all", category: "all" })}
+          >
+            Limpar filtros
+          </Button>
+        </Card>
       ) : (
         <div className="space-y-3">
-          {drafts.map((p) => (
+          {filteredDrafts.map((p) => (
             <Card
               key={p.id}
               className="flex flex-col gap-3 p-4 transition hover:border-primary/40"
