@@ -323,19 +323,42 @@ export function TrendScraper() {
 
           {state.generation.titulos_gerados && state.generation.titulos_gerados.length > 0 && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Títulos sugeridos</Label>
+              <div className="flex items-center justify-between">
+                <Label className="text-xs">Títulos sugeridos</Label>
+                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <MousePointerClick className="size-3" /> clique para explorar
+                </span>
+              </div>
               <div className="space-y-1">
-                {state.generation.titulos_gerados.map((t, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 text-sm"
-                  >
-                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
-                      {t.estilo}
-                    </span>
-                    <span className="flex-1">{t.texto}</span>
-                  </div>
-                ))}
+                {state.generation.titulos_gerados.map((t, i) => {
+                  const estilo = t.estilo as TitleStyle;
+                  const cached = draftCacheRef.current.has(`${t.texto}::${estilo}`);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setActiveTitle({ texto: t.texto, estilo });
+                        setModalOpen(true);
+                      }}
+                      className="group flex w-full items-start gap-2 rounded-md border bg-muted/30 px-2.5 py-1.5 text-left text-sm transition-colors hover:border-primary/60 hover:bg-primary/5"
+                    >
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                        {t.estilo}
+                      </span>
+                      <span className="flex-1">{t.texto}</span>
+                      {cached && (
+                        <span
+                          title="Rascunho pré-gerado"
+                          className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+                        >
+                          ⚡ pronto
+                        </span>
+                      )}
+                      <Sparkles className="size-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -361,6 +384,22 @@ export function TrendScraper() {
           </div>
         </Card>
       )}
+
+      {/* MODAL — explorar título */}
+      <TitleDraftModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        trendId={state.trendId}
+        titulo={activeTitle?.texto ?? ""}
+        estilo={activeTitle?.estilo ?? "viral"}
+        template={state.generation?.template_escolhido}
+        idioma={idioma}
+        cache={draftCacheRef.current}
+        onCacheUpdate={bumpCache}
+        onSaveDraft={(d) => {
+          updateGeneration({ rascunho_post: d.post_completo });
+        }}
+      />
     </div>
   );
 }
