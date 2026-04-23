@@ -222,6 +222,7 @@ function TabNav() {
         const Icon = tab.icon;
         const isActive = tab.to === activeTab.to;
         const showBadge = tab.to === "/agenda/aprovacao" && pendingCount > 0;
+        const showNew = tab.to === "/agenda/acelera-ia";
         return (
           <Link
             key={tab.to}
@@ -239,6 +240,11 @@ function TabNav() {
             {showBadge && (
               <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
                 {pendingCount}
+              </span>
+            )}
+            {showNew && (
+              <span className="ml-0.5 inline-flex h-4 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 to-amber-600 px-1.5 text-[9px] font-black uppercase tracking-wider text-slate-950 shadow-[0_0_10px_-2px_rgba(212,175,55,0.7)]">
+                Novo
               </span>
             )}
           </Link>
