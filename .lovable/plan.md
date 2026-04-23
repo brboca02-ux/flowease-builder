@@ -1,104 +1,274 @@
-# Estrategista de Conteúdo DSV — Preview Real, Drafts e Prompts de Elite
+# Formatos (Reels/Carrossel) + Módulo "Curva do Medo" DSV
 
-Implementação completa dos módulos aprovados, com as 3 melhorias adicionais do seu assessor.
+Implementação em 3 frentes: **(A) Formatos completos**, **(B) Refinamento de texto agressivo (Pain Injection)** e **(C) Curva do Medo / Gatilhos psicológicos**.
 
-## 1. Novo arquivo `src/lib/dsv-prompts.ts`
+---
 
-Helpers puros (sem React) que entregam:
+## A. Suporte a Carrossel + Reels em todo o fluxo
 
-- `**buildImagePrompt(post)**` — gera prompt cinematográfico DSV (navy `#0A1F44` + gold `#C9A227`) adaptado ao tema (dívida → cofre + chave dourada; score → gráfico ascendente; blindagem → escudo; etc.). Aspect 4:5 Instagram.
-- `**buildHeygenScript(post)**` — roteiro 25-30s com hook / valor / CTA + tom de voz derivado da `content_category`.
-- `**enrichHashtags(current, caption, title)**` — injeta as 3 âncoras `#RecuperacaoDeCredito #DSVSolucoes #NomeLimpo` **+ Hashtags Inteligentes contextuais** (sua sugestão):
-  - texto fala "Serasa" → `#Serasa #ConsultaSerasa`
-  - texto fala "Score" → `#ScoreDeCredito #AumentarScore`
-  - texto fala "SPC", "dívida", "financiamento", "cartão" → tags próprias
-  - sem duplicar (case-insensitive). Retorna `{ final, added }` para o toast informar.
+### A.1 Migration — adicionar `carousel` ao enum `post_type`
 
-## 2. Editar `src/components/agenda/SuggestionsCard.tsx`
-
-Mantém os tips do `quality-score`, mas adiciona o painel **"Gerar ativo de elite (DSV)"** no rodapé, em gradiente navy → gold:
-
-```
-🪄 Gerar ativo de elite (DSV)
-[ Prompt de imagem ] [ Roteiro HeyGen ]
-[ Gerar imagem agora com IA ]
+```sql
+ALTER TYPE public.post_type ADD VALUE IF NOT EXISTS 'carousel';
 ```
 
-- Botões usam `navigator.clipboard.writeText` + estado `copied` por 1.8s ("Copiado!").
-- "Gerar agora" chama `useGeneratePostImage({ post_id, style_hint: buildImagePrompt(post) })` — usa o prompt DSV como guia.
+Não muda `feed/reels/story` existentes — só estende. `instagram_posts.post_type` continua como coluna de persistência (já é). O webhook do Make recebe esse valor e roteia para Vídeo/Álbum/Imagem.
 
-## 3. Editar `src/routes/agenda.aprovacao.tsx`
+### A.2 Editar `src/routes/agenda.aprovacao.tsx` — Tabs de formato
 
-`ApprovalCard` em **grid 2 colunas** (md+):
+- Adiciono **acima da linha de categorias** uma faixa de tabs:
+`Todos · 🖼️ Feed · 🎬 Reels · 🗂️ Carrossel · 📱 Story`
+- Estado novo `formatFilter: PostType | "all"` combinado ao filtro de categoria existente (ambos aplicados juntos).
+- Cada chip mostra contagem real: `posts.filter(p => p.post_type === f).length`.
 
-- **Esquerda:** texto + categoria + ações.
-- **Direita:** `<InstagramMockup>` mostrando exatamente como ficará no feed (`@dsv.solucao`).
-- Mockup carrega instantaneamente — usa `loading="lazy"` já existente e fica condicional só na quebra md+ (sem segundo fetch).
+### A.3 No `ApprovalCard` — botão "Mudar formato"
 
-Linha de ações passa a: **Aprovar · Rascunho · Regenerar**. O botão "Mover para Rascunhos" chama `useUpdatePost` com:
+Pequeno `Select` ao lado das ações (`Aprovar / Rascunho / Regenerar`):
 
-```ts
-{ status: "draft", pending_approval: false, scheduled_at: null }
+```
+Formato: [ Feed ▾ ]   ← Feed | Reels | Carrossel | Story
 ```
 
-→ **limpa `scheduled_at` para evitar disparo acidental do Vigia** (sua orientação crítica).
+Salva via `useUpdatePost` em `post_type` (persistência garantida). Toast: "Formato atualizado para Carrossel".
 
-`useApprovePost` e `useBulkApprove` passam por um wrapper local `enrichBeforeApprove(ids)` que, para cada post, chama `enrichHashtags()` e faz update (`hashtags`) **antes** do approve. Toast: "✓ Aprovado · 3 hashtags DSV adicionadas".
+### A.4 `InstagramMockup` — molduras dinâmicas
 
-## 4. Editar `src/components/agenda/MonthGrid.tsx`
+- **Reels** → `aspect-[9/16]` + overlay com ícone Reels, contador de views fake e barra de áudio.
+- **Carrossel** → `aspect-[4/5]` + **setas laterais** `ChevronLeft/Right`, bolinhas de paginação no rodapé (5 dots) e badge "1/5" no canto.
+- **Feed/Story** → mantém atual.
+Adiciono `postType: "feed" | "reels" | "story" | "carousel"` no componente.
 
-No `PostChip` (linha ~699), quando `post.status === "draft"`:
+### A.5 `SuggestionsCard` — bloco de geração condicional ao formato
 
-- Borda muda para `border-dashed border-white/40`
-- Opacidade levemente reduzida (`opacity-80`)
-- Tooltip: "📝 Rascunho — não será publicado"
+Ao detectar `post.post_type`:
 
-Drafts continuam visíveis no mês (você pediu antes), mas **visualmente distintos** dos agendados.
+- **Carrossel** → botão **"📑 Gerar roteiro de 5-7 slides"** (copia template estruturado: Slide 1 = Hook, 2-5 = Desenvolvimento, 6 = Prova, 7 = CTA — tudo na paleta DSV navy/gold).
+- **Reels** → botão **"🎬 Gerar script Hook/Body/CTA (15-30s)"** (usa `buildHeygenScript` já existente, refinado).
+- **Feed/Story** → mantém prompt de imagem padrão.
 
-## 5. Editar `src/components/agenda/WebhookHealthBanner.tsx`
+Novas funções em `src/lib/dsv-prompts.ts`:
 
-Adiciona um `<Dialog>` que abre **automaticamente** quando `health.reason === "recent_410"` ou `"heartbeat_failed"`. Conteúdo: `<WebhookLockField slot="make_primary" ... />` para colar a nova URL sem sair da tela. Mantém o botão "Reconfigurar agora" como link de fallback para `/agenda/setup-make`. Modal lembra a escolha por sessão (`sessionStorage`) para não reabrir em loop.
+- `buildCarouselScript(post)` → 7 slides com hook de medo + CTA DSV.
+- `buildReelsScript(post)` → roteiro vertical 25s.
+
+---
+
+## B. Módulo de Refinamento "DSV Pain Injection"
+
+### B.1 Estender o edge function `regenerate-post`
+
+Adicionar 5 novos `hint`s ao `HINT_PROMPTS`:
+
+
+| Hint         | Prompt enviado ao Gemini                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aggressive` | "Reescreva MAIS AGRESSIVO. Use urgência, escassez, perda potencial. Quebre objeções com firmeza."                                                                                     |
+| `pain`       | "AUMENTE A DOR. Substitua termos neutros por palavras de impacto: sufoco, refém, armadilha, perda de sono, banco te vigiando."                                                        |
+| `direct`     | "Mais DIRETO. Corte preenchimento. Estrutura: Problema → Solução DSV → CTA. Sem floreio."                                                                                             |
+| `seller`     | "MENOS BONITO, MAIS VENDEDOR. 80% do texto deve ser CTA + perda potencial se não agir AGORA."                                                                                         |
+| `fear_curve` | "Aplique a CURVA DO MEDO em 3 atos: 1) ALERTA ('o banco já sabe que…') 2) ESCALADA ('em 48h os juros vão…') 3) ALÍVIO DSV ('nós paramos o relógio agora'). Hook obrigatório de medo." |
+
+
+### B.2 No `ApprovalCard` — Quick Actions de refinamento
+
+Nova **linha de ações secundária** abaixo dos botões principais, em fundo navy/gold sutil:
+
+```
+🔥 Refinar para conversão:
+[ 💀 Curva do Medo ] [ ⚡ Mais agressivo ] [ 🩸 Aumentar a dor ]
+[ 🎯 Direto e vendedor ] [ ✂️ Menos bonito ]
+```
+
+Cada botão chama `useRegeneratePost({ post_id, hint: 'fear_curve' | 'aggressive' | ... })` → abre o `CompareDialog` existente com diff antes/depois → user aceita ou mantém. Aceitar salva via `useApplyRegenerate`.
+
+### B.3 Gerador de 3 títulos alternativos
+
+Botão **"💡 3 hooks alternativos"** (também via `regenerate-post` com hint novo `headlines_only`). Edge function retorna `{ headlines: [string, string, string] }`. UI mostra os 3 num popover; clique aplica como `title`.
+
+Atualizo `RegenerateResult` para suportar `headlines?: string[]`.
+
+### B.4 Salvar refinamentos como Rascunho ("acumular munição")
+
+No `CompareDialog`, adicionar 3º botão: **"💾 Salvar como rascunho"** — duplica o post (novo registro `instagram_posts` com `status='draft'`, `pending_approval=false`, `scheduled_at=null`, copiando `title/caption/hashtags` da versão `next`). Toast: "Rascunho salvo · ver em /agenda/rascunhos".
+
+### B.5 `buildImagePrompt` contextual à dor
+
+Em `src/lib/dsv-prompts.ts`, adicionar parâmetro opcional `mode?: "default" | "fear" | "fear_curve"`:
+
+- `fear` → metáforas de tensão: "Locked bank vault gates, dramatic shadows, golden key falling, tense atmosphere".
+- `fear_curve` → contraste dramático: "Heavy dark shadows on left half (financial darkness) transitioning to intense golden light on right (DSV salvation), cinematic split composition".
+- Mantém paleta navy `#0A1F44` + gold `#C9A227`.
+
+`SuggestionsCard` ganha 3º botão "🎨 Imagem da tensão (Curva do Medo)" que copia `buildImagePrompt(post, "fear_curve")`.
+
+---
+
+## C. Sugestões inteligentes no painel de melhorias
+
+Em `buildSuggestions(post)` (`SuggestionsCard.tsx`), adiciono 2 heurísticas novas:
+
+1. **Falta gatilho de urgência** — se caption não contém regex `/agora|hoje|últim|vagas|limitad|48h|urgente|antes que/i`:
+  → Tip: *"Faltou gatilho de urgência. Tente: 'Vagas limitadas para abril' ou 'Antes que o bloqueio aconteça'."*
+2. **Texto institucional demais** — se >3 ocorrências de palavras neutras (`solução, atendimento, serviço, profissional, qualidade`):
+  → Tip: *"Tom muito institucional. Clique em 'Aumentar a dor' para reescrever com impacto."*
+
+---
 
 ## Arquivos tocados
 
 
-| Arquivo                                         | Ação                |
-| ----------------------------------------------- | ------------------- |
-| `src/lib/dsv-prompts.ts`                        | **novo**            |
-| `src/components/agenda/SuggestionsCard.tsx`     | editar              |
-| `src/routes/agenda.aprovacao.tsx`               | editar              |
-| `src/components/agenda/MonthGrid.tsx`           | editar (chip draft) |
-| `src/components/agenda/WebhookHealthBanner.tsx` | editar (modal auto) |
+| Arquivo                                       | Ação                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **migration** `add_carousel_post_type.sql`    | nova — `ALTER TYPE post_type ADD VALUE 'carousel'`                                                                                               |
+| `src/lib/dsv-prompts.ts`                      | editar — `buildImagePrompt(post, mode?)`, novos `buildCarouselScript`, `buildReelsScript`                                                        |
+| `src/components/agenda/InstagramMockup.tsx`   | editar — molduras Reels (9:16 + overlay) e Carrossel (setas + dots)                                                                              |
+| `src/components/agenda/SuggestionsCard.tsx`   | editar — botões condicionais por formato + novo prompt "Imagem da tensão"                                                                        |
+| `src/routes/agenda.aprovacao.tsx`             | editar — tabs de formato + select "Mudar formato" + linha de Quick Actions DSV Pain + botão "3 hooks" + opção "Salvar rascunho" no CompareDialog |
+| `supabase/functions/regenerate-post/index.ts` | editar — 5 hints novos + branch `headlines_only` retornando array de 3                                                                           |
+| `src/lib/agenda-api.ts`                       | editar — estender `RegenerateResult` com `headlines?: string[]`, novo `useDuplicateAsDraft`                                                      |
 
-
-Sem migrations — usa apenas `instagram_posts.status = 'draft'` e `scheduled_at = null` que já existem.
-
-## Resultado esperado
-
-1. Você abre `/agenda/aprovacao` → cada post tem **mockup do feed** ao lado do texto.
-2. Clica **Rascunho** → post sai da fila, perde o `scheduled_at`, aparece em `/agenda/rascunhos` e no calendário com **borda tracejada**.
-3. Clica **Aprovar** → hashtags DSV (+ Serasa/Score se mencionados) entram automaticamente.
-4. No painel de melhorias, copia o prompt navy/gold pronto OU clica "Gerar com IA" e a imagem aparece no mockup.
-5. Se webhook cair com 410, o **modal de reconfiguração abre sozinho** — sem precisar navegar.
-
-Agora, integrando o seu pedido de **Reels e Carrosséis** para as categorias pilares, vamos dar a ordem final de implementação.
-
-**Danielly, envie exatamente este comando para a Lovable executar agora:**
-
-> "Lovable, o plano de Rascunhos e Mockups está excelente. **Implemente-o agora**, e adicione a camada final de **Multiformato por Categoria**:
->
-> 1. **Seletor de Formato:** No `ApprovalCard`, adicione um seletor de 'Tipo de Post': **[Post Único | Carrossel | Reels]**.
-> 2. **Lógica por Categoria:**
->   - Se **📘 Educativo + Carrossel:** O `buildImagePrompt` deve gerar roteiros de 5 slides (Capa impactante -> Problema -> Solução DSV -> CTA).
->   - Se **❤️ Venda + Reels:** O `buildHeygenScript` deve focar em 'Escassez e Urgência' (ex: 'Últimas vagas para limpeza de nome em SC').
->   - Se **💚 Engajamento + Reels:** O script deve focar em 'Quebra de Padrão' (ex: 'Você não acredita no que o banco fez com seu Score').
-> 3. **Prompt de Carrossel:** No componente de sugestões, ao detectar o formato Carrossel, forneça um botão 'Copiar Prompts da Sequência' que entrega a descrição de cada slide na paleta Navy/Gold.
-> 4. **Sincronização:** Garanta que o status `draft` funcione perfeitamente para todos esses formatos."
 
 ---
 
-### 4. Próximos Passos Claros
+## Resultado esperado
 
-1. **Acompanhe a implementação:** Assim que a Lovable terminar, entre na aba `/agenda/aprovacao`.
-2. **Teste o Carrossel:** Pegue um post de **Venda** e mude para o formato Carrossel. Veja se a IA te sugere os 5 slides com a paleta dourada da DSV.
-3. **Confirmação Visual:** Verifique se o post de **Engajamento** aparece com o mockup correto no lado direito.
+1. Em `/agenda/aprovacao` aparecem **tabs de formato** (Feed/Reels/Carrossel/Story) acima das categorias.
+2. Cada card tem **select de formato** que persiste em `post_type` — Make recebe correto.
+3. Mockup muda visualmente: Reels = vertical com overlay, Carrossel = setas laterais + paginação.
+4. `SuggestionsCard` mostra o **botão certo por formato** (roteiro de 5-7 slides para Carrossel, Hook/Body/CTA para Reels).
+5. Linha de **Pain Injection** com 5 botões reescreve o texto via IA (incluindo Curva do Medo de 3 atos).
+6. Botão **3 hooks alternativos** entrega 3 títulos agressivos para escolher.
+7. Pode **salvar como rascunho** qualquer versão refinada — acumula munição.
+8. Prompt de imagem ganha modo "tensão" com contraste dramático navy↔gold.
+
+// 1. Migration ATÔMICA (PRIORIDADE #1)
+
+-- migration/20241201_add_carousel.sql
+
+DO $$
+
+BEGIN
+
+  IF NOT EXISTS (SELECT 1 FROM pg_enum WHERE enumlabel = 'carousel' AND enumtypid = 'post_type'::regtype) THEN
+
+    ALTER TYPE [public.post](http://public.post)_type ADD VALUE 'carousel';
+
+  END IF;
+
+END $$;
+
+// 2. Tabs PREMIUM com virtualização
+
+// src/components/FormatTabs.tsx
+
+const FormatTabs = ({ posts, filters, onFilter }) => {
+
+  const counts = useMemo(() => {
+
+    const cache = { all: posts.length };
+
+    ['feed', 'reels', 'carousel', 'story'].forEach(type => {
+
+      cache[type] = posts.filter(p => [p.post](http://p.post)_type === type).length;
+
+    });
+
+    return cache;
+
+  }, [posts]);
+
+  return (
+
+    <TabList 
+
+      tabs={[
+
+        { id: 'all', label: 'Todos', count: counts.all, icon: '📊' },
+
+        { id: 'feed', label: 'Feed', count: counts.feed, icon: '🖼️' },
+
+        // ...
+
+      ]}
+
+      activeId={filters.format}
+
+      onChange={onFilter}
+
+      className="premium-tabs" // underline animado + scale
+
+    />
+
+  );
+
+};
+
+// 3. ApprovalCard com validação em tempo real
+
+const FormatSwitcher = ({ post, onChange }) => {
+
+  const [targetFormat, setTarget] = useState([post.post](http://post.post)_type);
+
+  const canChange = useValidator([post.media](http://post.media), targetFormat); // 1 linha, 10 validações
+
+  return (
+
+    <Popover>
+
+      <Button disabled={!canChange}>🗂️ {targetFormat}</Button>
+
+      <FormatMenu 
+
+        current={targetFormat}
+
+        onSelect={safeUpdatePost} // com optimistic + rollback
+
+      />
+
+    </Popover>
+
+  );
+
+};
+
+1. Skeleton loading nos tabs
+
+2. Debounce 300ms nos filtros compostos
+
+3. Empty states: "No reels pending approval ✨"
+
+4. Mobile: Horizontal scroll com snap + badges
+
+5. Dark mode consistente
+
+1. Make webhook com dead letter queue
+
+2. Instagram rate limit backoff exponencial  
+
+3. Media validation pré-upload
+
+4. Carrossel auto-split >10 imagens
+
+"Implemente COMPLETO o módulo A (Carrossel support) seguindo EXATAMENTE:
+
+1. Migration ATÔMICA (código acima)
+
+2. FormatTabs.tsx PREMIUM (código acima) 
+
+3. ApprovalCard com FormatSwitcher + validação
+
+4. Zustand store para filtros compostos
+
+5. Mobile-first responsive
+
+6. Skeleton loading + empty states
+
+7. Testes para edge cases (0 posts, slow network)
+
+MANTENHA meu código existente. Adicione apenas o novo.
+
+GERE ARQUIVO POR ARQUIVO com imports completos.
+
+"
+
+**Depois**: "Agora implemente B (Pain Injection) + C (Curva do Medo) seguindo mesma qualidade"
