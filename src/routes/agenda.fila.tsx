@@ -246,6 +246,7 @@ function AgendaFila() {
           </AnimatePresence>
         </div>
       )}
+      </div>
     </div>
   );
 }
