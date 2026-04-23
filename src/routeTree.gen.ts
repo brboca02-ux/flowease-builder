@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as FluxosRouteImport } from './routes/fluxos'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
@@ -36,6 +38,16 @@ import { Route as ApiPublicHooksMakeCallbackRouteImport } from './routes/api/pub
 import { Route as ApiPublicHooksInfraStatusRouteImport } from './routes/api/public/hooks/infra-status'
 import { Route as ApiPublicHooksAutoPilotTickRouteImport } from './routes/api/public/hooks/auto-pilot-tick'
 
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FluxosRoute = FluxosRouteImport.update({
   id: '/fluxos',
   path: '/fluxos',
@@ -181,6 +193,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
@@ -208,6 +222,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/fluxos': typeof FluxosRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
@@ -237,6 +253,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRouteWithChildren
   '/fluxos': typeof FluxosRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
@@ -267,6 +285,8 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/fluxos'
+    | '/login'
+    | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
@@ -294,6 +314,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/fluxos'
+    | '/login'
+    | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
@@ -322,6 +344,8 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/fluxos'
+    | '/login'
+    | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
     | '/agenda/debug'
@@ -351,6 +375,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgendaRoute: typeof AgendaRouteWithChildren
   FluxosRoute: typeof FluxosRoute
+  LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAceleraGenerateBatchRoute: typeof ApiAceleraGenerateBatchRoute
   ApiAceleraRegenerateSlotRoute: typeof ApiAceleraRegenerateSlotRoute
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
@@ -366,6 +392,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fluxos': {
       id: '/fluxos'
       path: '/fluxos'
@@ -588,6 +628,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgendaRoute: AgendaRouteWithChildren,
   FluxosRoute: FluxosRoute,
+  LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiAceleraGenerateBatchRoute: ApiAceleraGenerateBatchRoute,
   ApiAceleraRegenerateSlotRoute: ApiAceleraRegenerateSlotRoute,
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
@@ -603,12 +645,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

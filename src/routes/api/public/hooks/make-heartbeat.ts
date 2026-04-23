@@ -7,6 +7,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { assertInternalSecret } from "@/lib/internal-hook-auth.server";
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -42,7 +43,10 @@ async function pingWebhook(url: string): Promise<{ ok: boolean; status: number }
 export const Route = createFileRoute("/api/public/hooks/make-heartbeat")({
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
+        const auth = await assertInternalSecret(request);
+        if (!auth.ok) return auth.response;
+
         const SUPABASE_URL = process.env.SUPABASE_URL;
         const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
         if (!SUPABASE_URL || !SERVICE_KEY) {

@@ -17,6 +17,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHmac } from "crypto";
 import type { Database } from "@/integrations/supabase/types";
+import { assertInternalSecret } from "@/lib/internal-hook-auth.server";
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -504,6 +505,9 @@ export const Route = createFileRoute("/api/public/hooks/publish-due-posts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const internalAuth = await assertInternalSecret(request);
+        if (!internalAuth.ok) return internalAuth.response;
+
         let SUPABASE_URL: string;
         let SERVICE_KEY: string;
         try {
