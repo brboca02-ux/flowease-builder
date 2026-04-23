@@ -40,6 +40,7 @@ import {
 import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
+import { ModelosNavigation } from "@/components/agenda/ModelosNavigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,22 +112,6 @@ function ApprovalPage() {
     (p) =>
       (filter === "all" || p.content_category === filter) &&
       (formatFilter === "all" || (p.post_type ?? "feed") === formatFilter),
-  );
-  const counts = posts.reduce(
-    (acc, p) => {
-      const c = (p.content_category ?? "educational") as ContentCategory;
-      acc[c] = (acc[c] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<ContentCategory, number>,
-  );
-  const formatCounts = posts.reduce(
-    (acc, p) => {
-      const f = (p.post_type ?? "feed") as PostType;
-      acc[f] = (acc[f] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<PostType, number>,
   );
 
   function toggleSel(id: string) {
@@ -256,46 +241,15 @@ function ApprovalPage() {
 
   return (
     <div className="space-y-3 p-4">
-      {/* Format Tabs (acima das categorias) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Formato:
-        </span>
-        <FilterChip
-          active={formatFilter === "all"}
-          onClick={() => setFormatFilter("all")}
-          label={`Todos (${posts.length})`}
-        />
-        {(Object.keys(FORMAT_META) as PostType[]).map((f) => (
-          <FilterChip
-            key={f}
-            active={formatFilter === f}
-            onClick={() => setFormatFilter(f)}
-            label={`${FORMAT_META[f].emoji} ${FORMAT_META[f].label} (${formatCounts[f] ?? 0})`}
-          />
-        ))}
-      </div>
-
-      {/* Category Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Categoria:
-        </span>
-        <FilterChip
-          active={filter === "all"}
-          onClick={() => setFilter("all")}
-          label={`Todas (${posts.length})`}
-        />
-        {(Object.keys(CATEGORY_META) as ContentCategory[]).map((c) => (
-          <FilterChip
-            key={c}
-            active={filter === c}
-            onClick={() => setFilter(c)}
-            label={`${CATEGORY_META[c].emoji} ${CATEGORY_META[c].label} (${counts[c] ?? 0})`}
-            color={CATEGORY_META[c].color}
-          />
-        ))}
-      </div>
+      {/* Premium Navigation: Formato (N1) + Categoria (N2) */}
+      <ModelosNavigation
+        posts={posts}
+        filters={{ format: formatFilter, category: filter }}
+        onFiltersChange={({ format, category }) => {
+          setFormatFilter(format);
+          setFilter(category);
+        }}
+      />
 
       {/* Bulk actions */}
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2 text-sm">
@@ -336,33 +290,6 @@ function ApprovalPage() {
         />
       )}
     </div>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  label,
-  color,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  color?: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-background text-muted-foreground hover:border-foreground/50",
-      )}
-      style={active && color ? { background: color, borderColor: color } : undefined}
-    >
-      {label}
-    </button>
   );
 }
 
