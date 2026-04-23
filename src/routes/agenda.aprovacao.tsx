@@ -17,7 +17,6 @@ import {
   Target,
   Scissors,
   Lightbulb,
-  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,8 +58,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { diffWords } from "diff";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/agenda/aprovacao")({
@@ -108,11 +105,7 @@ function ApprovalPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<ContentCategory | "all">("all");
   const [formatFilter, setFormatFilter] = useState<PostType | "all">("all");
-  const [compareData, setCompareData] = useState<{
-    id: string;
-    result: RegenerateResult;
-    source: Post;
-  } | null>(null);
+  const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
 
   const filtered = posts.filter(
     (p) =>
