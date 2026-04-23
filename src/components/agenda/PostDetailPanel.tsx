@@ -260,6 +260,43 @@ export function PostDetailPanel({
       toast.error(validationError);
       return;
     }
+
+    // 🔒 TRAVA DE CONFLITO: impede dois posts no mesmo minuto
+    if (asStatus === "scheduled" && scheduled_at) {
+      const target = new Date(scheduled_at);
+      const minStart = new Date(target);
+      minStart.setSeconds(0, 0);
+      const minEnd = new Date(minStart.getTime() + 60_000);
+      const { data: clashes, error: clashErr } = await supabase
+        .from("instagram_posts")
+        .select("id, title, caption")
+        .gte("scheduled_at", minStart.toISOString())
+        .lt("scheduled_at", minEnd.toISOString())
+        .in("status", [
+          "scheduled",
+          "in_transit",
+          "publishing",
+          "sent_to_buffer",
+          "awaiting_confirmation",
+        ]);
+      if (clashErr) {
+        toast.error("Falha ao verificar conflito de horário", {
+          description: clashErr.message,
+        });
+        return;
+      }
+      const otherPost = (clashes ?? []).find((c) => c.id !== post?.id);
+      if (otherPost) {
+        const hm = `${String(target.getHours()).padStart(2, "0")}:${String(
+          target.getMinutes(),
+        ).padStart(2, "0")}`;
+        toast.error(`Conflito: já existe post agendado para ${time}`, {
+          description: `"${otherPost.title || otherPost.caption.slice(0, 40) || "Sem título"}" ocupa o minuto ${hm}. Escolha outro horário.`,
+        });
+        return;
+      }
+    }
+
     try {
       const metaObj: Record<string, string | number | string[]> = {};
       if (aiResult) {
