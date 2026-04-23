@@ -86,7 +86,7 @@ export const createCreativeDraft = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase
       .from("creative_drafts")
       .insert({
-        user_id: userId,
+        user_id: String(userId),
         source_post_id: data.sourcePostId ?? null,
         origin_screen: data.originScreen,
         product_info: data.productInfo,
@@ -198,7 +198,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
     const { data: jobRow, error: insertErr } = await supabase
       .from("creative_jobs")
       .insert({
-        user_id: userId,
+        user_id: String(userId),
         draft_id: data.draftId,
         idempotency_key: idempotencyKey,
         status: "queued",
@@ -237,7 +237,8 @@ export const startCreativeJob = createServerFn({ method: "POST" })
 
     // 4) cria N itens com prompt já materializado
     const { buildSlotPrompt } = await import("@/lib/creative-prompt-builder");
-    const items = Array.from({ length: draft.count }).map((_, i) => {
+    type ItemInsert = Database["public"]["Tables"]["creative_job_items"]["Insert"];
+    const items: ItemInsert[] = Array.from({ length: draft.count }).map((_, i) => {
       const variation = draft.variations.length
         ? draft.variations[i % draft.variations.length]
         : "";
@@ -250,7 +251,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       });
       return {
         job_id: jobRow.id,
-        user_id: userId,
+        user_id: String(userId),
         slot_index: i,
         variation: variation || null,
         prompt,
@@ -303,7 +304,13 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .eq("id", data.jobId)
       .maybeSingle();
     if (jobErr) throw new Error(jobErr.message);
-    if (!job) return { job: null, items: [], draft: null };
+    if (!job) {
+      return JSON.parse(JSON.stringify({ job: null, items: [], draft: null })) as {
+        job: unknown;
+        items: unknown[];
+        draft: unknown;
+      };
+    }
 
     const { data: items, error: itemsErr } = await supabase
       .from("creative_job_items")
@@ -312,17 +319,19 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .order("slot_index", { ascending: true });
     if (itemsErr) throw new Error(itemsErr.message);
 
-    let draft: Record<string, unknown> | null = null;
+    let draft: unknown = null;
     if (job.draft_id) {
       const { data: d } = await supabase
         .from("creative_drafts")
         .select("*")
         .eq("id", job.draft_id)
         .maybeSingle();
-      draft = (d as Record<string, unknown> | null) ?? null;
+      draft = d ?? null;
     }
 
-    return { job, items: items ?? [], draft };
+    return JSON.parse(
+      JSON.stringify({ job, items: items ?? [], draft }),
+    ) as { job: unknown; items: unknown[]; draft: unknown };
   });
 
 // ====================================================================
@@ -442,11 +451,11 @@ export const logCreativeEvent = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await supabase.from("creative_job_logs").insert({
-      user_id: userId,
+      user_id: String(userId),
       job_id: data.jobId ?? null,
       draft_id: data.draftId ?? null,
       event: data.event,
-      payload: data.payload ?? {},
+      payload: (data.payload ?? {}) as never,
     });
     return { ok: true };
   });
