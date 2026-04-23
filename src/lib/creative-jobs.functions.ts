@@ -308,10 +308,10 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .maybeSingle();
     if (jobErr) throw new Error(jobErr.message);
     if (!job) {
-      return JSON.parse(JSON.stringify({ job: null, items: [], draft: null })) as {
-        job: unknown;
-        items: unknown[];
-        draft: unknown;
+      return { job: null, items: [], draft: null } as {
+        job: Record<string, unknown> | null;
+        items: Record<string, unknown>[];
+        draft: Record<string, unknown> | null;
       };
     }
 
@@ -322,19 +322,23 @@ export const getJobWithItems = createServerFn({ method: "GET" })
       .order("slot_index", { ascending: true });
     if (itemsErr) throw new Error(itemsErr.message);
 
-    let draft: unknown = null;
+    let draft: Record<string, unknown> | null = null;
     if (job.draft_id) {
       const { data: d } = await supabase
         .from("creative_drafts")
         .select("*")
         .eq("id", job.draft_id)
         .maybeSingle();
-      draft = d ?? null;
+      draft = (d as Record<string, unknown> | null) ?? null;
     }
 
     return JSON.parse(
       JSON.stringify({ job, items: items ?? [], draft }),
-    ) as { job: unknown; items: unknown[]; draft: unknown };
+    ) as {
+      job: Record<string, unknown> | null;
+      items: Record<string, unknown>[];
+      draft: Record<string, unknown> | null;
+    };
   });
 
 // ====================================================================
