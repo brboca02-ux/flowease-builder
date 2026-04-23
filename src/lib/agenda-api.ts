@@ -436,6 +436,11 @@ export function useGlobalRealtimeSync() {
         { event: "*", schema: "public", table: "trend_items" },
         () => qc.invalidateQueries({ queryKey: ["trend-items"] }),
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "post_series" },
+        () => qc.invalidateQueries({ queryKey: ["series"] }),
+      )
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
