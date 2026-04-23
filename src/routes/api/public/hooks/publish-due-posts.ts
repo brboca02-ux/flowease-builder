@@ -102,16 +102,48 @@ async function resolveMediaUrl(
   return data.signedUrl;
 }
 
-async function validateMediaUrl(url: string): Promise<boolean> {
-  try {
-    const res = await withTimeout(
-      fetch(url, { method: "HEAD", redirect: "follow" }),
-      8_000,
-    );
-    return res.ok;
-  } catch {
-    return false;
+interface MediaCheck {
+  ok: boolean;
+  reason?: string;
+  contentType?: string;
+  contentLength?: number;
+}
+
+/**
+ * Valida URL de mídia com retry. Aceita só image/* ou video/*.
+ * Retorna detalhes para diagnóstico.
+ */
+async function validateMediaUrl(url: string): Promise<MediaCheck> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await withTimeout(
+        fetch(url, { method: "HEAD", redirect: "follow" }),
+        8_000,
+      );
+      if (!res.ok) {
+        if (attempt < 3) {
+          await new Promise((r) => setTimeout(r, 500 * attempt));
+          continue;
+        }
+        return { ok: false, reason: `HTTP ${res.status}` };
+      }
+      const ct = res.headers.get("content-type") ?? "";
+      const cl = Number(res.headers.get("content-length") ?? "0");
+      if (!ct.startsWith("image/") && !ct.startsWith("video/")) {
+        return { ok: false, reason: `Content-Type inválido: ${ct}`, contentType: ct };
+      }
+      if (cl > 0 && cl < 1024) {
+        return { ok: false, reason: `Arquivo muito pequeno (${cl} bytes)`, contentLength: cl };
+      }
+      return { ok: true, contentType: ct, contentLength: cl };
+    } catch (err) {
+      if (attempt >= 3) {
+        return { ok: false, reason: (err as Error).message };
+      }
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
   }
+  return { ok: false, reason: "validation exhausted" };
 }
 
 /**
