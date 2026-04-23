@@ -1,19 +1,22 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Link as LinkIcon, RefreshCw, Save, X, FileText, Wand2 } from "lucide-react";
+import { Sparkles, Link as LinkIcon, RefreshCw, Save, X, FileText, Wand2, MousePointerClick } from "lucide-react";
 import { toast } from "sonner";
 import {
   useScrapeTrend,
   useRegenerateDraft,
+  useGenerateTitleDraft,
   type GenerationInfo,
+  type TitleStyle,
 } from "@/lib/agenda-api";
 import { TrendScraperProgress } from "./TrendScraperProgress";
 import { ConfidenceBadge } from "./ConfidenceBadge";
+import { TitleDraftModal, type TitleDraftCacheEntry } from "./TitleDraftModal";
 import { cn } from "@/lib/utils";
 
 const TEMPLATES: Array<{
