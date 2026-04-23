@@ -31,7 +31,6 @@ import {
   useRegeneratePost,
   useApplyRegenerate,
   useGenerateHeadlines,
-  useDuplicateAsDraft,
   CATEGORY_META,
   type ContentCategory,
   type Post,
@@ -41,6 +40,7 @@ import {
 } from "@/lib/agenda-api";
 import { enrichHashtags } from "@/lib/dsv-prompts";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
+import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
