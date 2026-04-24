@@ -54,18 +54,21 @@ function AgendaHoje() {
           label="Publicados hoje"
           value={posted}
           color="text-emerald-600"
+          loading={loadingToday}
         />
         <StatCard
           icon={Clock}
           label="Agendados hoje"
           value={scheduled}
           color="text-blue-600"
+          loading={loadingToday}
         />
         <StatCard
           icon={AlertTriangle}
           label="Erros hoje"
           value={todayErrors}
           color={todayErrors > 0 ? "text-destructive" : "text-muted-foreground"}
+          loading={loadingToday}
         />
       </div>
 
