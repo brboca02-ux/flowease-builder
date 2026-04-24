@@ -100,6 +100,13 @@ function RascunhosPage() {
     }
   }
 
+  function handleSendToAceleraIA(p: Post) {
+    // Mock: integração real será conectada ao backend do Acelera IA.
+    toast.success(`"${p.title?.trim() || "Sem título"}" enviado para o Acelera IA`, {
+      description: "Mock: aparecerá no Bloco 5 — Revisão Humana quando conectar ao backend.",
+    });
+  }
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
       <div className="flex items-center justify-between">
