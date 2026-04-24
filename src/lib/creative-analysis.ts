@@ -243,6 +243,61 @@ export function buildVariation(copy: string): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* Regeneração — produz uma nova copy com hook/estrutura diferentes    */
+/* (mock determinístico, sem chamar IA real).                          */
+/* ------------------------------------------------------------------ */
+
+const HOOKS = [
+  "🔥 Atenção:",
+  "⚡ Pare tudo e leia isso:",
+  "🚀 Novidade que muda o jogo —",
+  "💡 Você sabia disso?",
+  "✨ Spoiler:",
+  "🎯 Direto ao ponto —",
+];
+
+const CLOSERS = [
+  "👉 Garanta o seu agora — link na bio.",
+  "⏳ Últimas vagas / unidades — não fica pra depois.",
+  "💬 Comente AQUI sua dúvida que respondo na hora.",
+  "📲 Chama no direct e a gente te mostra como aplicar.",
+  "✅ Aproveite enquanto a condição está no ar.",
+];
+
+function pickRotating<T>(arr: T[], seed: number): T {
+  const idx = ((seed % arr.length) + arr.length) % arr.length;
+  return arr[idx];
+}
+
+/**
+ * Gera uma nova versão da copy alterando hook + reforço final, mantendo
+ * o miolo do conteúdo. Usa um seed (ex: contador de regenerações) para
+ * variar a saída a cada chamada sucessiva, sem ser totalmente aleatório.
+ */
+export function regenerateCopy(copy: string, seed: number): string {
+  const text = (copy ?? "").trim();
+  if (!text) return text;
+
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  // Considera "hook" a primeira linha curta (até ~80 chars).
+  const hasHook = lines.length > 0 && lines[0].length <= 80;
+  const body = hasHook ? lines.slice(1) : lines;
+
+  const newHook = pickRotating(HOOKS, seed);
+  const closer = pickRotating(CLOSERS, seed + 1);
+
+  // Garante que body não está vazio — usa o texto original se for o caso.
+  const bodyText = body.join("\n\n").trim() || text;
+
+  // Evita duplicar closer se o texto já termina com o mesmo.
+  const alreadyHasCloser = bodyText.toLowerCase().includes(closer.toLowerCase().slice(0, 18));
+
+  return [newHook, bodyText, alreadyHasCloser ? null : closer]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/* ------------------------------------------------------------------ */
 /* Auto-prompt — quando o criativo não tem prompt original             */
 /* ------------------------------------------------------------------ */
 
