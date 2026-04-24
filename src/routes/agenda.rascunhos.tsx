@@ -210,6 +210,15 @@ function RascunhosPage() {
                   </Button>
                   <Button
                     size="sm"
+                    onClick={() => handleSendToAceleraIA(p)}
+                    title="Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
+                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
+                  >
+                    <Sparkles className="size-3.5" /> Enviar para Acelera IA
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => scheduleNow(p)}
                     title="Mover para agendado"
                     disabled={update.isPending}
