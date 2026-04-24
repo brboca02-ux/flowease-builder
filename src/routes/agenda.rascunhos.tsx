@@ -112,9 +112,35 @@ function RascunhosPage() {
   }
 
   function handleSendToAceleraIA(p: Post) {
-    // Mock: integração real será conectada ao backend do Acelera IA.
-    toast.success(`"${p.title?.trim() || "Sem título"}" enviado para o Acelera IA`, {
-      description: "Mock: aparecerá no Bloco 5 — Revisão Humana quando conectar ao backend.",
+    const title = p.title?.trim() || "Sem título";
+
+    // Anti clique-duplo: o store já deduplica por sourceId, mas damos feedback claro.
+    const result = sendToReview({
+      sourceId: p.id,
+      title,
+      copy: p.caption ?? "",
+      thumbnail: p.media_url ?? undefined,
+      category: p.content_category ?? "Geral",
+      // Heurística: alertas iniciais derivados da copy (o store também recalcula).
+      alerts: undefined,
+    });
+
+    if (!result.ok) {
+      toast.error("Não foi possível enviar para o Acelera IA", {
+        description: result.message,
+      });
+      return;
+    }
+
+    if (!result.created) {
+      toast.info(`"${title}" já está no Acelera IA`, {
+        description: "Este rascunho já foi enviado — abra o Acelera IA para revisar.",
+      });
+      return;
+    }
+
+    toast.success(`"${title}" enviado para o Acelera IA`, {
+      description: "Já aparece no Bloco 5 — Revisão Humana, pronto para curadoria.",
     });
   }
 
