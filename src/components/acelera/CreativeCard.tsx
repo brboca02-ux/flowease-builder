@@ -6,9 +6,11 @@ interface Props {
   slot: BatchSlotEvent;
   onPreview: () => void;
   onRetry?: () => void;
+  /** Se true, imagem é carregada com prioridade (acima da dobra). */
+  priority?: boolean;
 }
 
-export function CreativeCard({ slot, onPreview, onRetry }: Props) {
+export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Props) {
   const status = slot.status;
 
   return (
@@ -36,7 +38,9 @@ export function CreativeCard({ slot, onPreview, onRetry }: Props) {
           transition={{ duration: 0.4 }}
           src={slot.imageUrl}
           alt={`Criativo ${slot.index + 1}`}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : "low"}
           className="h-full w-full object-cover"
         />
       )}

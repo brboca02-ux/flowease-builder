@@ -349,9 +349,12 @@ export const listCreativeJobs = createServerFn({ method: "GET" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    // Histórico: payload enxuto (sem layout_spec/idempotency_key/prompt_version)
     let q = supabase
       .from("creative_jobs")
-      .select("*")
+      .select(
+        "id,status,total,done,failed,started_at,finished_at,created_at,updated_at,error_code,error_message,draft_id",
+      )
       .order("created_at", { ascending: false })
       .limit(data.limit);
     if (data.status) q = q.eq("status", data.status);

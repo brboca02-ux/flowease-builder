@@ -5,7 +5,7 @@
  * - Links: voltar para o painel, abrir o job na grade ao vivo.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -19,11 +19,25 @@ import {
   History,
 } from "lucide-react";
 import { useCreativeJobsHistory, type CreativeJobRow } from "@/lib/creative-jobs-api";
-import { JobLogsViewer } from "@/components/acelera/JobLogsViewer";
 import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { Shimmer } from "@/components/ui/shimmer";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+// Code splitting: o viewer só baixa quando o usuário expande uma linha.
+const JobLogsViewer = lazy(() =>
+  import("@/components/acelera/JobLogsViewer").then((m) => ({
+    default: m.JobLogsViewer,
+  })),
+);
+
+// Estados terminais não polling de logs.
+const TERMINAL: CreativeJobRow["status"][] = [
+  "completed",
+  "failed",
+  "cancelled",
+  "partial_success",
+];
 
 export const Route = createFileRoute("/agenda/acelera-ia/historico")({
   head: () => ({
@@ -241,7 +255,20 @@ function HistoricoRoute() {
                             {job.error_message}
                           </div>
                         )}
-                        <JobLogsViewer jobId={job.id} />
+                        <Suspense
+                          fallback={
+                            <div className="space-y-1.5 p-3">
+                              {Array.from({ length: 4 }).map((_, i) => (
+                                <Shimmer key={i} className="h-4 w-full bg-white/5" />
+                              ))}
+                            </div>
+                          }
+                        >
+                          <JobLogsViewer
+                            jobId={job.id}
+                            isActive={!TERMINAL.includes(job.status)}
+                          />
+                        </Suspense>
                       </motion.div>
                     )}
                   </AnimatePresence>

@@ -35,10 +35,11 @@ export function CreativeGrid({ total, slots, onPreviewSlot, onRetrySlot }: Props
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       <AnimatePresence>
-        {full.map((s) => (
+        {full.map((s, i) => (
           <CreativeCard
             key={s.index}
             slot={s}
+            priority={i < 4}
             onPreview={() => onPreviewSlot(s)}
             onRetry={onRetrySlot ? () => onRetrySlot(s) : undefined}
           />

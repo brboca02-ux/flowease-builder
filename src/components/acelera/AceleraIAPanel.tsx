@@ -20,7 +20,7 @@
  *   - Anti black-box: cada evento aparece no log + cada erro é acionável
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Eye, AlertTriangle, Square, History } from "lucide-react";
@@ -30,13 +30,19 @@ import { ReferenceUploader } from "./ReferenceUploader";
 import { PromptAutoEditor } from "./PromptAutoEditor";
 import { ProductInfoCard } from "./ProductInfoCard";
 import { VariationToggles } from "./VariationToggles";
-import { PromptPreviewModal } from "./PromptPreviewModal";
 import { ActiveSetupSummary } from "./ActiveSetupSummary";
 import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
-import { CreativePreviewModal } from "./CreativePreviewModal";
 import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
+
+// Code splitting: modais só baixam quando o usuário decide abrir.
+const PromptPreviewModal = lazy(() =>
+  import("./PromptPreviewModal").then((m) => ({ default: m.PromptPreviewModal })),
+);
+const CreativePreviewModal = lazy(() =>
+  import("./CreativePreviewModal").then((m) => ({ default: m.CreativePreviewModal })),
+);
 
 import {
   useAceleraBatch,
@@ -462,18 +468,24 @@ export function AceleraIAPanel() {
         </AnimatePresence>
       </div>
 
-      {/* Modais */}
-      <PromptPreviewModal
-        open={previewOpen}
-        setup={setup}
-        onClose={() => setPreviewOpen(false)}
-        onConfirm={() => void handleConfirmGenerate()}
-      />
-      <CreativePreviewModal
-        slot={zoomSlot}
-        prompt={zoomSlot ? slotPrompt(zoomSlot) : ""}
-        onClose={() => setZoomSlot(null)}
-      />
+      {/* Modais (lazy: só baixam ao abrir) */}
+      <Suspense fallback={null}>
+        {previewOpen && (
+          <PromptPreviewModal
+            open={previewOpen}
+            setup={setup}
+            onClose={() => setPreviewOpen(false)}
+            onConfirm={() => void handleConfirmGenerate()}
+          />
+        )}
+        {zoomSlot && (
+          <CreativePreviewModal
+            slot={zoomSlot}
+            prompt={zoomSlot ? slotPrompt(zoomSlot) : ""}
+            onClose={() => setZoomSlot(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
