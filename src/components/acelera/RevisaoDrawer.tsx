@@ -202,7 +202,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2">
               <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950/60 p-3 font-mono text-[11px] leading-relaxed text-white/70">
-                {item.prompt}
+                {current.prompt}
               </pre>
             </CollapsibleContent>
           </Collapsible>
