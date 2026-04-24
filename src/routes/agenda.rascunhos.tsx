@@ -24,7 +24,7 @@ import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check } 
 import { toast } from "sonner";
 import {
   useRevisaoHumanaStore,
-  selectIsAlreadySent,
+  isAlreadySent as isAlreadySentInItems,
 } from "@/stores/revisaoHumanaStore";
 
 export const Route = createFileRoute("/agenda/rascunhos")({
