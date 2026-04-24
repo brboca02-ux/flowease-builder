@@ -72,21 +72,21 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }
 
   function handleReject() {
-    toast.error(`"${item.title}" rejeitado`, {
+    toast.error(`"${current.title}" rejeitado`, {
       description: "Mock: o item será descartado quando o backend conectar.",
     });
     setTimeout(onClose, 400);
   }
 
   function handleApprove() {
-    toast.success(`"${item.title}" aprovado e enviado para agendamento`, {
+    toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
       description: "Mock: vai para a fila /agenda/aprovacao quando conectar.",
     });
     setTimeout(onClose, 400);
   }
 
   return (
-    <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
+    <Sheet open={!!current} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
         className="w-full overflow-y-auto border-l border-violet-500/30 bg-slate-950 p-0 text-white sm:max-w-2xl"
@@ -105,8 +105,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           {/* Imagem grande */}
           <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
             <img
-              src={item.thumbnail}
-              alt={item.title}
+              src={current.thumbnail}
+              alt={current.title}
               className="aspect-square w-full object-cover"
               loading="eager"
             />
@@ -115,7 +115,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           {/* Título + chips */}
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-bold text-white">{item.title}</h3>
+              <h3 className="text-lg font-bold text-white">{current.title}</h3>
               <span
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.chip}`}
               >
@@ -128,29 +128,29 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 variant="outline"
                 className="border-white/15 bg-white/5 text-white/70"
               >
-                {item.format}
+                {current.format}
               </Badge>
               <Badge
                 variant="outline"
                 className="border-violet-400/30 bg-violet-500/10 text-violet-200"
               >
-                {item.category}
+                {current.category}
               </Badge>
               <span className="text-white/40">
-                Gerado há {formatRelativeTime(item.generatedMinutesAgo)}
+                Gerado há {formatRelativeTime(current.generatedMinutesAgo)}
               </span>
             </div>
           </div>
 
           {/* Alertas */}
-          {item.alerts && item.alerts.length > 0 && (
+          {current.alerts && current.alerts.length > 0 && (
             <div className="space-y-2 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200">
                 <AlertTriangle className="size-3.5" />
-                Alertas ({item.alerts.length})
+                Alertas ({current.alerts.length})
               </div>
               <ul className="space-y-1 text-xs text-amber-100/90">
-                {item.alerts.map((a, i) => (
+                {current.alerts.map((a, i) => (
                   <li key={i} className="flex items-start gap-1.5">
                     <span className="mt-0.5 text-amber-300">•</span>
                     <span>{a}</span>
