@@ -469,11 +469,17 @@ export const Route = createFileRoute("/api/acelera/generate-batch")({
                 pool.add(p);
               };
 
+              const batchDeadline = Date.now() + BATCH_HARD_TIMEOUT_MS;
               for (let i = 0; i < count; i++) {
+                if (Date.now() > batchDeadline) {
+                  send({ event: "error", code: "BATCH_TIMEOUT", message: "Lote excedeu tempo máximo." });
+                  break;
+                }
                 if (pool.size >= MAX_CONCURRENCY) {
                   await Promise.race(pool);
                 }
                 enqueue(i);
+                if (i < count - 1) await sleep(SLOT_START_STAGGER_MS);
               }
               await Promise.all(pool);
 
