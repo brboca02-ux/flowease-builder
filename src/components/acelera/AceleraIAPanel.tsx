@@ -315,6 +315,12 @@ export function AceleraIAPanel() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
+            <Link
+              to="/agenda/acelera-ia/historico"
+              className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white/80 transition hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200"
+            >
+              <History className="size-3" /> Histórico
+            </Link>
             {stage === "active" && state.isRunning && (
               <button
                 onClick={() => {
