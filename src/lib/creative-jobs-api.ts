@@ -141,7 +141,15 @@ export function useCreativeJob(jobId: string | null | undefined) {
           filter: `job_id=eq.${jobId}`,
         },
         (payload) => {
-          patchItem(qc, jobId, payload.new as CreativeJobItemRow);
+          if (payload.eventType === "DELETE") {
+            const old = payload.old as Partial<CreativeJobItemRow> | null;
+            if (old?.id) removeItem(qc, jobId, old.id);
+            return;
+          }
+          const row = payload.new as CreativeJobItemRow | null;
+          if (row && typeof row.slot_index === "number") {
+            patchItem(qc, jobId, row);
+          }
         },
       )
       .on(
@@ -153,7 +161,8 @@ export function useCreativeJob(jobId: string | null | undefined) {
           filter: `id=eq.${jobId}`,
         },
         (payload) => {
-          patchJob(qc, jobId, payload.new as CreativeJobRow);
+          const row = payload.new as CreativeJobRow | null;
+          if (row?.id) patchJob(qc, jobId, row);
         },
       )
       .subscribe();
@@ -174,6 +183,13 @@ function patchItem(qc: QueryClient, jobId: string, row: CreativeJobItemRow) {
     else items.push(row);
     items.sort((a, b) => a.slot_index - b.slot_index);
     return { ...prev, items };
+  });
+}
+
+function removeItem(qc: QueryClient, jobId: string, itemId: string) {
+  qc.setQueryData<JobBundle>(["creative-job", jobId], (prev) => {
+    if (!prev) return prev;
+    return { ...prev, items: prev.items.filter((it) => it.id !== itemId) };
   });
 }
 
