@@ -285,15 +285,19 @@ function RascunhosPage() {
                   </Button>
                   {(() => {
                     const sent = isAlreadySent(p.id);
+                    const sending = sendingId === p.id;
+                    const disabled = sent || sending || sendingId !== null;
                     return (
                       <Button
                         size="sm"
                         onClick={() => handleSendToAceleraIA(p)}
-                        disabled={sent}
+                        disabled={disabled}
                         title={
                           sent
                             ? "Este rascunho já está no Acelera IA — Bloco 5"
-                            : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
+                            : sending
+                              ? "Enviando…"
+                              : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
                         }
                         className={
                           sent
@@ -304,6 +308,10 @@ function RascunhosPage() {
                         {sent ? (
                           <>
                             <Check className="size-3.5" /> No Acelera IA
+                          </>
+                        ) : sending ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" /> Enviando…
                           </>
                         ) : (
                           <>
