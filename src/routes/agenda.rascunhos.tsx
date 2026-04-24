@@ -20,8 +20,12 @@ import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/Mode
 import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
 import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
-import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles } from "lucide-react";
+import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useRevisaoHumanaStore,
+  selectIsAlreadySent,
+} from "@/stores/revisaoHumanaStore";
 
 export const Route = createFileRoute("/agenda/rascunhos")({
   head: () => ({
@@ -56,6 +60,13 @@ function RascunhosPage() {
   const [creating, setCreating] = useState(false);
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
+
+  // Bloco 5 — store global (Zustand). Lê o set inteiro para que mudanças
+  // em qualquer card revalidem o estado "já enviado" sem trabalho extra.
+  const sendToReview = useRevisaoHumanaStore((s) => s.sendToReview);
+  const reviewItems = useRevisaoHumanaStore((s) => s.items);
+  const isAlreadySent = (postId: string) =>
+    selectIsAlreadySent({ items: reviewItems, inflight: {} }, postId);
 
   const filteredDrafts = useMemo(() => {
     return drafts.filter((p) => {
@@ -101,9 +112,35 @@ function RascunhosPage() {
   }
 
   function handleSendToAceleraIA(p: Post) {
-    // Mock: integração real será conectada ao backend do Acelera IA.
-    toast.success(`"${p.title?.trim() || "Sem título"}" enviado para o Acelera IA`, {
-      description: "Mock: aparecerá no Bloco 5 — Revisão Humana quando conectar ao backend.",
+    const title = p.title?.trim() || "Sem título";
+
+    // Anti clique-duplo: o store já deduplica por sourceId, mas damos feedback claro.
+    const result = sendToReview({
+      sourceId: p.id,
+      title,
+      copy: p.caption ?? "",
+      thumbnail: p.media_url ?? undefined,
+      category: p.content_category ?? "Geral",
+      // Heurística: alertas iniciais derivados da copy (o store também recalcula).
+      alerts: undefined,
+    });
+
+    if (!result.ok) {
+      toast.error("Não foi possível enviar para o Acelera IA", {
+        description: result.message,
+      });
+      return;
+    }
+
+    if (!result.created) {
+      toast.info(`"${title}" já está no Acelera IA`, {
+        description: "Este rascunho já foi enviado — abra o Acelera IA para revisar.",
+      });
+      return;
+    }
+
+    toast.success(`"${title}" enviado para o Acelera IA`, {
+      description: "Já aparece no Bloco 5 — Revisão Humana, pronto para curadoria.",
     });
   }
 
@@ -208,14 +245,36 @@ function RascunhosPage() {
                   >
                     <Pencil className="size-3.5" /> Editar
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => handleSendToAceleraIA(p)}
-                    title="Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
-                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
-                  >
-                    <Sparkles className="size-3.5" /> Enviar para Acelera IA
-                  </Button>
+                  {(() => {
+                    const sent = isAlreadySent(p.id);
+                    return (
+                      <Button
+                        size="sm"
+                        onClick={() => handleSendToAceleraIA(p)}
+                        disabled={sent}
+                        title={
+                          sent
+                            ? "Este rascunho já está no Acelera IA — Bloco 5"
+                            : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
+                        }
+                        className={
+                          sent
+                            ? "gap-1.5 bg-emerald-600/90 text-white hover:bg-emerald-600 disabled:opacity-100"
+                            : "gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
+                        }
+                      >
+                        {sent ? (
+                          <>
+                            <Check className="size-3.5" /> No Acelera IA
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="size-3.5" /> Enviar para Acelera IA
+                          </>
+                        )}
+                      </Button>
+                    );
+                  })()}
                   <Button
                     size="sm"
                     variant="outline"

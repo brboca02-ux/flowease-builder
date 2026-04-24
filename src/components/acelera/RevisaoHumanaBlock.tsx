@@ -1,11 +1,11 @@
 /**
  * Bloco 5 — Revisão Humana.
- * UI mockada (sem backend, sem rotas, sem hooks reais ainda).
- * Posicionado no AceleraIAPanel após o Bloco 4 e antes do CTA de prompt.
  *
- * Quando o backend ligar:
- *   - substituir MOCK_REVISAO_ITEMS por dados de useDrafts() + usePendingApproval()
- *   - conectar drawer (Aprovar/Rejeitar/Regenerar/Editar) aos hooks correspondentes
+ * Mescla os itens MOCK iniciais (vitrine) com itens enviados em runtime
+ * via `useRevisaoHumanaStore` (ex: rascunho enviado da tela /agenda/rascunhos).
+ *
+ * Sincronização imediata entre telas é garantida pelo store global (Zustand).
+ * Itens "rejeitados" são filtrados; "aprovados" aparecem na aba "Prontos".
  */
 
 import { useMemo, useState } from "react";
@@ -20,9 +20,41 @@ import {
   type RevisaoItem,
   type RevisaoStatus,
 } from "./revisao-humana-mock";
+import {
+  useRevisaoHumanaStore,
+  selectVisibleItems,
+  type ReviewItem,
+} from "@/stores/revisaoHumanaStore";
 
 export function RevisaoHumanaBlock() {
-  const [selected, setSelected] = useState<RevisaoItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Itens enviados em runtime (Zustand) — atualiza imediatamente em qualquer tela.
+  const dynamicItems = useRevisaoHumanaStore(selectVisibleItems);
+
+  // Combina mocks + dinâmicos, deduplicando por id (dinâmicos vencem).
+  const allItems: RevisaoItem[] = useMemo(() => {
+    const dynamicAsRevisao: RevisaoItem[] = dynamicItems.map((d) => ({
+      id: d.id,
+      thumbnail: d.thumbnail,
+      title: d.title,
+      copy: d.copy,
+      format: d.format,
+      category: d.category,
+      status: d.status,
+      generatedMinutesAgo: Math.max(
+        0,
+        Math.floor((Date.now() - d.sentAt) / 60_000),
+      ),
+      prompt: d.prompt,
+      alerts: d.alerts,
+    }));
+
+    const dynamicIds = new Set(dynamicAsRevisao.map((i) => i.id));
+    const mocksFiltered = MOCK_REVISAO_ITEMS.filter((m) => !dynamicIds.has(m.id));
+    // Dinâmicos primeiro (mais relevantes/recentes), depois os mocks.
+    return [...dynamicAsRevisao, ...mocksFiltered];
+  }, [dynamicItems]);
 
   const grouped = useMemo(() => {
     const g: Record<RevisaoStatus, RevisaoItem[]> = {
@@ -30,15 +62,27 @@ export function RevisaoHumanaBlock() {
       em_revisao: [],
       pronto: [],
     };
-    for (const it of MOCK_REVISAO_ITEMS) g[it.status].push(it);
+    for (const it of allItems) g[it.status].push(it);
     return g;
-  }, []);
+  }, [allItems]);
 
   const counts = {
     gerado: grouped.gerado.length,
     em_revisao: grouped.em_revisao.length,
     pronto: grouped.pronto.length,
   };
+
+  // Resolve o item selecionado a partir do id (sempre lê estado fresco).
+  const selected: RevisaoItem | null = useMemo(() => {
+    if (!selectedId) return null;
+    return allItems.find((i) => i.id === selectedId) ?? null;
+  }, [selectedId, allItems]);
+
+  // Determina se é dinâmico (vindo do store) — controla o que o drawer faz.
+  const selectedDynamic: ReviewItem | undefined = useMemo(() => {
+    if (!selectedId) return undefined;
+    return dynamicItems.find((d) => d.id === selectedId);
+  }, [selectedId, dynamicItems]);
 
   return (
     <section
@@ -112,7 +156,7 @@ export function RevisaoHumanaBlock() {
                     <RevisaoCard
                       key={item.id}
                       item={item}
-                      onReview={() => setSelected(item)}
+                      onReview={() => setSelectedId(item.id)}
                     />
                   ))}
                 </div>
@@ -131,8 +175,12 @@ export function RevisaoHumanaBlock() {
         </div>
       </div>
 
-      {/* Drawer de revisão (mock) */}
-      <RevisaoDrawer item={selected} onClose={() => setSelected(null)} />
+      {/* Drawer de revisão */}
+      <RevisaoDrawer
+        item={selected}
+        isDynamic={Boolean(selectedDynamic)}
+        onClose={() => setSelectedId(null)}
+      />
     </section>
   );
 }

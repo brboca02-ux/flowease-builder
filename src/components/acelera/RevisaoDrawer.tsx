@@ -1,7 +1,10 @@
 /**
  * RevisaoDrawer — drawer de revisão para o Bloco 5.
- * UI-only: ações disparam toasts mockados e fecham o drawer.
- * Quando o backend estiver pronto, conectar `onApprove`/`onReject`/etc.
+ *
+ * Quando o item vem do store global (`isDynamic=true`), as ações refletem
+ * imediatamente no estado compartilhado (approve/reject/updateCopy).
+ * Quando é mock estático, o comportamento legado de toast continua,
+ * para não quebrar a vitrine atual.
  */
 
 import { useEffect, useState } from "react";
@@ -35,22 +38,31 @@ import {
   formatRelativeTime,
   type RevisaoItem,
 } from "./revisao-humana-mock";
+import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
 
 type Props = {
   item: RevisaoItem | null;
+  /** True quando o item está sob controle do store global (não é mock). */
+  isDynamic?: boolean;
   onClose: () => void;
 };
 
-export function RevisaoDrawer({ item, onClose }: Props) {
+export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
   const [copyDraft, setCopyDraft] = useState(item?.copy ?? "");
   const [editing, setEditing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const approve = useRevisaoHumanaStore((s) => s.approve);
+  const reject = useRevisaoHumanaStore((s) => s.reject);
+  const updateCopy = useRevisaoHumanaStore((s) => s.updateCopy);
 
   // Reseta o estado interno quando o item muda
   useEffect(() => {
     setCopyDraft(item?.copy ?? "");
     setEditing(false);
     setPromptOpen(false);
+    setSubmitting(false);
   }, [item?.id, item?.copy]);
 
   if (!item) return null;
@@ -60,29 +72,55 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   function handleEditCopy() {
     setEditing(true);
     toast.info("Modo de edição ativado", {
-      description: "Edite a copy abaixo. (mock — não persiste ainda)",
+      description: isDynamic
+        ? "Edite a copy abaixo — as alterações são salvas localmente ao aprovar."
+        : "Edite a copy abaixo. (mock — não persiste ainda)",
     });
   }
 
   function handleRegenerate() {
     toast.message("Regerando variação…", {
-      description: "Mock: a integração será conectada ao backend depois.",
+      description: "Mock: a integração com a IA será conectada ao backend depois.",
     });
     setTimeout(onClose, 700);
   }
 
   function handleReject() {
-    toast.error(`"${current.title}" rejeitado`, {
-      description: "Mock: o item será descartado quando o backend conectar.",
-    });
-    setTimeout(onClose, 400);
+    if (submitting) return;
+    setSubmitting(true);
+    if (isDynamic) {
+      reject(current.id);
+      toast.error(`"${current.title}" rejeitado`, {
+        description: "Removido do Bloco 5 — Revisão Humana.",
+      });
+    } else {
+      toast.error(`"${current.title}" rejeitado`, {
+        description: "Mock: o item será descartado quando o backend conectar.",
+      });
+    }
+    setTimeout(onClose, 350);
   }
 
   function handleApprove() {
-    toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
-      description: "Mock: será enviado para o agendamento dentro do Acelera IA quando conectar ao backend.",
-    });
-    setTimeout(onClose, 400);
+    if (submitting) return;
+    setSubmitting(true);
+    if (isDynamic) {
+      // Persiste copy editada antes de aprovar (se mudou).
+      if (editing && copyDraft !== current.copy) {
+        updateCopy(current.id, copyDraft);
+      }
+      approve(current.id);
+      toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
+        description:
+          "Movido para a aba 'Prontos para Agendar' dentro do Acelera IA.",
+      });
+    } else {
+      toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
+        description:
+          "Mock: será enviado para o agendamento dentro do Acelera IA quando conectar ao backend.",
+      });
+    }
+    setTimeout(onClose, 350);
   }
 
   return (
@@ -215,6 +253,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               variant="outline"
               size="sm"
               onClick={handleEditCopy}
+              disabled={submitting}
               className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
             >
               <PencilLine className="mr-1.5 size-3.5" /> Editar Copy
@@ -223,6 +262,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               variant="outline"
               size="sm"
               onClick={handleRegenerate}
+              disabled={submitting}
               className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
             >
               <RefreshCw className="mr-1.5 size-3.5" /> Regenerar
@@ -233,6 +273,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               variant="outline"
               size="sm"
               onClick={handleReject}
+              disabled={submitting}
               className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
             >
               <Trash2 className="mr-1.5 size-3.5" /> Rejeitar
@@ -240,6 +281,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             <Button
               size="sm"
               onClick={handleApprove}
+              disabled={submitting}
               className="bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500"
             >
               <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
