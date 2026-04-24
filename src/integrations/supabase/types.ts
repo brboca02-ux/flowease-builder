@@ -1296,6 +1296,8 @@ export type Database = {
           user_id: string
         }[]
       }
+      cleanup_expired_creative_drafts: { Args: never; Returns: number }
+      cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
       get_autopilot_cron_status: {
         Args: never
