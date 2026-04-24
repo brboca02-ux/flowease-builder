@@ -20,7 +20,7 @@ import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/Mode
 import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
 import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
-import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
+import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/agenda/rascunhos")({
@@ -98,6 +98,13 @@ function RascunhosPage() {
     } catch (e) {
       toast.error((e as Error).message);
     }
+  }
+
+  function handleSendToAceleraIA(p: Post) {
+    // Mock: integração real será conectada ao backend do Acelera IA.
+    toast.success(`"${p.title?.trim() || "Sem título"}" enviado para o Acelera IA`, {
+      description: "Mock: aparecerá no Bloco 5 — Revisão Humana quando conectar ao backend.",
+    });
   }
 
   return (
@@ -203,6 +210,15 @@ function RascunhosPage() {
                   </Button>
                   <Button
                     size="sm"
+                    onClick={() => handleSendToAceleraIA(p)}
+                    title="Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
+                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
+                  >
+                    <Sparkles className="size-3.5" /> Enviar para Acelera IA
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => scheduleNow(p)}
                     title="Mover para agendado"
                     disabled={update.isPending}
