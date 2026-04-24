@@ -30,6 +30,8 @@ const STORAGE_BUCKET = "acelera-creatives";
 const MAX_CONCURRENCY = 4;
 const SLOT_TIMEOUT_MS = 50_000;
 const HEARTBEAT_MS = 15_000;
+const BATCH_HARD_TIMEOUT_MS = 10 * 60_000; // safety: aborta lote travado após 10min
+const SLOT_START_STAGGER_MS = 250; // evita burst inicial no AI Gateway
 
 type AdminClient = SupabaseClient<Database>;
 
@@ -212,7 +214,8 @@ async function uploadDataUrl(args: {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
-  const path = `${args.userId}/${args.batchId}/${String(args.index).padStart(3, "0")}.${ext}`;
+  // sufixo único — evita o navegador servir imagem antiga em retry/regen
+  const path = `${args.userId}/${args.batchId}/${String(args.index).padStart(3, "0")}-${Date.now().toString(36)}.${ext}`;
   const { error } = await args.admin.storage
     .from(STORAGE_BUCKET)
     .upload(path, bytes, { contentType: mime, upsert: true });
@@ -466,11 +469,17 @@ export const Route = createFileRoute("/api/acelera/generate-batch")({
                 pool.add(p);
               };
 
+              const batchDeadline = Date.now() + BATCH_HARD_TIMEOUT_MS;
               for (let i = 0; i < count; i++) {
+                if (Date.now() > batchDeadline) {
+                  send({ event: "error", code: "BATCH_TIMEOUT", message: "Lote excedeu tempo máximo." });
+                  break;
+                }
                 if (pool.size >= MAX_CONCURRENCY) {
                   await Promise.race(pool);
                 }
                 enqueue(i);
+                if (i < count - 1) await sleep(SLOT_START_STAGGER_MS);
               }
               await Promise.all(pool);
 
