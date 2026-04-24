@@ -45,6 +45,8 @@ import { SeriesTabs, type SeriesFilter } from "@/components/agenda/SeriesTabs";
 import { CreateSeriesModal } from "@/components/agenda/CreateSeriesModal";
 import { SeriesProgressBadge } from "@/components/agenda/SeriesProgressBadge";
 import { SeriesMarkerButton } from "@/components/agenda/SeriesMarkerButton";
+import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
+import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -101,7 +103,7 @@ async function enrichPostHashtags(post: Post): Promise<string[]> {
 }
 
 function ApprovalPage() {
-  const { data: posts = [], isLoading } = usePendingApproval();
+  const { data: posts = [], isLoading, isError, error, refetch } = usePendingApproval();
   const approve = useApprovePost();
   const bulkApprove = useBulkApprove();
   const bulkReject = useBulkReject();
@@ -226,9 +228,19 @@ function ApprovalPage() {
 
   if (isLoading) {
     return (
-      <div className="grid h-full place-items-center text-sm text-muted-foreground">
-        Carregando fila...
+      <div className="space-y-3 p-4">
+        <PostListSkeleton count={4} />
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <QueryErrorState
+        title="Erro ao carregar a fila de aprovação"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
+      />
     );
   }
 
