@@ -8,6 +8,7 @@ import {
 } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Shimmer } from "@/components/ui/shimmer";
 import { AlertTriangle, CheckCircle2, Clock, Sparkles } from "lucide-react";
 import { NextPostCountdown } from "@/components/agenda/NextPostCountdown";
 import { ProactiveAlerts } from "@/components/agenda/ProactiveAlerts";
@@ -31,8 +32,8 @@ function AgendaHoje() {
   useRealtimePosts();
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
-  const { data: today = [] } = useTodayPosts(tz);
-  const { data: queue = [] } = useUpcomingQueue(10);
+  const { data: today = [], isLoading: loadingToday } = useTodayPosts(tz);
+  const { data: queue = [], isLoading: loadingQueue } = useUpcomingQueue(10);
   const { data: errors = [] } = useErrorPosts();
   const [resolving, setResolving] = useState<Post | null>(null);
 
@@ -82,7 +83,23 @@ function AgendaHoje() {
           <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted-foreground">
             Fila — próximos {queue.length}
           </h3>
-          {queue.length === 0 ? (
+          {loadingQueue ? (
+            <ul className="space-y-2" aria-busy="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <li
+                  key={i}
+                  className="flex items-center gap-3 rounded-md border border-border p-2"
+                >
+                  <Shimmer className="size-12 shrink-0 rounded" />
+                  <div className="flex-1 space-y-2">
+                    <Shimmer className="h-4 w-2/3" />
+                    <Shimmer className="h-3 w-1/3" />
+                  </div>
+                  <Shimmer className="h-5 w-16 rounded-full" />
+                </li>
+              ))}
+            </ul>
+          ) : queue.length === 0 ? (
             <div className="grid place-items-center py-8 text-sm text-muted-foreground">
               <div className="text-center">
                 <Sparkles className="mx-auto mb-2 size-6 opacity-50" />
