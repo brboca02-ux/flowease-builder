@@ -24,6 +24,7 @@ import {
   buildAutoPrompt,
   buildVariation,
   improveCopyHeuristic,
+  regenerateCopy,
 } from "@/lib/creative-analysis";
 
 /* ------------------------------------------------------------------ */
@@ -71,7 +72,19 @@ export type ReviewItem = {
   variantCopy?: string;
   /** Versão escolhida quando há variação. */
   selectedVariant?: "A" | "B";
-};
+
+  /** Quantas vezes a copy foi regenerada (usado como seed determinístico). */
+  regenCount: number;
+  /** Histórico de versões anteriores da copy (curto — últimas 5). */
+  copyHistory: string[];
+
+  /**
+   * Payload de agendamento preparado quando o item é aprovado.
+   * Mock estruturado, pronto para futura integração (Make / backend).
+   */
+  schedulePayload?: SchedulePayload;
+  /** Slot sugerido (ms epoch) — definido na aprovação. */
+  scheduledFor?: number;
 
 export type SendToReviewInput = {
   sourceId: string;
