@@ -248,8 +248,8 @@ export function useRetryCreativeJobItem() {
     },
     onSuccess: (_d, args) => {
       void qc.invalidateQueries({ queryKey: ["creative-job", args.jobId] });
-      // dispara o stream pra retomar
-      void fetch(`/api/acelera/job/${args.jobId}/stream`, { method: "GET" }).catch(() => {});
+      // O backend re-enfileira o item; o watchdog (resume-stuck-jobs) ou o
+      // próximo tick do cron processa. Realtime + polling cobrem a UI.
     },
   });
 }
