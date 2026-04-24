@@ -259,7 +259,10 @@ export function useRetryCreativeJobItem() {
 export function useCreativeJobsHistory(opts?: { limit?: number; status?: CreativeJobRow["status"] }) {
   return useQuery({
     queryKey: ["creative-jobs-history", opts?.limit ?? 30, opts?.status ?? "all"],
-    staleTime: 30_000,
+    // Lista de histórico muda raramente; cache 60s + GC 10min reduz round-trips.
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { jobs } = await listCreativeJobs({
         data: { limit: opts?.limit ?? 30, status: opts?.status },
