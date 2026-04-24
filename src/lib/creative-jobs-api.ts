@@ -269,6 +269,35 @@ export function useCreativeJobsHistory(opts?: { limit?: number; status?: Creativ
   });
 }
 
+// ====== Logs estruturados de um job ===================================
+
+export type CreativeJobLogRow =
+  Database["public"]["Tables"]["creative_job_logs"]["Row"];
+
+/**
+ * Carrega o stream de logs estruturados de um job (eventos do pipeline:
+ * job.queued, item.processing, item.done, item.error, etc).
+ * Polling de 5s quando aberto, para refletir progresso ao vivo.
+ */
+export function useCreativeJobLogs(jobId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["creative-job-logs", jobId],
+    enabled: !!jobId,
+    staleTime: 5_000,
+    refetchInterval: 5_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("creative_job_logs")
+        .select("*")
+        .eq("job_id", jobId!)
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data ?? []) as CreativeJobLogRow[];
+    },
+  });
+}
+
 // ====== Analytics =====================================================
 
 export function useCreativeAnalytics() {
