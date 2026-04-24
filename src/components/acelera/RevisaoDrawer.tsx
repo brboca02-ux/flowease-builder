@@ -80,7 +80,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
 
   function handleApprove() {
     toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
-      description: "Mock: vai para a fila /agenda/aprovacao quando conectar.",
+      description: "Mock: será enviado para o agendamento dentro do Acelera IA quando conectar ao backend.",
     });
     setTimeout(onClose, 400);
   }
