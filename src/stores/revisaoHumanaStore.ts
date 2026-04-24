@@ -85,6 +85,29 @@ export type ReviewItem = {
   schedulePayload?: SchedulePayload;
   /** Slot sugerido (ms epoch) — definido na aprovação. */
   scheduledFor?: number;
+};
+
+/**
+ * Payload estruturado entregue pela aprovação. Não vai a backend ainda —
+ * fica anexado ao item e serve como contrato pronto para integração futura
+ * (Make.com / endpoint /api/schedule).
+ */
+export type SchedulePayload = {
+  source: "acelera_ia.bloco5";
+  itemId: string;
+  sourceId: string;
+  title: string;
+  copy: string;
+  prompt: string;
+  format: RevisaoFormat;
+  category: string;
+  creativeType: string;
+  cta: string | null;
+  offer: string | null;
+  score: number;
+  scheduledFor: string; // ISO
+  approvedAt: string; // ISO
+};
 
 export type SendToReviewInput = {
   sourceId: string;
