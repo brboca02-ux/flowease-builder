@@ -61,6 +61,13 @@ function RascunhosPage() {
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
+  // Bloco 5 — store global (Zustand). Lê o set inteiro para que mudanças
+  // em qualquer card revalidem o estado "já enviado" sem trabalho extra.
+  const sendToReview = useRevisaoHumanaStore((s) => s.sendToReview);
+  const reviewItems = useRevisaoHumanaStore((s) => s.items);
+  const isAlreadySent = (postId: string) =>
+    selectIsAlreadySent({ items: reviewItems, inflight: {} }, postId);
+
   const filteredDrafts = useMemo(() => {
     return drafts.filter((p) => {
       const fMatch = filters.format === "all" || (p.post_type ?? "feed") === filters.format;
