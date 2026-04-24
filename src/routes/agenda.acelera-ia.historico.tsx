@@ -255,7 +255,20 @@ function HistoricoRoute() {
                             {job.error_message}
                           </div>
                         )}
-                        <JobLogsViewer jobId={job.id} />
+                        <Suspense
+                          fallback={
+                            <div className="space-y-1.5 p-3">
+                              {Array.from({ length: 4 }).map((_, i) => (
+                                <Shimmer key={i} className="h-4 w-full bg-white/5" />
+                              ))}
+                            </div>
+                          }
+                        >
+                          <JobLogsViewer
+                            jobId={job.id}
+                            isActive={!TERMINAL.includes(job.status)}
+                          />
+                        </Suspense>
                       </motion.div>
                     )}
                   </AnimatePresence>
