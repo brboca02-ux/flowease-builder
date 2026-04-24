@@ -275,20 +275,27 @@ export type CreativeJobLogRow =
   Database["public"]["Tables"]["creative_job_logs"]["Row"];
 
 /**
- * Carrega o stream de logs estruturados de um job (eventos do pipeline:
- * job.queued, item.processing, item.done, item.error, etc).
- * Polling de 5s quando aberto, para refletir progresso ao vivo.
+ * Carrega o stream de logs estruturados de um job.
+ * - Polling de 5s apenas se o job está ativo (queued/processing).
+ * - Job finalizado = staleTime Infinity (logs imutáveis), sem refetch.
+ * - select() específico, sem coluna user_id (não usada no viewer).
  */
-export function useCreativeJobLogs(jobId: string | null | undefined) {
+export function useCreativeJobLogs(
+  jobId: string | null | undefined,
+  opts?: { isActive?: boolean },
+) {
+  const isActive = opts?.isActive ?? true;
   return useQuery({
     queryKey: ["creative-job-logs", jobId],
     enabled: !!jobId,
-    staleTime: 5_000,
-    refetchInterval: 5_000,
+    staleTime: isActive ? 5_000 : Infinity,
+    gcTime: 10 * 60_000,
+    refetchInterval: isActive ? 5_000 : false,
+    refetchOnWindowFocus: isActive,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("creative_job_logs")
-        .select("*")
+        .select("id,job_id,event,payload,created_at")
         .eq("job_id", jobId!)
         .order("created_at", { ascending: true })
         .limit(500);
