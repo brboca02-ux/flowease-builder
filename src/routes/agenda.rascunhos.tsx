@@ -66,7 +66,7 @@ function RascunhosPage() {
   const sendToReview = useRevisaoHumanaStore((s) => s.sendToReview);
   const reviewItems = useRevisaoHumanaStore((s) => s.items);
   const isAlreadySent = (postId: string) =>
-    selectIsAlreadySent({ items: reviewItems, inflight: {} }, postId);
+    isAlreadySentInItems(reviewItems, postId);
 
   const filteredDrafts = useMemo(() => {
     return drafts.filter((p) => {
