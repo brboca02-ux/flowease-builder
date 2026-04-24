@@ -1,13 +1,18 @@
 /**
- * RevisaoDrawer — drawer de revisão para o Bloco 5.
+ * RevisaoDrawer — drawer inteligente do Bloco 5.
  *
- * Quando o item vem do store global (`isDynamic=true`), as ações refletem
- * imediatamente no estado compartilhado (approve/reject/updateCopy).
- * Quando é mock estático, o comportamento legado de toast continua,
- * para não quebrar a vitrine atual.
+ * - Auto-extração de copy / prompt / oferta / CTA / tipo de criativo
+ * - Score de qualidade visual (0..100)
+ * - Sugestões e alertas
+ * - Validação antes de aprovar (copy >= 80 chars + CTA)
+ * - Ações: Editar copy, Melhorar copy, Regenerar, Criar variação A/B,
+ *   Aprovar e Agendar, Rejeitar
+ *
+ * Tudo conectado ao store global `useRevisaoHumanaStore` — mudanças
+ * persistem em localStorage e refletem em todas as telas imediatamente.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -31,23 +36,35 @@ import {
   Trash2,
   CheckCircle2,
   Sparkles,
+  Wand2,
+  Copy as CopyIcon,
+  Lightbulb,
 } from "lucide-react";
 import { toast } from "sonner";
+import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
 import {
-  STATUS_META,
-  formatRelativeTime,
-  type RevisaoItem,
-} from "./revisao-humana-mock";
-import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
+  useRevisaoHumanaStore,
+  type ReviewItem,
+} from "@/stores/revisaoHumanaStore";
+import { validateForApproval } from "@/lib/creative-analysis";
 
 type Props = {
-  item: RevisaoItem | null;
-  /** True quando o item está sob controle do store global (não é mock). */
-  isDynamic?: boolean;
+  item: ReviewItem | null;
   onClose: () => void;
 };
 
-export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
+function scoreToneClasses(tone: ReviewItem["scoreTone"]) {
+  switch (tone) {
+    case "high":
+      return { ring: "ring-emerald-400/40", text: "text-emerald-300", bar: "bg-emerald-400" };
+    case "medium":
+      return { ring: "ring-amber-400/40", text: "text-amber-300", bar: "bg-amber-400" };
+    default:
+      return { ring: "ring-rose-400/40", text: "text-rose-300", bar: "bg-rose-400" };
+  }
+}
+
+export function RevisaoDrawer({ item, onClose }: Props) {
   const [copyDraft, setCopyDraft] = useState(item?.copy ?? "");
   const [editing, setEditing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
@@ -56,8 +73,12 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
   const approve = useRevisaoHumanaStore((s) => s.approve);
   const reject = useRevisaoHumanaStore((s) => s.reject);
   const updateCopy = useRevisaoHumanaStore((s) => s.updateCopy);
+  const improveCopy = useRevisaoHumanaStore((s) => s.improveCopy);
+  const regenerate = useRevisaoHumanaStore((s) => s.regenerate);
+  const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
+  const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
 
-  // Reseta o estado interno quando o item muda
+  // Reseta o estado quando o item muda
   useEffect(() => {
     setCopyDraft(item?.copy ?? "");
     setEditing(false);
@@ -65,61 +86,90 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
     setSubmitting(false);
   }, [item?.id, item?.copy]);
 
+  const validation = useMemo(
+    () => validateForApproval(editing ? copyDraft : item?.copy ?? ""),
+    [editing, copyDraft, item?.copy],
+  );
+
   if (!item) return null;
   const current = item;
   const meta = STATUS_META[current.status];
+  const tone = scoreToneClasses(current.scoreTone);
+  const ageMin = Math.max(0, Math.floor((Date.now() - current.sentAt) / 60_000));
+
+  function persistCopyIfNeeded() {
+    if (editing && copyDraft !== current.copy) {
+      updateCopy(current.id, copyDraft);
+    }
+  }
 
   function handleEditCopy() {
     setEditing(true);
     toast.info("Modo de edição ativado", {
-      description: isDynamic
-        ? "Edite a copy abaixo — as alterações são salvas localmente ao aprovar."
-        : "Edite a copy abaixo. (mock — não persiste ainda)",
+      description: "Edite a copy abaixo — alterações são salvas ao aprovar ou ao regenerar.",
+    });
+  }
+
+  function handleSaveCopy() {
+    if (copyDraft === current.copy) {
+      setEditing(false);
+      return;
+    }
+    updateCopy(current.id, copyDraft);
+    setEditing(false);
+    toast.success("Alterações salvas", {
+      description: "Score, alertas e sugestões foram recalculados.",
+    });
+  }
+
+  function handleImprove() {
+    persistCopyIfNeeded();
+    improveCopy(current.id);
+    toast.success("Copy melhorada automaticamente", {
+      description: "Adicionamos CTA, urgência e benefícios faltantes quando possível.",
     });
   }
 
   function handleRegenerate() {
-    toast.message("Regerando variação…", {
-      description: "Mock: a integração com a IA será conectada ao backend depois.",
+    persistCopyIfNeeded();
+    regenerate(current.id);
+    toast.message("Criativo reanalisado", {
+      description: "Score, alertas e prompt foram atualizados a partir do contexto atual.",
     });
-    setTimeout(onClose, 700);
+  }
+
+  function handleCreateVariation() {
+    persistCopyIfNeeded();
+    createVariation(current.id);
+    toast.success("Variação B criada", {
+      description: "Compare A vs B na seção abaixo e escolha a versão preferida.",
+    });
   }
 
   function handleReject() {
     if (submitting) return;
     setSubmitting(true);
-    if (isDynamic) {
-      reject(current.id);
-      toast.error(`"${current.title}" rejeitado`, {
-        description: "Removido do Bloco 5 — Revisão Humana.",
-      });
-    } else {
-      toast.error(`"${current.title}" rejeitado`, {
-        description: "Mock: o item será descartado quando o backend conectar.",
-      });
-    }
+    reject(current.id);
+    toast.error(`"${current.title}" rejeitado`, {
+      description: "Removido do Bloco 5 — Revisão Humana.",
+    });
     setTimeout(onClose, 350);
   }
 
   function handleApprove() {
     if (submitting) return;
-    setSubmitting(true);
-    if (isDynamic) {
-      // Persiste copy editada antes de aprovar (se mudou).
-      if (editing && copyDraft !== current.copy) {
-        updateCopy(current.id, copyDraft);
-      }
-      approve(current.id);
-      toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
-        description:
-          "Movido para a aba 'Prontos para Agendar' dentro do Acelera IA.",
+    if (!validation.ok) {
+      toast.error("Não é possível aprovar ainda", {
+        description: validation.reasons.join(" "),
       });
-    } else {
-      toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
-        description:
-          "Mock: será enviado para o agendamento dentro do Acelera IA quando conectar ao backend.",
-      });
+      return;
     }
+    setSubmitting(true);
+    persistCopyIfNeeded();
+    approve(current.id);
+    toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
+      description: "Movido para 'Prontos para Agendar' dentro do Acelera IA.",
+    });
     setTimeout(onClose, 350);
   }
 
@@ -136,11 +186,11 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
               Revisar Criativo
             </SheetTitle>
             <SheetDescription className="text-xs text-white/50">
-              Ajuste copy, regere variações ou aprove para agendamento.
+              Análise automática + ações inteligentes antes de aprovar.
             </SheetDescription>
           </SheetHeader>
 
-          {/* Imagem grande */}
+          {/* Imagem */}
           <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
             <img
               src={current.thumbnail}
@@ -150,7 +200,7 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
             />
           </div>
 
-          {/* Título + chips */}
+          {/* Título + status */}
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-lg font-bold text-white">{current.title}</h3>
@@ -162,36 +212,82 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <Badge
-                variant="outline"
-                className="border-white/15 bg-white/5 text-white/70"
-              >
+              <Badge variant="outline" className="border-white/15 bg-white/5 text-white/70">
                 {current.format}
               </Badge>
               <Badge
                 variant="outline"
                 className="border-violet-400/30 bg-violet-500/10 text-violet-200"
               >
-                {current.category}
+                {current.creativeType}
               </Badge>
               <span className="text-white/40">
-                Gerado há {formatRelativeTime(current.generatedMinutesAgo)}
+                Enviado há {formatRelativeTime(ageMin)}
               </span>
             </div>
           </div>
 
+          {/* Score */}
+          <div
+            className={`flex items-center gap-4 rounded-xl border border-white/10 bg-slate-900/60 p-4 ring-1 ${tone.ring}`}
+          >
+            <div className={`text-3xl font-black tabular-nums ${tone.text}`}>
+              {current.score}
+              <span className="text-base text-white/40">/100</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-white/70">
+                Score de qualidade
+              </p>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full ${tone.bar} transition-all`}
+                  style={{ width: `${current.score}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-white/45">
+                Calculado a partir de CTA, tamanho, benefício, urgência e oferta.
+              </p>
+            </div>
+          </div>
+
+          {/* Extração automática */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <ExtractCard label="Oferta" value={current.offer} />
+            <ExtractCard label="CTA" value={current.cta} />
+            <ExtractCard label="Tipo" value={current.creativeType} />
+          </div>
+
           {/* Alertas */}
-          {current.alerts && current.alerts.length > 0 && (
+          {current.alerts.length > 0 && (
             <div className="space-y-2 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200">
                 <AlertTriangle className="size-3.5" />
                 Alertas ({current.alerts.length})
               </div>
               <ul className="space-y-1 text-xs text-amber-100/90">
-                {current.alerts.map((a, i) => (
+                {current.alerts.map((a: string, i: number) => (
                   <li key={i} className="flex items-start gap-1.5">
                     <span className="mt-0.5 text-amber-300">•</span>
                     <span>{a}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Sugestões */}
+          {current.suggestions.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-violet-400/30 bg-violet-500/10 p-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
+                <Lightbulb className="size-3.5" />
+                Sugestões inteligentes
+              </div>
+              <ul className="space-y-1 text-xs text-violet-100/90">
+                {current.suggestions.map((s: string, i: number) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="mt-0.5 text-violet-300">→</span>
+                    <span>{s}</span>
                   </li>
                 ))}
               </ul>
@@ -205,13 +301,24 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
                 htmlFor="revisao-copy"
                 className="text-xs font-bold uppercase tracking-wider text-white/70"
               >
-                📝 Copy completa
+                📝 Copy
               </label>
-              {editing && (
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
-                  Editando
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {editing && (
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                    Editando
+                  </span>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleImprove}
+                  disabled={submitting}
+                  className="h-7 gap-1 px-2 text-[11px] text-violet-200 hover:bg-violet-500/10 hover:text-violet-100"
+                >
+                  <Wand2 className="size-3" /> Melhorar copy
+                </Button>
+              </div>
             </div>
             <Textarea
               id="revisao-copy"
@@ -223,7 +330,55 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
                 editing ? "border-violet-400/40 ring-1 ring-violet-400/20" : ""
               }`}
             />
+            <div className="flex items-center justify-between text-[11px] text-white/40">
+              <span className="tabular-nums">{copyDraft.length} caracteres</span>
+              {editing && copyDraft !== current.copy && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleSaveCopy}
+                  className="h-6 px-2 text-[11px] text-emerald-300 hover:bg-emerald-500/10"
+                >
+                  Salvar alterações
+                </Button>
+              )}
+            </div>
           </div>
+
+          {/* Variação A/B */}
+          {current.variantCopy && (
+            <div className="space-y-2 rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/5 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fuchsia-200">
+                  <CopyIcon className="size-3.5" />
+                  Variação B (teste A/B)
+                </div>
+                <div className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => selectVariant(current.id, "A")}
+                    className="h-6 px-2 text-[11px] text-white/70 hover:bg-white/10"
+                  >
+                    Manter A
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      selectVariant(current.id, "B");
+                      toast.success("Variação B promovida a copy principal.");
+                    }}
+                    className="h-6 bg-fuchsia-500/80 px-2 text-[11px] text-white hover:bg-fuchsia-500"
+                  >
+                    Usar B
+                  </Button>
+                </div>
+              </div>
+              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded border border-white/10 bg-slate-950/60 p-2 font-sans text-[11px] leading-relaxed text-white/80">
+                {current.variantCopy}
+              </pre>
+            </div>
+          )}
 
           {/* Prompt usado */}
           <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
@@ -232,7 +387,14 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
                 type="button"
                 className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-slate-900/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition hover:border-violet-400/30 hover:text-violet-200"
               >
-                <span>⚙️ Prompt usado</span>
+                <span className="flex items-center gap-2">
+                  ⚙️ Prompt usado
+                  {current.promptAutoGenerated && (
+                    <span className="rounded-full border border-violet-300/40 bg-violet-500/15 px-1.5 py-0 font-mono text-[9px] tracking-wider text-violet-100">
+                      Auto-gerado
+                    </span>
+                  )}
+                </span>
                 <ChevronDown
                   className={`size-3.5 transition-transform ${promptOpen ? "rotate-180" : ""}`}
                 />
@@ -248,15 +410,21 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
 
         {/* Footer fixo */}
         <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
-          <div className="grid grid-cols-2 gap-2">
+          {!validation.ok && (
+            <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-100">
+              <strong className="font-bold">Ajustes necessários: </strong>
+              {validation.reasons.join(" ")}
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={handleEditCopy}
-              disabled={submitting}
+              disabled={submitting || editing}
               className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
             >
-              <PencilLine className="mr-1.5 size-3.5" /> Editar Copy
+              <PencilLine className="mr-1.5 size-3.5" /> Editar
             </Button>
             <Button
               variant="outline"
@@ -266,6 +434,15 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
               className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
             >
               <RefreshCw className="mr-1.5 size-3.5" /> Regenerar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCreateVariation}
+              disabled={submitting}
+              className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
+            >
+              <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -281,8 +458,8 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
             <Button
               size="sm"
               onClick={handleApprove}
-              disabled={submitting}
-              className="bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500"
+              disabled={submitting || !validation.ok}
+              className="bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
             >
               <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
             </Button>
@@ -290,5 +467,18 @@ export function RevisaoDrawer({ item, isDynamic = false, onClose }: Props) {
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ExtractCard({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="rounded-lg border border-white/10 bg-slate-900/60 p-2.5">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-white/45">
+        {label}
+      </div>
+      <div className="mt-0.5 truncate text-xs font-semibold text-white/90">
+        {value ?? <span className="italic text-white/40">não detectada</span>}
+      </div>
+    </div>
   );
 }

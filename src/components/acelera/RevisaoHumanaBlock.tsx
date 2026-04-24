@@ -1,10 +1,11 @@
 /**
  * Bloco 5 — Revisão Humana.
  *
- * Mescla os itens MOCK iniciais (vitrine) com itens enviados em runtime
- * via `useRevisaoHumanaStore` (ex: rascunho enviado da tela /agenda/rascunhos).
+ * 100% conectado ao store global `useRevisaoHumanaStore`. Sem dados mockados.
+ * Lista somente rascunhos enviados ao Acelera IA via `sendToReview`.
  *
- * Sincronização imediata entre telas é garantida pelo store global (Zustand).
+ * Itens são ordenados por prioridade (não-aprovados primeiro, depois score
+ * crescente, depois maior número de alertas, depois mais antigos).
  * Itens "rejeitados" são filtrados; "aprovados" aparecem na aba "Prontos".
  */
 
@@ -14,10 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { RevisaoDrawer } from "./RevisaoDrawer";
 import {
-  MOCK_REVISAO_ITEMS,
   STATUS_META,
   formatRelativeTime,
-  type RevisaoItem,
   type RevisaoStatus,
 } from "./revisao-humana-mock";
 import {
@@ -29,50 +28,23 @@ import {
 export function RevisaoHumanaBlock() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // CRÍTICO: pegar SOMENTE o objeto cru `items` (referência estável do store).
-  // Nunca passar uma função que cria array novo como seletor — isso causa
-  // "Maximum update depth exceeded" porque cada render recalcula a referência.
+  // CRÍTICO: pegar SOMENTE o objeto cru `items` (referência estável).
   const itemsMap = useRevisaoHumanaStore((s) => s.items);
 
-  // Derivações via useMemo, com `itemsMap` como dependência estável.
-  const dynamicItems = useMemo<ReviewItem[]>(
+  const visibleItems = useMemo<ReviewItem[]>(
     () => computeVisibleItems(itemsMap),
     [itemsMap],
   );
 
-  // Combina mocks + dinâmicos, deduplicando por id (dinâmicos vencem).
-  const allItems: RevisaoItem[] = useMemo(() => {
-    const dynamicAsRevisao: RevisaoItem[] = dynamicItems.map((d) => ({
-      id: d.id,
-      thumbnail: d.thumbnail,
-      title: d.title,
-      copy: d.copy,
-      format: d.format,
-      category: d.category,
-      status: d.status,
-      generatedMinutesAgo: Math.max(
-        0,
-        Math.floor((Date.now() - d.sentAt) / 60_000),
-      ),
-      prompt: d.prompt,
-      alerts: d.alerts,
-    }));
-
-    const dynamicIds = new Set(dynamicAsRevisao.map((i) => i.id));
-    const mocksFiltered = MOCK_REVISAO_ITEMS.filter((m) => !dynamicIds.has(m.id));
-    // Dinâmicos primeiro (mais relevantes/recentes), depois os mocks.
-    return [...dynamicAsRevisao, ...mocksFiltered];
-  }, [dynamicItems]);
-
   const grouped = useMemo(() => {
-    const g: Record<RevisaoStatus, RevisaoItem[]> = {
+    const g: Record<RevisaoStatus, ReviewItem[]> = {
       gerado: [],
       em_revisao: [],
       pronto: [],
     };
-    for (const it of allItems) g[it.status].push(it);
+    for (const it of visibleItems) g[it.status].push(it);
     return g;
-  }, [allItems]);
+  }, [visibleItems]);
 
   const counts = {
     gerado: grouped.gerado.length,
@@ -80,17 +52,10 @@ export function RevisaoHumanaBlock() {
     pronto: grouped.pronto.length,
   };
 
-  // Resolve o item selecionado a partir do id (sempre lê estado fresco).
-  const selected: RevisaoItem | null = useMemo(() => {
+  const selected: ReviewItem | null = useMemo(() => {
     if (!selectedId) return null;
-    return allItems.find((i) => i.id === selectedId) ?? null;
-  }, [selectedId, allItems]);
-
-  // Determina se é dinâmico (vindo do store) — controla o que o drawer faz.
-  const selectedDynamic: ReviewItem | undefined = useMemo(() => {
-    if (!selectedId) return undefined;
-    return dynamicItems.find((d) => d.id === selectedId);
-  }, [selectedId, dynamicItems]);
+    return itemsMap[selectedId] ?? null;
+  }, [selectedId, itemsMap]);
 
   return (
     <section
@@ -109,11 +74,12 @@ export function RevisaoHumanaBlock() {
                 Bloco 5 — Revisão Humana
               </h2>
               <span className="rounded-full border border-violet-300/40 bg-violet-500/15 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-violet-100">
-                Novo
+                Inteligente
               </span>
             </div>
             <p className="mt-1 max-w-xl text-xs text-white/55">
-              Revise os conteúdos gerados antes do agendamento. Aprove, ajuste ou rejeite.
+              Revise os rascunhos enviados ao Acelera IA. Score automático, alertas e
+              sugestões antes de aprovar para agendamento.
             </p>
           </div>
         </div>
@@ -143,7 +109,7 @@ export function RevisaoHumanaBlock() {
 
       {/* Tabs + grid */}
       <div className="p-4 sm:p-5">
-        <Tabs defaultValue="gerado" className="w-full">
+        <Tabs defaultValue="em_revisao" className="w-full">
           <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg bg-slate-900/60 p-1">
             <RevisaoTab value="gerado" label="Gerados" count={counts.gerado} />
             <RevisaoTab value="em_revisao" label="Em Revisão" count={counts.em_revisao} />
@@ -157,7 +123,7 @@ export function RevisaoHumanaBlock() {
           {(Object.keys(grouped) as RevisaoStatus[]).map((status) => (
             <TabsContent key={status} value={status} className="mt-4">
               {grouped[status].length === 0 ? (
-                <EmptyState />
+                <EmptyState status={status} />
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {grouped[status].map((item) => (
@@ -177,18 +143,16 @@ export function RevisaoHumanaBlock() {
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-violet-400/20 bg-violet-500/5 px-3 py-2 text-xs text-violet-200/80">
           <span className="mt-0.5">💡</span>
           <span>
-            <strong className="font-semibold text-violet-100">Dica:</strong> revise os
-            conteúdos com atenção antes de aprovar para manter a qualidade da sua marca.
+            <strong className="font-semibold text-violet-100">Dica:</strong> envie
+            rascunhos a partir de <em>Agenda → Rascunhos</em> usando o botão{" "}
+            <em>Enviar para Acelera IA</em> — eles aparecem aqui ordenados por
+            prioridade (menor score primeiro).
           </span>
         </div>
       </div>
 
       {/* Drawer de revisão */}
-      <RevisaoDrawer
-        item={selected}
-        isDynamic={Boolean(selectedDynamic)}
-        onClose={() => setSelectedId(null)}
-      />
+      <RevisaoDrawer item={selected} onClose={() => setSelectedId(null)} />
     </section>
   );
 }
@@ -239,15 +203,40 @@ function RevisaoTab({
   );
 }
 
+function scoreToneClasses(tone: ReviewItem["scoreTone"]): {
+  pill: string;
+  bar: string;
+} {
+  switch (tone) {
+    case "high":
+      return {
+        pill: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+        bar: "bg-emerald-400",
+      };
+    case "medium":
+      return {
+        pill: "border-amber-400/50 bg-amber-500/15 text-amber-200",
+        bar: "bg-amber-400",
+      };
+    default:
+      return {
+        pill: "border-rose-400/50 bg-rose-500/15 text-rose-200",
+        bar: "bg-rose-400",
+      };
+  }
+}
+
 function RevisaoCard({
   item,
   onReview,
 }: {
-  item: RevisaoItem;
+  item: ReviewItem;
   onReview: () => void;
 }) {
   const meta = STATUS_META[item.status];
-  const hasAlerts = (item.alerts?.length ?? 0) > 0;
+  const hasAlerts = item.alerts.length > 0;
+  const tone = scoreToneClasses(item.scoreTone);
+  const ageMin = Math.max(0, Math.floor((Date.now() - item.sentAt) / 60_000));
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900/60 transition hover:-translate-y-0.5 hover:border-violet-400/40 hover:shadow-[0_8px_24px_-12px_rgba(167,139,250,0.4)]">
@@ -260,15 +249,25 @@ function RevisaoCard({
           decoding="async"
           className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
         />
+        {/* Score */}
+        <span
+          title={`Score de qualidade: ${item.score}/100`}
+          className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-bold backdrop-blur ${tone.pill}`}
+        >
+          <span className={`size-1.5 rounded-full ${tone.bar}`} />
+          {item.score}
+        </span>
+        {/* Alertas */}
         {hasAlerts && (
           <span
-            title={item.alerts!.join(" · ")}
-            className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow-md"
+            title={item.alerts.join(" · ")}
+            className="absolute left-12 top-2 inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow-md"
           >
             <AlertTriangle className="size-3" />
-            {item.alerts!.length}
+            {item.alerts.length}
           </span>
         )}
+        {/* Status */}
         <span
           className={`absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur ${meta.chip}`}
         >
@@ -283,18 +282,26 @@ function RevisaoCard({
           <h3 className="line-clamp-1 text-sm font-bold text-white" title={item.title}>
             {item.title}
           </h3>
-          <p className="text-[11px] text-white/45">{item.format}</p>
+          <p className="text-[11px] text-white/45">{item.creativeType}</p>
         </div>
 
         <dl className="space-y-0.5 text-[11px] text-white/55">
           <div className="flex justify-between gap-2">
-            <dt className="text-white/40">Categoria:</dt>
-            <dd className="truncate font-medium text-white/70">{item.category}</dd>
+            <dt className="text-white/40">Oferta:</dt>
+            <dd className="truncate font-medium text-white/70">
+              {item.offer ?? <span className="italic text-white/40">não detectada</span>}
+            </dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-white/40">Gerado há:</dt>
+            <dt className="text-white/40">CTA:</dt>
+            <dd className="truncate font-medium text-white/70">
+              {item.cta ?? <span className="italic text-white/40">ausente</span>}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-white/40">Enviado há:</dt>
             <dd className="font-medium text-white/70 tabular-nums">
-              {formatRelativeTime(item.generatedMinutesAgo)}
+              {formatRelativeTime(ageMin)}
             </dd>
           </div>
         </dl>
@@ -312,14 +319,27 @@ function RevisaoCard({
   );
 }
 
-function EmptyState() {
+function EmptyState({ status }: { status: RevisaoStatus }) {
+  const messages: Record<RevisaoStatus, { title: string; hint: string }> = {
+    gerado: {
+      title: "Nenhum criativo aguardando",
+      hint: "Envie um rascunho de Agenda → Rascunhos para começar.",
+    },
+    em_revisao: {
+      title: "Nada precisando de revisão",
+      hint: "Quando um criativo recebido tiver score baixo ou alertas, ele aparece aqui.",
+    },
+    pronto: {
+      title: "Nenhum criativo aprovado ainda",
+      hint: "Aprove um item nas outras abas para vê-lo aqui, pronto para agendar.",
+    },
+  };
+  const m = messages[status];
   return (
     <div className="grid place-items-center rounded-xl border border-dashed border-white/10 bg-slate-900/40 px-4 py-10 text-center">
       <Inbox className="mb-2 size-8 text-white/30" />
-      <p className="text-sm font-semibold text-white/70">Nada por aqui ainda</p>
-      <p className="mt-0.5 max-w-sm text-xs text-white/40">
-        Quando você gerar criativos no Acelera IA, eles vão aparecer aqui para revisão.
-      </p>
+      <p className="text-sm font-semibold text-white/70">{m.title}</p>
+      <p className="mt-0.5 max-w-sm text-xs text-white/40">{m.hint}</p>
     </div>
   );
 }

@@ -121,8 +121,6 @@ function RascunhosPage() {
       copy: p.caption ?? "",
       thumbnail: p.media_url ?? undefined,
       category: p.content_category ?? "Geral",
-      // Heurística: alertas iniciais derivados da copy (o store também recalcula).
-      alerts: undefined,
     });
 
     if (!result.ok) {
