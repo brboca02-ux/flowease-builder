@@ -17,6 +17,8 @@ import { PostDetailPanel } from "@/components/agenda/PostDetailPanel";
 import { PainInjectionBar } from "@/components/agenda/PainInjectionBar";
 import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/ModelosNavigation";
+import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
+import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
 import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -32,13 +34,20 @@ export const Route = createFileRoute("/agenda/rascunhos")({
     ],
   }),
   component: RascunhosPage,
+  errorComponent: ({ error }) => (
+    <QueryErrorState
+      title="Erro ao carregar rascunhos"
+      message={error.message}
+      onRetry={() => window.location.reload()}
+    />
+  ),
 });
 
 function RascunhosPage() {
   useRealtimePosts();
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
-  const { data: drafts = [], isLoading } = useDrafts();
+  const { data: drafts = [], isLoading, isError, error, refetch } = useDrafts();
   const update = useUpdatePost();
   const del = useDeletePost();
   const dup = useDuplicatePost();
@@ -110,7 +119,17 @@ function RascunhosPage() {
         </Button>
       </div>
 
-      {!isLoading && drafts.length > 0 && (
+      {isLoading && <PostListSkeleton count={3} />}
+
+      {!isLoading && isError && (
+        <QueryErrorState
+          title="Erro ao carregar rascunhos"
+          message={error instanceof Error ? error.message : undefined}
+          onRetry={() => void refetch()}
+        />
+      )}
+
+      {!isLoading && !isError && drafts.length > 0 && (
         <ModelosNavigation
           posts={drafts}
           filters={filters}
@@ -118,7 +137,7 @@ function RascunhosPage() {
         />
       )}
 
-      {!isLoading && drafts.length === 0 ? (
+      {!isLoading && !isError && drafts.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-3 p-10 text-center">
           <FileEdit className="size-10 text-muted-foreground" />
           <h2 className="text-lg font-semibold">Nenhum rascunho por aqui</h2>
@@ -131,7 +150,7 @@ function RascunhosPage() {
             </Button>
           </Link>
         </Card>
-      ) : !isLoading && filteredDrafts.length === 0 ? (
+      ) : !isLoading && !isError && filteredDrafts.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-2 p-8 text-center">
           <p className="text-sm font-medium">Nenhum rascunho com esses filtros</p>
           <Button

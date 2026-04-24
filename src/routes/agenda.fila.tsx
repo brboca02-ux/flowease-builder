@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile, useRealtimePosts, useUpdatePost, type Post } from "@/lib/agenda-api";
 import { QueueCard } from "@/components/agenda/QueueCard";
 import { WebhookHealthBanner } from "@/components/agenda/WebhookHealthBanner";
+import { QueueListSkeleton } from "@/components/agenda/skeletons/QueueListSkeleton";
+import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/agenda/fila")({
@@ -65,7 +67,7 @@ function AgendaFila() {
   const qc = useQueryClient();
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
-  const { data: posts = [], isLoading } = useQueuePosts();
+  const { data: posts = [], isLoading, isError, error, refetch } = useQueuePosts();
   const updatePost = useUpdatePost();
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -191,13 +193,17 @@ function AgendaFila() {
           )}
         </header>
 
-        {isLoading && (
-          <div className="grid place-items-center py-16 text-sm text-muted-foreground">
-            Carregando fila...
-          </div>
+        {isLoading && <QueueListSkeleton count={5} />}
+
+        {!isLoading && isError && (
+          <QueryErrorState
+            title="Erro ao carregar a fila"
+            message={error instanceof Error ? error.message : undefined}
+            onRetry={() => void refetch()}
+          />
         )}
 
-        {!isLoading && posts.length === 0 && (
+        {!isLoading && !isError && posts.length === 0 && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
