@@ -20,8 +20,12 @@ import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/Mode
 import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
 import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
-import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles } from "lucide-react";
+import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check } from "lucide-react";
 import { toast } from "sonner";
+import {
+  useRevisaoHumanaStore,
+  selectIsAlreadySent,
+} from "@/stores/revisaoHumanaStore";
 
 export const Route = createFileRoute("/agenda/rascunhos")({
   head: () => ({
