@@ -34,6 +34,13 @@ export const Route = createFileRoute("/agenda/rascunhos")({
     ],
   }),
   component: RascunhosPage,
+  errorComponent: ({ error }) => (
+    <QueryErrorState
+      title="Erro ao carregar rascunhos"
+      message={error.message}
+      onRetry={() => window.location.reload()}
+    />
+  ),
 });
 
 function RascunhosPage() {

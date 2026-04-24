@@ -70,6 +70,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/agenda/aprovacao")({
   head: () => ({ meta: [{ title: "Aprovação — Agenda Instagram" }] }),
   component: ApprovalPage,
+  errorComponent: ({ error }) => (
+    <QueryErrorState
+      title="Erro ao carregar aprovação"
+      message={error.message}
+      onRetry={() => window.location.reload()}
+    />
+  ),
 });
 
 const FORMAT_META: Record<PostType, { label: string; emoji: string }> = {
