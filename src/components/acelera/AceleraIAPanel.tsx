@@ -35,6 +35,7 @@ import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
+import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 
 // Code splitting: modais só baixam quando o usuário decide abrir.
 const PromptPreviewModal = lazy(() =>
@@ -378,6 +379,11 @@ export function AceleraIAPanel() {
                   count={count}
                   onCountChange={setCount}
                 />
+              </div>
+
+              {/* Bloco 5 — Revisão Humana (UI mock; será conectado depois) */}
+              <div className="lg:col-span-2">
+                <RevisaoHumanaBlock />
               </div>
 
               {/* CTA bar */}
