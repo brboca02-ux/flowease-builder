@@ -24,7 +24,7 @@ import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check } 
 import { toast } from "sonner";
 import {
   useRevisaoHumanaStore,
-  selectIsAlreadySent,
+  isAlreadySent as isAlreadySentInItems,
 } from "@/stores/revisaoHumanaStore";
 
 export const Route = createFileRoute("/agenda/rascunhos")({
@@ -66,7 +66,7 @@ function RascunhosPage() {
   const sendToReview = useRevisaoHumanaStore((s) => s.sendToReview);
   const reviewItems = useRevisaoHumanaStore((s) => s.items);
   const isAlreadySent = (postId: string) =>
-    selectIsAlreadySent({ items: reviewItems, inflight: {} }, postId);
+    isAlreadySentInItems(reviewItems, postId);
 
   const filteredDrafts = useMemo(() => {
     return drafts.filter((p) => {

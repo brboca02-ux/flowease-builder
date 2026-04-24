@@ -22,15 +22,23 @@ import {
 } from "./revisao-humana-mock";
 import {
   useRevisaoHumanaStore,
-  selectVisibleItems,
+  computeVisibleItems,
   type ReviewItem,
 } from "@/stores/revisaoHumanaStore";
 
 export function RevisaoHumanaBlock() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Itens enviados em runtime (Zustand) — atualiza imediatamente em qualquer tela.
-  const dynamicItems = useRevisaoHumanaStore(selectVisibleItems);
+  // CRÍTICO: pegar SOMENTE o objeto cru `items` (referência estável do store).
+  // Nunca passar uma função que cria array novo como seletor — isso causa
+  // "Maximum update depth exceeded" porque cada render recalcula a referência.
+  const itemsMap = useRevisaoHumanaStore((s) => s.items);
+
+  // Derivações via useMemo, com `itemsMap` como dependência estável.
+  const dynamicItems = useMemo<ReviewItem[]>(
+    () => computeVisibleItems(itemsMap),
+    [itemsMap],
+  );
 
   // Combina mocks + dinâmicos, deduplicando por id (dinâmicos vencem).
   const allItems: RevisaoItem[] = useMemo(() => {

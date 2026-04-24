@@ -284,17 +284,24 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
 );
 
 /* ------------------------------------------------------------------ */
-/* Seletores derivados — usados pelo componente do Bloco 5             */
+/* Helpers puros (NÃO passar como seletor para o hook do Zustand —     */
+/* eles criam novas referências a cada chamada e causariam loops).     */
+/* Use sempre dentro de useMemo no componente, com `items` como dep.   */
 /* ------------------------------------------------------------------ */
 
-/** Itens visíveis no painel: oculta rejeitados; aprovados aparecem em "pronto". */
-export function selectVisibleItems(state: State): ReviewItem[] {
-  return Object.values(state.items)
+/** Itens visíveis no painel: oculta rejeitados; aprovados continuam em "pronto". */
+export function computeVisibleItems(
+  items: Record<string, ReviewItem>,
+): ReviewItem[] {
+  return Object.values(items)
     .filter((i) => i.lifecycle !== "rejeitado")
     .sort((a, b) => b.sentAt - a.sentAt);
 }
 
 /** True se o sourceId já foi enviado anteriormente. */
-export function selectIsAlreadySent(state: State, sourceId: string): boolean {
-  return Boolean(state.items[buildId(sourceId)]);
+export function isAlreadySent(
+  items: Record<string, ReviewItem>,
+  sourceId: string,
+): boolean {
+  return Boolean(items[buildId(sourceId)]);
 }
