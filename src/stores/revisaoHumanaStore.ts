@@ -156,6 +156,15 @@ function buildId(sourceId: string): string {
   return `rh_${sourceId}`;
 }
 
+/**
+ * Próximo "slot redondo" — arredonda para o próximo múltiplo de 30 min.
+ * Usado pela aprovação para sugerir um horário de agendamento mock.
+ */
+function nextRoundedSlot(fromMs: number): number {
+  const STEP = 30 * 60_000;
+  return Math.ceil(fromMs / STEP) * STEP;
+}
+
 /** Status visível no Bloco 5 a partir do score / alertas. */
 function deriveStatus(score: number, alerts: string[]): RevisaoStatus {
   if (alerts.length > 0 || score < 50) return "em_revisao";
@@ -545,6 +554,8 @@ function buildGhost(
     status: "gerado",
     lifecycle: "gerado",
     sentAt: Date.now(),
+    regenCount: 0,
+    copyHistory: [],
   };
   return recomputeDerived(skeleton);
 }
