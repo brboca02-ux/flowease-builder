@@ -184,18 +184,24 @@ function StatCard({
   label,
   value,
   color,
+  loading = false,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: number;
   color: string;
+  loading?: boolean;
 }) {
   return (
     <Card className="p-4">
       <div className="flex items-center gap-3">
         <Icon className={`size-8 ${color}`} />
         <div>
-          <div className="text-2xl font-bold">{value}</div>
+          {loading ? (
+            <Shimmer className="h-7 w-10" />
+          ) : (
+            <div className="text-2xl font-bold">{value}</div>
+          )}
           <div className="text-xs text-muted-foreground">{label}</div>
         </div>
       </div>
