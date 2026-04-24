@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   useDrafts,
@@ -20,7 +20,7 @@ import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/Mode
 import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
 import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
-import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check } from "lucide-react";
+import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus, Sparkles, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useRevisaoHumanaStore,
@@ -60,6 +60,10 @@ function RascunhosPage() {
   const [creating, setCreating] = useState(false);
   const [compareData, setCompareData] = useState<CompareDialogData | null>(null);
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
+  /** id do rascunho atualmente sendo enviado para o Acelera IA. */
+  const [sendingId, setSendingId] = useState<string | null>(null);
+
+  const navigate = useNavigate();
 
   // Bloco 5 — store global (Zustand). Lê o set inteiro para que mudanças
   // em qualquer card revalidem o estado "já enviado" sem trabalho extra.
@@ -111,34 +115,70 @@ function RascunhosPage() {
     }
   }
 
-  function handleSendToAceleraIA(p: Post) {
+  async function handleSendToAceleraIA(p: Post) {
+    if (sendingId) return; // anti clique-duplo global
+
     const title = p.title?.trim() || "Sem título";
+    setSendingId(p.id);
 
-    // Anti clique-duplo: o store já deduplica por sourceId, mas damos feedback claro.
-    const result = sendToReview({
-      sourceId: p.id,
-      title,
-      copy: p.caption ?? "",
-      thumbnail: p.media_url ?? undefined,
-      category: p.content_category ?? "Geral",
-    });
+    try {
+      // Pequeno delay para o usuário ver o spinner — UX, não tecnicamente
+      // necessário. Quando houver backend, vira a chamada real.
+      await new Promise((r) => setTimeout(r, 350));
 
-    if (!result.ok) {
-      toast.error("Não foi possível enviar para o Acelera IA", {
-        description: result.message,
+      const result = sendToReview({
+        sourceId: p.id,
+        title,
+        copy: p.caption ?? "",
+        thumbnail: p.media_url ?? undefined,
+        category: p.content_category ?? "Geral",
       });
-      return;
-    }
 
-    if (!result.created) {
-      toast.info(`"${title}" já está no Acelera IA`, {
-        description: "Este rascunho já foi enviado — abra o Acelera IA para revisar.",
+      if (!result.ok) {
+        toast.error("Não foi possível enviar para o Acelera IA", {
+          description: result.message,
+        });
+        return;
+      }
+
+      if (!result.created) {
+        toast.info(`"${title}" já está no Acelera IA`, {
+          description: "Este rascunho já foi enviado — abra o Acelera IA para revisar.",
+          action: {
+            label: "Ver no Acelera IA",
+            onClick: () => goToAceleraBlock5(),
+          },
+        });
+        return;
+      }
+
+      toast.success(`"${title}" enviado para o Acelera IA`, {
+        description: "Já aparece no Bloco 5 — Revisão Humana, pronto para curadoria.",
+        action: {
+          label: "Ver no Bloco 5",
+          onClick: () => goToAceleraBlock5(),
+        },
       });
-      return;
+    } finally {
+      setSendingId(null);
     }
+  }
 
-    toast.success(`"${title}" enviado para o Acelera IA`, {
-      description: "Já aparece no Bloco 5 — Revisão Humana, pronto para curadoria.",
+  /** Navega para a Acelera IA e tenta scroll até o Bloco 5. */
+  function goToAceleraBlock5() {
+    void navigate({ to: "/agenda/acelera-ia" }).then(() => {
+      // Aguarda render para encontrar a âncora.
+      const tryScroll = (attempts = 0) => {
+        const el = document.getElementById("acelera-bloco5");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        if (attempts < 10) {
+          window.setTimeout(() => tryScroll(attempts + 1), 100);
+        }
+      };
+      window.setTimeout(() => tryScroll(), 50);
     });
   }
 
@@ -245,15 +285,19 @@ function RascunhosPage() {
                   </Button>
                   {(() => {
                     const sent = isAlreadySent(p.id);
+                    const sending = sendingId === p.id;
+                    const disabled = sent || sending || sendingId !== null;
                     return (
                       <Button
                         size="sm"
                         onClick={() => handleSendToAceleraIA(p)}
-                        disabled={sent}
+                        disabled={disabled}
                         title={
                           sent
                             ? "Este rascunho já está no Acelera IA — Bloco 5"
-                            : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
+                            : sending
+                              ? "Enviando…"
+                              : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
                         }
                         className={
                           sent
@@ -264,6 +308,10 @@ function RascunhosPage() {
                         {sent ? (
                           <>
                             <Check className="size-3.5" /> No Acelera IA
+                          </>
+                        ) : sending ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" /> Enviando…
                           </>
                         ) : (
                           <>

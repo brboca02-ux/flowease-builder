@@ -7,10 +7,13 @@
  *
  * Garante:
  *  - dedupe por sourceId (anti clique-duplo / reenvio do mesmo rascunho)
- *  - máquina de estados consistente: gerado → em_revisao → pronto | rejeitado
+ *  - máquina de estados consistente: gerado → em_revisao → pronto → agendado | rejeitado
  *  - score / oferta / CTA / sugestões derivadas automaticamente da copy
  *  - prompt base auto-gerado quando o criativo não traz prompt próprio
  *  - persistência em localStorage para sobreviver a F5 / navegação
+ *  - histórico de até 5 versões de copy (com restore)
+ *  - slot de agendamento por formato (Feed: 12/19h, Stories: 9/18h)
+ *    sem colidir com outros já agendados
  */
 
 import { create } from "zustand";
@@ -28,6 +31,25 @@ import {
 } from "@/lib/creative-analysis";
 
 /* ------------------------------------------------------------------ */
+/* Constantes                                                          */
+/* ------------------------------------------------------------------ */
+
+/** Máximo de regenerações de copy por item. */
+export const MAX_REGENERATIONS = 5;
+/** Máximo de versões guardadas no histórico. */
+export const MAX_HISTORY = 5;
+/** Score mínimo para aprovação sem aviso (informativo). */
+export const MIN_SCORE_WARN = 50;
+
+/** Horários preferidos por formato (hora local, 24h). */
+const FORMAT_SLOTS: Record<RevisaoFormat, number[]> = {
+  "Instagram Feed": [12, 19],
+  Stories: [9, 18],
+  Reels: [12, 19],
+  Carrossel: [12, 19],
+};
+
+/* ------------------------------------------------------------------ */
 /* Tipos                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -36,6 +58,7 @@ export type ReviewLifecycle =
   | "em_revisao"
   | "pronto"
   | "aprovado"
+  | "agendado"
   | "rejeitado";
 
 export type ReviewItem = {
@@ -75,7 +98,7 @@ export type ReviewItem = {
 
   /** Quantas vezes a copy foi regenerada (usado como seed determinístico). */
   regenCount: number;
-  /** Histórico de versões anteriores da copy (curto — últimas 5). */
+  /** Histórico de versões anteriores da copy (mais recente primeiro, max 5). */
   copyHistory: string[];
 
   /**
@@ -83,7 +106,7 @@ export type ReviewItem = {
    * Mock estruturado, pronto para futura integração (Make / backend).
    */
   schedulePayload?: SchedulePayload;
-  /** Slot sugerido (ms epoch) — definido na aprovação. */
+  /** Slot escolhido (ms epoch) — definido na aprovação. */
   scheduledFor?: number;
 };
 
@@ -125,24 +148,44 @@ export type SendToReviewResult =
   | { ok: true; created: false; item: ReviewItem; reason: "duplicate" }
   | { ok: false; reason: "invalid"; message: string };
 
+export type ApproveResult =
+  | { ok: true; item: ReviewItem }
+  | { ok: false; reason: "missing_cta" | "not_found" | "already_approved"; message: string };
+
+export type RegenerateResult =
+  | { ok: true; item: ReviewItem; remaining: number }
+  | {
+      ok: false;
+      reason: "limit" | "not_found" | "frozen";
+      message: string;
+      remaining: number;
+    };
+
 type State = {
   items: Record<string, ReviewItem>;
   inflight: Record<string, true>;
+  /** Tick de sincronização — incrementa a cada 5s para forçar revalidação. */
+  syncTick: number;
+  /** Última sincronização (ms epoch). */
+  lastSync: number;
 };
 
 type Actions = {
   sendToReview: (input: SendToReviewInput) => SendToReviewResult;
-  approve: (id: string) => void;
+  approve: (id: string) => ApproveResult;
   reject: (id: string) => void;
   markInReview: (id: string) => void;
   markReady: (id: string) => void;
   updateCopy: (id: string, copy: string) => void;
   improveCopy: (id: string) => void;
-  regenerate: (id: string) => void;
+  regenerate: (id: string) => RegenerateResult;
+  restoreVersion: (id: string, index: number) => boolean;
   createVariation: (id: string) => void;
   selectVariant: (id: string, variant: "A" | "B") => void;
   remove: (id: string) => void;
   reset: () => void;
+  /** Tick de sincronização — chamado pelo hook useRevisaoSync. */
+  tickSync: () => void;
 };
 
 /* ------------------------------------------------------------------ */
@@ -154,15 +197,6 @@ const DEFAULT_THUMB =
 
 function buildId(sourceId: string): string {
   return `rh_${sourceId}`;
-}
-
-/**
- * Próximo "slot redondo" — arredonda para o próximo múltiplo de 30 min.
- * Usado pela aprovação para sugerir um horário de agendamento mock.
- */
-function nextRoundedSlot(fromMs: number): number {
-  const STEP = 30 * 60_000;
-  return Math.ceil(fromMs / STEP) * STEP;
 }
 
 /** Status visível no Bloco 5 a partir do score / alertas. */
@@ -178,8 +212,12 @@ function recomputeDerived(
   overrides: Partial<ReviewItem> = {},
 ): ReviewItem {
   const next: ReviewItem = { ...base, ...overrides };
-  // Não mexer em itens já aprovados ou rejeitados: o lifecycle vence.
-  if (next.lifecycle === "aprovado" || next.lifecycle === "rejeitado") {
+  // Não mexer em itens já aprovados/agendados/rejeitados: o lifecycle vence.
+  if (
+    next.lifecycle === "aprovado" ||
+    next.lifecycle === "agendado" ||
+    next.lifecycle === "rejeitado"
+  ) {
     return next;
   }
   const a = analyzeCreative(next.copy, next.category);
@@ -193,9 +231,55 @@ function recomputeDerived(
 
   const status = deriveStatus(a.score, a.alerts);
   next.status = status;
-  // Mantém lifecycle alinhado quando ainda não foi aprovado/rejeitado.
-  next.lifecycle = status;
+  next.lifecycle = status as ReviewLifecycle;
   return next;
+}
+
+/**
+ * Calcula um slot de agendamento para um item, baseado no formato e nos
+ * slots já ocupados por outros itens agendados.
+ *
+ * Regras:
+ *  - Para `Feed/Reels/Carrossel`: tenta 12h ou 19h do próximo dia útil.
+ *  - Para `Stories`: tenta 9h ou 18h.
+ *  - Se ambos os slots estão ocupados no dia, avança para o dia seguinte.
+ *  - Garante slot futuro (>= agora + 30min).
+ */
+function pickScheduleSlot(
+  format: RevisaoFormat,
+  takenMs: Set<number>,
+  fromMs: number = Date.now(),
+): number {
+  const slots = FORMAT_SLOTS[format] ?? FORMAT_SLOTS["Instagram Feed"];
+  const minTime = fromMs + 30 * 60_000;
+  // Procura nos próximos 14 dias (margem de segurança).
+  const start = new Date(fromMs);
+  for (let day = 0; day < 14; day++) {
+    for (const hour of slots) {
+      const d = new Date(start);
+      d.setDate(d.getDate() + day);
+      d.setHours(hour, 0, 0, 0);
+      const ms = d.getTime();
+      if (ms < minTime) continue;
+      if (!takenMs.has(ms)) return ms;
+    }
+  }
+  // Fallback improvável: próxima hora cheia.
+  const fb = new Date(minTime);
+  fb.setMinutes(0, 0, 0);
+  fb.setHours(fb.getHours() + 1);
+  return fb.getTime();
+}
+
+/** Conjunto de horários (ms) já ocupados por itens agendados. */
+function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
+  const taken = new Set<number>();
+  for (const it of Object.values(items)) {
+    if (it.lifecycle === "agendado" && typeof it.scheduledFor === "number") {
+      taken.add(it.scheduledFor);
+    }
+  }
+  return taken;
 }
 
 /* ------------------------------------------------------------------ */
@@ -207,6 +291,8 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
     (set, get) => ({
       items: {},
       inflight: {},
+      syncTick: 0,
+      lastSync: Date.now(),
 
       sendToReview: (input) => {
         const sourceId = (input.sourceId ?? "").trim();
@@ -288,45 +374,64 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
         return { ok: true, created: true, item };
       },
 
-      approve: (id) =>
-        set((s) => {
-          const cur = s.items[id];
-          if (!cur || cur.lifecycle === "aprovado") return s;
-          // Slot mock: próxima janela "redonda" daqui a +1h.
-          const slot = nextRoundedSlot(Date.now() + 60 * 60_000);
-          const payload: SchedulePayload = {
-            source: "acelera_ia.bloco5",
-            itemId: cur.id,
-            sourceId: cur.sourceId,
-            title: cur.title,
-            copy: cur.copy,
-            prompt: cur.prompt,
-            format: cur.format,
-            category: cur.category,
-            creativeType: cur.creativeType,
-            cta: cur.cta,
-            offer: cur.offer,
-            score: cur.score,
-            scheduledFor: new Date(slot).toISOString(),
-            approvedAt: new Date().toISOString(),
-          };
-          // Log estruturado — facilita auditoria e futura integração real.
-          if (typeof console !== "undefined") {
-            console.info("[acelera-ia][bloco5] schedule payload prepared", payload);
-          }
+      approve: (id) => {
+        const state = get();
+        const cur = state.items[id];
+        if (!cur) {
+          return { ok: false, reason: "not_found", message: "Item não encontrado." };
+        }
+        if (cur.lifecycle === "aprovado" || cur.lifecycle === "agendado") {
           return {
-            items: {
-              ...s.items,
-              [id]: {
-                ...cur,
-                status: "pronto",
-                lifecycle: "aprovado",
-                schedulePayload: payload,
-                scheduledFor: slot,
-              },
-            },
+            ok: false,
+            reason: "already_approved",
+            message: "Este criativo já está aprovado/agendado.",
           };
-        }),
+        }
+        if (!cur.cta) {
+          return {
+            ok: false,
+            reason: "missing_cta",
+            message: "Adicione um CTA antes de aprovar.",
+          };
+        }
+
+        // Slot inteligente por formato, sem colidir com outros agendados.
+        const taken = takenSlotsFromItems(state.items);
+        const slot = pickScheduleSlot(cur.format, taken);
+        const payload: SchedulePayload = {
+          source: "acelera_ia.bloco5",
+          itemId: cur.id,
+          sourceId: cur.sourceId,
+          title: cur.title,
+          copy: cur.copy,
+          prompt: cur.prompt,
+          format: cur.format,
+          category: cur.category,
+          creativeType: cur.creativeType,
+          cta: cur.cta,
+          offer: cur.offer,
+          score: cur.score,
+          scheduledFor: new Date(slot).toISOString(),
+          approvedAt: new Date().toISOString(),
+        };
+        if (typeof console !== "undefined") {
+          console.info("[acelera-ia][bloco5] schedule payload prepared", payload);
+        }
+
+        const updated: ReviewItem = {
+          ...cur,
+          status: "agendado",
+          lifecycle: "agendado",
+          schedulePayload: payload,
+          scheduledFor: slot,
+        };
+
+        set((s) => ({
+          items: { ...s.items, [id]: updated },
+        }));
+
+        return { ok: true, item: updated };
+      },
 
       reject: (id) =>
         set((s) => {
@@ -343,7 +448,12 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
       markInReview: (id) =>
         set((s) => {
           const cur = s.items[id];
-          if (!cur || cur.lifecycle === "rejeitado" || cur.lifecycle === "aprovado")
+          if (
+            !cur ||
+            cur.lifecycle === "rejeitado" ||
+            cur.lifecycle === "aprovado" ||
+            cur.lifecycle === "agendado"
+          )
             return s;
           return {
             items: {
@@ -356,7 +466,12 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
       markReady: (id) =>
         set((s) => {
           const cur = s.items[id];
-          if (!cur || cur.lifecycle === "rejeitado" || cur.lifecycle === "aprovado")
+          if (
+            !cur ||
+            cur.lifecycle === "rejeitado" ||
+            cur.lifecycle === "aprovado" ||
+            cur.lifecycle === "agendado"
+          )
             return s;
           return {
             items: {
@@ -370,8 +485,14 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
         set((s) => {
           const cur = s.items[id];
           if (!cur) return s;
-          // Quando a copy muda e o prompt é auto-gerado, reconstrói o prompt
-          // para refletir o novo conteúdo.
+          if (
+            cur.lifecycle === "aprovado" ||
+            cur.lifecycle === "agendado" ||
+            cur.lifecycle === "rejeitado"
+          )
+            return s;
+          if (copy === cur.copy) return s;
+          const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
           const nextPrompt = cur.promptAutoGenerated
             ? buildAutoPrompt({
                 copy,
@@ -380,7 +501,11 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
                 title: cur.title,
               })
             : cur.prompt;
-          const updated = recomputeDerived(cur, { copy, prompt: nextPrompt });
+          const updated = recomputeDerived(cur, {
+            copy,
+            prompt: nextPrompt,
+            copyHistory: history,
+          });
           return { items: { ...s.items, [id]: updated } };
         }),
 
@@ -388,8 +513,15 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
         set((s) => {
           const cur = s.items[id];
           if (!cur) return s;
+          if (
+            cur.lifecycle === "aprovado" ||
+            cur.lifecycle === "agendado" ||
+            cur.lifecycle === "rejeitado"
+          )
+            return s;
           const newCopy = improveCopyHeuristic(cur.copy);
           if (newCopy === cur.copy) return s;
+          const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
           const nextPrompt = cur.promptAutoGenerated
             ? buildAutoPrompt({
                 copy: newCopy,
@@ -401,25 +533,49 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
           const updated = recomputeDerived(cur, {
             copy: newCopy,
             prompt: nextPrompt,
+            copyHistory: history,
           });
           return { items: { ...s.items, [id]: updated } };
         }),
 
-      regenerate: (id) =>
-        set((s) => {
-          const cur = s.items[id];
-          if (!cur) return s;
-          if (cur.lifecycle === "aprovado" || cur.lifecycle === "rejeitado") return s;
-          // Regeneração real: gera nova versão da copy a partir da atual,
-          // usando regenCount como seed (determinístico mas variando a cada clique).
-          const seed = cur.regenCount + 1;
-          const newCopy = regenerateCopy(cur.copy, seed);
-          if (newCopy === cur.copy) {
-            // fallback: se não mudou, força reanálise pelo menos.
-            const updated = recomputeDerived(cur, { sentAt: Date.now() });
-            return { items: { ...s.items, [id]: updated } };
-          }
-          const history = [cur.copy, ...cur.copyHistory].slice(0, 5);
+      regenerate: (id) => {
+        const state = get();
+        const cur = state.items[id];
+        if (!cur) {
+          return {
+            ok: false,
+            reason: "not_found",
+            message: "Item não encontrado.",
+            remaining: 0,
+          };
+        }
+        if (
+          cur.lifecycle === "aprovado" ||
+          cur.lifecycle === "agendado" ||
+          cur.lifecycle === "rejeitado"
+        ) {
+          return {
+            ok: false,
+            reason: "frozen",
+            message: "Item não pode ser regenerado.",
+            remaining: 0,
+          };
+        }
+        if (cur.regenCount >= MAX_REGENERATIONS) {
+          return {
+            ok: false,
+            reason: "limit",
+            message: `Limite de ${MAX_REGENERATIONS} regenerações atingido.`,
+            remaining: 0,
+          };
+        }
+        const seed = cur.regenCount + 1;
+        const newCopy = regenerateCopy(cur.copy, seed);
+        let updated: ReviewItem;
+        if (newCopy === cur.copy) {
+          updated = recomputeDerived(cur, { sentAt: Date.now() });
+        } else {
+          const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
           const nextPrompt = cur.promptAutoGenerated
             ? buildAutoPrompt({
                 copy: newCopy,
@@ -428,20 +584,67 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
                 title: cur.title,
               })
             : cur.prompt;
-          const updated = recomputeDerived(cur, {
+          updated = recomputeDerived(cur, {
             copy: newCopy,
             prompt: nextPrompt,
             regenCount: seed,
             copyHistory: history,
             sentAt: Date.now(),
           });
-          return { items: { ...s.items, [id]: updated } };
-        }),
+        }
+        set((s) => ({ items: { ...s.items, [id]: updated } }));
+        return {
+          ok: true,
+          item: updated,
+          remaining: Math.max(0, MAX_REGENERATIONS - updated.regenCount),
+        };
+      },
+
+      restoreVersion: (id, index) => {
+        const state = get();
+        const cur = state.items[id];
+        if (!cur) return false;
+        if (
+          cur.lifecycle === "aprovado" ||
+          cur.lifecycle === "agendado" ||
+          cur.lifecycle === "rejeitado"
+        )
+          return false;
+        if (index < 0 || index >= cur.copyHistory.length) return false;
+        const restored = cur.copyHistory[index];
+        if (restored === cur.copy) return false;
+        // Move a versão atual para o topo do histórico, remove a restaurada.
+        const history = [
+          cur.copy,
+          ...cur.copyHistory.filter((_, i) => i !== index),
+        ].slice(0, MAX_HISTORY);
+        const nextPrompt = cur.promptAutoGenerated
+          ? buildAutoPrompt({
+              copy: restored,
+              category: cur.category,
+              format: cur.format,
+              title: cur.title,
+            })
+          : cur.prompt;
+        const updated = recomputeDerived(cur, {
+          copy: restored,
+          prompt: nextPrompt,
+          copyHistory: history,
+        });
+        set((s) => ({ items: { ...s.items, [id]: updated } }));
+        return true;
+      },
 
       createVariation: (id) =>
         set((s) => {
           const cur = s.items[id];
           if (!cur) return s;
+          if (
+            cur.lifecycle === "aprovado" ||
+            cur.lifecycle === "agendado" ||
+            cur.lifecycle === "rejeitado"
+          )
+            return s;
           const variantCopy = buildVariation(cur.copy);
           return {
             items: {
@@ -456,15 +659,15 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
           const cur = s.items[id];
           if (!cur || !cur.variantCopy) return s;
           if (variant === "B") {
-            // Promove a variante B a copy principal e descarta a antiga.
+            const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
             const updated = recomputeDerived(cur, {
               copy: cur.variantCopy,
               variantCopy: undefined,
               selectedVariant: undefined,
+              copyHistory: history,
             });
             return { items: { ...s.items, [id]: updated } };
           }
-          // A: mantém copy atual, descarta variação.
           return {
             items: {
               ...s.items,
@@ -481,19 +684,27 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
           return { items: next };
         }),
 
-      reset: () => set({ items: {}, inflight: {} }),
+      reset: () =>
+        set({ items: {}, inflight: {}, syncTick: 0, lastSync: Date.now() }),
+
+      tickSync: () =>
+        set((s) => ({ syncTick: s.syncTick + 1, lastSync: Date.now() })),
     }),
     {
-      name: "revisao-humana-store-v2",
+      name: "revisao-humana-store-v3",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items }),
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
-        // v1 → v2: recomputa derivações em itens antigos.
         const p = persisted as { items?: Record<string, ReviewItem> } | undefined;
         const items = p?.items ?? {};
         const migrated: Record<string, ReviewItem> = {};
         for (const [k, v] of Object.entries(items)) {
+          // Migra "aprovado" antigo para "agendado" (novo terminal state).
+          const lifecycle =
+            v.lifecycle === "aprovado" ? "agendado" : v.lifecycle ?? "gerado";
+          const status: RevisaoStatus =
+            lifecycle === "agendado" ? "agendado" : (v.status ?? "gerado");
           const safe: ReviewItem = {
             id: v.id,
             sourceId: v.sourceId ?? v.id.replace(/^rh_/, ""),
@@ -511,8 +722,8 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
             creativeType: v.creativeType ?? v.category ?? "Geral",
             alerts: v.alerts ?? [],
             suggestions: v.suggestions ?? [],
-            status: v.status ?? "gerado",
-            lifecycle: v.lifecycle ?? "gerado",
+            status,
+            lifecycle,
             sentAt: v.sentAt ?? Date.now(),
             variantCopy: v.variantCopy,
             selectedVariant: v.selectedVariant,
@@ -523,7 +734,12 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
           };
           migrated[k] = recomputeDerived(safe);
         }
-        return { items: migrated } as unknown as State & Actions;
+        return {
+          items: migrated,
+          inflight: {},
+          syncTick: 0,
+          lastSync: Date.now(),
+        } as unknown as State & Actions;
       },
     },
   ),
@@ -569,12 +785,16 @@ export function computeVisibleItems(
   items: Record<string, ReviewItem>,
 ): ReviewItem[] {
   const arr = Object.values(items).filter((i) => i.lifecycle !== "rejeitado");
-  // Prioridade: itens não-aprovados primeiro; depois score asc;
-  // depois alertas desc; depois mais antigos primeiro.
+  // Prioridade: itens não-finais primeiro (gerado/em_revisao/pronto),
+  // depois agendados; dentro de cada grupo: score asc, alertas desc, antigos primeiro.
   return arr.sort((a, b) => {
-    const aDone = a.lifecycle === "aprovado" ? 1 : 0;
-    const bDone = b.lifecycle === "aprovado" ? 1 : 0;
+    const aDone = a.lifecycle === "agendado" ? 1 : 0;
+    const bDone = b.lifecycle === "agendado" ? 1 : 0;
     if (aDone !== bDone) return aDone - bDone;
+    if (aDone === 1) {
+      // ambos agendados — ordena por horário ascendente
+      return (a.scheduledFor ?? 0) - (b.scheduledFor ?? 0);
+    }
     if (a.score !== b.score) return a.score - b.score;
     if (a.alerts.length !== b.alerts.length)
       return b.alerts.length - a.alerts.length;

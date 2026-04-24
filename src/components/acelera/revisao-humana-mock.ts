@@ -6,7 +6,7 @@
  * alimentado por rascunhos reais enviados ao Acelera IA.
  */
 
-export type RevisaoStatus = "gerado" | "em_revisao" | "pronto";
+export type RevisaoStatus = "gerado" | "em_revisao" | "pronto" | "agendado";
 export type RevisaoFormat = "Instagram Feed" | "Stories" | "Reels" | "Carrossel";
 
 export const STATUS_META: Record<
@@ -30,6 +30,12 @@ export const STATUS_META: Record<
     dot: "bg-emerald-400",
     chip: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
     icon: "✓",
+  },
+  agendado: {
+    label: "Agendado",
+    dot: "bg-sky-400",
+    chip: "border-sky-400/40 bg-sky-500/10 text-sky-200",
+    icon: "🗓",
   },
 };
 

@@ -4,13 +4,16 @@
  * 100% conectado ao store global `useRevisaoHumanaStore`. Sem dados mockados.
  * Lista somente rascunhos enviados ao Acelera IA via `sendToReview`.
  *
- * Itens são ordenados por prioridade (não-aprovados primeiro, depois score
- * crescente, depois maior número de alertas, depois mais antigos).
- * Itens "rejeitados" são filtrados; "aprovados" aparecem na aba "Prontos".
+ * Itens são ordenados por prioridade (não-finais primeiro, score crescente,
+ * mais alertas primeiro, mais antigos primeiro). Itens "rejeitados" são
+ * filtrados; "agendados" aparecem na aba dedicada "Agendados".
+ *
+ * O id `acelera-bloco5` no `<section>` é o âncora usada por outras telas
+ * (ex: Rascunhos) para fazer scroll programático após enviar um item.
  */
 
 import { useMemo, useState } from "react";
-import { Tag, Inbox, AlertTriangle } from "lucide-react";
+import { Tag, Inbox, AlertTriangle, CalendarClock } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { RevisaoDrawer } from "./RevisaoDrawer";
@@ -24,12 +27,18 @@ import {
   computeVisibleItems,
   type ReviewItem,
 } from "@/stores/revisaoHumanaStore";
+import { useRevisaoSync } from "@/hooks/useRevisaoSync";
 
 export function RevisaoHumanaBlock() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // Tick de sincronização periódica (5s) — atualiza tempos relativos e
+  // serve de ponto de plug para futura integração com backend.
+  useRevisaoSync(true);
+
   // CRÍTICO: pegar SOMENTE o objeto cru `items` (referência estável).
   const itemsMap = useRevisaoHumanaStore((s) => s.items);
+  const lastSync = useRevisaoHumanaStore((s) => s.lastSync);
 
   const visibleItems = useMemo<ReviewItem[]>(
     () => computeVisibleItems(itemsMap),
@@ -41,6 +50,7 @@ export function RevisaoHumanaBlock() {
       gerado: [],
       em_revisao: [],
       pronto: [],
+      agendado: [],
     };
     for (const it of visibleItems) g[it.status].push(it);
     return g;
@@ -50,6 +60,7 @@ export function RevisaoHumanaBlock() {
     gerado: grouped.gerado.length,
     em_revisao: grouped.em_revisao.length,
     pronto: grouped.pronto.length,
+    agendado: grouped.agendado.length,
   };
 
   const selected: ReviewItem | null = useMemo(() => {
@@ -57,10 +68,20 @@ export function RevisaoHumanaBlock() {
     return itemsMap[selectedId] ?? null;
   }, [selectedId, itemsMap]);
 
+  // Aba inicial: a que tem mais itens "ativos" (não finais).
+  const defaultTab: RevisaoStatus = useMemo(() => {
+    if (counts.em_revisao > 0) return "em_revisao";
+    if (counts.gerado > 0) return "gerado";
+    if (counts.pronto > 0) return "pronto";
+    if (counts.agendado > 0) return "agendado";
+    return "em_revisao";
+  }, [counts.em_revisao, counts.gerado, counts.pronto, counts.agendado]);
+
   return (
     <section
+      id="acelera-bloco5"
       aria-label="Bloco 5 — Revisão Humana"
-      className="overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/40 via-slate-950/60 to-slate-950/80 shadow-[0_0_40px_-12px_rgba(167,139,250,0.35)] backdrop-blur-sm"
+      className="overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/40 via-slate-950/60 to-slate-950/80 shadow-[0_0_40px_-12px_rgba(167,139,250,0.35)] backdrop-blur-sm scroll-mt-20"
     >
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-violet-500/20 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
@@ -76,10 +97,11 @@ export function RevisaoHumanaBlock() {
               <span className="rounded-full border border-violet-300/40 bg-violet-500/15 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-violet-100">
                 Inteligente
               </span>
+              <SyncIndicator lastSync={lastSync} />
             </div>
             <p className="mt-1 max-w-xl text-xs text-white/55">
-              Revise os rascunhos enviados ao Acelera IA. Score automático, alertas e
-              sugestões antes de aprovar para agendamento.
+              Revise os rascunhos enviados ao Acelera IA. Score automático, alertas
+              e sugestões antes de aprovar para agendamento.
             </p>
           </div>
         </div>
@@ -104,19 +126,34 @@ export function RevisaoHumanaBlock() {
             count={counts.pronto}
             tone="border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
           />
+          <CountBadge
+            icon="🗓"
+            label="Agendados"
+            count={counts.agendado}
+            tone="border-sky-400/40 bg-sky-500/10 text-sky-200"
+          />
         </div>
       </div>
 
       {/* Tabs + grid */}
       <div className="p-4 sm:p-5">
-        <Tabs defaultValue="em_revisao" className="w-full">
+        <Tabs defaultValue={defaultTab} className="w-full">
           <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg bg-slate-900/60 p-1">
             <RevisaoTab value="gerado" label="Gerados" count={counts.gerado} />
-            <RevisaoTab value="em_revisao" label="Em Revisão" count={counts.em_revisao} />
+            <RevisaoTab
+              value="em_revisao"
+              label="Em Revisão"
+              count={counts.em_revisao}
+            />
             <RevisaoTab
               value="pronto"
               label="Prontos para Agendar"
               count={counts.pronto}
+            />
+            <RevisaoTab
+              value="agendado"
+              label="Agendados"
+              count={counts.agendado}
             />
           </TabsList>
 
@@ -146,7 +183,8 @@ export function RevisaoHumanaBlock() {
             <strong className="font-semibold text-violet-100">Dica:</strong> envie
             rascunhos a partir de <em>Agenda → Rascunhos</em> usando o botão{" "}
             <em>Enviar para Acelera IA</em> — eles aparecem aqui ordenados por
-            prioridade (menor score primeiro).
+            prioridade (menor score primeiro). Aprovados vão direto para a aba{" "}
+            <em>Agendados</em>.
           </span>
         </div>
       </div>
@@ -203,6 +241,20 @@ function RevisaoTab({
   );
 }
 
+function SyncIndicator({ lastSync }: { lastSync: number }) {
+  // Não exibe número (evita re-render visual constante); só dá feedback de "vivo".
+  void lastSync;
+  return (
+    <span
+      title="Sincronização periódica ativa (mock 5s)"
+      className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200"
+    >
+      <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
+      sync
+    </span>
+  );
+}
+
 function scoreToneClasses(tone: ReviewItem["scoreTone"]): {
   pill: string;
   bar: string;
@@ -237,6 +289,7 @@ function RevisaoCard({
   const hasAlerts = item.alerts.length > 0;
   const tone = scoreToneClasses(item.scoreTone);
   const ageMin = Math.max(0, Math.floor((Date.now() - item.sentAt) / 60_000));
+  const isScheduled = item.lifecycle === "agendado" && item.scheduledFor;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900/60 transition hover:-translate-y-0.5 hover:border-violet-400/40 hover:shadow-[0_8px_24px_-12px_rgba(167,139,250,0.4)]">
@@ -298,11 +351,13 @@ function RevisaoCard({
               {item.cta ?? <span className="italic text-white/40">ausente</span>}
             </dd>
           </div>
-          {item.lifecycle === "aprovado" && item.scheduledFor ? (
+          {isScheduled ? (
             <div className="flex justify-between gap-2">
-              <dt className="text-emerald-300/70">Agendar em:</dt>
-              <dd className="font-medium text-emerald-200 tabular-nums">
-                {new Date(item.scheduledFor).toLocaleString("pt-BR", {
+              <dt className="flex items-center gap-1 text-sky-300/70">
+                <CalendarClock className="size-3" /> Agendado:
+              </dt>
+              <dd className="font-bold text-sky-200 tabular-nums">
+                {new Date(item.scheduledFor!).toLocaleString("pt-BR", {
                   day: "2-digit",
                   month: "2-digit",
                   hour: "2-digit",
@@ -324,9 +379,13 @@ function RevisaoCard({
           size="sm"
           variant="outline"
           onClick={onReview}
-          className="mt-auto w-full border-violet-400/30 bg-violet-500/10 text-violet-100 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white"
+          className={
+            isScheduled
+              ? "mt-auto w-full border-sky-400/30 bg-sky-500/10 text-sky-100 hover:border-sky-400/60 hover:bg-sky-500/20 hover:text-white"
+              : "mt-auto w-full border-violet-400/30 bg-violet-500/10 text-violet-100 hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white"
+          }
         >
-          Revisar
+          {isScheduled ? "Ver detalhes" : "Revisar"}
         </Button>
       </div>
     </article>
@@ -344,8 +403,12 @@ function EmptyState({ status }: { status: RevisaoStatus }) {
       hint: "Quando um criativo recebido tiver score baixo ou alertas, ele aparece aqui.",
     },
     pronto: {
-      title: "Nenhum criativo aprovado ainda",
-      hint: "Aprove um item nas outras abas para vê-lo aqui, pronto para agendar.",
+      title: "Nenhum criativo pronto",
+      hint: "Itens com score ≥75 e sem alertas aparecem aqui, prontos para aprovar.",
+    },
+    agendado: {
+      title: "Nenhum criativo agendado",
+      hint: "Aprove um item para vê-lo na fila de agendamento (mock).",
     },
   };
   const m = messages[status];

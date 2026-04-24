@@ -2,14 +2,16 @@
  * RevisaoDrawer — drawer inteligente do Bloco 5.
  *
  * - Auto-extração de copy / prompt / oferta / CTA / tipo de criativo
- * - Score de qualidade visual (0..100)
+ * - Score de qualidade visual (0..100) com aviso quando < 50
  * - Sugestões e alertas
- * - Validação antes de aprovar (copy >= 80 chars + CTA)
+ * - Histórico de versões (até 5) com restauração
+ * - Validação antes de aprovar (CTA presente)
+ * - Limite de regenerações (5) com badge de uso restante
+ * - Estado terminal "agendado" mostra data/hora do slot e bloqueia edição
  * - Ações: Editar copy, Melhorar copy, Regenerar, Criar variação A/B,
- *   Aprovar e Agendar, Rejeitar
+ *   Restaurar versão, Aprovar e Agendar, Rejeitar
  *
- * Tudo conectado ao store global `useRevisaoHumanaStore` — mudanças
- * persistem em localStorage e refletem em todas as telas imediatamente.
+ * Tudo conectado ao store global `useRevisaoHumanaStore`.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -39,11 +41,16 @@ import {
   Wand2,
   Copy as CopyIcon,
   Lightbulb,
+  History as HistoryIcon,
+  CalendarClock,
+  Lock,
+  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
 import {
   useRevisaoHumanaStore,
+  MAX_REGENERATIONS,
   type ReviewItem,
 } from "@/stores/revisaoHumanaStore";
 import { validateForApproval } from "@/lib/creative-analysis";
@@ -68,6 +75,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [copyDraft, setCopyDraft] = useState(item?.copy ?? "");
   const [editing, setEditing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const approve = useRevisaoHumanaStore((s) => s.approve);
@@ -75,6 +83,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const updateCopy = useRevisaoHumanaStore((s) => s.updateCopy);
   const improveCopy = useRevisaoHumanaStore((s) => s.improveCopy);
   const regenerate = useRevisaoHumanaStore((s) => s.regenerate);
+  const restoreVersion = useRevisaoHumanaStore((s) => s.restoreVersion);
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
 
@@ -83,6 +92,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setCopyDraft(item?.copy ?? "");
     setEditing(false);
     setPromptOpen(false);
+    setHistoryOpen(false);
     setSubmitting(false);
   }, [item?.id, item?.copy]);
 
@@ -97,6 +107,15 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const tone = scoreToneClasses(current.scoreTone);
   const ageMin = Math.max(0, Math.floor((Date.now() - current.sentAt) / 60_000));
 
+  const isFrozen =
+    current.lifecycle === "agendado" ||
+    current.lifecycle === "aprovado" ||
+    current.lifecycle === "rejeitado";
+  const isScheduled = current.lifecycle === "agendado" && current.scheduledFor;
+  const regenRemaining = Math.max(0, MAX_REGENERATIONS - current.regenCount);
+  const canRegenerate = !isFrozen && regenRemaining > 0;
+  const lowScore = current.score < 50;
+
   function persistCopyIfNeeded() {
     if (editing && copyDraft !== current.copy) {
       updateCopy(current.id, copyDraft);
@@ -104,6 +123,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }
 
   function handleEditCopy() {
+    if (isFrozen) return;
     setEditing(true);
     toast.info("Modo de edição ativado", {
       description: "Edite a copy abaixo — alterações são salvas ao aprovar ou ao regenerar.",
@@ -123,6 +143,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }
 
   function handleImprove() {
+    if (isFrozen) return;
     persistCopyIfNeeded();
     improveCopy(current.id);
     toast.success("Copy melhorada automaticamente", {
@@ -131,15 +152,28 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }
 
   function handleRegenerate() {
+    if (isFrozen) return;
     persistCopyIfNeeded();
-    regenerate(current.id);
+    const result = regenerate(current.id);
+    if (!result.ok) {
+      if (result.reason === "limit") {
+        toast.error("Limite de regenerações atingido", {
+          description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo. Restaure uma versão anterior se quiser experimentar de novo.`,
+        });
+      } else {
+        toast.error("Não foi possível regenerar", {
+          description: result.message,
+        });
+      }
+      return;
+    }
     toast.success("Copy regenerada", {
-      description:
-        "Geramos uma nova versão com hook e fechamento diferentes. Score recalculado.",
+      description: `Nova versão gerada. Restam ${result.remaining} regenerações.`,
     });
   }
 
   function handleCreateVariation() {
+    if (isFrozen) return;
     persistCopyIfNeeded();
     createVariation(current.id);
     toast.success("Variação B criada", {
@@ -147,8 +181,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     });
   }
 
+  function handleRestore(index: number) {
+    if (isFrozen) return;
+    const ok = restoreVersion(current.id, index);
+    if (!ok) {
+      toast.error("Não foi possível restaurar essa versão.");
+      return;
+    }
+    toast.success("Versão restaurada", {
+      description: "A versão atual foi enviada para o histórico.",
+    });
+  }
+
   function handleReject() {
-    if (submitting) return;
+    if (submitting || isFrozen) return;
     setSubmitting(true);
     reject(current.id);
     toast.error(`"${current.title}" rejeitado`, {
@@ -158,7 +204,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }
 
   function handleApprove() {
-    if (submitting) return;
+    if (submitting || isFrozen) return;
     if (!validation.ok) {
       toast.error("Não é possível aprovar ainda", {
         description: validation.reasons.join(" "),
@@ -167,12 +213,26 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     }
     setSubmitting(true);
     persistCopyIfNeeded();
-    approve(current.id);
-    toast.success(`"${current.title}" aprovado e pronto para agendar`, {
-      description:
-        "Mock: payload de agendamento preparado dentro do Acelera IA. Será enviado quando a integração com o backend estiver ativa.",
+    const result = approve(current.id);
+    if (!result.ok) {
+      setSubmitting(false);
+      toast.error("Não foi possível aprovar", { description: result.message });
+      return;
+    }
+    const when = result.item.scheduledFor
+      ? new Date(result.item.scheduledFor).toLocaleString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+    toast.success(`"${current.title}" agendado`, {
+      description: when
+        ? `Mock: agendado para ${when} (${result.item.format}). Quando o backend estiver ligado, o envio será automático.`
+        : "Mock: agendado dentro do Acelera IA.",
     });
-    setTimeout(onClose, 350);
+    setTimeout(onClose, 400);
   }
 
   return (
@@ -185,12 +245,41 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           <SheetHeader className="space-y-1 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-violet-200">
               <Sparkles className="size-4 text-violet-300" />
-              Revisar Criativo
+              {isScheduled ? "Criativo Agendado" : "Revisar Criativo"}
             </SheetTitle>
             <SheetDescription className="text-xs text-white/50">
-              Análise automática + ações inteligentes antes de aprovar.
+              {isScheduled
+                ? "Este criativo já foi aprovado e está na fila de agendamento (mock)."
+                : "Análise automática + ações inteligentes antes de aprovar."}
             </SheetDescription>
           </SheetHeader>
+
+          {/* Banner de agendamento */}
+          {isScheduled && current.scheduledFor && (
+            <div className="flex items-center gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3">
+              <CalendarClock className="size-5 text-sky-300" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-200">
+                  Agendado para
+                </p>
+                <p className="text-sm font-bold text-white">
+                  {new Date(current.scheduledFor).toLocaleString("pt-BR", {
+                    weekday: "short",
+                    day: "2-digit",
+                    month: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <Badge
+                variant="outline"
+                className="border-sky-400/40 bg-sky-500/15 text-sky-200"
+              >
+                {current.format}
+              </Badge>
+            </div>
+          )}
 
           {/* Imagem */}
           <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
@@ -253,6 +342,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           </div>
 
+          {/* Aviso de score baixo (não bloqueia, só alerta) */}
+          {lowScore && !isFrozen && (
+            <div className="flex items-start gap-2 rounded-lg border border-rose-400/40 bg-rose-500/10 p-3 text-xs text-rose-100">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-300" />
+              <div>
+                <strong className="font-bold text-rose-200">
+                  Score abaixo de 50.
+                </strong>{" "}
+                Aprovar agora não é recomendado — use <em>Melhorar copy</em> ou{" "}
+                <em>Regenerar</em> antes para aumentar a chance de performance.
+              </div>
+            </div>
+          )}
+
           {/* Extração automática */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <ExtractCard label="Oferta" value={current.offer} />
@@ -301,9 +404,14 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="revisao-copy"
-                className="text-xs font-bold uppercase tracking-wider text-white/70"
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70"
               >
                 📝 Copy
+                {isFrozen && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-1.5 py-0 text-[10px] font-semibold text-white/60">
+                    <Lock className="size-2.5" /> bloqueada
+                  </span>
+                )}
               </label>
               <div className="flex items-center gap-2">
                 {editing && (
@@ -315,7 +423,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   size="sm"
                   variant="ghost"
                   onClick={handleImprove}
-                  disabled={submitting}
+                  disabled={submitting || isFrozen}
                   className="h-7 gap-1 px-2 text-[11px] text-violet-200 hover:bg-violet-500/10 hover:text-violet-100"
                 >
                   <Wand2 className="size-3" /> Melhorar copy
@@ -326,7 +434,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               id="revisao-copy"
               value={copyDraft}
               onChange={(e) => setCopyDraft(e.target.value)}
-              readOnly={!editing}
+              readOnly={!editing || isFrozen}
               rows={6}
               className={`border-white/10 bg-slate-900/60 text-sm text-white/90 ${
                 editing ? "border-violet-400/40 ring-1 ring-violet-400/20" : ""
@@ -382,6 +490,55 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           )}
 
+          {/* Histórico de versões */}
+          {current.copyHistory.length > 0 && (
+            <Collapsible open={historyOpen} onOpenChange={setHistoryOpen}>
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-slate-900/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition hover:border-violet-400/30 hover:text-violet-200"
+                >
+                  <span className="flex items-center gap-2">
+                    <HistoryIcon className="size-3.5" />
+                    Histórico
+                    <span className="rounded-full border border-white/15 bg-white/5 px-1.5 py-0 font-mono text-[10px] tracking-wider text-white/70">
+                      {current.copyHistory.length}/5
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`size-3.5 transition-transform ${historyOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 space-y-2">
+                {current.copyHistory.map((c, i) => (
+                  <div
+                    key={i}
+                    className="space-y-1.5 rounded-lg border border-white/10 bg-slate-950/60 p-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
+                        v−{i + 1} · {c.length} chars
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleRestore(i)}
+                        disabled={isFrozen}
+                        className="h-6 gap-1 px-2 text-[11px] text-violet-300 hover:bg-violet-500/10"
+                      >
+                        <Undo2 className="size-3" /> Restaurar
+                      </Button>
+                    </div>
+                    <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-white/70">
+                      {c}
+                    </pre>
+                  </div>
+                ))}
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+
           {/* Prompt usado */}
           <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
             <CollapsibleTrigger asChild>
@@ -412,58 +569,88 @@ export function RevisaoDrawer({ item, onClose }: Props) {
 
         {/* Footer fixo */}
         <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
-          {!validation.ok && (
-            <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-100">
-              <strong className="font-bold">Ajustes necessários: </strong>
-              {validation.reasons.join(" ")}
+          {isScheduled ? (
+            <div className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
+              <strong className="font-bold">Item agendado.</strong> Para alterá-lo,
+              rejeite e reenvie o rascunho a partir de Agenda → Rascunhos.
+            </div>
+          ) : (
+            !validation.ok && (
+              <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-100">
+                <strong className="font-bold">Ajustes necessários: </strong>
+                {validation.reasons.join(" ")}
+              </div>
+            )
+          )}
+          {!isScheduled && (
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleEditCopy}
+                disabled={submitting || editing || isFrozen}
+                className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+              >
+                <PencilLine className="mr-1.5 size-3.5" /> Editar
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRegenerate}
+                disabled={submitting || !canRegenerate}
+                title={
+                  canRegenerate
+                    ? `Regenerar (${regenRemaining} restantes)`
+                    : "Limite atingido"
+                }
+                className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
+              >
+                <RefreshCw className="mr-1.5 size-3.5" />
+                Regenerar
+                <span className="ml-1 rounded-full bg-violet-500/30 px-1 font-mono text-[9px] tabular-nums">
+                  {regenRemaining}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCreateVariation}
+                disabled={submitting || isFrozen}
+                className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
+              >
+                <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
+              </Button>
             </div>
           )}
-          <div className="grid grid-cols-3 gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleEditCopy}
-              disabled={submitting || editing}
-              className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-            >
-              <PencilLine className="mr-1.5 size-3.5" /> Editar
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRegenerate}
-              disabled={submitting}
-              className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
-            >
-              <RefreshCw className="mr-1.5 size-3.5" /> Regenerar
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCreateVariation}
-              disabled={submitting}
-              className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
-            >
-              <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleReject}
-              disabled={submitting}
-              className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
-            >
-              <Trash2 className="mr-1.5 size-3.5" /> Rejeitar
-            </Button>
+          <div className={isScheduled ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+            {!isScheduled && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReject}
+                disabled={submitting || isFrozen}
+                className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
+              >
+                <Trash2 className="mr-1.5 size-3.5" /> Rejeitar
+              </Button>
+            )}
             <Button
               size="sm"
-              onClick={handleApprove}
-              disabled={submitting || !validation.ok}
-              className="bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
+              onClick={isScheduled ? onClose : handleApprove}
+              disabled={!isScheduled && (submitting || !validation.ok || isFrozen)}
+              className={
+                isScheduled
+                  ? "bg-sky-500/80 font-bold text-white hover:bg-sky-500"
+                  : "bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
+              }
             >
-              <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
+              {isScheduled ? (
+                <>Fechar</>
+              ) : (
+                <>
+                  <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
+                </>
+              )}
             </Button>
           </div>
         </div>
