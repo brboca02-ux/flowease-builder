@@ -28,6 +28,7 @@ import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as AgendaAceleraIaRouteImport } from './routes/agenda.acelera-ia'
 import { Route as ApiAceleraRegenerateSlotRouteImport } from './routes/api/acelera/regenerate-slot'
 import { Route as ApiAceleraGenerateBatchRouteImport } from './routes/api/acelera/generate-batch'
+import { Route as AgendaAceleraIaHistoricoRouteImport } from './routes/agenda.acelera-ia.historico'
 import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
@@ -135,6 +136,12 @@ const ApiAceleraGenerateBatchRoute = ApiAceleraGenerateBatchRouteImport.update({
   path: '/api/acelera/generate-batch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgendaAceleraIaHistoricoRoute =
+  AgendaAceleraIaHistoricoRouteImport.update({
+    id: '/historico',
+    path: '/historico',
+    getParentRoute: () => AgendaAceleraIaRoute,
+  } as any)
 const ApiPublicHooksTrendCaptureRoute =
   ApiPublicHooksTrendCaptureRouteImport.update({
     id: '/api/public/hooks/trend-capture',
@@ -202,7 +209,7 @@ export interface FileRoutesByFullPath {
   '/fluxos': typeof FluxosRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
@@ -232,7 +240,7 @@ export interface FileRoutesByTo {
   '/fluxos': typeof FluxosRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -244,6 +252,7 @@ export interface FileRoutesByTo {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
@@ -264,7 +273,7 @@ export interface FileRoutesById {
   '/fluxos': typeof FluxosRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/agenda/acelera-ia': typeof AgendaAceleraIaRoute
+  '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
   '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
@@ -276,6 +285,7 @@ export interface FileRoutesById {
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/agenda/': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
   '/api/public/hooks/auto-pilot-tick': typeof ApiPublicHooksAutoPilotTickRoute
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda/trends'
     | '/agenda/'
+    | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda/trends'
     | '/agenda'
+    | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
@@ -370,6 +382,7 @@ export interface FileRouteTypes {
     | '/agenda/templates'
     | '/agenda/trends'
     | '/agenda/'
+    | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
     | '/api/public/hooks/auto-pilot-tick'
@@ -539,6 +552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAceleraGenerateBatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agenda/acelera-ia/historico': {
+      id: '/agenda/acelera-ia/historico'
+      path: '/historico'
+      fullPath: '/agenda/acelera-ia/historico'
+      preLoaderRoute: typeof AgendaAceleraIaHistoricoRouteImport
+      parentRoute: typeof AgendaAceleraIaRoute
+    }
     '/api/public/hooks/trend-capture': {
       id: '/api/public/hooks/trend-capture'
       path: '/api/public/hooks/trend-capture'
@@ -612,8 +632,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AgendaAceleraIaRouteChildren {
+  AgendaAceleraIaHistoricoRoute: typeof AgendaAceleraIaHistoricoRoute
+}
+
+const AgendaAceleraIaRouteChildren: AgendaAceleraIaRouteChildren = {
+  AgendaAceleraIaHistoricoRoute: AgendaAceleraIaHistoricoRoute,
+}
+
+const AgendaAceleraIaRouteWithChildren = AgendaAceleraIaRoute._addFileChildren(
+  AgendaAceleraIaRouteChildren,
+)
+
 interface AgendaRouteChildren {
-  AgendaAceleraIaRoute: typeof AgendaAceleraIaRoute
+  AgendaAceleraIaRoute: typeof AgendaAceleraIaRouteWithChildren
   AgendaAprovacaoRoute: typeof AgendaAprovacaoRoute
   AgendaDebugRoute: typeof AgendaDebugRoute
   AgendaFilaRoute: typeof AgendaFilaRoute
@@ -628,7 +660,7 @@ interface AgendaRouteChildren {
 }
 
 const AgendaRouteChildren: AgendaRouteChildren = {
-  AgendaAceleraIaRoute: AgendaAceleraIaRoute,
+  AgendaAceleraIaRoute: AgendaAceleraIaRouteWithChildren,
   AgendaAprovacaoRoute: AgendaAprovacaoRoute,
   AgendaDebugRoute: AgendaDebugRoute,
   AgendaFilaRoute: AgendaFilaRoute,

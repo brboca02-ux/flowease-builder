@@ -21,8 +21,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Eye, AlertTriangle, Square } from "lucide-react";
+import { Sparkles, Eye, AlertTriangle, Square, History } from "lucide-react";
 import { toast } from "sonner";
 
 import { ReferenceUploader } from "./ReferenceUploader";
