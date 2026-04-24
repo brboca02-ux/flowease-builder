@@ -30,6 +30,8 @@ const STORAGE_BUCKET = "acelera-creatives";
 const MAX_CONCURRENCY = 4;
 const SLOT_TIMEOUT_MS = 50_000;
 const HEARTBEAT_MS = 15_000;
+const BATCH_HARD_TIMEOUT_MS = 10 * 60_000; // safety: aborta lote travado após 10min
+const SLOT_START_STAGGER_MS = 250; // evita burst inicial no AI Gateway
 
 type AdminClient = SupabaseClient<Database>;
 
