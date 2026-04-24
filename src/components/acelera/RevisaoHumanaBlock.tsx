@@ -298,12 +298,26 @@ function RevisaoCard({
               {item.cta ?? <span className="italic text-white/40">ausente</span>}
             </dd>
           </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-white/40">Enviado há:</dt>
-            <dd className="font-medium text-white/70 tabular-nums">
-              {formatRelativeTime(ageMin)}
-            </dd>
-          </div>
+          {item.lifecycle === "aprovado" && item.scheduledFor ? (
+            <div className="flex justify-between gap-2">
+              <dt className="text-emerald-300/70">Agendar em:</dt>
+              <dd className="font-medium text-emerald-200 tabular-nums">
+                {new Date(item.scheduledFor).toLocaleString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </dd>
+            </div>
+          ) : (
+            <div className="flex justify-between gap-2">
+              <dt className="text-white/40">Enviado há:</dt>
+              <dd className="font-medium text-white/70 tabular-nums">
+                {formatRelativeTime(ageMin)}
+              </dd>
+            </div>
+          )}
         </dl>
 
         <Button

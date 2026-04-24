@@ -133,8 +133,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   function handleRegenerate() {
     persistCopyIfNeeded();
     regenerate(current.id);
-    toast.message("Criativo reanalisado", {
-      description: "Score, alertas e prompt foram atualizados a partir do contexto atual.",
+    toast.success("Copy regenerada", {
+      description:
+        "Geramos uma nova versão com hook e fechamento diferentes. Score recalculado.",
     });
   }
 
@@ -167,8 +168,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setSubmitting(true);
     persistCopyIfNeeded();
     approve(current.id);
-    toast.success(`"${current.title}" aprovado e enviado para agendamento`, {
-      description: "Movido para 'Prontos para Agendar' dentro do Acelera IA.",
+    toast.success(`"${current.title}" aprovado e pronto para agendar`, {
+      description:
+        "Mock: payload de agendamento preparado dentro do Acelera IA. Será enviado quando a integração com o backend estiver ativa.",
     });
     setTimeout(onClose, 350);
   }
