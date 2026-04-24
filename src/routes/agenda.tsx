@@ -21,6 +21,7 @@ import {
   ListOrdered,
   Sparkles,
 } from "lucide-react";
+import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 
 export const Route = createFileRoute("/agenda")({
   head: () => ({
@@ -131,6 +132,9 @@ function AgendaLayout() {
 
       {/* Tab nav — fixed, sliding indicator */}
       <TabNav />
+
+      {/* Global system health banner (jobs travados, autopilot com erro). */}
+      <SystemHealthBanner />
 
       {/* Main content — independent scroll area */}
       <main className="flex-1 overflow-y-auto">
