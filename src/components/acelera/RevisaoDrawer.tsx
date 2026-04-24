@@ -54,7 +54,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   }, [item?.id, item?.copy]);
 
   if (!item) return null;
-  const meta = STATUS_META[item.status];
+  const current = item;
+  const meta = STATUS_META[current.status];
 
   function handleEditCopy() {
     setEditing(true);
