@@ -212,7 +212,8 @@ async function uploadDataUrl(args: {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
-  const path = `${args.userId}/${args.batchId}/${String(args.index).padStart(3, "0")}.${ext}`;
+  // sufixo único — evita o navegador servir imagem antiga em retry/regen
+  const path = `${args.userId}/${args.batchId}/${String(args.index).padStart(3, "0")}-${Date.now().toString(36)}.${ext}`;
   const { error } = await args.admin.storage
     .from(STORAGE_BUCKET)
     .upload(path, bytes, { contentType: mime, upsert: true });
