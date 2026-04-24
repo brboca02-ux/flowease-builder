@@ -17,6 +17,8 @@ import { PostDetailPanel } from "@/components/agenda/PostDetailPanel";
 import { PainInjectionBar } from "@/components/agenda/PainInjectionBar";
 import { CompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/ModelosNavigation";
+import { PostListSkeleton } from "@/components/agenda/skeletons/PostListSkeleton";
+import { QueryErrorState } from "@/components/agenda/QueryErrorState";
 import { formatScheduledLocal } from "@/lib/timezone";
 import { FileEdit, CalendarClock, Copy, Trash2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +40,7 @@ function RascunhosPage() {
   useRealtimePosts();
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
-  const { data: drafts = [], isLoading } = useDrafts();
+  const { data: drafts = [], isLoading, isError, error, refetch } = useDrafts();
   const update = useUpdatePost();
   const del = useDeletePost();
   const dup = useDuplicatePost();
