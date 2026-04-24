@@ -41,8 +41,21 @@ function formatPayload(payload: Record<string, unknown>): string {
     .join(" · ");
 }
 
-export function JobLogsViewer({ jobId }: { jobId: string | null }) {
-  const { data: logs = [], isLoading, isError, error } = useCreativeJobLogs(jobId);
+export function JobLogsViewer({
+  jobId,
+  isActive = true,
+}: {
+  jobId: string | null;
+  /**
+   * Quando false, desativa polling de 5s e mantém os logs em cache "infinito"
+   * (jobs concluídos não geram mais eventos).
+   */
+  isActive?: boolean;
+}) {
+  const { data: logs = [], isLoading, isError, error } = useCreativeJobLogs(
+    jobId,
+    { isActive },
+  );
 
   if (!jobId) return null;
 
