@@ -92,12 +92,15 @@ function HighlightedTitle({ text, keyword }: { text: string; keyword?: string | 
 
 export function TrendScraper() {
   const [url, setUrl] = useState("");
+  const [rawText, setRawText] = useState("");
+  const [showManualInput, setShowManualInput] = useState(false);
   const [idioma, setIdioma] = useState("pt-BR");
   const [template, setTemplate] =
     useState<NonNullable<GenerationInfo["template_escolhido"]>>("educar");
   const [force, setForce] = useState(false);
   const [keywordsAlvo, setKeywordsAlvo] = useState<string[]>([]);
 
+  const { scrape: deterministicScrape, loading: deterministicLoading, data: deterministicData, error: deterministicError, reset: resetDeterministic } = useDeterministicScrape();
   const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
   const regen = useRegenerateDraft();
   const titleDraftMut = useGenerateTitleDraft();
@@ -110,6 +113,7 @@ export function TrendScraper() {
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTitle, setActiveTitle] = useState<{ texto: string; estilo: TitleStyle } | null>(null);
+
 
   // Pré-geração invisível
   const preloadedKeyRef = useRef<string | null>(null);
