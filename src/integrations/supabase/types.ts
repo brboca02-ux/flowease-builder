@@ -1543,6 +1543,7 @@ export type Database = {
           default_buffer_profile_id: string | null
           display_name: string | null
           is_admin: boolean | null
+          migrated_from_anon: boolean | null
           notes: string | null
           timezone: string
           updated_at: string
@@ -1555,6 +1556,7 @@ export type Database = {
           default_buffer_profile_id?: string | null
           display_name?: string | null
           is_admin?: boolean | null
+          migrated_from_anon?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -1567,6 +1569,7 @@ export type Database = {
           default_buffer_profile_id?: string | null
           display_name?: string | null
           is_admin?: boolean | null
+          migrated_from_anon?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -2056,6 +2059,10 @@ export type Database = {
       check_usage_quota: { Args: never; Returns: boolean }
       check_user_generation_limit: {
         Args: { p_user_id: string }
+        Returns: boolean
+      }
+      check_visitor_abuse: {
+        Args: { p_fingerprint: string; p_ip: string }
         Returns: boolean
       }
       claim_creative_jobs: {
