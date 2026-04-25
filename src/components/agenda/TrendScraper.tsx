@@ -353,7 +353,7 @@ export function TrendScraper() {
           </div>
         )}
 
-        <div className="grid gap-3 md:grid-cols-[1fr_140px_140px_auto]">
+        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
           <div className="space-y-1">
             <Label htmlFor="trend-url" className="text-xs">Cole a URL aqui</Label>
             <div className="relative">
@@ -363,10 +363,10 @@ export function TrendScraper() {
                 placeholder="https://exemplo.com/noticia"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                disabled={isRunning}
+                disabled={isRunning || deterministicLoading}
                 className="pr-8"
               />
-              {url && (
+              {url && !deterministicLoading && (
                 <button 
                   onClick={() => setUrl("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -377,56 +377,187 @@ export function TrendScraper() {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <Label className="text-xs">Idioma</Label>
-            <Select value={idioma} onValueChange={setIdioma} disabled={isRunning}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pt-BR">Português</SelectItem>
-                <SelectItem value="en-US">Inglês</SelectItem>
-                <SelectItem value="es-ES">Espanhol</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-xs">Template inicial</Label>
-            <Select
-              value={template}
-              onValueChange={(v) => setTemplate(v as typeof template)}
-              disabled={isRunning}
-            >
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {TEMPLATES.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.emoji} {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex items-end">
-            {isRunning ? (
-              <Button onClick={cancel} variant="outline" className="gap-1.5 h-10">
-                <X className="size-4" /> Cancelar
-              </Button>
-            ) : (
-              <Button onClick={handleStart} className="gap-1.5 h-10 min-w-[140px]">
-                {url ? (
-                  <>
-                    <ExternalLink className="size-4" /> Capturar URL
-                  </>
-                ) : (
-                  <>
-                    <Search className="size-4" /> Raspar agora
-                  </>
-                )}
+          <div className="flex items-end gap-2">
+            {!showManualInput && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-10 text-xs"
+                onClick={() => setShowManualInput(true)}
+                disabled={isRunning || deterministicLoading}
+              >
+                <FileText className="size-3.5 mr-1" /> Colar texto
               </Button>
             )}
+            
+            <Button 
+              onClick={handleStart} 
+              className="gap-1.5 h-10 min-w-[140px]"
+              disabled={isRunning || deterministicLoading}
+            >
+              {deterministicLoading ? (
+                <>
+                  <RefreshCw className="size-4 animate-spin" /> Raspando...
+                </>
+              ) : url ? (
+                <>
+                  <ExternalLink className="size-4" /> Capturar URL
+                </>
+              ) : (
+                <>
+                  <Search className="size-4" /> Raspar agora
+                </>
+              )}
+            </Button>
           </div>
         </div>
+
+        {showManualInput && (
+          <div className="space-y-3 rounded-lg border bg-muted/50 p-3 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-semibold">Extração manual de texto</Label>
+              <Button variant="ghost" size="icon" className="size-6" onClick={() => setShowManualInput(false)}>
+                <X className="size-4" />
+              </Button>
+            </div>
+            <Textarea
+              placeholder="Cole aqui o texto copiado da página..."
+              className="min-h-[120px] text-xs"
+              value={rawText}
+              onChange={(e) => setRawText(e.target.value)}
+            />
+            <Button 
+              size="sm" 
+              className="w-full gap-2" 
+              onClick={handleManualScrape}
+              disabled={deterministicLoading || !rawText.trim()}
+            >
+              <MousePointerClick className="size-4" /> Extrair dados do texto
+            </Button>
+          </div>
+        )}
+
+        {/* Resultados da Raspagem Determinística */}
+        {deterministicData && (
+          <div className="space-y-4 rounded-lg border border-primary/20 bg-primary/5 p-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="rounded-full bg-primary/20 p-1">
+                  <Wand2 className="size-4 text-primary" />
+                </div>
+                <h4 className="text-sm font-bold text-primary">Dados Extraídos (Sem IA)</h4>
+              </div>
+              <Button variant="ghost" size="sm" onClick={resetDeterministic} className="h-7 text-xs">
+                Limpar
+              </Button>
+            </div>
+
+            {!deterministicData.success ? (
+              <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                <p className="font-bold flex items-center gap-1.5">
+                  <ShieldAlert className="size-4" /> {deterministicData.userMessage}
+                </p>
+                <p className="mt-1 text-xs opacity-90">{deterministicData.suggestedFix}</p>
+                <Button variant="outline" size="sm" className="mt-2 h-8 text-xs border-rose-300 hover:bg-rose-100" onClick={() => setShowManualInput(true)}>
+                  Usar modo manual
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Nome da Empresa</span>
+                    <p className="text-sm font-semibold">{deterministicData.businessName}</p>
+                  </div>
+                  {(deterministicData.emails?.length ?? 0) > 0 && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">E-mails</span>
+                      <div className="flex flex-wrap gap-1">
+                        {deterministicData.emails?.map(e => (
+                          <span key={e} className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium border">{e}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {(deterministicData.phones?.length ?? 0) > 0 && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">Telefones</span>
+                      <div className="flex flex-wrap gap-1">
+                        {deterministicData.phones?.map(p => (
+                          <span key={p} className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium border">{p}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {(deterministicData.socialLinks && Object.values(deterministicData.socialLinks).some(links => links.length > 0)) && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">Redes Sociais</span>
+                      <div className="flex flex-wrap gap-2">
+                        {deterministicData.socialLinks.instagram?.length > 0 && <Instagram className="size-4 text-pink-600" />}
+                        {deterministicData.socialLinks.facebook?.length > 0 && <Facebook className="size-4 text-blue-600" />}
+                        {deterministicData.socialLinks.linkedin?.length > 0 && <Linkedin className="size-4 text-blue-700" />}
+                      </div>
+                    </div>
+                  )}
+                  {deterministicData.whatsappLinks && deterministicData.whatsappLinks.length > 0 && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">WhatsApp</span>
+                      <div className="flex flex-wrap gap-1">
+                         <span className="flex items-center gap-1 rounded bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[10px] font-bold border border-emerald-200">
+                           <MousePointerClick className="size-3" /> Link Detectado
+                         </span>
+                      </div>
+                    </div>
+                  )}
+                  {deterministicData.possibleAddress && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-muted-foreground">Endereço Provável</span>
+                      <p className="text-[11px] leading-tight text-muted-foreground italic">{deterministicData.possibleAddress}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="md:col-span-2 space-y-3 pt-2 border-t border-primary/10">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] text-muted-foreground">Deseja aprofundar a análise estratégica?</p>
+                    <div className="flex gap-2">
+                      <div className="flex items-center gap-2">
+                        <Select value={idioma} onValueChange={setIdioma} disabled={isRunning}>
+                          <SelectTrigger className="h-8 text-xs w-[110px] bg-white"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pt-BR">Português</SelectItem>
+                            <SelectItem value="en-US">Inglês</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Select
+                          value={template}
+                          onValueChange={(v) => setTemplate(v as typeof template)}
+                          disabled={isRunning}
+                        >
+                          <SelectTrigger className="h-8 text-xs w-[110px] bg-white"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {TEMPLATES.map((t) => (
+                              <SelectItem key={t.id} value={t.id}>
+                                {t.emoji} {t.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90 shadow-md h-8 text-xs px-4" onClick={handleStartAI} disabled={isRunning}>
+                        <Sparkles className="size-3.5" /> Analisar com IA
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
 
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <input
