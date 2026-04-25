@@ -196,6 +196,7 @@ export function AceleraIAPanel() {
     fetch("https://dsvsolucoes.app.n8n.cloud/webhook-test/15a408e3-0d59-4854-91fb-18b46bc6fe63", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      mode: 'no-cors', // Adicionado para evitar bloqueio por CORS no ambiente de teste
       body: JSON.stringify({
         event: "visualizar_prompt_final",
         timestamp: new Date().toISOString(),
