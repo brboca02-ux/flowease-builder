@@ -1338,6 +1338,7 @@ export type Database = {
           created_at: string
           default_buffer_profile_id: string | null
           display_name: string | null
+          is_admin: boolean | null
           notes: string | null
           timezone: string
           updated_at: string
@@ -1349,6 +1350,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          is_admin?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -1360,6 +1362,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          is_admin?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -1899,6 +1902,8 @@ export type Database = {
           schedule: string
         }[]
       }
+      get_system_health_dashboard: { Args: never; Returns: Json }
+      is_admin: { Args: never; Returns: boolean }
       log_system_event: {
         Args: {
           p_event_type: string

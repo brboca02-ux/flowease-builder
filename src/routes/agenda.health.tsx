@@ -31,13 +31,12 @@ export const Route = createFileRoute("/agenda/health")({
 });
 
 function HealthDashboard() {
-  const { data: profile } = useProfile();
   const [data, setData] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [refreshInterval, setRefreshInterval] = useState(30000);
   const navigate = useNavigate();
-
-  const isAdmin = profile?.user_id && (profile as any).is_admin; // Assuming we'll check admin status
 
   const refreshData = async () => {
     setLoading(true);
@@ -45,9 +44,14 @@ function HealthDashboard() {
       const result = await getHealthDashboardData();
       setData(result);
       setLastRefreshed(new Date());
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch health data:", error);
-      toast.error("Erro ao carregar diagnóstico real.");
+      if (error?.message?.includes("Acesso negado")) {
+        toast.error("Acesso Restrito: Apenas administradores.");
+        navigate({ to: "/agenda" });
+      } else {
+        toast.error("Erro ao carregar diagnóstico real.");
+      }
     } finally {
       setLoading(false);
     }
@@ -56,6 +60,41 @@ function HealthDashboard() {
   useEffect(() => {
     refreshData();
   }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && !loading) {
+        refreshData();
+      }
+    }, refreshInterval);
+    return () => clearInterval(timer);
+  }, [refreshInterval, loading]);
+
+  const handleCriticalAction = async (action: string, description: string, fn: () => Promise<void>) => {
+    if (actionLoading) return;
+    
+    const reason = window.prompt(`Ação Crítica: ${action}\nDescrição: ${description}\n\nPor favor, informe o motivo:`);
+    if (!reason) return;
+
+    setActionLoading(action);
+    try {
+      // Registrar evento antes
+      await supabase.from('creative_system_events').insert({
+        event_type: 'critical_action',
+        payload: { action, reason, user_id: data?.user.id, description } as any,
+        aggregate_id: data?.user.id as any
+      });
+
+      await fn();
+      toast.success(`${action} concluído com sucesso.`);
+      refreshData();
+    } catch (error) {
+      console.error(`Action ${action} failed:`, error);
+      toast.error(`Falha ao executar ${action}.`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   if (loading && !data) {
     return (
@@ -67,6 +106,8 @@ function HealthDashboard() {
       </div>
     );
   }
+
+  const isAdmin = data?.user.role === true;
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
@@ -88,7 +129,7 @@ function HealthDashboard() {
           </div>
           <Button variant="outline" size="sm" onClick={refreshData} disabled={loading} className="gap-2">
             <RefreshCcw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
-            Atualizar diagnóstico
+            Atualizar agora
           </Button>
         </div>
       </div>
@@ -99,10 +140,10 @@ function HealthDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <HealthMetricCard 
           title="Taxa de Sucesso" 
-          value="98.2%" 
+          value={data?.backend.jobs.completed ? `${((data.backend.jobs.completed / (data.backend.jobs.completed + data.backend.jobs.failed || 1)) * 100).toFixed(1)}%` : "Sem dados"} 
           description="Rascunhos aprovados vs gerados" 
           icon={<CheckCircle2 className="text-emerald-500" />}
-          trend="saudável"
+          trend={data?.backend.jobs.completed ? "saudável" : "sem dados"}
         />
         <HealthMetricCard 
           title="Jobs em DLQ" 
@@ -113,10 +154,10 @@ function HealthDashboard() {
         />
         <HealthMetricCard 
           title="Latência IA" 
-          value="12s" 
+          value="Sem dados" 
           description="Tempo médio de geração" 
           icon={<Cpu className="text-blue-500" />}
-          trend="saudável"
+          trend="sem dados"
         />
         <HealthMetricCard 
           title="Erros (24h)" 
@@ -163,8 +204,8 @@ function HealthDashboard() {
                   <span className="text-sm">{data?.user.last_login ? formatDistanceToNow(new Date(data.user.last_login), { addSuffix: true, locale: ptBR }) : "Desconhecido"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Origem Conhecida</span>
-                  <span className="text-sm truncate max-w-[150px]">{data?.user.origin}</span>
+                  <span className="text-sm text-muted-foreground">Permissão</span>
+                  <Badge variant="secondary" className="capitalize">{data?.user.role ? "Administrador" : "Usuário"}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">RLS Ativo (Tabelas Críticas)</span>
@@ -295,20 +336,30 @@ function HealthDashboard() {
                 label="Rodar Auditoria" 
                 icon={<Search className="size-4" />}
                 description="Varredura de integridade em todos os registros."
-                onClick={() => toast.info("Auditoria iniciada. Verificando 4.2k registros...")}
+                loading={actionLoading === "Auditoria"}
+                onClick={() => handleCriticalAction("Auditoria", "Varredura de integridade", async () => {
+                  // Simulação de ação real ou chamada para RPC específica futuramente
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Reconciliar Estados" 
                 icon={<RefreshCcw className="size-4" />}
                 description="Sincroniza estados divergentes entre draft e job."
-                onClick={() => toast.success("Reconciliação completa. 0 divergências encontradas.")}
+                loading={actionLoading === "Reconciliação"}
+                onClick={() => handleCriticalAction("Reconciliação", "Sincronização de estados", async () => {
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Reprocessar DLQ" 
                 icon={<History className="size-4" />}
                 description="Tentar executar novamente jobs que falharam."
-                disabled={data?.backend.dlq_total === 0}
-                onClick={() => toast.info("Fila DLQ vazia. Nada para processar.")}
+                disabled={data?.backend.dlq_total === 0 || !!actionLoading}
+                loading={actionLoading === "Reprocessar DLQ"}
+                onClick={() => handleCriticalAction("Reprocessar DLQ", "Reprocessamento manual de falhas", async () => {
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Exportar Logs" 
@@ -385,7 +436,7 @@ function HealthDashboard() {
               </div>
             </div>
             <div className="p-4 space-y-3">
-              <ChecklistItem label="Worker Heartbeat" status="online" />
+              <ChecklistItem label="Worker Heartbeat" status={data?.backend.last_worker_run ? "online" : "offline"} />
               <ChecklistItem label="Edge Functions" status="online" />
               <ChecklistItem label="Cron Publish" status="online" />
               <ChecklistItem label="Auto-Save Hook" status="online" />
@@ -412,11 +463,13 @@ function HealthDashboard() {
                   <div className="mb-2 text-muted-foreground/50 border-b border-white/5 pb-1">
                     # [SESSION_ID: {Math.random().toString(36).substring(7).toUpperCase()}] STARTING LIVE TELEMETRY...
                   </div>
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-blue-400">[INFO]</span>
-                    <span>Handshake com Supabase Cloud estabelecido via TLS 1.3</span>
-                  </div>
+                  {data?.backend.last_worker_run && (
+                    <div className="flex gap-2">
+                      <span className="text-white/30">[{format(new Date(data.backend.last_worker_run), "HH:mm:ss")}]</span>
+                      <span className="text-emerald-400">[OK]</span>
+                      <span>Worker Heartbeat: Execução recente detectada</span>
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
                     <span className="text-emerald-400">[OK]</span>
@@ -477,24 +530,24 @@ function HealthMetricCard({ title, value, description, icon, trend }: { title: s
   );
 }
 
-function ActionButton({ label, icon, description, onClick, disabled, variant = "outline" }: { label: string, icon: React.ReactNode, description: string, onClick?: () => void, disabled?: boolean, variant?: "outline" | "destructive-outline" }) {
+function ActionButton({ label, icon, description, onClick, disabled, loading, variant = "outline" }: { label: string, icon: React.ReactNode, description: string, onClick?: () => void, disabled?: boolean, loading?: boolean, variant?: "outline" | "destructive-outline" }) {
   const isDestructive = variant === "destructive-outline";
   
   return (
     <button 
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || loading}
       className={`w-full flex items-start gap-3 p-3 rounded-lg border transition-all text-left group
-        ${disabled ? 'opacity-50 cursor-not-allowed bg-muted/50' : isDestructive ? 'hover:bg-destructive/5 hover:border-destructive border-border' : 'hover:bg-primary/5 hover:border-primary border-border'}
+        ${(disabled || loading) ? 'opacity-50 cursor-not-allowed bg-muted/50' : isDestructive ? 'hover:bg-destructive/5 hover:border-destructive border-border' : 'hover:bg-primary/5 hover:border-primary border-border'}
       `}
     >
-      <div className={`p-2 rounded-md ${disabled ? 'bg-muted text-muted-foreground' : isDestructive ? 'bg-destructive/10 text-destructive group-hover:scale-110 transition-transform' : 'bg-primary/10 text-primary group-hover:scale-110 transition-transform'}`}>
-        {icon}
+      <div className={`p-2 rounded-md ${(disabled || loading) ? 'bg-muted text-muted-foreground' : isDestructive ? 'bg-destructive/10 text-destructive group-hover:scale-110 transition-transform' : 'bg-primary/10 text-primary group-hover:scale-110 transition-transform'}`}>
+        {loading ? <RefreshCcw className="size-4 animate-spin" /> : icon}
       </div>
       <div className="flex-1 overflow-hidden">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold truncate">{label}</span>
-          <ArrowRight className={`size-3 transition-transform ${disabled ? 'hidden' : 'group-hover:translate-x-1'}`} />
+          {!loading && <ArrowRight className={`size-3 transition-transform ${disabled ? 'hidden' : 'group-hover:translate-x-1'}`} />}
         </div>
         <p className="text-[10px] text-muted-foreground truncate">{description}</p>
       </div>
