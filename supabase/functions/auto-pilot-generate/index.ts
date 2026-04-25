@@ -1,6 +1,6 @@
-// Edge function: generate weekly batch of Instagram posts via Lovable AI
-// DSV Soluções context: recuperação de crédito.
-// Single batch JSON call (cost-optimized). Failover with simplified safe prompt.
+// Edge function: auto-pilot-generate
+// Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
+// Foco em DSV Soluções.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -108,7 +108,7 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
 
 async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
   const body: Record<string, unknown> = {
-    model: "google/gemini-2.5-flash",
+    model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
     messages: [
       { role: "system", content: prompt.system },
       { role: "user", content: prompt.user },
@@ -118,11 +118,19 @@ async function callBatchAI(prompt: { system: string; user: string }, useTools: b
     body.tools = [BATCH_TOOL];
     body.tool_choice = { type: "function", function: { name: "generate_weekly_batch" } };
   }
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await fetch(
+    Deno.env.get("GEMINI_API_KEY") 
+      ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+      : "https://ai.gateway.lovable.dev/v1/chat/completions",
+    {
+      method: "POST",
+      headers: { 
+        Authorization: `Bearer ${Deno.env.get("GEMINI_API_KEY") || LOVABLE_API_KEY}`, 
+        "Content-Type": "application/json" 
+      },
+      body: JSON.stringify(body),
+    }
+  );
   if (res.status === 429) throw new Error("RATE_LIMIT");
   if (res.status === 402) throw new Error("CREDITS_EXHAUSTED");
   if (!res.ok) throw new Error(`AI_HTTP_${res.status}`);

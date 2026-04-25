@@ -154,7 +154,7 @@ Atmosfera: conquista, autoridade, liberdade financeira.`;
 async function uploadDataUrl(args: {
   dataUrl: string;
   userId: string;
-  supabase: ReturnType<typeof createClient>;
+  supabase: any;
 }): Promise<{ path: string; mime: string } | null> {
   const m = args.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
   if (!m) return null;
