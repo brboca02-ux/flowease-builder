@@ -562,8 +562,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       set((s) => ({ items: { ...s.items, [id]: updated } }));
     }
   },
+  regenerate: async (id, forceLocal = false) => {
 
-    const cur = get().items[id];
     if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
 
