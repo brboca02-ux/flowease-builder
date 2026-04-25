@@ -559,7 +559,7 @@ export function TrendScraper() {
         )}
 
 
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className={cn("flex items-center gap-2 text-xs text-muted-foreground", !deterministicData && "hidden")}>
           <input
             type="checkbox"
             checked={force}
