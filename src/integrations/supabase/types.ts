@@ -363,6 +363,42 @@ export type Database = {
           },
         ]
       }
+      creative_brands: {
+        Row: {
+          created_at: string | null
+          font_family: string | null
+          id: string
+          is_default: boolean | null
+          logo_url: string | null
+          name: string
+          primary_color: string | null
+          secondary_color: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          font_family?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          font_family?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name?: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       creative_draft_versions: {
         Row: {
           copy: string | null
@@ -407,6 +443,7 @@ export type Database = {
           alerts: string[] | null
           base_prompt: string | null
           batch_id: string | null
+          brand_id: string | null
           category: string | null
           confidence_score: number | null
           consumed_at: string | null
@@ -434,6 +471,7 @@ export type Database = {
           prompt_auto_generated: boolean | null
           reference_image_url: string | null
           regen_count: number | null
+          render_config: Json | null
           schedule_payload: Json | null
           scheduled_for: string | null
           score: number | null
@@ -442,6 +480,7 @@ export type Database = {
           source_post_id: string | null
           status: string
           suggestions: string[] | null
+          template_id: string | null
           thumbnail: string | null
           title: string | null
           updated_at: string
@@ -455,6 +494,7 @@ export type Database = {
           alerts?: string[] | null
           base_prompt?: string | null
           batch_id?: string | null
+          brand_id?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -482,6 +522,7 @@ export type Database = {
           prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
           regen_count?: number | null
+          render_config?: Json | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
@@ -490,6 +531,7 @@ export type Database = {
           source_post_id?: string | null
           status?: string
           suggestions?: string[] | null
+          template_id?: string | null
           thumbnail?: string | null
           title?: string | null
           updated_at?: string
@@ -503,6 +545,7 @@ export type Database = {
           alerts?: string[] | null
           base_prompt?: string | null
           batch_id?: string | null
+          brand_id?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -530,6 +573,7 @@ export type Database = {
           prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
           regen_count?: number | null
+          render_config?: Json | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
@@ -538,6 +582,7 @@ export type Database = {
           source_post_id?: string | null
           status?: string
           suggestions?: string[] | null
+          template_id?: string | null
           thumbnail?: string | null
           title?: string | null
           updated_at?: string
@@ -555,6 +600,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "creative_drafts_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "creative_brands"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "creative_drafts_source_post_id_fkey"
             columns: ["source_post_id"]
             isOneToOne: false
@@ -566,6 +618,13 @@ export type Database = {
             columns: ["source_post_id"]
             isOneToOne: false
             referencedRelation: "recommended_bases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_drafts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "creative_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -580,8 +639,10 @@ export type Database = {
           image_url: string | null
           job_id: string
           prompt: string
+          render_output: string | null
           slot_index: number
           status: string
+          template_id: string | null
           updated_at: string
           user_id: string
           variation: string | null
@@ -595,8 +656,10 @@ export type Database = {
           image_url?: string | null
           job_id: string
           prompt: string
+          render_output?: string | null
           slot_index: number
           status?: string
+          template_id?: string | null
           updated_at?: string
           user_id: string
           variation?: string | null
@@ -610,8 +673,10 @@ export type Database = {
           image_url?: string | null
           job_id?: string
           prompt?: string
+          render_output?: string | null
           slot_index?: number
           status?: string
+          template_id?: string | null
           updated_at?: string
           user_id?: string
           variation?: string | null
@@ -622,6 +687,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "creative_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_job_items_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "creative_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -811,6 +883,42 @@ export type Database = {
           id?: number
           payload?: Json | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      creative_templates: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          format: string
+          id: string
+          is_active: boolean | null
+          layout_definition: Json
+          name: string
+          slug: string
+          thumbnail_url: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          layout_definition: Json
+          name: string
+          slug: string
+          thumbnail_url?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          layout_definition?: Json
+          name?: string
+          slug?: string
+          thumbnail_url?: string | null
         }
         Relationships: []
       }

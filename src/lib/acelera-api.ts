@@ -106,6 +106,8 @@ export function useAceleraBatch() {
           variations: payload.variations,
           useAI: payload.useAI,
           setup: payload.setup,
+          template_id: payload.setup?.template_id, // Passar template_id explicitamente se necessário
+          render_config: payload.setup?.render_config,
           idempotency_key,
           draft_id: payload.draftId,
           user_id: user.id
