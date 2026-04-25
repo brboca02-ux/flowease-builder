@@ -654,31 +654,41 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const cur = get().items[id];
     if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
     
-    const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-    if (blockIndex === -1) return;
-    
-    const block = cur.creativeVariation.blocks[blockIndex];
-    const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
-    
-    const nextBlocks = [...cur.creativeVariation.blocks];
-    nextBlocks[blockIndex] = newBlock;
-    
-    const nextVariation = {
-      ...cur.creativeVariation,
-      blocks: nextBlocks,
-      totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
-    };
-    
-    const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
-    const updated = recomputeDerived(cur, {
-      copy: nextCopy,
-      creativeVariation: nextVariation
-    });
-    
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
+    const blockKey = `${id}-${type}`;
+    set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
+
+    // Simulação de debounce de 800ms
+    await new Promise(r => setTimeout(r, 800));
+
+    try {
+      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+      if (blockIndex === -1) return;
+      
+      const block = cur.creativeVariation.blocks[blockIndex];
+      const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+      
+      const nextBlocks = [...cur.creativeVariation.blocks];
+      nextBlocks[blockIndex] = newBlock;
+      
+      const nextVariation = {
+        ...cur.creativeVariation,
+        blocks: nextBlocks,
+        totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
+      };
+      
+      const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
+      const updated = recomputeDerived(cur, {
+        copy: nextCopy,
+        creativeVariation: nextVariation
+      });
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
+        set((s) => ({ items: { ...s.items, [id]: updated } }));
+      }
+    } finally {
+      set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
     }
   },
   regenerate: async (id, forceLocal = false) => {
