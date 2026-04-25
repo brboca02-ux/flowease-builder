@@ -83,8 +83,27 @@ export type CreateCreativeDraftInput = {
 export function useCreateCreativeDraft() {
   return useMutation({
     mutationFn: async (input: CreateCreativeDraftInput) => {
-      const r = await createCreativeDraft({ data: input });
-      return r;
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+      
+      const { data: row, error } = await supabase
+        .from("creative_drafts")
+        .insert({
+          user_id: userId,
+          source_post_id: input.sourcePostId ?? null,
+          origin_screen: input.originScreen,
+          product_info: input.productInfo,
+          base_prompt: input.basePrompt ?? "",
+          reference_image_url: input.referenceImageUrl ?? null,
+          variations: input.variations ?? [],
+          count: input.count ?? 12,
+          status: "ready",
+        })
+        .select("id, created_at")
+        .single();
+
+      if (error) throw new Error(`Falha ao criar base: ${error.message}`);
+      return { draftId: row.id, createdAt: row.created_at };
     },
   });
 }
