@@ -860,12 +860,43 @@ export function TrendScraper() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5">
+          <div className="flex flex-wrap gap-2 pt-2 border-t dark:border-white/10">
+            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5 h-8 text-[11px] font-bold">
               <Save className="size-3.5" /> Copiar texto
             </Button>
-            <Button onClick={reset} variant="ghost" size="sm" className="gap-1.5">
-              <RefreshCw className="size-3.5" /> Nova raspagem
+            
+            <div className="flex items-center gap-1.5 ml-auto">
+              <Button 
+                onClick={() => handleRegenerate("convencer")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-rose-600 border-rose-200 hover:bg-rose-50"
+                disabled={regen.isPending}
+              >
+                Versão Agressiva
+              </Button>
+              <Button 
+                onClick={() => handleRegenerate("inspirar")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-blue-600 border-blue-200 hover:bg-blue-50"
+                disabled={regen.isPending}
+              >
+                Versão Suave
+              </Button>
+              <Button 
+                onClick={() => handleRegenerate("educar")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-slate-600 border-slate-200 hover:bg-slate-50"
+                disabled={regen.isPending}
+              >
+                Institucional
+              </Button>
+            </div>
+
+            <Button onClick={reset} variant="ghost" size="sm" className="gap-1.5 h-8 text-[10px] text-muted-foreground ml-auto">
+              <RefreshCw className="size-3" /> Nova raspagem
             </Button>
           </div>
         </Card>
