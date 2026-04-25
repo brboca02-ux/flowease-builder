@@ -204,8 +204,8 @@ function HealthDashboard() {
                   <span className="text-sm">{data?.user.last_login ? formatDistanceToNow(new Date(data.user.last_login), { addSuffix: true, locale: ptBR }) : "Desconhecido"}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Origem Conhecida</span>
-                  <span className="text-sm truncate max-w-[150px]">{data?.user.origin}</span>
+                  <span className="text-sm text-muted-foreground">Permissão</span>
+                  <Badge variant="secondary" className="capitalize">{data?.user.role ? "Administrador" : "Usuário"}</Badge>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">RLS Ativo (Tabelas Críticas)</span>
