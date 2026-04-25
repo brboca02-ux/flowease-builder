@@ -548,7 +548,7 @@ export function TrendScraper() {
                         </Select>
                       </div>
                       <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90 shadow-md h-8 text-xs px-4" onClick={handleStartAI} disabled={isRunning}>
-                        <Sparkles className="size-3.5" /> Analisar com IA
+                        <Sparkles className="size-3.5" /> {isRunning ? "Analisando..." : "Analisar com IA"}
                       </Button>
                     </div>
                   </div>
