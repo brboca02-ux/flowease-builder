@@ -25,6 +25,8 @@ function TrendsPage() {
         </p>
       </header>
 
+      <TrendSignalGrid />
+
       <div className="flex gap-1 rounded-md border border-input p-1 w-fit">
         <button
           type="button"
