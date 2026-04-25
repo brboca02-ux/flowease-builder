@@ -79,6 +79,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [editing, setEditing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [versions, setVersions] = useState<any[]>([]);
+  const [isLoadingVersions, setIsLoadingVersions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [localInstruction, setLocalInstruction] = useState("");
@@ -92,6 +94,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const improveCopy = useRevisaoHumanaStore((s) => s.improveCopy);
   const regenerate = useRevisaoHumanaStore((s) => s.regenerate);
   const restoreVersion = useRevisaoHumanaStore((s) => s.restoreVersion);
+  const fetchVersions = useRevisaoHumanaStore((s) => s.fetchVersions);
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
   const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
@@ -132,9 +135,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       setEditing(false);
       setPromptOpen(false);
       setHistoryOpen(false);
+      setVersions([]);
       setSubmitting(false);
     }
   }, [item?.id, item?.copy]);
+
+  useEffect(() => {
+    if (historyOpen && item?.id) {
+      setIsLoadingVersions(true);
+      fetchVersions(item.id).then(v => {
+        setVersions(v);
+        setIsLoadingVersions(false);
+      });
+    }
+  }, [historyOpen, item?.id, fetchVersions]);
 
   const validation = useMemo(
     () => validateForApproval(editing ? copyDraft : item?.copy ?? ""),
@@ -240,16 +254,17 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     });
   }
 
-  function handleRestore(index: number) {
+  async function handleRestore(versionId: string) {
     if (isFrozen) return;
-    const ok = restoreVersion(current.id, index);
+    const ok = await restoreVersion(versionId);
     if (!ok) {
       toast.error("Não foi possível restaurar essa versão.");
       return;
     }
     toast.success("Versão restaurada", {
-      description: "A versão atual foi enviada para o histórico.",
+      description: "A versão anterior foi recuperada.",
     });
+    setHistoryOpen(false);
   }
 
   function handleReject() {
