@@ -269,8 +269,9 @@ function pickRotating<T>(arr: T[], seed: number): T {
  * Gera uma nova versão da copy alterando hook + reforço final, mantendo
  * o miolo do conteúdo. Usa um seed (ex: contador de regenerações) para
  * variar a saída a cada chamada sucessiva, sem ser totalmente aleatório.
+ * Agora aceita uma instrução opcional para guiar o fallback local.
  */
-export function regenerateCopy(copy: string, seed: number): string {
+export function regenerateCopy(copy: string, seed: number, instruction?: string): string {
   const text = (copy ?? "").trim();
   if (!text) return text;
 
@@ -279,10 +280,23 @@ export function regenerateCopy(copy: string, seed: number): string {
   const hasHook = lines.length > 0 && lines[0].length <= 80;
   const body = hasHook ? lines.slice(1) : lines;
 
-  const newHook = pickRotating(HOOKS, seed);
+  // Se houver instrução, tentamos incorporar no hook ou no miolo de forma simples
+  const useInstruction = instruction && instruction.trim().length > 3;
+  
+  let newHook = pickRotating(HOOKS, seed);
+  if (useInstruction) {
+    // Se instrução for curta, usa como prefixo do hook. Se longa, substitui.
+    const instr = instruction!.trim();
+    if (instr.length < 50) {
+      newHook = `${newHook} ${instr}`;
+    } else {
+      newHook = `🎯 Foco: ${instr}`;
+    }
+  }
+
   const closer = pickRotating(CLOSERS, seed + 1);
 
-  // Garante que body não está vazio — usa o texto original se for o caso.
+  // Garante body não está vazio — usa o texto original se for o caso.
   const bodyText = body.join("\n\n").trim() || text;
 
   // Evita duplicar closer se o texto já termina com o mesmo.
