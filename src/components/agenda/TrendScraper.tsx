@@ -379,12 +379,20 @@ export function TrendScraper() {
 
           <div className="flex items-end">
             {isRunning ? (
-              <Button onClick={cancel} variant="outline" className="gap-1.5">
+              <Button onClick={cancel} variant="outline" className="gap-1.5 h-10">
                 <X className="size-4" /> Cancelar
               </Button>
             ) : (
-              <Button onClick={handleStart} className="gap-1.5">
-                <Sparkles className="size-4" /> Raspar agora
+              <Button onClick={handleStart} className="gap-1.5 h-10 min-w-[140px]">
+                {url ? (
+                  <>
+                    <ExternalLink className="size-4" /> Capturar URL
+                  </>
+                ) : (
+                  <>
+                    <Search className="size-4" /> Raspar agora
+                  </>
+                )}
               </Button>
             )}
           </div>
