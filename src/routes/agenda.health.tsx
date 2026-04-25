@@ -81,8 +81,8 @@ function HealthDashboard() {
       // Registrar evento antes
       await supabase.from('creative_system_events').insert({
         event_type: 'critical_action',
-        payload: { action, reason, user_id: data?.user.id },
-        metadata: { description }
+        payload: { action, reason, user_id: data?.user.id, description } as any,
+        aggregate_id: data?.user.id as any
       });
 
       await fn();
