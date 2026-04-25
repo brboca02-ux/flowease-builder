@@ -441,11 +441,13 @@ export type Database = {
           last_heartbeat_at: string | null
           layout_spec: Json
           prompt_version: string
+          slot_index: number | null
           started_at: string | null
           status: string
           total: number
           updated_at: string
           user_id: string
+          variation: string | null
         }
         Insert: {
           created_at?: string
@@ -460,11 +462,13 @@ export type Database = {
           last_heartbeat_at?: string | null
           layout_spec?: Json
           prompt_version?: string
+          slot_index?: number | null
           started_at?: string | null
           status?: string
           total: number
           updated_at?: string
           user_id: string
+          variation?: string | null
         }
         Update: {
           created_at?: string
@@ -479,11 +483,13 @@ export type Database = {
           last_heartbeat_at?: string | null
           layout_spec?: Json
           prompt_version?: string
+          slot_index?: number | null
           started_at?: string | null
           status?: string
           total?: number
           updated_at?: string
           user_id?: string
+          variation?: string | null
         }
         Relationships: [
           {
