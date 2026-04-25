@@ -66,12 +66,12 @@ export async function getHealthDashboardData(): Promise<HealthData> {
 
   // Backend Stats
   const [
-    { data: jobStatsRaw },
-    { data: dlqStats },
-    { data: batchStats },
-    { data: orphanStats },
-    { data: stuckStats },
-    { data: errorStats }
+    jobStatsResponse,
+    dlqStatsResponse,
+    batchStatsResponse,
+    orphanStatsResponse,
+    stuckStatsResponse,
+    errorStatsResponse
   ] = await Promise.all([
     supabase.from('creative_jobs' as any).select('status'),
     supabase.from('creative_jobs_dlq' as any).select('*', { count: 'exact', head: true }),
@@ -86,10 +86,10 @@ export async function getHealthDashboardData(): Promise<HealthData> {
     processing: 0,
     failed: 0,
     completed: 0,
-    stuck: stuckStats?.count || 0,
+    stuck: stuckStatsResponse.count || 0,
   };
 
-  (jobStatsRaw as any[])?.forEach((j: any) => {
+  (jobStatsResponse.data as any[])?.forEach((j: any) => {
     if (j.status === 'pending') jobs.pending++;
     else if (j.status === 'processing') jobs.processing++;
     else if (j.status === 'failed') jobs.failed++;
@@ -100,8 +100,8 @@ export async function getHealthDashboardData(): Promise<HealthData> {
   const { data: providerHealth } = await supabase.from('ai_provider_health' as any).select('*');
   const providers = (providerHealth as any[])?.map((p: any) => ({
     id: p.provider_id,
-    status: p.status,
-    circuit_breaker: p.circuit_breaker_open ? "open" : "closed",
+    status: (p.status || "active") as "active" | "degraded" | "cooldown",
+    circuit_breaker: (p.circuit_breaker_open ? "open" : "closed") as "open" | "closed",
     fallback_rate: p.fallback_count || 0,
     error_rate: p.error_count || 0,
     last_failure: p.last_error_at,
@@ -119,11 +119,11 @@ export async function getHealthDashboardData(): Promise<HealthData> {
     backend: {
       supabase_status: "healthy",
       jobs,
-      dlq_total: dlqStats?.count || 0,
-      batches_active: batchStats?.count || 0,
-      drafts_orphans: orphanStats?.count || 0,
+      dlq_total: dlqStatsResponse.count || 0,
+      batches_active: batchStatsResponse.count || 0,
+      drafts_orphans: orphanStatsResponse.count || 0,
       avg_execution_time: 0,
-      errors_24h: errorStats?.count || 0,
+      errors_24h: errorStatsResponse.count || 0,
     },
     ia: {
       providers,
