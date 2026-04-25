@@ -44,6 +44,13 @@ export interface HealthData {
     batches_active: number;
     drafts_orphans: number;
     errors_24h: number;
+    avg_latency: number;
+    recent_events: Array<{
+      created_at: string;
+      event_type: string;
+      msg: string | null;
+      err: string | null;
+    }>;
     last_worker_run?: string;
   };
   ia: {
