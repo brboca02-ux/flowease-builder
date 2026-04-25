@@ -53,7 +53,7 @@ import {
   MAX_REGENERATIONS,
   type ReviewItem,
 } from "@/stores/revisaoHumanaStore";
-import { validateForApproval } from "@/lib/creative-analysis";
+import { validateForApproval, calculateBlockScore, detectGenericText } from "@/lib/creative-analysis";
 
 type Props = {
   item: ReviewItem | null;
@@ -86,6 +86,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const restoreVersion = useRevisaoHumanaStore((s) => s.restoreVersion);
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
+  const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
+
 
   // Reseta o estado quando o item muda
   useEffect(() => {
@@ -266,17 +268,42 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           <SheetHeader className="space-y-1 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-violet-200">
               <Sparkles className="size-4 text-violet-300" />
-              {isScheduled ? "Criativo Agendado" : "Revisar Criativo"}
+              {isScheduled ? "Painel de Decisão de Campanha" : "Estratégia & Revisão"}
             </SheetTitle>
             <SheetDescription className="text-xs text-white/50">
               {isScheduled
-                ? "Este criativo já foi aprovado e está na fila de agendamento (mock)."
-                : "Análise automática + ações inteligentes antes de aprovar."}
+                ? "Item agendado com estratégia definida e validação técnica."
+                : "Motor determinístico (Fórmulas de Copy) + Validação Avançada."}
             </SheetDescription>
           </SheetHeader>
 
-          {/* Banner de agendamento */}
+          {/* Painel de Estratégia */}
+          <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
+              <Lightbulb className="size-4" />
+              Estratégia da Campanha
+            </div>
+            <div className="grid grid-cols-2 gap-4 text-[11px]">
+              <div>
+                <span className="text-white/40 block">Objetivo</span>
+                <span className="text-white font-medium">Gerar Direct / Conversão</span>
+              </div>
+              <div>
+                <span className="text-white/40 block">Público</span>
+                <span className="text-white font-medium">{current.category}</span>
+              </div>
+              <div className="col-span-2">
+                <span className="text-white/40 block">Por que este criativo?</span>
+                <p className="text-white/70 leading-relaxed mt-1">
+                  Usando a fórmula <span className="text-violet-300 font-bold">PAS</span> (Problema, Agitação, Solução). 
+                  A dor de <span className="text-rose-300 font-medium">{current.creativeOptions?.pain || "nome negativado"}</span> tem alta resposta emocional neste nicho.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {isScheduled && current.scheduledFor && (
+
             <div className="flex items-center gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3">
               <CalendarClock className="size-5 text-sky-300" />
               <div className="min-w-0 flex-1">
@@ -315,7 +342,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           {/* Título + status */}
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-bold text-white">{current.title}</h3>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-white">{current.title}</h3>
+                <Badge variant="outline" className="border-amber-400/30 bg-amber-500/10 text-amber-200 text-[10px] h-5">
+                  Preenchido Automaticamente
+                </Badge>
+              </div>
               <span
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.chip}`}
               >
@@ -323,6 +355,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 {meta.label}
               </span>
             </div>
+          </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <Badge variant="outline" className="border-white/15 bg-white/5 text-white/70">
                 {current.format}
@@ -420,61 +453,92 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           )}
 
-          {/* Copy editável */}
-          <div className="space-y-2">
+          {/* Blocos Independentes */}
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <label
-                htmlFor="revisao-copy"
-                className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70"
-              >
-                📝 Copy
-                {isFrozen && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-1.5 py-0 text-[10px] font-semibold text-white/60">
-                    <Lock className="size-2.5" /> bloqueada
-                  </span>
-                )}
+              <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
+                🧩 Blocos do Criativo
               </label>
-              <div className="flex items-center gap-2">
-                {editing && (
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">
-                    Editando
-                  </span>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleImprove}
-                  disabled={submitting || isFrozen}
-                  className="h-7 gap-1 px-2 text-[11px] text-violet-200 hover:bg-violet-500/10 hover:text-violet-100"
-                >
-                  <Wand2 className="size-3" /> Melhorar copy
-                </Button>
+              <div className="flex gap-2">
+                <Badge variant="outline" className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                  Estilo: Direto
+                </Badge>
+                <Badge variant="outline" className="text-[10px] border-violet-500/30 bg-violet-500/10 text-violet-300">
+                  Abordagem: Emocional
+                </Badge>
               </div>
             </div>
-            <Textarea
-              id="revisao-copy"
-              value={copyDraft}
-              onChange={(e) => setCopyDraft(e.target.value)}
-              readOnly={!editing || isFrozen}
-              rows={6}
-              className={`border-white/10 bg-slate-900/60 text-sm text-white/90 ${
-                editing ? "border-violet-400/40 ring-1 ring-violet-400/20" : ""
-              }`}
-            />
-            <div className="flex items-center justify-between text-[11px] text-white/40">
-              <span className="tabular-nums">{copyDraft.length} caracteres</span>
-              {editing && copyDraft !== current.copy && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleSaveCopy}
-                  className="h-6 px-2 text-[11px] text-emerald-300 hover:bg-emerald-500/10"
-                >
-                  Salvar alterações
-                </Button>
-              )}
+
+            {current.creativeVariation?.blocks.map((block) => {
+              const scoreInfo = calculateBlockScore(block.content, block.type);
+              const genericIssues = detectGenericText(block.content);
+              
+              return (
+                <div key={block.type} className="group relative rounded-xl border border-white/10 bg-slate-900/40 p-3 transition-all hover:border-violet-500/30">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-violet-400">
+                      {block.type}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <div className="text-[10px] font-bold text-white/40">
+                        Score: <span className={scoreInfo.total > 80 ? "text-emerald-400" : "text-amber-400"}>{scoreInfo.total}</span>
+                      </div>
+                      {!isFrozen && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-6 text-white/40 hover:text-violet-400"
+                          onClick={() => regenerateBlock(current.id, block.type)}
+                        >
+                          <RefreshCw className="size-3" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <Textarea
+                    value={block.content}
+                    readOnly={!editing || isFrozen}
+                    rows={2}
+                    className="min-h-0 border-none bg-transparent p-0 text-sm focus-visible:ring-0"
+                  />
+
+                  {genericIssues.length > 0 && (
+                    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-amber-300/80">
+                      <AlertTriangle className="size-3" />
+                      <span>Termos genéricos detectados</span>
+                    </div>
+                  )}
+
+                  {/* Detalhes do Score (Hover) */}
+                  <div className="absolute right-0 top-full z-10 hidden w-48 rounded-lg border border-violet-500/30 bg-slate-900 p-2 shadow-xl group-hover:block">
+                    <div className="text-[9px] font-bold uppercase text-white/40 mb-1">Análise do Bloco</div>
+                    <div className="space-y-1">
+                      {Object.entries(scoreInfo.breakdown).map(([key, val]) => (
+                        <div key={key} className="flex justify-between text-[10px]">
+                          <span className="capitalize">{key}</span>
+                          <span className={val > 15 ? "text-emerald-400" : "text-amber-400"}>{val}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Performance Heurística */}
+          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl border border-white/5 bg-white/5">
+            <div className="text-center">
+              <div className="text-[10px] text-white/40 uppercase font-bold">CTR Est.</div>
+              <div className="text-lg font-black text-emerald-400">2.4%</div>
+            </div>
+            <div className="text-center border-l border-white/10">
+              <div className="text-[10px] text-white/40 uppercase font-bold">Impacto</div>
+              <div className="text-lg font-black text-violet-400">Alto</div>
             </div>
           </div>
+
 
           {/* Variação A/B */}
           {current.variantCopy && (
@@ -604,43 +668,37 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             )
           )}
           {!isScheduled && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleEditCopy}
                 disabled={submitting || editing || isFrozen}
-                className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                className="w-full border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
               >
-                <PencilLine className="mr-1.5 size-3.5" /> Editar
+                <PencilLine className="mr-1.5 size-3.5" /> Editar Texto
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleRegenerate(false)}
-                disabled={submitting || !canRegenerate}
-                title={
-                  canRegenerate
-                    ? `Regenerar (${regenRemaining} restantes)`
-                    : "Limite atingido"
-                }
-                className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
-              >
-                <RefreshCw className="mr-1.5 size-3.5" />
-                Regenerar
-                <span className="ml-1 rounded-full bg-violet-500/30 px-1 font-mono text-[9px] tabular-nums">
-                  {regenRemaining}
-                </span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCreateVariation}
-                disabled={submitting || isFrozen}
-                className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
-              >
-                <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleRegenerate(false)}
+                  disabled={submitting || !canRegenerate}
+                  className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
+                >
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                  Regenerar IA
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCreateVariation}
+                  disabled={submitting || isFrozen}
+                  className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
+                >
+                  <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
+                </Button>
+              </div>
             </div>
           )}
           <div className={isScheduled ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>

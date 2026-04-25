@@ -17,7 +17,13 @@ import {
   buildVariation,
   improveCopyHeuristic,
   regenerateCopy,
+  generateCreativeBlocks,
+  regenerateBlock,
+  CreativeBlock,
+  CreativeVariation,
+  expandKeywords,
 } from "@/lib/creative-analysis";
+import { CreativeOptions } from "@/lib/creative-engine/engine";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -74,6 +80,8 @@ export type ReviewItem = {
   copyHistory: string[];
   schedulePayload?: SchedulePayload;
   scheduledFor?: number;
+  creativeVariation?: CreativeVariation;
+  creativeOptions?: CreativeOptions;
 };
 
 export type SchedulePayload = {
@@ -143,6 +151,7 @@ type Actions = {
   createVariation: (id: string) => Promise<void>;
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
+  regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
   reset: () => void;
   tickSync: () => void;
 };
@@ -247,6 +256,8 @@ function toDbRow(item: ReviewItem, userId: string) {
     selected_variant: item.selectedVariant,
     scheduled_for: item.scheduledFor ? new Date(item.scheduledFor).toISOString() : null,
     schedule_payload: item.schedulePayload as any,
+    creative_variation: item.creativeVariation as any,
+    creative_options: item.creativeOptions as any,
   };
 }
 
@@ -278,6 +289,8 @@ function fromDbRow(row: any): ReviewItem {
     copyHistory: row.copy_history || [],
     schedulePayload: row.schedule_payload,
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
+    creativeVariation: row.creative_variation,
+    creativeOptions: row.creative_options,
   };
 }
 
@@ -345,11 +358,26 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         ? buildAutoPrompt({ copy, category, format, title })
         : promptProvided;
 
+      // Extract options for creative engine
+      const creativeOptions: CreativeOptions = {
+        niche: category.toLowerCase(),
+        pain: "dor detectada", // Fallback, normally should come from block 3
+        offer: "oferta detectada",
+        tone: "profissional",
+        format: format,
+        goal: "conversao"
+      };
+
+      // Auto-enrichment without IA
+      const enrichedPains = expandKeywords(creativeOptions.pain);
+      
+      const creativeVariation = generateCreativeBlocks(creativeOptions);
+
       const skeleton: ReviewItem = {
-        id: "", // Will be set by DB
+        id: "", 
         sourceId,
         title,
-        copy,
+        copy: creativeVariation.blocks.map(b => b.content).join("\n\n"),
         thumbnail: input.thumbnail ?? DEFAULT_THUMB,
         format,
         category,
@@ -367,6 +395,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         sentAt: Date.now(),
         regenCount: 0,
         copyHistory: [],
+        creativeVariation,
+        creativeOptions
       };
       const item = recomputeDerived(skeleton);
 
@@ -501,8 +531,40 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     await get().updateCopy(id, newCopy);
   },
 
+  regenerateBlock: async (id, type) => {
+    const cur = get().items[id];
+    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
+    
+    const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+    if (blockIndex === -1) return;
+    
+    const block = cur.creativeVariation.blocks[blockIndex];
+    const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+    
+    const nextBlocks = [...cur.creativeVariation.blocks];
+    nextBlocks[blockIndex] = newBlock;
+    
+    const nextVariation = {
+      ...cur.creativeVariation,
+      blocks: nextBlocks,
+      totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
+    };
+    
+    const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
+    const updated = recomputeDerived(cur, {
+      copy: nextCopy,
+      creativeVariation: nextVariation
+    });
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
+      set((s) => ({ items: { ...s.items, [id]: updated } }));
+    }
+  },
   regenerate: async (id, forceLocal = false) => {
     const cur = get().items[id];
+
     if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
 
