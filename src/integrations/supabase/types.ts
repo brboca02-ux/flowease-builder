@@ -1478,6 +1478,24 @@ export type Database = {
         }
         Relationships: []
       }
+      system_settings: {
+        Row: {
+          key: string
+          updated_at: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string | null
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
       trend_items: {
         Row: {
           analysis_payload: Json
@@ -1829,6 +1847,7 @@ export type Database = {
     }
     Functions: {
       audit_consistency: { Args: never; Returns: Json }
+      can_read_admin_data: { Args: never; Returns: boolean }
       check_user_generation_limit: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -1966,6 +1985,10 @@ export type Database = {
         Returns: boolean
       }
       simulate_failure: { Args: { p_mode: string }; Returns: undefined }
+      toggle_system_override_mode: {
+        Args: { p_active: boolean }
+        Returns: boolean
+      }
       track_provider_error_v2: {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
