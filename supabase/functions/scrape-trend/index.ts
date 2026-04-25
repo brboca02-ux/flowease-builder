@@ -919,11 +919,6 @@ Deno.serve(async (req) => {
       extracted.url = url;
 
       // Se a IA listou poucas dores mas a detecção local achou mais, complementa.
-      const aiDores = Array.isArray(extracted.dores_detectadas)
-        ? (extracted.dores_detectadas as string[]).map((s) => stripAccents(String(s)))
-        : [];
-      const finalDores: string[] = [];
-      const seenDores = new Set<string>();
       const tagsAnalisadas = Array.isArray(extracted.tags_analisadas)
         ? extracted.tags_analisadas as Array<{tag: string, confidence: number, evidence: string}>
         : [];
@@ -932,7 +927,7 @@ Deno.serve(async (req) => {
       const seenDores = new Set<string>();
       
       for (const item of tagsAnalisadas) {
-        if (item.confidence < 0.4 || !item.evidence) continue;
+        if (item.confidence < 0.3 || !item.evidence) continue;
         const norm = stripAccents(String(item.tag));
         const canonical = keywordsAlvo.find((kw) => stripAccents(kw) === norm);
         if (canonical && !seenDores.has(norm)) {
