@@ -488,8 +488,10 @@ function HealthDashboard() {
                     <p className="text-sm font-mono font-bold text-emerald-600">{data?.e2e?.success_rate_24h.toFixed(1)}%</p>
                   </div>
                   <div className="bg-muted/30 p-2 rounded border border-border/50">
-                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Tempo Médio</p>
-                    <p className="text-sm font-mono font-bold">{data?.e2e?.avg_time_ms.toFixed(0)}ms</p>
+                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Score de Estabilidade</p>
+                    <p className={`text-sm font-mono font-bold ${data?.e2e?.stability_score && data.e2e.stability_score > 80 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {data?.e2e?.stability_score ?? 0}%
+                    </p>
                   </div>
                 </div>
 
