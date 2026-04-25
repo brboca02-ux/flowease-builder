@@ -430,18 +430,37 @@ function HealthDashboard() {
               />
               
               <div className="pt-2 border-t mt-4">
-                <h4 className="text-[10px] font-bold uppercase text-muted-foreground mb-2">Engenharia do Caos & E2E</h4>
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-[10px] font-bold uppercase text-muted-foreground">Engenharia do Caos & E2E</h4>
+                  {data?.e2e?.last_run && (
+                    <Badge variant={data.e2e.last_run.status === 'OK' ? 'outline' : 'destructive'} className="text-[9px] h-4">
+                      Último E2E: {data.e2e.last_run.status} {data.e2e.last_run.failed_step ? `(${data.e2e.last_run.failed_step})` : ''}
+                    </Badge>
+                  )}
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <div className="bg-muted/30 p-2 rounded border border-border/50">
+                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Estabilidade (24h)</p>
+                    <p className="text-sm font-mono font-bold text-emerald-600">{data?.e2e?.success_rate_24h.toFixed(1)}%</p>
+                  </div>
+                  <div className="bg-muted/30 p-2 rounded border border-border/50">
+                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Tempo Médio</p>
+                    <p className="text-sm font-mono font-bold">{data?.e2e?.avg_time_ms.toFixed(0)}ms</p>
+                  </div>
+                </div>
+
                 <ActionButton 
                   label="Executar Teste E2E" 
                   icon={<Zap className="size-4" />}
                   description="Fluxo completo: Draft -> Batch -> Job (Dry Run)."
                   loading={actionLoading === "E2E Test"}
                   onClick={() => handleCriticalAction("E2E Test", "Execução de teste de ponta a ponta em modo seguro", async () => {
-                    const { data: test, error } = await supabase.rpc('execute_e2e_health_test');
+                    const { data: test, error } = await supabase.rpc('execute_e2e_health_test', { p_mode: 'dry_run' });
                     if (error) throw error;
                     const res = test as any;
-                    toast.success(`Teste E2E iniciado: ${res.message}`);
-                    console.log("E2E Test Report:", res);
+                    toast.success(`Teste E2E finalizado com status: ${res.status}`);
+                    refreshData();
                   })}
                 />
                 <ActionButton 
