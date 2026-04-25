@@ -219,8 +219,8 @@ export function useAceleraBatch() {
 
 // Funções de compatibilidade para não quebrar outros arquivos
 export async function uploadReferenceImage(file: File): Promise<string> {
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData?.user) throw new Error("Sessão inválida.");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error("Sessão inválida.");
   
   const path = `${userData.user.id}/refs/${Date.now()}-${file.name}`;
   const { error } = await supabase.storage.from("acelera-creatives").upload(path, file);
