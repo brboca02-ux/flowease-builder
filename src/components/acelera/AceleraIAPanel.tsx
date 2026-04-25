@@ -23,7 +23,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Eye, AlertTriangle, Square, History } from "lucide-react";
+import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -75,6 +75,7 @@ function regeneratePromptFromProduct(productInfo: string): string {
 }
 
 export function AceleraIAPanel() {
+  const [activeTab, setActiveTab] = useState("drafts");
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
@@ -342,6 +343,34 @@ export function AceleraIAPanel() {
   return (
     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
       <div className="mx-auto max-w-7xl">
+        {/* Navigation Tabs */}
+        <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
+          {[
+            { id: "drafts", label: "Rascunhos", icon: FileEdit },
+            { id: "setup", label: "Gerar Criativos", icon: Sparkles },
+            { id: "active", label: "Em Produção", icon: Loader2 },
+            { id: "review", label: "Revisão", icon: Eye },
+            { id: "history", label: "Histórico", icon: History },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
+                  active 
+                    ? "border-amber-500 text-amber-500 bg-amber-500/5" 
+                    : "border-transparent text-white/40 hover:text-white/60 hover:bg-white/5"
+                }`}
+              >
+                <Icon className={`size-3.5 ${active && tab.id === 'active' ? 'animate-spin' : ''}`} />
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+
         {/* Hero header */}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -361,18 +390,16 @@ export function AceleraIAPanel() {
               </span>
             </div>
             <p className="text-sm text-white/60">
-              Gere {count} criativos publicitários em lote com identidade visual consistente.
+              {activeTab === 'drafts' && "Seus rascunhos aguardando aceleração."}
+              {activeTab === 'setup' && `Configure a geração de ${count} criativos.`}
+              {activeTab === 'active' && "Geração em lote em tempo real."}
+              {activeTab === 'review' && "Revise e aprove os criativos gerados."}
+              {activeTab === 'history' && "Histórico de gerações concluídas."}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
-            <Link
-              to="/agenda/acelera-ia/historico"
-              className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white/80 transition hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200"
-            >
-              <History className="size-3" /> Histórico
-            </Link>
-            {stage === "active" && state.isRunning && (
+            {activeTab === 'active' && state.isRunning && (
               <button
                 onClick={() => {
                   if (window.confirm("Interromper a geração agora?")) abort();
@@ -382,7 +409,7 @@ export function AceleraIAPanel() {
                 <Square className="size-3" /> Parar
               </button>
             )}
-            {stage === "active" && !state.isRunning && state.total > 0 && (
+            {activeTab === 'active' && !state.isRunning && state.total > 0 && (
               <button
                 onClick={handleNewBatch}
                 className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-500/20"
@@ -394,10 +421,25 @@ export function AceleraIAPanel() {
         </div>
 
         <AnimatePresence mode="wait">
-          {stage === "setup" ? (
+          {activeTab === "drafts" ? (
+            <motion.div
+              key="drafts"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <RevisaoHumanaBlock />
+            </motion.div>
+          ) : activeTab === "setup" ? (
             <motion.div
               key="setup"
               initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.25 }}
+              className="grid gap-4 lg:grid-cols-2"
+            >
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -12 }}
               transition={{ duration: 0.25 }}
@@ -492,7 +534,7 @@ export function AceleraIAPanel() {
                 </button>
               </div>
             </motion.div>
-          ) : (
+          ) : activeTab === "active" ? (
             <motion.div
               key="active"
               initial={{ opacity: 0, x: 12 }}
@@ -507,7 +549,7 @@ export function AceleraIAPanel() {
                 variationsCount={variations.length}
                 promptSummary={promptSummary}
                 fullPrompt={finalPrompt}
-                onBack={handleBackToSetup}
+                onBack={() => setActiveTab("setup")}
               />
 
               <MassGenerationProgress
@@ -554,7 +596,30 @@ export function AceleraIAPanel() {
 
               <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
             </motion.div>
+          ) : activeTab === "review" ? (
+            <motion.div
+              key="review"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <RevisaoHumanaBlock />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="history"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-slate-950/40 text-center"
+            >
+              <History className="mb-4 size-12 text-white/10" />
+              <h3 className="text-sm font-bold text-white/60">Histórico de Lotes</h3>
+              <p className="mt-1 text-xs text-white/30">Em breve você poderá consultar lotes anteriores aqui.</p>
+            </motion.div>
           )}
+        </AnimatePresence>
         </AnimatePresence>
       </div>
 
