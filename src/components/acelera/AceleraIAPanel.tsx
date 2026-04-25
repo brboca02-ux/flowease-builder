@@ -467,9 +467,19 @@ export function AceleraIAPanel({
                   imageUrl={referenceImageUrl}
                   onChange={setReferenceImageUrl}
                 />
+                
+                {/* NOVO: Biblioteca de Templates */}
+                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">1. Escolha um Template</h3>
+                  <CreativeTemplateLibrary 
+                    selectedId={selectedTemplate?.id}
+                    onSelect={setSelectedTemplate}
+                  />
+                </div>
+
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">Estratégia do Motor</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">2. Estratégia do Motor</h3>
                     <div className="flex items-center gap-2 bg-slate-950/50 p-1 rounded-lg border border-white/5">
                       <button 
                         onClick={() => setUseAI(false)}
@@ -509,7 +519,17 @@ export function AceleraIAPanel({
                 </div>
                 <ProductInfoCard value={productInfo} onChange={setProductInfo} />
               </div>
+              
               <div className="space-y-4">
+                {/* NOVO: Configuração do Template */}
+                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">3. Conteúdo do Layout</h3>
+                  <TemplateConfigEditor 
+                    config={renderConfig}
+                    onChange={setRenderConfig}
+                  />
+                </div>
+
                 <PromptAutoEditor
                   value={basePrompt}
                   onChange={setBasePrompt}
