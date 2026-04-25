@@ -290,7 +290,28 @@ export function useCancelCreativeJob() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (jobId: string) => {
-      return await cancelCreativeJob({ data: { jobId } });
+      const { error } = await supabase
+        .from("creative_jobs")
+        .update({ status: "cancelled", finished_at: new Date().toISOString() })
+        .eq("id", jobId)
+        .in("status", ["queued", "processing"]);
+      if (error) throw error;
+
+      await supabase
+        .from("creative_job_items")
+        .update({ status: "skipped" })
+        .eq("job_id", jobId)
+        .eq("status", "queued");
+
+      const { data: auth } = await supabase.auth.getUser();
+      await supabase.from("creative_job_logs").insert({
+        user_id: auth.user?.id as any,
+        job_id: jobId,
+        event: "batch_cancelled",
+        payload: {},
+      } as any);
+
+      return { ok: true };
     },
     onSuccess: (_d, jobId) => {
       void qc.invalidateQueries({ queryKey: ["creative-job", jobId] });
