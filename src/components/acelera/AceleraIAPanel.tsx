@@ -435,7 +435,7 @@ export function AceleraIAPanel({
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25 }}
             >
-              <RevisaoHumanaBlock />
+              <RevisaoHumanaBlock initialSelectedId={initialDraftId} />
             </motion.div>
           ) : activeTab === "setup" ? (
             <motion.div
