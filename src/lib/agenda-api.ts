@@ -509,7 +509,84 @@ export function useTrendItems() {
   });
 }
 
+// =================== Deterministic Scraper ===================
+
+export interface DeterministicScrapeData {
+  success: boolean;
+  code?: string;
+  userMessage?: string;
+  suggestedFix?: string;
+  sourceUrl?: string;
+  extractedAt?: string;
+  businessName?: string;
+  title?: string;
+  description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  h1Principal?: string;
+  emails?: string[];
+  phones?: string[];
+  whatsappLinks?: string[];
+  socialLinks?: Record<string, string[]>;
+  possibleAddress?: string | null;
+  rawTextPreview?: string;
+  confidence?: number;
+  warnings?: string[];
+}
+
+export function useDeterministicScrape() {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<DeterministicScrapeData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const scrape = async (url?: string, rawText?: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/deterministic-scrape`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+        },
+        body: JSON.stringify({ url, rawText }),
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Erro ao realizar raspagem.");
+      }
+
+      setData(result);
+      if (!result.success) {
+        setError(result.userMessage || "Não foi possível acessar esta página.");
+      }
+      return result as DeterministicScrapeData;
+    } catch (err) {
+      const msg = (err as Error).message;
+      setError(msg);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setData(null);
+    setError(null);
+    setLoading(false);
+  };
+
+  return { scrape, loading, data, error, reset };
+}
+
 // =================== Trend Scraper (SSE pipeline) ===================
+
 
 export type ScrapeStage =
   | "idle"
