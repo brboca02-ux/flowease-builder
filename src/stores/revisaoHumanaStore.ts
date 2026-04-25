@@ -575,12 +575,27 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   },
   regenerate: async (id, forceLocal = false) => {
     const cur = get().items[id];
+    const state = get();
 
     if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
 
+    // Check Cooldown
+    if (!forceLocal && state.aiCooldownUntil && Date.now() < state.aiCooldownUntil) {
+      const wait = Math.ceil((state.aiCooldownUntil - Date.now()) / 1000);
+      return { 
+        ok: false, 
+        reason: "frozen", 
+        message: `IA em resfriamento. Aguarde ${wait}s ou use a versão local.`, 
+        remaining: MAX_REGENERATIONS - cur.regenCount,
+        retryAfterSeconds: wait
+      };
+    }
+
     const seed = cur.regenCount + 1;
     let newCopy = "";
+    let fallbackUsed = false;
+    let errorInfo: { reason: any, message: string, retryAfter?: number } | null = null;
 
     if (!forceLocal) {
       try {
@@ -591,16 +606,49 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
             body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed }),
           });
-          if (res.status === 402) return { ok: false, reason: "credit_exhausted", message: "Créditos Lovable AI esgotados.", remaining: MAX_REGENERATIONS - cur.regenCount };
-          if (res.ok) {
-            const data = await res.json();
-            if (data.ok && data.next?.copy) newCopy = data.next.copy;
+          
+          const data = await res.json();
+
+          if (res.status === 429) {
+            const attempts = state.aiAttempts + 1;
+            let cooldown = 30;
+            if (attempts === 2) cooldown = 60;
+            if (attempts === 3) cooldown = 120;
+            if (attempts > 3) cooldown = 300; // 5 min
+
+            set({ 
+              lastAiError: "rate_limited", 
+              aiAttempts: attempts,
+              aiCooldownUntil: Date.now() + (cooldown * 1000)
+            });
+
+            errorInfo = { 
+              reason: "rate_limited", 
+              message: data.message || "IA atingiu o limite.",
+              retryAfter: cooldown
+            };
+          } else if (res.status === 402) {
+            set({ lastAiError: "credit_exhausted" });
+            errorInfo = { reason: "credit_exhausted", message: data.message || "Créditos insuficientes." };
+          } else if (!res.ok) {
+            set({ lastAiError: "error" });
+            errorInfo = { reason: "error", message: data.message || "Falha na IA." };
+          } else if (data.ok && data.next?.copy) {
+            newCopy = data.next.copy;
+            set({ aiAttempts: 0, aiCooldownUntil: null, lastAiError: null });
           }
         }
-      } catch (err) { console.error(err); }
+      } catch (err) { 
+        console.error("[revisao-store] IA call failed", err);
+        errorInfo = { reason: "error", message: "Erro de conexão com o servidor de IA." };
+      }
     }
 
-    if (!newCopy) newCopy = regenerateCopy(cur.copy, seed);
+    if (!newCopy) {
+      newCopy = regenerateCopy(cur.copy, seed);
+      fallbackUsed = true;
+      set(s => ({ fallbackUsedCount: s.fallbackUsedCount + 1 }));
+    }
 
     const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
     const updated = recomputeDerived(cur, {
@@ -614,6 +662,17 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     if (user) {
       await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
       set((s) => ({ items: { ...s.items, [id]: updated } }));
+    }
+
+    if (errorInfo) {
+      return { 
+        ok: false, 
+        reason: errorInfo.reason, 
+        message: errorInfo.message, 
+        remaining: MAX_REGENERATIONS - seed,
+        retryAfterSeconds: errorInfo.retryAfter,
+        fallbackUsed: true
+      };
     }
 
     return { ok: true, item: updated, remaining: MAX_REGENERATIONS - seed };
