@@ -134,6 +134,7 @@ export type RegenerateResult =
 type State = {
   items: Record<string, ReviewItem>;
   inflight: Record<string, true>;
+  isRegeneratingByBlockId: Record<string, boolean>;
   syncTick: number;
   lastSync: number;
   isLoading: boolean;
