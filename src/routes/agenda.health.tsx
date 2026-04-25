@@ -38,18 +38,25 @@ function HealthDashboard() {
   const [refreshInterval, setRefreshInterval] = useState(30000);
   const navigate = useNavigate();
 
+  const [overrideMode, setOverrideMode] = useState(false);
+
   const refreshData = async () => {
     setLoading(true);
     try {
+      const { data: settings } = await supabase.from('system_settings').select('value').eq('key', 'system_override_mode').single();
+      const isOverride = (settings?.value as unknown as boolean) || false;
+      setOverrideMode(isOverride);
+
       const result = await getHealthDashboardData();
       setData(result);
       setLastRefreshed(new Date());
     } catch (error: any) {
       console.error("Failed to fetch health data:", error);
-      if (error?.message?.includes("Acesso negado")) {
+      // Only navigate away if it's truly restricted and not in override mode
+      if (error?.message?.includes("Acesso negado") && !overrideMode) {
         toast.error("Acesso Restrito: Apenas administradores.");
         navigate({ to: "/agenda" });
-      } else {
+      } else if (!data) {
         toast.error("Erro ao carregar diagnóstico real.");
       }
     } finally {
@@ -111,6 +118,22 @@ function HealthDashboard() {
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
+      {overrideMode && (
+        <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-center justify-between">
+          <div className="flex items-center gap-2 text-amber-700 font-medium">
+            <ShieldAlert className="size-4" />
+            <span className="text-sm">Modo manutenção ativo – acesso ampliado temporariamente (Somente Leitura)</span>
+          </div>
+          {isAdmin && (
+            <Button variant="outline" size="sm" onClick={() => handleCriticalAction("Desativar Override", "Voltando ao modo de segurança restrita", async () => {
+              await supabase.rpc('toggle_system_override_mode', { p_active: false });
+            })}>
+              Desativar Modo
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
