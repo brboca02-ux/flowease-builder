@@ -661,8 +661,39 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     await get().updateCopy(id, newCopy);
   },
 
+  updateBlockContent: async (id, type, content) => {
+    const cur = get().items[id];
+    if (!cur || !cur.creativeVariation) return;
+
+    const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+    if (blockIndex === -1) return;
+
+    const nextBlocks = [...cur.creativeVariation.blocks];
+    nextBlocks[blockIndex] = { ...nextBlocks[blockIndex], content };
+
+    const nextVariation = {
+      ...cur.creativeVariation,
+      blocks: nextBlocks
+    };
+
+    const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
+    const updated = recomputeDerived(cur, {
+      copy: nextCopy,
+      creativeVariation: nextVariation
+    });
+
+    set((s) => ({ items: { ...s.items, [id]: updated } }));
+    
+    // Persist to DB
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
+    }
+  },
+
   regenerateBlock: async (id, type) => {
     const cur = get().items[id];
+    const state = get();
     if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
     
     const blockKey = `${id}-${type}`;
@@ -671,15 +702,73 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     // Simulação de debounce de 800ms
     await new Promise(r => setTimeout(r, 800));
 
+    let newContent = "";
+    let fallbackUsed = false;
+    let errorInfo: any = null;
+
+    // Try IA if not in cooldown
+    if (!state.aiCooldownUntil || Date.now() >= state.aiCooldownUntil) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+          const currentContent = cur.creativeVariation.blocks[blockIndex].content;
+
+          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ 
+              item_id: id, 
+              current_copy: currentContent, 
+              category: cur.category, 
+              format: cur.format, 
+              title: cur.title, 
+              block_type: type 
+            }),
+          });
+
+          const data = await res.json();
+          if (res.ok && data.next?.content) {
+            newContent = data.next.content;
+          } else if (res.status === 429 || res.status === 402 || !res.ok) {
+            // Error handling consistent with main regenerate
+            errorInfo = { statusCode: res.status, reason: data.error || "error", message: data.message };
+          }
+        }
+      } catch (err) {
+        console.error("Block IA regeneration failed", err);
+      }
+    }
+
+    if (!newContent) {
+      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+      const block = cur.creativeVariation.blocks[blockIndex];
+      const result = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+      newContent = result.content;
+      fallbackUsed = true;
+    }
+
+    if (errorInfo) {
+      get().logAiError({
+        itemId: id,
+        blockId: type,
+        statusCode: errorInfo.statusCode,
+        errorType: errorInfo.reason,
+        fallbackUsed: true,
+        message: errorInfo.message || "Falha na regeneração do bloco."
+      });
+    }
+
     try {
       const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
       if (blockIndex === -1) return;
       
-      const block = cur.creativeVariation.blocks[blockIndex];
-      const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
-      
       const nextBlocks = [...cur.creativeVariation.blocks];
-      nextBlocks[blockIndex] = newBlock;
+      nextBlocks[blockIndex] = { 
+        ...nextBlocks[blockIndex], 
+        content: newContent,
+        variationIndex: fallbackUsed ? (nextBlocks[blockIndex].variationIndex + 1) : nextBlocks[blockIndex].variationIndex
+      };
       
       const nextVariation = {
         ...cur.creativeVariation,
