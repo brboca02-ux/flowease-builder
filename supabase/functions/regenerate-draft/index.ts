@@ -22,18 +22,25 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { current_copy, category, format, title, seed } = await req.json();
+    const { current_copy, category, format, title, seed, block_type } = await req.json();
 
-    const system = `Você é um copywriter especialista em anúncios de alta conversão.
-Sua tarefa é REGENERAR uma copy de anúncio para o formato ${format}.
-Mantenha o contexto e a oferta, mas mude o gancho (hook) e a estrutura para ser mais impactante.
-Use emojis moderadamente. Inclua um CTA forte no final.
-Responda APENAS com JSON puro: {"copy": "..."}`;
+    const system = block_type 
+      ? `Você é um copywriter especialista. Regenerar APENAS o bloco de ${block_type} de um anúncio ${format}.
+         Mantenha o tom e a oferta. Responda APENAS com JSON: {"content": "..."}`
+      : `Você é um copywriter especialista em anúncios de alta conversão.
+         Sua tarefa é REGENERAR uma copy de anúncio para o formato ${format}.
+         Mantenha o contexto e a oferta, mas mude o gancho (hook) e a estrutura para ser mais impactante.
+         Use emojis moderadamente. Inclua um CTA forte no final.
+         Responda APENAS com JSON puro: {"copy": "..."}`;
 
-    const user = `Copy atual: "${current_copy}"
-Categoria: ${category}
-Título sugerido: ${title}
-Variante sugerida (seed): ${seed}`;
+    const user = block_type
+      ? `Conteúdo atual do bloco: "${current_copy}"
+         Categoria: ${category}
+         Título: ${title}`
+      : `Copy atual: "${current_copy}"
+         Categoria: ${category}
+         Título sugerido: ${title}
+         Variante sugerida (seed): ${seed}`;
 
     const bodyPayload = {
       model: GEMINI_API_KEY ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
@@ -88,12 +95,12 @@ Variante sugerida (seed): ${seed}`;
       console.error("AI Gateway error", aiRes.status, errText);
       return new Response(
         JSON.stringify({
-          error: "ai_gateway_error",
-          message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
+          error: aiRes.status === 402 ? "payment_required" : aiRes.status === 429 ? "rate_limited" : "ai_gateway_error",
+          message: aiRes.status === 500 ? "Falha inesperada. Salvamos seu progresso e você pode tentar novamente." : "Erro na comunicação com o provedor de IA.",
           providerStatus: `error_${aiRes.status}`,
           fallbackAvailable: true
         }),
-        { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
+        { status: aiRes.status >= 500 ? 502 : aiRes.status, headers: { ...CORS, "Content-Type": "application/json" } }
       );
     }
 
@@ -104,7 +111,8 @@ Variante sugerida (seed): ${seed}`;
       JSON.stringify({
         ok: true,
         next: {
-          copy: parsed.copy
+          copy: block_type ? undefined : parsed.copy,
+          content: block_type ? parsed.content : undefined
         }
       }),
       { headers: { ...CORS, "Content-Type": "application/json" } }

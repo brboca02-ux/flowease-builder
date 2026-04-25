@@ -134,6 +134,7 @@ export type RegenerateResult =
 type State = {
   items: Record<string, ReviewItem>;
   inflight: Record<string, true>;
+  isRegeneratingByBlockId: Record<string, boolean>;
   syncTick: number;
   lastSync: number;
   isLoading: boolean;
@@ -159,6 +160,19 @@ type Actions = {
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
   regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
+  updateBlockContent: (id: string, type: CreativeBlock['type'], content: string) => Promise<void>;
+  simulateAiError: (type: '429' | '402' | '500') => void;
+  resetCooldown: () => void;
+  logAiError: (log: {
+    itemId?: string;
+    blockId?: string;
+    statusCode?: number;
+    errorType: string;
+    providerStatus?: string;
+    fallbackUsed?: boolean;
+    retryAfterSeconds?: number;
+    message: string;
+  }) => Promise<void>;
   reset: () => void;
   tickSync: () => void;
 };
@@ -305,16 +319,47 @@ function fromDbRow(row: any): ReviewItem {
 /* Store                                                               */
 /* ------------------------------------------------------------------ */
 
+// LocalStorage keys
+const STORAGE_KEY = "acelera_ia_bloco5_resilience";
+
+function loadResilienceState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved);
+    return {
+      lastAiError: parsed.lastAiError || null,
+      aiAttempts: parsed.aiAttempts || 0,
+      aiCooldownUntil: parsed.aiCooldownUntil || null,
+      fallbackUsedCount: parsed.fallbackUsedCount || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveResilienceState(state: {
+  lastAiError: string | null;
+  aiAttempts: number;
+  aiCooldownUntil: number | null;
+  fallbackUsedCount: number;
+}) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+const savedState = loadResilienceState();
+
 export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   items: {},
   inflight: {},
+  isRegeneratingByBlockId: {},
   syncTick: 0,
   lastSync: Date.now(),
   isLoading: false,
-  lastAiError: null,
-  aiAttempts: 0,
-  aiCooldownUntil: null,
-  fallbackUsedCount: 0,
+  lastAiError: savedState?.lastAiError || null,
+  aiAttempts: savedState?.aiAttempts || 0,
+  aiCooldownUntil: savedState?.aiCooldownUntil || null,
+  fallbackUsedCount: savedState?.fallbackUsedCount || 0,
 
   fetchItems: async () => {
     set({ isLoading: true });
@@ -369,19 +414,15 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         ? buildAutoPrompt({ copy, category, format, title })
         : promptProvided;
 
-      // Extract options for creative engine
       const creativeOptions: CreativeOptions = {
         niche: category.toLowerCase(),
-        pain: "dor detectada", // Fallback, normally should come from block 3
+        pain: "dor detectada", 
         offer: "oferta detectada",
         tone: "profissional",
         format: format,
         goal: "conversao"
       };
 
-      // Auto-enrichment without IA
-      const enrichedPains = expandKeywords(creativeOptions.pain);
-      
       const creativeVariation = generateCreativeBlocks(creativeOptions);
 
       const skeleton: ReviewItem = {
@@ -431,6 +472,84 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       set((s) => ({ inflight: { ...s.inflight, [sourceId]: undefined } as any }));
       return { ok: false, reason: "invalid", message: "Falha ao salvar no banco" };
     }
+  },
+
+  logAiError: async (log: {
+    itemId?: string;
+    blockId?: string;
+    statusCode?: number;
+    errorType: string;
+    providerStatus?: string;
+    fallbackUsed?: boolean;
+    retryAfterSeconds?: number;
+    message: string;
+  }) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      await supabase.from("ai_error_logs" as any).insert({
+        user_id: user.id,
+        item_id: log.itemId,
+        block_id: log.blockId,
+        status_code: log.statusCode,
+        error_type: log.errorType,
+        provider_status: log.providerStatus,
+        fallback_used: log.fallbackUsed,
+        retry_after_seconds: log.retryAfterSeconds,
+        message: log.message,
+      });
+    } catch (e) {
+      console.error("Failed to log AI error", e);
+    }
+  },
+
+  simulateAiError: (type) => {
+    const attempts = get().aiAttempts + 1;
+    let cooldown = 0;
+    let errorType = "";
+    
+    if (type === '429') {
+      const backoffs = [30, 60, 120, 300];
+      cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
+      errorType = "rate_limited";
+    } else if (type === '402') {
+      cooldown = 1800; // 30 min
+      errorType = "credit_exhausted";
+    } else {
+      cooldown = 60;
+      errorType = "error";
+    }
+
+    const nextState = {
+      lastAiError: errorType,
+      aiAttempts: attempts,
+      aiCooldownUntil: Date.now() + (cooldown * 1000),
+    };
+
+    set(nextState);
+    saveResilienceState({
+      ...nextState,
+      fallbackUsedCount: get().fallbackUsedCount
+    });
+
+    toast.warning(`Simulação: Erro ${type} detectado`, {
+      description: `Cooldown de ${Math.ceil(cooldown / 60)} min ativado.`
+    });
+  },
+
+  resetCooldown: () => {
+    const nextState = {
+      aiCooldownUntil: null,
+      aiAttempts: 0,
+      lastAiError: null
+    };
+    set(nextState);
+    saveResilienceState({
+      ...nextState,
+      fallbackUsedCount: get().fallbackUsedCount
+    });
+    toast.success("Cooldown resetado");
   },
 
   approve: async (id) => {
@@ -542,35 +661,134 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     await get().updateCopy(id, newCopy);
   },
 
-  regenerateBlock: async (id, type) => {
+  updateBlockContent: async (id, type, content) => {
     const cur = get().items[id];
-    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
-    
+    if (!cur || !cur.creativeVariation) return;
+
     const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
     if (blockIndex === -1) return;
-    
-    const block = cur.creativeVariation.blocks[blockIndex];
-    const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
-    
+
     const nextBlocks = [...cur.creativeVariation.blocks];
-    nextBlocks[blockIndex] = newBlock;
-    
+    nextBlocks[blockIndex] = { ...nextBlocks[blockIndex], content };
+
     const nextVariation = {
       ...cur.creativeVariation,
-      blocks: nextBlocks,
-      totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
+      blocks: nextBlocks
     };
-    
+
     const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
     const updated = recomputeDerived(cur, {
       copy: nextCopy,
       creativeVariation: nextVariation
     });
+
+    set((s) => ({ items: { ...s.items, [id]: updated } }));
     
+    // Persist to DB
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
+    }
+  },
+
+  regenerateBlock: async (id, type) => {
+    const cur = get().items[id];
+    const state = get();
+    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
+    
+    const blockKey = `${id}-${type}`;
+    set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
+
+    // Simulação de debounce de 800ms
+    await new Promise(r => setTimeout(r, 800));
+
+    let newContent = "";
+    let fallbackUsed = false;
+    let errorInfo: any = null;
+
+    // Try IA if not in cooldown
+    if (!state.aiCooldownUntil || Date.now() >= state.aiCooldownUntil) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+          const currentContent = cur.creativeVariation.blocks[blockIndex].content;
+
+          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ 
+              item_id: id, 
+              current_copy: currentContent, 
+              category: cur.category, 
+              format: cur.format, 
+              title: cur.title, 
+              block_type: type 
+            }),
+          });
+
+          const data = await res.json();
+          if (res.ok && data.next?.content) {
+            newContent = data.next.content;
+          } else if (res.status === 429 || res.status === 402 || !res.ok) {
+            // Error handling consistent with main regenerate
+            errorInfo = { statusCode: res.status, reason: data.error || "error", message: data.message };
+          }
+        }
+      } catch (err) {
+        console.error("Block IA regeneration failed", err);
+      }
+    }
+
+    if (!newContent) {
+      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+      const block = cur.creativeVariation.blocks[blockIndex];
+      const result = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+      newContent = result.content;
+      fallbackUsed = true;
+    }
+
+    if (errorInfo) {
+      get().logAiError({
+        itemId: id,
+        blockId: type,
+        statusCode: errorInfo.statusCode,
+        errorType: errorInfo.reason,
+        fallbackUsed: true,
+        message: errorInfo.message || "Falha na regeneração do bloco."
+      });
+    }
+
+    try {
+      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+      if (blockIndex === -1) return;
+      
+      const nextBlocks = [...cur.creativeVariation.blocks];
+      nextBlocks[blockIndex] = { 
+        ...nextBlocks[blockIndex], 
+        content: newContent,
+        variationIndex: fallbackUsed ? (nextBlocks[blockIndex].variationIndex + 1) : nextBlocks[blockIndex].variationIndex
+      };
+      
+      const nextVariation = {
+        ...cur.creativeVariation,
+        blocks: nextBlocks,
+        totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
+      };
+      
+      const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
+      const updated = recomputeDerived(cur, {
+        copy: nextCopy,
+        creativeVariation: nextVariation
+      });
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
+        set((s) => ({ items: { ...s.items, [id]: updated } }));
+      }
+    } finally {
+      set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
     }
   },
   regenerate: async (id, forceLocal = false) => {
@@ -595,7 +813,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const seed = cur.regenCount + 1;
     let newCopy = "";
     let fallbackUsed = false;
-    let errorInfo: { reason: any, message: string, retryAfter?: number } | null = null;
+    let errorInfo: { reason: any, message: string, retryAfter?: number, statusCode?: number, providerStatus?: string } | null = null;
 
     if (!forceLocal) {
       try {
@@ -611,43 +829,94 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
           if (res.status === 429) {
             const attempts = state.aiAttempts + 1;
-            let cooldown = 30;
-            if (attempts === 2) cooldown = 60;
-            if (attempts === 3) cooldown = 120;
-            if (attempts > 3) cooldown = 300; // 5 min
+            const backoffs = [30, 60, 120, 300];
+            const cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
 
-            set({ 
+            const nextState = { 
               lastAiError: "rate_limited", 
               aiAttempts: attempts,
               aiCooldownUntil: Date.now() + (cooldown * 1000)
-            });
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
 
             errorInfo = { 
               reason: "rate_limited", 
-              message: data.message || "IA atingiu o limite.",
-              retryAfter: cooldown
+              message: "Limite temporário da IA. Continuamos com uma versão local.",
+              retryAfter: cooldown,
+              statusCode: 429,
+              providerStatus: "rate_limited"
             };
           } else if (res.status === 402) {
-            set({ lastAiError: "credit_exhausted" });
-            errorInfo = { reason: "credit_exhausted", message: data.message || "Créditos insuficientes." };
+            const nextState = { 
+              lastAiError: "credit_exhausted",
+              aiAttempts: state.aiAttempts,
+              aiCooldownUntil: Date.now() + (1800 * 1000) // 30 min pause
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
+
+            errorInfo = { 
+              reason: "credit_exhausted", 
+              message: "Provedor indisponível por crédito. Usamos geração local temporariamente.",
+              statusCode: 402,
+              providerStatus: "insufficient_credits"
+            };
           } else if (!res.ok) {
-            set({ lastAiError: "error" });
-            errorInfo = { reason: "error", message: data.message || "Falha na IA." };
+            const nextState = { 
+              lastAiError: "error",
+              aiAttempts: state.aiAttempts,
+              aiCooldownUntil: Date.now() + (60 * 1000) // 60s pause
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
+
+            errorInfo = { 
+              reason: "error", 
+              message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
+              statusCode: res.status,
+              providerStatus: data.providerStatus || `error_${res.status}`
+            };
           } else if (data.ok && data.next?.copy) {
             newCopy = data.next.copy;
-            set({ aiAttempts: 0, aiCooldownUntil: null, lastAiError: null });
+            const nextState = { aiAttempts: 0, aiCooldownUntil: null, lastAiError: null };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
           }
         }
       } catch (err) { 
         console.error("[revisao-store] IA call failed", err);
-        errorInfo = { reason: "error", message: "Erro de conexão com o servidor de IA." };
+        errorInfo = { 
+          reason: "error", 
+          message: "Erro de conexão com o servidor de IA.",
+          errorType: "network_error"
+        } as any;
       }
     }
 
     if (!newCopy) {
       newCopy = regenerateCopy(cur.copy, seed);
       fallbackUsed = true;
-      set(s => ({ fallbackUsedCount: s.fallbackUsedCount + 1 }));
+      const count = state.fallbackUsedCount + 1;
+      set({ fallbackUsedCount: count });
+      saveResilienceState({
+        lastAiError: get().lastAiError,
+        aiAttempts: get().aiAttempts,
+        aiCooldownUntil: get().aiCooldownUntil,
+        fallbackUsedCount: count
+      });
+    }
+
+    if (errorInfo) {
+      get().logAiError({
+        itemId: id,
+        statusCode: errorInfo.statusCode,
+        errorType: errorInfo.reason,
+        providerStatus: errorInfo.providerStatus,
+        fallbackUsed: true,
+        retryAfterSeconds: errorInfo.retryAfter,
+        message: errorInfo.message
+      });
     }
 
     const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
