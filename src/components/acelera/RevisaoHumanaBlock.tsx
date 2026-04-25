@@ -12,7 +12,7 @@
  * (ex: Rascunhos) para fazer scroll programático após enviar um item.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Tag, Inbox, AlertTriangle, CalendarClock } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
