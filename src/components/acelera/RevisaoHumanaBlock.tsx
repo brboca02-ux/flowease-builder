@@ -105,16 +105,15 @@ export function RevisaoHumanaBlock() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-mono text-sm font-black uppercase tracking-[0.18em] text-violet-100">
-                Bloco 5 — Revisão Humana
+                Esteira de Produção IA
               </h2>
               <span className="rounded-full border border-violet-300/40 bg-violet-500/15 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-violet-100">
-                Inteligente
+                Single Source of Truth
               </span>
               <SyncIndicator lastSync={lastSync} />
             </div>
             <p className="mt-1 max-w-xl text-xs text-white/55">
-              Revise os rascunhos enviados ao Acelera IA. Score automático, alertas
-              e sugestões antes de aprovar para agendamento.
+              Central única de rascunhos e criativos. Todos os seus conteúdos são migrados e unificados aqui para um fluxo sem interrupções.
             </p>
           </div>
         </div>
@@ -187,11 +186,7 @@ export function RevisaoHumanaBlock() {
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-violet-400/20 bg-violet-500/5 px-3 py-2 text-xs text-violet-200/80">
           <span className="mt-0.5">💡</span>
           <span>
-            <strong className="font-semibold text-violet-100">Dica:</strong> envie
-            rascunhos a partir de <em>Agenda → Rascunhos</em> usando o botão{" "}
-            <em>Enviar para Acelera IA</em> — eles aparecem aqui ordenados por
-            prioridade (menor score primeiro). Aprovados vão direto para a aba{" "}
-            <em>Agendados</em>.
+            <strong className="font-semibold text-violet-100">Dica:</strong> Todos os seus rascunhos foram unificados nesta aba. Use o status <em>Pronto para Gerar</em> para disparar a IA ou continue editando manualmente com salvamento automático.
           </span>
         </div>
       </div>
