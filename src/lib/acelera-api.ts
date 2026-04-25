@@ -229,6 +229,12 @@ export async function uploadReferenceImage(file: File): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) throw new Error("Sessão inválida.");
   
+  await logVisitorActivity({
+    action: "storage_upload",
+    resource_type: "storage",
+    metadata: { filename: file.name, size: file.size }
+  });
+
   const path = `${session.user.id}/refs/${Date.now()}-${file.name}`;
   const { error } = await supabase.storage.from("acelera-creatives").upload(path, file);
   if (error) throw error;
