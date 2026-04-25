@@ -263,22 +263,88 @@ export function TrendScraper() {
 
       {/* CARD 1 — Configuração */}
       <Card className="space-y-3 p-4">
-        <div className="flex items-center gap-2">
-          <LinkIcon className="size-4 text-primary" />
-          <h3 className="text-sm font-semibold">Configuração da raspagem</h3>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <LinkIcon className="size-4 text-primary" />
+            <h3 className="text-sm font-semibold">Captura de URL</h3>
+          </div>
+          {!url && !isRunning && (
+             <div className="flex items-center gap-1.5">
+               <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary"
+                onClick={() => handleQuickSearch("google")}
+               >
+                 <Search className="size-3" /> Buscar no Google
+               </Button>
+               <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary"
+                onClick={() => handleQuickSearch("instagram")}
+               >
+                 <Instagram className="size-3" /> Instagram
+               </Button>
+               <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary"
+                onClick={() => handleQuickSearch("linkedin")}
+               >
+                 <Linkedin className="size-3" /> LinkedIn
+               </Button>
+               <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary"
+                onClick={() => handleQuickSearch("facebook")}
+               >
+                 <Facebook className="size-3" /> Facebook
+               </Button>
+             </div>
+          )}
         </div>
+
+        {!url && !isRunning && (
+          <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+            <div className="flex items-start gap-2">
+              <Info className="mt-0.5 size-4 text-primary" />
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-primary">Como capturar?</p>
+                <ol className="list-decimal pl-4 text-[11px] text-muted-foreground space-y-0.5">
+                  <li>Clique em um dos botões de busca acima.</li>
+                  <li>Escolha um resultado relevante na nova aba.</li>
+                  <li>Copie a URL da página.</li>
+                  <li>Cole no campo abaixo e clique em <span className="font-semibold">Capturar URL</span>.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-3 md:grid-cols-[1fr_140px_140px_auto]">
           <div className="space-y-1">
-            <Label htmlFor="trend-url" className="text-xs">URL da página</Label>
-            <Input
-              id="trend-url"
-              type="url"
-              placeholder="https://exemplo.com/noticia"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              disabled={isRunning}
-            />
+            <Label htmlFor="trend-url" className="text-xs">Cole a URL aqui</Label>
+            <div className="relative">
+              <Input
+                id="trend-url"
+                type="url"
+                placeholder="https://exemplo.com/noticia"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                disabled={isRunning}
+                className="pr-8"
+              />
+              {url && (
+                <button 
+                  onClick={() => setUrl("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-1">
