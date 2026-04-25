@@ -14,7 +14,7 @@
  * Tudo conectado ao store global `useRevisaoHumanaStore`.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Sheet,
   SheetContent,
@@ -45,6 +45,8 @@ import {
   CalendarClock,
   Lock,
   Undo2,
+  Clock,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
@@ -77,7 +79,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [promptOpen, setPromptOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const aiCooldownUntil = useRevisaoHumanaStore((s) => s.aiCooldownUntil);
+  const lastAiError = useRevisaoHumanaStore((s) => s.lastAiError);
   const approve = useRevisaoHumanaStore((s) => s.approve);
   const reject = useRevisaoHumanaStore((s) => s.reject);
   const updateCopy = useRevisaoHumanaStore((s) => s.updateCopy);
@@ -87,6 +93,30 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
   const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
+
+  // Countdown logic for AI Cooldown
+  useEffect(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+
+    if (aiCooldownUntil && aiCooldownUntil > Date.now()) {
+      const updateCountdown = () => {
+        const remaining = Math.max(0, Math.ceil((aiCooldownUntil - Date.now()) / 1000));
+        setCountdown(remaining);
+        if (remaining <= 0 && timerRef.current) {
+          clearInterval(timerRef.current);
+        }
+      };
+      
+      updateCountdown();
+      timerRef.current = setInterval(updateCountdown, 1000);
+    } else {
+      setCountdown(0);
+    }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [aiCooldownUntil]);
 
 
   // Reseta o estado quando o item muda
@@ -164,26 +194,33 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     if (!result.ok) {
       if (result.reason === "limit") {
         toast.error("Limite de regenerações atingido", {
-          description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo. Restaure uma versão anterior se quiser experimentar de novo.`,
+          description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo.`,
+        });
+      } else if (result.reason === "rate_limited") {
+        toast.warning("IA em resfriamento", {
+          description: result.message,
         });
       } else if (result.reason === "credit_exhausted") {
-        toast.error("Créditos esgotados na Lovable AI", {
-          description: "Deseja usar a regeneração heurística local (mais simples)?",
-          action: {
-            label: "Regenerar Local",
-            onClick: () => handleRegenerate(true),
-          },
+        toast.warning("Geração local ativada", {
+          description: result.message,
         });
       } else {
-        toast.error("Não foi possível regenerar", {
+        toast.error("Erro inesperado", {
           description: result.message,
         });
       }
       return;
     }
-    toast.success("Copy regenerada", {
-      description: `Nova versão gerada. Restam ${result.remaining} regenerações.`,
-    });
+    
+    if ("fallbackUsed" in result && result.fallbackUsed) {
+      toast.info("Geração local utilizada", {
+        description: "A IA está indisponível no momento, então usamos nosso motor interno.",
+      });
+    } else {
+      toast.success("Copy regenerada pela IA", {
+        description: `Nova versão gerada. Restam ${result.remaining} regenerações.`,
+      });
+    }
   }
 
   function handleCreateVariation() {
@@ -654,7 +691,34 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       </div>
 
       {/* Footer fixo */}
-      <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
+      <div className="sticky bottom-0 space-y-3 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
+          {/* Alerta de Cooldown da IA */}
+          {countdown > 0 && !isFrozen && (
+            <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100 animate-pulse">
+              <Clock className="size-3.5 text-amber-300" />
+              <div className="flex-1">
+                <span className="font-bold">IA em resfriamento:</span> Disponível em {countdown}s.
+              </div>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="size-6 text-amber-200 hover:bg-amber-500/20"
+                onClick={() => handleRegenerate(true)}
+              >
+                <Zap className="size-3" />
+              </Button>
+            </div>
+          )}
+
+          {lastAiError === "credit_exhausted" && !isFrozen && (
+            <div className="flex items-center gap-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] text-violet-100">
+              <Zap className="size-3.5 text-violet-300" />
+              <div className="flex-1">
+                <span className="font-bold">Modo Local Ativo:</span> IA indisponível. Usando motor heurístico.
+              </div>
+            </div>
+          )}
+
           {isScheduled ? (
             <div className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
               <strong className="font-bold">Item agendado.</strong> Para alterá-lo,
@@ -684,20 +748,26 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   variant="outline"
                   size="sm"
                   onClick={() => handleRegenerate(false)}
-                  disabled={submitting || !canRegenerate}
-                  className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
+                  disabled={submitting || !canRegenerate || countdown > 0}
+                  className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100 relative overflow-hidden"
                 >
-                  <RefreshCw className="mr-1.5 size-3.5" />
-                  Regenerar IA
+                  <RefreshCw className={`mr-1.5 size-3.5 ${submitting ? 'animate-spin' : ''}`} />
+                  {countdown > 0 ? `IA (${countdown}s)` : 'Regenerar IA'}
+                  {countdown > 0 && (
+                    <div 
+                      className="absolute bottom-0 left-0 h-0.5 bg-violet-500 transition-all duration-1000"
+                      style={{ width: `${(countdown / 60) * 100}%` }}
+                    />
+                  )}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleCreateVariation}
-                  disabled={submitting || isFrozen}
-                  className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
+                  onClick={() => handleRegenerate(true)}
+                  disabled={submitting || !canRegenerate}
+                  className="border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
                 >
-                  <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
+                  <Zap className="mr-1.5 size-3.5" /> Usar Local
                 </Button>
               </div>
             </div>
