@@ -181,22 +181,30 @@ function HealthDashboard() {
           <ValidationItem 
             title="Supabase Auth" 
             status={data?.validation?.auth.status ?? "Sem dados"} 
-            details={`${data?.validation?.auth.role} - ID: ${data?.validation?.auth.user_id?.substring(0,8)}...`}
+            details={`${data?.validation?.auth.role} - Sessão ${data?.validation?.auth.session_valid ? 'Ativa' : 'Expirada'}`}
           />
           <ValidationItem 
             title="Database & RLS" 
             status={data?.validation?.database.status ?? "Sem dados"} 
-            details={data?.validation?.database.rls_active ? "RLS Ativo / Leitura OK" : "Verificar Permissões"}
+            details={`Read: ${data?.validation?.database.read} / Write: ${data?.validation?.database.write}`}
           />
           <ValidationItem 
             title="Storage Buckets" 
             status={data?.validation?.storage.status ?? "Sem dados"} 
-            details={`${data?.validation?.storage.buckets.length ?? 0} buckets acessíveis`}
+            details={`${data?.validation?.storage.bucket_count ?? 0} buckets acessíveis`}
           />
           <ValidationItem 
             title="IA Providers" 
-            status={data?.validation?.ia.some(i => i.status === 'Crítico') ? 'Crítico' : data?.validation?.ia.some(i => i.status === 'Atenção') ? 'Atenção' : 'OK'} 
-            details={`${data?.validation?.ia.length ?? 0} provedores monitorados`}
+            status={
+              Object.values(data?.validation?.ia || {}).some(i => i.status === 'Crítico') ? 'Crítico' : 
+              Object.values(data?.validation?.ia || {}).some(i => i.status === 'Atenção') ? 'Atenção' : 'OK'
+            } 
+            details={`${Object.keys(data?.validation?.ia || {}).length} provedores monitorados`}
+          />
+          <ValidationItem 
+            title="Edge Functions" 
+            status={data?.validation?.edge.status ?? "Sem dados"} 
+            details={data?.validation?.edge.last_activity ? `Ativo: ${formatDistanceToNow(new Date(data.validation.edge.last_activity), { addSuffix: true, locale: ptBR })}` : "Sem atividade recente"}
           />
         </div>
       </Card>
