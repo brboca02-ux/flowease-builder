@@ -463,11 +463,13 @@ function HealthDashboard() {
                   <div className="mb-2 text-muted-foreground/50 border-b border-white/5 pb-1">
                     # [SESSION_ID: {Math.random().toString(36).substring(7).toUpperCase()}] STARTING LIVE TELEMETRY...
                   </div>
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-blue-400">[INFO]</span>
-                    <span>Handshake com Supabase Cloud estabelecido via TLS 1.3</span>
-                  </div>
+                  {data?.backend.last_worker_run && (
+                    <div className="flex gap-2">
+                      <span className="text-white/30">[{format(new Date(data.backend.last_worker_run), "HH:mm:ss")}]</span>
+                      <span className="text-emerald-400">[OK]</span>
+                      <span>Worker Heartbeat: Execução recente detectada</span>
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
                     <span className="text-emerald-400">[OK]</span>
