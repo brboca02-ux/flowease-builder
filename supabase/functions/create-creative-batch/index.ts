@@ -119,8 +119,11 @@ serve(async (req) => {
         prompt,
         status,
         result_content: content,
-        draft_id: draft_id // Link direto para o job também
+        draft_id: draft_id,
+        user_id: body.user_id,
+        deadline_at: new Date(Date.now() + 300000).toISOString() // 5 minutos de deadline real
       });
+
     }
 
     const { error: jobsError } = await supabase
