@@ -59,8 +59,13 @@ export function useCreativeDraft(draftId: string | null | undefined) {
     enabled: !!draftId,
     staleTime: 60_000,
     queryFn: async () => {
-      const { draft } = await getCreativeDraft({ data: { draftId: draftId! } });
-      return draft;
+      const { data, error } = await supabase
+        .from("creative_drafts")
+        .select("*")
+        .eq("id", draftId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data as CreativeDraftRow;
     },
   });
 }
