@@ -1077,6 +1077,42 @@ export type Database = {
           },
         ]
       }
+      generation_quotas: {
+        Row: {
+          created_at: string | null
+          daily_batch_count: number | null
+          hourly_batch_count: number | null
+          id: string
+          is_anonymous: boolean | null
+          last_reset_at: string | null
+          max_daily_quota: number | null
+          max_hourly_quota: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          daily_batch_count?: number | null
+          hourly_batch_count?: number | null
+          id?: string
+          is_anonymous?: boolean | null
+          last_reset_at?: string | null
+          max_daily_quota?: number | null
+          max_hourly_quota?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          daily_batch_count?: number | null
+          hourly_batch_count?: number | null
+          id?: string
+          is_anonymous?: boolean | null
+          last_reset_at?: string | null
+          max_daily_quota?: number | null
+          max_hourly_quota?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       hashtag_clusters: {
         Row: {
           cluster_name: string
@@ -1960,6 +1996,7 @@ export type Database = {
         Args: { p_batch_size?: number }
         Returns: boolean
       }
+      check_usage_quota: { Args: never; Returns: boolean }
       check_user_generation_limit: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -2030,6 +2067,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      cleanup_anonymous_data: { Args: never; Returns: number }
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
