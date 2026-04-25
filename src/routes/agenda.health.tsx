@@ -129,8 +129,7 @@ function HealthDashboard() {
           </div>
           {isAdmin && (
             <Button variant="destructive" size="sm" onClick={() => handleCriticalAction("Forçar Recuperação", "Desativando modo proteção manualmente", async () => {
-              await supabase.rpc('toggle_system_override_mode', { p_active: false }); // Reuse logic or add specific one
-              await supabase.from('system_settings').update({ value: 'false'::jsonb as any }).eq('key', 'protection_mode');
+              await supabase.from('system_settings').update({ value: false } as any).eq('key', 'protection_mode');
               refreshData();
             })}>
               Restaurar Normalidade
