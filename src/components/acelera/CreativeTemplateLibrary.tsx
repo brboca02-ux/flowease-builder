@@ -26,8 +26,8 @@ export function CreativeTemplateLibrary({ selectedId, onSelect }: CreativeTempla
 
   useEffect(() => {
     async function loadTemplates() {
-      const { data, error } = await supabase
-        .from("creative_templates" as any)
+      const { data, error } = await (supabase as any)
+        .from("creative_templates")
         .select("*")
         .eq("is_active", true);
       
