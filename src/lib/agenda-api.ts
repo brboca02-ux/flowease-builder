@@ -1711,3 +1711,43 @@ export function useAssignPostToSeries() {
   });
 }
 
+// =================== Viral News Detector ===================
+
+export interface ViralNewsItem {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  viralScore: number;
+  viralLevel: "baixo" | "medio" | "alto" | "explosivo";
+  reasons: string[];
+  recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
+  urgency: "baixa" | "media" | "alta";
+  contentAngle: string;
+  hookSuggestions: string[];
+  saturated: boolean;
+  saturationReason?: string;
+}
+
+export function useViralNews() {
+  return useQuery({
+    queryKey: ["viral-news"],
+    queryFn: async (): Promise<ViralNewsItem[]> => {
+      // 1. Coleta e filtra (Etapa 1 e 2 no backend)
+      const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+      if (collectError) throw collectError;
+      
+      const newsList = rawData as any[];
+      if (!newsList || newsList.length === 0) return [];
+
+      // 2. Processa Viral Score e Ranking (Etapa 4 e 5)
+      // Importamos dinamicamente para não pesar o bundle inicial se não usado
+      const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
+      
+      return viralNewsDetector.rankViralNews(newsList);
+    },
+    staleTime: 5 * 60_000, // 5 minutos
+    refetchOnWindowFocus: false,
+  });
+}
+

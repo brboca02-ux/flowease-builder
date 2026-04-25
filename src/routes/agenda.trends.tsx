@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { TrendingUp, Link as LinkIcon, Radio } from "lucide-react";
+import { TrendingUp, Link as LinkIcon, Radio, Zap } from "lucide-react";
 import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
+import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
 import { cn } from "@/lib/utils";
 
-type Tab = "scraper" | "vitrine";
+type Tab = "scraper" | "vitrine" | "viral";
 
 function TrendsPage() {
   const [tab, setTab] = useState<Tab>("scraper");
@@ -38,6 +39,18 @@ function TrendsPage() {
         </button>
         <button
           type="button"
+          onClick={() => setTab("viral")}
+          className={cn(
+            "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+            tab === "viral"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted",
+          )}
+        >
+          <Zap className={cn("size-3.5", tab === "viral" ? "fill-primary-foreground" : "fill-none")} /> Viral Detector
+        </button>
+        <button
+          type="button"
           onClick={() => setTab("vitrine")}
           className={cn(
             "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
@@ -50,7 +63,9 @@ function TrendsPage() {
         </button>
       </div>
 
-      {tab === "scraper" ? <TrendScraper /> : <TrendHub />}
+      {tab === "scraper" && <TrendScraper />}
+      {tab === "viral" && <ViralNewsPanel />}
+      {tab === "vitrine" && <TrendHub />}
     </div>
   );
 }
