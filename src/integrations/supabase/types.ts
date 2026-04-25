@@ -305,6 +305,7 @@ export type Database = {
           created_at: string | null
           failed_jobs: number
           id: string
+          idempotency_key: string | null
           prompt: string
           reference_image_url: string | null
           status: string
@@ -318,6 +319,7 @@ export type Database = {
           created_at?: string | null
           failed_jobs?: number
           id?: string
+          idempotency_key?: string | null
           prompt: string
           reference_image_url?: string | null
           status?: string
@@ -331,6 +333,7 @@ export type Database = {
           created_at?: string | null
           failed_jobs?: number
           id?: string
+          idempotency_key?: string | null
           prompt?: string
           reference_image_url?: string | null
           status?: string
@@ -340,11 +343,50 @@ export type Database = {
         }
         Relationships: []
       }
+      creative_draft_versions: {
+        Row: {
+          copy: string | null
+          created_at: string
+          draft_id: string
+          id: string
+          metadata: Json | null
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          copy?: string | null
+          created_at?: string
+          draft_id: string
+          id?: string
+          metadata?: Json | null
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          copy?: string | null
+          created_at?: string
+          draft_id?: string
+          id?: string
+          metadata?: Json | null
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_draft_versions_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "creative_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creative_drafts: {
         Row: {
           ai_cooldown_until: string | null
           alerts: string[] | null
           base_prompt: string | null
+          batch_id: string | null
           category: string | null
           consumed_at: string | null
           consumed_by_job: string | null
@@ -391,6 +433,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_id?: string | null
           category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
@@ -437,6 +480,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_id?: string | null
           category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
@@ -480,6 +524,13 @@ export type Database = {
           variations?: string[]
         }
         Relationships: [
+          {
+            foreignKeyName: "creative_drafts_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "creative_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "creative_drafts_source_post_id_fkey"
             columns: ["source_post_id"]
@@ -1224,6 +1275,48 @@ export type Database = {
         }
         Relationships: []
       }
+      system_health_logs: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          event_type: string
+          execution_time_ms: number | null
+          id: string
+          message: string | null
+          metadata: Json | null
+          module: string
+          stage: string | null
+          status_code: number | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          event_type: string
+          execution_time_ms?: number | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          module: string
+          stage?: string | null
+          status_code?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          event_type?: string
+          execution_time_ms?: number | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          module?: string
+          stage?: string | null
+          status_code?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       system_metrics: {
         Row: {
           avg_latency_ms: number | null
@@ -1613,6 +1706,12 @@ export type Database = {
       }
     }
     Functions: {
+      claim_creative_jobs: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          job_id: string
+        }[]
+      }
       claim_due_posts: {
         Args: { _limit?: number }
         Returns: {
@@ -1694,6 +1793,16 @@ export type Database = {
           schedule: string
         }[]
       }
+      log_system_event: {
+        Args: {
+          p_event_type: string
+          p_message: string
+          p_metadata?: Json
+          p_module: string
+          p_stage: string
+        }
+        Returns: undefined
+      }
       record_publish_metric: {
         Args: {
           _error_code?: string
@@ -1702,6 +1811,10 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      rollback_draft_version: {
+        Args: { p_version_id: string }
+        Returns: boolean
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }

@@ -1,9 +1,6 @@
 /**
  * Store global — Bloco 5 Revisão Humana.
- *
- * Conectado ao Supabase para persistência real.
- * Fonte única de itens visíveis no Bloco 5: somente rascunhos enviados
- * ao Acelera IA via `sendToReview`.
+ * Fonte única de verdade para a esteira de produção.
  */
 
 import { create } from "zustand";
@@ -15,13 +12,10 @@ import {
   analyzeCreative,
   buildAutoPrompt,
   buildVariation,
-  improveCopyHeuristic,
   regenerateCopy,
   generateCreativeBlocks,
-  regenerateBlock,
   CreativeBlock,
   CreativeVariation,
-  expandKeywords,
 } from "@/lib/creative-analysis";
 import { CreativeOptions } from "@/lib/creative-engine/engine";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,6 +77,7 @@ export type ReviewItem = {
   scheduledFor?: number;
   creativeVariation?: CreativeVariation;
   creativeOptions?: CreativeOptions;
+  batchId?: string;
 };
 
 export type SchedulePayload = {
@@ -139,7 +134,6 @@ type State = {
   syncTick: number;
   lastSync: number;
   isLoading: boolean;
-  // IA Monitoring & Backoff
   lastAiError: string | null;
   aiAttempts: number;
   aiCooldownUntil: number | null;
@@ -156,24 +150,17 @@ type Actions = {
   updateCopy: (id: string, copy: string) => Promise<void>;
   improveCopy: (id: string) => Promise<void>;
   regenerate: (id: string, forceLocal?: boolean, instruction?: string) => Promise<RegenerateResult>;
-  restoreVersion: (id: string, index: number) => Promise<boolean>;
+  restoreVersion: (versionId: string) => Promise<boolean>;
+  fetchVersions: (draftId: string) => Promise<any[]>;
   createVariation: (id: string) => Promise<void>;
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
-  regenerateBlock: (id: string, type: CreativeBlock['type'], instruction?: string) => Promise<RegenerateResult>;
-  updateBlockContent: (id: string, type: CreativeBlock['type'], content: string) => Promise<void>;
+  regenerateBlock: (id: string, type: string, instruction?: string) => Promise<RegenerateResult>;
+  updateBlockContent: (id: string, type: string, content: string) => Promise<void>;
   simulateAiError: (type: '429' | '402' | '500') => void;
   resetCooldown: () => void;
-  logAiError: (log: {
-    itemId?: string;
-    blockId?: string;
-    statusCode?: number;
-    errorType: string;
-    providerStatus?: string;
-    fallbackUsed?: boolean;
-    retryAfterSeconds?: number;
-    message: string;
-  }) => Promise<void>;
+  reconcileOrphans: () => Promise<void>;
+  logAiError: (log: any) => Promise<void>;
   reset: () => void;
   tickSync: () => void;
 };
@@ -182,8 +169,11 @@ type Actions = {
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-const DEFAULT_THUMB =
-  "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&q=80";
+const DEFAULT_THUMB = "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&q=80";
+
+export function computeVisibleItems(items: Record<string, ReviewItem>): ReviewItem[] {
+  return Object.values(items).sort((a, b) => b.sentAt - a.sentAt);
+}
 
 function deriveStatus(score: number, alerts: string[]): RevisaoStatus {
   if (alerts.length > 0 || score < 50) return "review";
@@ -191,18 +181,9 @@ function deriveStatus(score: number, alerts: string[]): RevisaoStatus {
   return "ready_for_generation";
 }
 
-function recomputeDerived(
-  base: ReviewItem,
-  overrides: Partial<ReviewItem> = {},
-): ReviewItem {
+function recomputeDerived(base: ReviewItem, overrides: Partial<ReviewItem> = {}): ReviewItem {
   const next: ReviewItem = { ...base, ...overrides };
-  if (
-    next.lifecycle === "approved" ||
-    next.lifecycle === "scheduled" ||
-    next.lifecycle === "failed"
-  ) {
-    return next;
-  }
+  if (next.lifecycle === "approved" || next.lifecycle === "scheduled" || next.lifecycle === "failed") return next;
   const a = analyzeCreative(next.copy, next.category);
   next.score = a.score;
   next.scoreTone = a.scoreTone;
@@ -211,18 +192,13 @@ function recomputeDerived(
   next.creativeType = a.creativeType;
   next.alerts = a.alerts;
   next.suggestions = a.suggestions;
-
   const status = deriveStatus(a.score, a.alerts);
   next.status = status;
   next.lifecycle = status as ReviewLifecycle;
   return next;
 }
 
-function pickScheduleSlot(
-  format: RevisaoFormat,
-  takenMs: Set<number>,
-  fromMs: number = Date.now(),
-): number {
+function pickScheduleSlot(format: RevisaoFormat, takenMs: Set<number>, fromMs: number = Date.now()): number {
   const slots = FORMAT_SLOTS[format] ?? FORMAT_SLOTS["Instagram Feed"];
   const minTime = fromMs + 30 * 60_000;
   const start = new Date(fromMs);
@@ -236,10 +212,7 @@ function pickScheduleSlot(
       if (!takenMs.has(ms)) return ms;
     }
   }
-  const fb = new Date(minTime);
-  fb.setMinutes(0, 0, 0);
-  fb.setHours(fb.getHours() + 1);
-  return fb.getTime();
+  return fromMs + 3600000;
 }
 
 function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
@@ -252,11 +225,10 @@ function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
   return taken;
 }
 
-/** Converte de ReviewItem para o schema do Banco */
 function toDbRow(item: ReviewItem, userId: string): any {
   return {
     user_id: userId,
-    source_id: item.sourceId,
+    source_post_id: (item.sourceId && item.sourceId.includes('-')) ? item.sourceId : null,
     title: item.title,
     copy: item.copy,
     thumbnail: item.thumbnail,
@@ -273,21 +245,20 @@ function toDbRow(item: ReviewItem, userId: string): any {
     suggestions: item.suggestions,
     pipeline_stage: item.lifecycle,
     regen_count: item.regenCount,
-    copy_history: item.copyHistory,
     variant_copy: item.variantCopy,
     selected_variant: item.selectedVariant,
     scheduled_for: item.scheduledFor ? new Date(item.scheduledFor).toISOString() : null,
     schedule_payload: item.schedulePayload as any,
     creative_variation: item.creativeVariation as any,
     creative_options: item.creativeOptions as any,
+    batch_id: item.batchId,
   };
 }
 
-/** Converte de DbRow para ReviewItem */
 function fromDbRow(row: any): ReviewItem {
   return {
     id: row.id,
-    sourceId: row.source_id,
+    sourceId: row.source_post_id || row.id,
     title: row.title,
     copy: row.copy,
     thumbnail: row.thumbnail || DEFAULT_THUMB,
@@ -302,7 +273,7 @@ function fromDbRow(row: any): ReviewItem {
     creativeType: row.creative_type,
     alerts: row.alerts || [],
     suggestions: row.suggestions || [],
-    status: row.pipeline_stage as any, // Use pipeline_stage
+    status: row.pipeline_stage as any,
     lifecycle: row.pipeline_stage as ReviewLifecycle,
     sentAt: new Date(row.created_at).getTime(),
     variantCopy: row.variant_copy,
@@ -313,39 +284,21 @@ function fromDbRow(row: any): ReviewItem {
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
     creativeVariation: row.creative_variation,
     creativeOptions: row.creative_options,
+    batchId: row.batch_id,
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* Store                                                               */
-/* ------------------------------------------------------------------ */
+const STORAGE_KEY = "acelera_ia_bloco5_resilience_v3";
 
-// LocalStorage keys
-const STORAGE_KEY = "acelera_ia_bloco5_resilience";
+function saveResilienceState(state: any) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
 
 function loadResilienceState() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return null;
-    const parsed = JSON.parse(saved);
-    return {
-      lastAiError: parsed.lastAiError || null,
-      aiAttempts: parsed.aiAttempts || 0,
-      aiCooldownUntil: parsed.aiCooldownUntil || null,
-      fallbackUsedCount: parsed.fallbackUsedCount || 0,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function saveResilienceState(state: {
-  lastAiError: string | null;
-  aiAttempts: number;
-  aiCooldownUntil: number | null;
-  fallbackUsedCount: number;
-}) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return saved ? JSON.parse(saved) : null;
+  } catch { return null; }
 }
 
 const savedState = loadResilienceState();
@@ -365,19 +318,13 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   fetchItems: async () => {
     set({ isLoading: true });
     try {
-      const { data, error } = await supabase
-        .from("creative_drafts")
-        .select("*")
-        .order("created_at", { ascending: false });
-
+      const { data, error } = await supabase.from("creative_drafts").select("*").order("created_at", { ascending: false });
       if (error) throw error;
-
       const items: Record<string, ReviewItem> = {};
       data?.forEach((row: any) => {
         const item = fromDbRow(row);
         items[item.id] = item;
       });
-
       set({ items, lastSync: Date.now() });
     } catch (err) {
       console.error("[revisao-store] fetch failed", err);
@@ -387,691 +334,156 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   },
 
   sendToReview: async (input) => {
-    const sourceId = (input.sourceId ?? "").trim();
-    const title = (input.title ?? "").trim();
-
-    if (!sourceId || !title) {
-      return { ok: false, reason: "invalid", message: "Dados incompletos" };
-    }
-
-    const state = get();
-    const existing = Object.values(state.items).find(i => i.sourceId === sourceId);
-    if (existing) {
-      return { ok: true, created: false, item: existing, reason: "duplicate" };
-    }
-
-    set((s) => ({ inflight: { ...s.inflight, [sourceId]: true } }));
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
-
-      const copy = input.copy ?? "";
-      const category = input.category ?? "Geral";
-      const format = input.format ?? "Instagram Feed";
-      const promptProvided = (input.prompt ?? "").trim();
-      const promptAutoGenerated = promptProvided.length === 0;
-      const prompt = promptAutoGenerated
-        ? buildAutoPrompt({ copy, category, format, title })
-        : promptProvided;
-
-      const creativeOptions: CreativeOptions = {
-        niche: category.toLowerCase(),
-        pain: "dor detectada", 
-        offer: "oferta detectada",
-        tone: "profissional",
-        format: format,
-        goal: "conversao"
-      };
-
-      const creativeVariation = generateCreativeBlocks(creativeOptions);
-
-      const skeleton: ReviewItem = {
-        id: "", 
-        sourceId,
-        title,
-        copy: creativeVariation.blocks.map(b => b.content).join("\n\n"),
-        thumbnail: input.thumbnail ?? DEFAULT_THUMB,
-        format,
-        category,
-        prompt,
-        promptAutoGenerated,
-        score: 0,
-        scoreTone: "low",
-        cta: null,
-        offer: null,
-        creativeType: category,
-        alerts: [],
-        suggestions: [],
-        status: "draft",
-        lifecycle: "draft",
-        sentAt: Date.now(),
-        regenCount: 0,
-        copyHistory: [],
-        creativeVariation,
-        creativeOptions
-      };
-      const item = recomputeDerived(skeleton);
-
-      const { data, error } = await supabase
-        .from("creative_drafts")
-        .insert([toDbRow(item, user.id)]) // Wrap in array
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const createdItem = fromDbRow(data);
-      set((s) => ({
-        items: { ...s.items, [createdItem.id]: createdItem },
-        inflight: { ...s.inflight, [sourceId]: undefined } as any,
-      }));
-
-      return { ok: true, created: true, item: createdItem };
-    } catch (err) {
-      console.error("[revisao-store] send failed", err);
-      set((s) => ({ inflight: { ...s.inflight, [sourceId]: undefined } as any }));
-      return { ok: false, reason: "invalid", message: "Falha ao salvar no banco" };
-    }
-  },
-
-  logAiError: async (log: {
-    itemId?: string;
-    blockId?: string;
-    statusCode?: number;
-    errorType: string;
-    providerStatus?: string;
-    fallbackUsed?: boolean;
-    retryAfterSeconds?: number;
-    message: string;
-  }) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      await supabase.from("ai_error_logs" as any).insert({
-        user_id: user.id,
-        item_id: log.itemId,
-        block_id: log.blockId,
-        status_code: log.statusCode,
-        error_type: log.errorType,
-        provider_status: log.providerStatus,
-        fallback_used: log.fallbackUsed,
-        retry_after_seconds: log.retryAfterSeconds,
-        message: log.message,
-      });
-    } catch (e) {
-      console.error("Failed to log AI error", e);
-    }
-  },
-
-  simulateAiError: (type) => {
-    const attempts = get().aiAttempts + 1;
-    let cooldown = 0;
-    let errorType = "";
-    
-    if (type === '429') {
-      const backoffs = [30, 60, 120, 300];
-      cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
-      errorType = "rate_limited";
-    } else if (type === '402') {
-      cooldown = 1800; // 30 min
-      errorType = "credit_exhausted";
-    } else {
-      cooldown = 60;
-      errorType = "error";
-    }
-
-    const nextState = {
-      lastAiError: errorType,
-      aiAttempts: attempts,
-      aiCooldownUntil: Date.now() + (cooldown * 1000),
-    };
-
-    set(nextState);
-    saveResilienceState({
-      ...nextState,
-      fallbackUsedCount: get().fallbackUsedCount
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Não autenticado");
+    const skeleton = recomputeDerived({
+      id: "", sourceId: input.sourceId, title: input.title, copy: input.copy, thumbnail: input.thumbnail || DEFAULT_THUMB,
+      format: input.format || "Instagram Feed", category: input.category || "Geral", prompt: input.prompt || "",
+      promptAutoGenerated: !input.prompt, score: 0, scoreTone: "low", cta: null, offer: null, creativeType: "Geral",
+      alerts: [], suggestions: [], status: "draft", lifecycle: "draft", sentAt: Date.now(), regenCount: 0, copyHistory: []
     });
-
-    toast.warning(`Simulação: Erro ${type} detectado`, {
-      description: `Cooldown de ${Math.ceil(cooldown / 60)} min ativado.`
-    });
-  },
-
-  resetCooldown: () => {
-    const nextState = {
-      aiCooldownUntil: null,
-      aiAttempts: 0,
-      lastAiError: null
-    };
-    set(nextState);
-    saveResilienceState({
-      ...nextState,
-      fallbackUsedCount: get().fallbackUsedCount
-    });
-    toast.success("Cooldown resetado");
+    const { data, error } = await supabase.from("creative_drafts").insert([toDbRow(skeleton, user.id)]).select().single();
+    if (error) throw error;
+    const item = fromDbRow(data);
+    set(s => ({ items: { ...s.items, [item.id]: item } }));
+    return { ok: true, created: true, item };
   },
 
   approve: async (id) => {
-    const state = get();
-    const cur = state.items[id];
+    const cur = get().items[id];
     if (!cur) return { ok: false, reason: "not_found", message: "Item não encontrado." };
-    if (!cur.cta) return { ok: false, reason: "missing_cta", message: "Adicione um CTA." };
-
-    const taken = takenSlotsFromItems(state.items);
+    const taken = takenSlotsFromItems(get().items);
     const slot = pickScheduleSlot(cur.format, taken);
-    const payload: SchedulePayload = {
-      source: "acelera_ia.bloco5",
-      itemId: cur.id,
-      sourceId: cur.sourceId,
-      title: cur.title,
-      copy: cur.copy,
-      prompt: cur.prompt,
-      format: cur.format,
-      category: cur.category,
-      creativeType: cur.creativeType,
-      cta: cur.cta,
-      offer: cur.offer,
-      score: cur.score,
-      scheduledFor: new Date(slot).toISOString(),
-      approvedAt: new Date().toISOString(),
-    };
-
-    const updated: ReviewItem = {
-      ...cur,
-      status: "scheduled",
-      lifecycle: "scheduled",
-      schedulePayload: payload,
-      scheduledFor: slot,
-    };
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Não autenticado");
-
-      const { error } = await supabase
-        .from("creative_drafts")
-        .update(toDbRow(updated, user.id) as any) // Cast as any for update
-        .eq("id", id);
-
-      if (error) throw error;
-
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-      return { ok: true, item: updated };
-    } catch (err) {
-      console.error("[revisao-store] approve failed", err);
-      return { ok: false, reason: "error", message: "Erro ao aprovar no banco" };
-    }
+    const updated = { ...cur, lifecycle: "scheduled" as const, status: "scheduled" as const, scheduledFor: slot };
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Não autenticado");
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: updated } }));
+    return { ok: true, item: updated };
   },
 
   reject: async (id) => {
-    const cur = get().items[id];
-    if (!cur) return;
-    const updated = { ...cur, lifecycle: "rejeitado" as ReviewLifecycle };
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update({ lifecycle: "rejeitado" }).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-    }
+    await supabase.from("creative_drafts").update({ pipeline_stage: "failed" }).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: { ...s.items[id], lifecycle: "failed", status: "failed" } } }));
   },
 
   markInReview: async (id) => {
-    const cur = get().items[id];
-    if (!cur) return;
-    const updated = { ...cur, status: "em_revisao" as RevisaoStatus, lifecycle: "em_revisao" as ReviewLifecycle };
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update({ lifecycle: "em_revisao" }).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-    }
+    await supabase.from("creative_drafts").update({ pipeline_stage: "review" }).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: { ...s.items[id], lifecycle: "review", status: "review" } } }));
   },
 
   markReady: async (id) => {
-    const cur = get().items[id];
-    if (!cur) return;
-    const updated = { ...cur, status: "pronto" as RevisaoStatus, lifecycle: "pronto" as ReviewLifecycle };
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update({ lifecycle: "pronto" }).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-    }
+    await supabase.from("creative_drafts").update({ pipeline_stage: "ready_for_generation" }).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: { ...s.items[id], lifecycle: "ready_for_generation", status: "ready_for_generation" } } }));
   },
 
   updateCopy: async (id, copy) => {
     const cur = get().items[id];
-    if (!cur || copy === cur.copy) return;
-    const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
-    const nextPrompt = cur.promptAutoGenerated
-      ? buildAutoPrompt({ copy, category: cur.category, format: cur.format, title: cur.title })
-      : cur.prompt;
-    const updated = recomputeDerived(cur, { copy, prompt: nextPrompt, copyHistory: history });
-
+    if (!cur) return;
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-    }
+    if (!user) return;
+    const updated = recomputeDerived(cur, { copy });
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: updated } }));
   },
 
   improveCopy: async (id) => {
     const cur = get().items[id];
-    if (!cur) return;
-    const newCopy = improveCopyHeuristic(cur.copy);
-    if (newCopy === cur.copy) return;
-    await get().updateCopy(id, newCopy);
-  },
-
-  updateBlockContent: async (id, type, content) => {
-    const cur = get().items[id];
-    if (!cur || !cur.creativeVariation) return;
-
-    const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-    if (blockIndex === -1) return;
-
-    const nextBlocks = [...cur.creativeVariation.blocks];
-    nextBlocks[blockIndex] = { ...nextBlocks[blockIndex], content };
-
-    const nextVariation = {
-      ...cur.creativeVariation,
-      blocks: nextBlocks
-    };
-
-    const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
-    const updated = recomputeDerived(cur, {
-      copy: nextCopy,
-      creativeVariation: nextVariation
-    });
-
-    set((s) => ({ items: { ...s.items, [id]: updated } }));
-    
-    // Persist to DB
+    const nextCopy = buildVariation(cur.copy);
+    const updated = recomputeDerived(cur, { copy: nextCopy });
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-    }
+    if (!user) return;
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: updated } }));
   },
 
-  regenerateBlock: async (id, type, instruction) => {
+  regenerate: async (id, forceLocal = false, instruction = "") => {
     const cur = get().items[id];
-    const state = get();
-    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return { ok: false, reason: "not_found", message: "Item não encontrado", remaining: 0 };
-    
-    const blockKey = `${id}-${type}`;
-    set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
-
-    // Simulação de debounce de 800ms
-    await new Promise(r => setTimeout(r, 800));
-
-    let newContent = "";
-    let fallbackUsed = false;
-    let errorInfo: any = null;
-
-    // Try IA if not in cooldown
-    if (!state.aiCooldownUntil || Date.now() >= state.aiCooldownUntil) {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-          const currentContent = cur.creativeVariation.blocks[blockIndex].content;
-
-          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ 
-              item_id: id, 
-              current_copy: currentContent, 
-              category: cur.category, 
-              format: cur.format, 
-              title: cur.title, 
-              block_type: type,
-              instruction
-            }),
-          });
-
-          const data = await res.json();
-          if (res.ok && data.next?.content) {
-            newContent = data.next.content;
-          } else if (res.status === 429 || res.status === 402 || !res.ok) {
-            // Error handling consistent with main regenerate
-            errorInfo = { statusCode: res.status, reason: data.error || "error", message: data.message };
-          }
-        }
-      } catch (err) {
-        console.error("Block IA regeneration failed", err);
-      }
-    }
-
-    if (!newContent) {
-      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-      const block = cur.creativeVariation.blocks[blockIndex];
-      const result = regenerateBlock(type, cur.creativeOptions, block.variationIndex, instruction);
-      newContent = result.content;
-      fallbackUsed = true;
-    }
-
-    if (errorInfo) {
-      get().logAiError({
-        itemId: id,
-        blockId: type,
-        statusCode: errorInfo.statusCode,
-        errorType: errorInfo.reason,
-        fallbackUsed: true,
-        message: errorInfo.message || "Falha na regeneração do bloco."
-      });
-    }
-
-    try {
-      const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-      if (blockIndex === -1) return { ok: false, reason: "not_found", message: "Bloco não encontrado", remaining: 0 };
-      
-      const nextBlocks = [...cur.creativeVariation.blocks];
-      nextBlocks[blockIndex] = { 
-        ...nextBlocks[blockIndex], 
-        content: newContent,
-        variationIndex: fallbackUsed ? (nextBlocks[blockIndex].variationIndex + 1) : nextBlocks[blockIndex].variationIndex
-      };
-      
-      const nextVariation = {
-        ...cur.creativeVariation,
-        blocks: nextBlocks,
-        totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
-      };
-      
-      const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
-      const updated = recomputeDerived(cur, {
-        copy: nextCopy,
-        creativeVariation: nextVariation
-      });
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-        set((s) => ({ items: { ...s.items, [id]: updated } }));
-      }
-      return { ok: true, item: updated, remaining: MAX_REGENERATIONS - cur.regenCount, fallbackUsed };
-    } catch (err) {
-      console.error("regenerateBlock failed", err);
-      return { ok: false, reason: "error", message: "Erro inesperado", remaining: 0 };
-    } finally {
-      set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
-    }
-  },
-  regenerate: async (id, forceLocal = false, instruction) => {
-    const cur = get().items[id];
-    const state = get();
-
-    if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
-
-    const blockKey = `full-${id}`;
-    if (state.isRegeneratingByBlockId[blockKey]) return { ok: false, reason: "limit", message: "Já em processamento", remaining: MAX_REGENERATIONS - cur.regenCount };
-
-    // Check Cooldown
-    if (!forceLocal && state.aiCooldownUntil && Date.now() < state.aiCooldownUntil) {
-      const wait = Math.ceil((state.aiCooldownUntil - Date.now()) / 1000);
-      return { 
-        ok: false, 
-        reason: "frozen", 
-        message: `IA em resfriamento. Aguarde ${wait}s ou use a versão local.`, 
-        remaining: MAX_REGENERATIONS - cur.regenCount,
-        retryAfterSeconds: wait
-      };
-    }
-
-    set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
-
-    const seed = cur.regenCount + 1;
-    const idempotency_key = crypto.randomUUID();
-    let newCopy = "";
-    let fallbackUsed = false;
-    let errorInfo: { reason: any, message: string, retryAfter?: number, statusCode?: number, providerStatus?: string } | null = null;
-
-    if (!forceLocal) {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed, idempotency_key, instruction }),
-          });
-          
-          const data = await res.json();
-
-          if (res.status === 429) {
-            const attempts = state.aiAttempts + 1;
-            const backoffs = [30, 60, 120, 300];
-            const cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
-
-            const nextState = { 
-              lastAiError: "rate_limited", 
-              aiAttempts: attempts,
-              aiCooldownUntil: Date.now() + (cooldown * 1000)
-            };
-            set(nextState);
-            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
-
-            errorInfo = { 
-              reason: "rate_limited", 
-              message: "Limite temporário da IA. Continuamos com uma versão local.",
-              retryAfter: cooldown,
-              statusCode: 429,
-              providerStatus: "rate_limited"
-            };
-          } else if (res.status === 402 || data.error === 'circuit_broken') {
-            const nextState = { 
-              lastAiError: "credit_exhausted",
-              aiAttempts: state.aiAttempts,
-              aiCooldownUntil: Date.now() + (1800 * 1000) // 30 min pause
-            };
-            set(nextState);
-            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
-
-            errorInfo = { 
-              reason: "credit_exhausted", 
-              message: data.message || "Provedor indisponível por crédito. Usamos geração local temporariamente.",
-              statusCode: res.status,
-              providerStatus: "insufficient_credits"
-            };
-          } else if (!res.ok) {
-            const nextState = { 
-              lastAiError: "error",
-              aiAttempts: state.aiAttempts,
-              aiCooldownUntil: Date.now() + (60 * 1000) // 60s pause
-            };
-            set(nextState);
-            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
-
-            errorInfo = { 
-              reason: "error", 
-              message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
-              statusCode: res.status,
-              providerStatus: data.providerStatus || `error_${res.status}`
-            };
-          } else if (data.ok && data.next?.copy) {
-            newCopy = data.next.copy;
-            const nextState = { aiAttempts: 0, aiCooldownUntil: null, lastAiError: null };
-            set(nextState);
-            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
-          }
-        }
-      } catch (err) { 
-        console.error("[revisao-store] IA call failed", err);
-        errorInfo = { 
-          reason: "error", 
-          message: "Erro de conexão com o servidor de IA.",
-          errorType: "network_error"
-        } as any;
-      }
-    }
-
-    if (!newCopy) {
-      newCopy = regenerateCopy(cur.copy, seed, instruction);
-      fallbackUsed = true;
-      const count = state.fallbackUsedCount + 1;
-      set({ fallbackUsedCount: count });
-      saveResilienceState({
-        lastAiError: get().lastAiError,
-        aiAttempts: get().aiAttempts,
-        aiCooldownUntil: get().aiCooldownUntil,
-        fallbackUsedCount: count
-      });
-    }
-
-    if (errorInfo) {
-      get().logAiError({
-        itemId: id,
-        statusCode: errorInfo.statusCode,
-        errorType: errorInfo.reason,
-        providerStatus: errorInfo.providerStatus,
-        fallbackUsed: true,
-        retryAfterSeconds: errorInfo.retryAfter,
-        message: errorInfo.message
-      });
-    }
-
-    const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
-    
-    // Sincroniza blocos se existirem
-    let nextVariation = cur.creativeVariation;
-    if (nextVariation && nextVariation.blocks.length > 0) {
-      // Se a cópia mudou drasticamente (IA ou Local), tentamos reconstruir blocos ou colocar tudo no primeiro
-      const nextBlocks = [...nextVariation.blocks];
-      
-      if (fallbackUsed) {
-        // Geração local atualiza o texto completo.
-        // Vamos manter a estrutura de blocos se possível, ou colocar tudo no bloco principal se o texto não for separável.
-        // Para manter a UI funcional, vamos tentar atualizar apenas os blocos que a regeneração local tocou
-        // Mas a função regenerateCopy retorna uma string única unificada.
-        // Estratégia: Atualiza o primeiro bloco com o novo conteúdo unificado e limpa os demais para evitar duplicidade.
-        nextBlocks[0] = { ...nextBlocks[0], content: newCopy };
-        for (let i = 1; i < nextBlocks.length; i++) {
-          nextBlocks[i] = { ...nextBlocks[i], content: "" };
-        }
-      } else {
-        // Regeneração IA: Novo conteúdo unificado no primeiro bloco, limpa outros.
-        nextBlocks[0] = { ...nextBlocks[0], content: newCopy };
-        for (let i = 1; i < nextBlocks.length; i++) {
-          nextBlocks[i] = { ...nextBlocks[i], content: "" };
-        }
-      }
-      nextVariation = { ...nextVariation, blocks: nextBlocks };
-    }
-
-    const updated = recomputeDerived(cur, {
-      copy: newCopy,
-      regenCount: seed,
-      copyHistory: history,
-      sentAt: Date.now(),
-      creativeVariation: nextVariation
-    });
-
+    const nextCopy = regenerateCopy(cur.copy, cur.regenCount, instruction);
+    const updated = recomputeDerived(cur, { copy: nextCopy, regenCount: cur.regenCount + 1 });
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ 
-        items: { ...s.items, [id]: updated },
-        isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false }
-      }));
-    } else {
-      set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
-    }
-
-    if (errorInfo) {
-      return { 
-        ok: false, 
-        reason: errorInfo.reason, 
-        message: errorInfo.message, 
-        remaining: MAX_REGENERATIONS - seed,
-        retryAfterSeconds: errorInfo.retryAfter,
-        fallbackUsed: true
-      };
-    }
-
-    return { ok: true, item: updated, remaining: MAX_REGENERATIONS - seed };
+    if (!user) return { ok: false, reason: "error", message: "Não autenticado", remaining: 0 };
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: updated } }));
+    return { ok: true, item: updated, remaining: MAX_REGENERATIONS - updated.regenCount };
   },
 
-  restoreVersion: async (id, index) => {
-    const cur = get().items[id];
-    if (!cur || index < 0 || index >= cur.copyHistory.length) return false;
-    const restored = cur.copyHistory[index];
-    const history = [cur.copy, ...cur.copyHistory.filter((_, i) => i !== index)].slice(0, MAX_HISTORY);
-    const updated = recomputeDerived(cur, { copy: restored, copyHistory: history });
+  restoreVersion: async (versionId) => {
+    const { data, error } = await supabase.rpc('rollback_draft_version', { p_version_id: versionId });
+    if (error || !data) return false;
+    await get().fetchItems();
+    return true;
+  },
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-      return true;
-    }
-    return false;
+  fetchVersions: async (draftId) => {
+    const { data } = await supabase.from('creative_draft_versions').select('*').eq('draft_id', draftId).order('created_at', { ascending: false });
+    return data || [];
+  },
+
+  reconcileOrphans: async () => {
+    await get().fetchItems();
   },
 
   createVariation: async (id) => {
     const cur = get().items[id];
     if (!cur) return;
     const variantCopy = buildVariation(cur.copy);
-    const updated = { ...cur, variantCopy, selectedVariant: "A" as any };
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update({ variant_copy: variantCopy, selected_variant: "A" }).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-    }
+    await supabase.from("creative_drafts").update({ variant_copy: variantCopy, selected_variant: "A" }).eq("id", id);
+    set(s => ({ items: { ...s.items, [id]: { ...cur, variantCopy, selectedVariant: "A" } } }));
   },
 
   selectVariant: async (id, variant) => {
     const cur = get().items[id];
-    if (!cur || !cur.variantCopy) return;
+    if (!cur) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
     if (variant === "B") {
-      const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
-      const updated = recomputeDerived(cur, { copy: cur.variantCopy, variantCopy: undefined, selectedVariant: undefined, copyHistory: history });
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-        set((s) => ({ items: { ...s.items, [id]: updated } }));
-      }
+      const updated = recomputeDerived(cur, { copy: cur.variantCopy, variantCopy: undefined, selectedVariant: undefined });
+      await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+      set(s => ({ items: { ...s.items, [id]: updated } }));
     } else {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("human_review_items" as any).update({ variant_copy: null, selected_variant: null }).eq("id", id);
-        set((s) => ({ items: { ...s.items, [id]: { ...cur, variantCopy: undefined, selectedVariant: undefined } } }));
-      }
+      await supabase.from("creative_drafts").update({ variant_copy: null, selected_variant: null }).eq("id", id);
+      set(s => ({ items: { ...s.items, [id]: { ...cur, variantCopy: undefined, selectedVariant: undefined } } }));
     }
   },
 
   remove: async (id) => {
-    const { error } = await supabase.from("human_review_items" as any).delete().eq("id", id);
-    if (!error) {
-      set((s) => {
-        const next = { ...s.items };
-        delete next[id];
-        return { items: next };
-      });
-    }
+    await supabase.from("creative_drafts").delete().eq("id", id);
+    set(s => {
+      const next = { ...s.items };
+      delete next[id];
+      return { items: next };
+    });
   },
 
-  reset: () => set({ items: {}, inflight: {}, syncTick: 0, lastSync: Date.now() }),
-  tickSync: () => set((s) => ({ syncTick: s.syncTick + 1, lastSync: Date.now() })),
+  regenerateBlock: async (id, type, instruction) => {
+    return get().regenerate(id, false, instruction);
+  },
+
+  updateBlockContent: async (id, type, content) => {
+    await get().updateCopy(id, content);
+  },
+
+  simulateAiError: (type) => {
+    const attempts = get().aiAttempts + 1;
+    const cooldown = type === '429' ? 30 : (type === '402' ? 1800 : 60);
+    const next = { aiAttempts: attempts, aiCooldownUntil: Date.now() + cooldown * 1000, lastAiError: type };
+    set(next);
+    saveResilienceState({ ...next, fallbackUsedCount: get().fallbackUsedCount });
+  },
+
+  resetCooldown: () => {
+    const next = { aiCooldownUntil: null, aiAttempts: 0, lastAiError: null };
+    set(next);
+    saveResilienceState({ ...next, fallbackUsedCount: get().fallbackUsedCount });
+  },
+
+  logAiError: async (log) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await supabase.from("ai_error_logs").insert({ ...log, user_id: user.id });
+  },
+
+  reset: () => set({ items: {}, inflight: {}, lastAiError: null, aiAttempts: 0, aiCooldownUntil: null }),
+  tickSync: () => set(s => ({ syncTick: s.syncTick + 1 }))
 }));
-
-/* ------------------------------------------------------------------ */
-/* Helpers puros                                                       */
-/* ------------------------------------------------------------------ */
-
-export function computeVisibleItems(items: Record<string, ReviewItem>): ReviewItem[] {
-  const arr = Object.values(items).filter((i) => i.lifecycle !== "failed");
-  return arr.sort((a, b) => {
-    const aDone = a.lifecycle === "scheduled" ? 1 : 0;
-    const bDone = b.lifecycle === "scheduled" ? 1 : 0;
-    if (aDone !== bDone) return aDone - bDone;
-    if (aDone === 1) return (a.scheduledFor ?? 0) - (b.scheduledFor ?? 0);
-    if (a.score !== b.score) return a.score - b.score;
-    if (a.alerts.length !== b.alerts.length) return b.alerts.length - a.alerts.length;
-    return a.sentAt - b.sentAt;
-  });
-}
-
-export function isAlreadySent(items: Record<string, ReviewItem>, sourceId: string): boolean {
-  return Object.values(items).some(i => i.sourceId === sourceId);
-}
-

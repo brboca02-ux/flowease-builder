@@ -79,6 +79,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [editing, setEditing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [versions, setVersions] = useState<any[]>([]);
+  const [isLoadingVersions, setIsLoadingVersions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [localInstruction, setLocalInstruction] = useState("");
@@ -92,6 +94,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const improveCopy = useRevisaoHumanaStore((s) => s.improveCopy);
   const regenerate = useRevisaoHumanaStore((s) => s.regenerate);
   const restoreVersion = useRevisaoHumanaStore((s) => s.restoreVersion);
+  const fetchVersions = useRevisaoHumanaStore((s) => s.fetchVersions);
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
   const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
@@ -132,9 +135,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       setEditing(false);
       setPromptOpen(false);
       setHistoryOpen(false);
+      setVersions([]);
       setSubmitting(false);
     }
   }, [item?.id, item?.copy]);
+
+  useEffect(() => {
+    if (historyOpen && item?.id) {
+      setIsLoadingVersions(true);
+      fetchVersions(item.id).then(v => {
+        setVersions(v);
+        setIsLoadingVersions(false);
+      });
+    }
+  }, [historyOpen, item?.id, fetchVersions]);
 
   const validation = useMemo(
     () => validateForApproval(editing ? copyDraft : item?.copy ?? ""),
@@ -240,16 +254,17 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     });
   }
 
-  function handleRestore(index: number) {
+  async function handleRestore(versionId: string) {
     if (isFrozen) return;
-    const ok = restoreVersion(current.id, index);
+    const ok = await restoreVersion(versionId);
     if (!ok) {
       toast.error("Não foi possível restaurar essa versão.");
       return;
     }
     toast.success("Versão restaurada", {
-      description: "A versão atual foi enviada para o histórico.",
+      description: "A versão anterior foi recuperada.",
     });
+    setHistoryOpen(false);
   }
 
   function handleReject() {
@@ -637,7 +652,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           )}
 
           {/* Histórico de versões */}
-          {current.copyHistory.length > 0 && (
             <Collapsible open={historyOpen} onOpenChange={setHistoryOpen}>
               <CollapsibleTrigger asChild>
                 <button
@@ -647,9 +661,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   <span className="flex items-center gap-2">
                     <HistoryIcon className="size-3.5" />
                     Histórico
-                    <span className="rounded-full border border-white/15 bg-white/5 px-1.5 py-0 font-mono text-[10px] tracking-wider text-white/70">
-                      {current.copyHistory.length}/5
-                    </span>
                   </span>
                   <ChevronDown
                     className={`size-3.5 transition-transform ${historyOpen ? "rotate-180" : ""}`}
@@ -657,19 +668,29 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 </button>
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-2 space-y-2">
-                {current.copyHistory.map((c, i) => (
+                {isLoadingVersions && (
+                  <div className="flex items-center justify-center p-4">
+                    <RefreshCw className="size-4 animate-spin text-white/40" />
+                  </div>
+                )}
+                {!isLoadingVersions && versions.length === 0 && (
+                  <div className="p-4 text-center text-[10px] text-white/40">
+                    Nenhuma versão anterior encontrada.
+                  </div>
+                )}
+                {versions.map((v, i) => (
                   <div
-                    key={i}
+                    key={v.id}
                     className="space-y-1.5 rounded-lg border border-white/10 bg-slate-950/60 p-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
-                        v−{i + 1} · {c.length} chars
+                        {new Date(v.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => handleRestore(i)}
+                        onClick={() => handleRestore(v.id)}
                         disabled={isFrozen}
                         className="h-6 gap-1 px-2 text-[11px] text-violet-300 hover:bg-violet-500/10"
                       >
@@ -677,13 +698,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                       </Button>
                     </div>
                     <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-white/70">
-                      {c}
+                      {v.copy}
                     </pre>
                   </div>
                 ))}
               </CollapsibleContent>
             </Collapsible>
-          )}
 
           {/* Prompt usado */}
           <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>

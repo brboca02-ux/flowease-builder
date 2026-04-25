@@ -25,6 +25,8 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+  
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -32,12 +34,32 @@ serve(async (req) => {
     );
 
     const body = await req.json();
-    const { setup, useAI = false } = body;
+    const { setup, useAI = false, idempotency_key, draft_id } = body;
     
+    // 1. Verificação de Idempotência
+    if (idempotency_key) {
+      const { data: existingBatch } = await supabase
+        .from("creative_batches")
+        .select("id, status")
+        .eq("idempotency_key", idempotency_key)
+        .maybeSingle();
+      
+      if (existingBatch) {
+        return new Response(JSON.stringify({ 
+          success: true, 
+          batchId: existingBatch.id, 
+          status: existingBatch.status,
+          reused: true 
+        }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const prompt = body.finalPrompt || body.prompt || setup?.prompt || "Geração de criativo";
     const count = Number(body.count || setup?.count || 1);
     
-    // Create batch
+    // 2. Criar Batch
     const { data: batch, error: batchError } = await supabase
       .from("creative_batches")
       .insert({
@@ -45,21 +67,34 @@ serve(async (req) => {
         count,
         total_jobs: count,
         status: "pending",
+        idempotency_key,
+        user_id: body.user_id // Se fornecido
       })
       .select()
       .single();
 
     if (batchError) throw batchError;
 
+    // 3. Vincular Draft se existir
+    if (draft_id) {
+      await supabase
+        .from("creative_drafts")
+        .update({ 
+          batch_id: batch.id,
+          pipeline_stage: 'generating',
+          status: 'consumed' // Marcando como consumido pelo processo de geração
+        })
+        .eq("id", draft_id);
+    }
+
     const jobs = [];
     for (let i = 0; i < count; i++) {
       let content = null;
       let status = "pending";
       
-      // Se não for usar IA, gera determinístico agora mesmo
       if (!useAI) {
         const formulaKey = i % 2 === 0 ? 'pas' : 'aida';
-        const generated = FORMULAS[formulaKey]({
+        const generated = FORMULAS[formulaKey as keyof typeof FORMULAS]({
           pain: setup?.pain || "este problema",
           offer: setup?.offer || "nossa solução"
         });
@@ -78,6 +113,7 @@ serve(async (req) => {
         prompt,
         status,
         result_content: content,
+        draft_id: draft_id // Link direto para o job também
       });
     }
 
@@ -87,13 +123,22 @@ serve(async (req) => {
 
     if (jobsError) throw jobsError;
 
-    // Se todos os jobs foram resolvidos sem IA, marca o batch como concluído
     if (!useAI) {
       await supabase
         .from("creative_batches")
         .update({ status: "completed" })
         .eq("id", batch.id);
     }
+
+    const executionTime = Date.now() - startTime;
+    await supabase.from("system_health_logs").insert({
+      module: 'acelera-ia',
+      stage: 'create_batch',
+      event_type: 'success',
+      execution_time_ms: executionTime,
+      message: `Batch ${batch.id} criado com ${count} jobs.`,
+      metadata: { draft_id, count, useAI }
+    });
 
     return new Response(
       JSON.stringify({
@@ -107,9 +152,11 @@ serve(async (req) => {
       }
     );
   } catch (error) {
+    console.error(`[batch-creation-error] ${error.message}`);
     return new Response(
       JSON.stringify({ success: false, error: error.message }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
+
