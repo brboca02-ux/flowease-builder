@@ -83,6 +83,12 @@ export function useAceleraBatch() {
       const user = session?.user;
       if (!user) throw new Error("Não foi possível iniciar sessão de visitante.");
 
+      await logVisitorActivity({
+        action: "generate_batch",
+        resource_type: "batch",
+        metadata: { count: payload.count, useAI: payload.useAI }
+      });
+
       // 1. Verificação Preventiva de Rate Limit Interno
       const { data: canGenerate, error: limitErr } = await supabase.rpc('check_user_generation_limit', {
         p_user_id: user.id
