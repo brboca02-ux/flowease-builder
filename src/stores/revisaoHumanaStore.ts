@@ -121,7 +121,7 @@ export type ApproveResult =
   | { ok: false; reason: "missing_cta" | "not_found" | "already_approved" | "error"; message: string };
 
 export type RegenerateResult =
-  | { ok: true; item: ReviewItem; remaining: number }
+  | { ok: true; item: ReviewItem; remaining: number; fallbackUsed?: boolean }
   | {
       ok: false;
       reason: "limit" | "not_found" | "frozen" | "credit_exhausted" | "rate_limited" | "error";
