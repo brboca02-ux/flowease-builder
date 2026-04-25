@@ -33,8 +33,8 @@ export interface ValidationData {
 
 export interface E2EMetrics {
   success_rate_24h: number;
-  avg_time_ms: number;
-  step_failures: Record<string, number>;
+  stability_score: number;
+  protection_mode: boolean;
   last_run?: {
     status: "OK" | "FAILED" | "PARTIAL";
     created_at: string;

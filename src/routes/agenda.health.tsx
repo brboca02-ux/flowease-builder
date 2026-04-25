@@ -118,7 +118,27 @@ function HealthDashboard() {
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
-      {overrideMode && (
+      {data?.e2e?.protection_mode && (
+        <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg flex items-center justify-between animate-pulse">
+          <div className="flex items-center gap-3 text-destructive font-bold">
+            <ShieldAlert className="size-6" />
+            <div>
+              <p className="text-sm">SISTEMA EM MODO PROTEÇÃO (FALLBACK-FIRST)</p>
+              <p className="text-[10px] opacity-80 font-normal">Falhas E2E consecutivas detectadas. Execuções em massa bloqueadas preventivamente.</p>
+            </div>
+          </div>
+          {isAdmin && (
+            <Button variant="destructive" size="sm" onClick={() => handleCriticalAction("Forçar Recuperação", "Desativando modo proteção manualmente", async () => {
+              await supabase.from('system_settings').update({ value: false } as any).eq('key', 'protection_mode');
+              refreshData();
+            })}>
+              Restaurar Normalidade
+            </Button>
+          )}
+        </div>
+      )}
+
+      {overrideMode && !data?.e2e?.protection_mode && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-center justify-between">
           <div className="flex items-center gap-2 text-amber-700 font-medium">
             <ShieldAlert className="size-4" />
@@ -468,8 +488,10 @@ function HealthDashboard() {
                     <p className="text-sm font-mono font-bold text-emerald-600">{data?.e2e?.success_rate_24h.toFixed(1)}%</p>
                   </div>
                   <div className="bg-muted/30 p-2 rounded border border-border/50">
-                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Tempo Médio</p>
-                    <p className="text-sm font-mono font-bold">{data?.e2e?.avg_time_ms.toFixed(0)}ms</p>
+                    <p className="text-[9px] text-muted-foreground uppercase font-bold">Score de Estabilidade</p>
+                    <p className={`text-sm font-mono font-bold ${data?.e2e?.stability_score && data.e2e.stability_score > 80 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {data?.e2e?.stability_score ?? 0}%
+                    </p>
                   </div>
                 </div>
 
