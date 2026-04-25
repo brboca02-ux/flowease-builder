@@ -92,8 +92,8 @@ async function fetchSystemHealth(): Promise<HealthAlert[]> {
       message: `Piloto automático falhou: ${
         (last.error_message ?? "erro desconhecido").slice(0, 80)
       }`,
-      to: "/agenda/debug",
-      cta: "Investigar",
+      to: "/agenda/health",
+      cta: "Diagnóstico",
       icon: <AlertTriangle className="size-4" />,
     });
   }
