@@ -162,6 +162,16 @@ type Actions = {
   regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
   simulateAiError: (type: '429' | '402' | '500') => void;
   resetCooldown: () => void;
+  logAiError: (log: {
+    itemId?: string;
+    blockId?: string;
+    statusCode?: number;
+    errorType: string;
+    providerStatus?: string;
+    fallbackUsed?: boolean;
+    retryAfterSeconds?: number;
+    message: string;
+  }) => Promise<void>;
   reset: () => void;
   tickSync: () => void;
 };
