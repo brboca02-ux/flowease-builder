@@ -652,7 +652,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           )}
 
           {/* Histórico de versões */}
-          {current.copyHistory.length > 0 && (
             <Collapsible open={historyOpen} onOpenChange={setHistoryOpen}>
               <CollapsibleTrigger asChild>
                 <button
@@ -662,9 +661,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   <span className="flex items-center gap-2">
                     <HistoryIcon className="size-3.5" />
                     Histórico
-                    <span className="rounded-full border border-white/15 bg-white/5 px-1.5 py-0 font-mono text-[10px] tracking-wider text-white/70">
-                      {current.copyHistory.length}/5
-                    </span>
                   </span>
                   <ChevronDown
                     className={`size-3.5 transition-transform ${historyOpen ? "rotate-180" : ""}`}
@@ -672,19 +668,29 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 </button>
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-2 space-y-2">
-                {current.copyHistory.map((c, i) => (
+                {isLoadingVersions && (
+                  <div className="flex items-center justify-center p-4">
+                    <RefreshCw className="size-4 animate-spin text-white/40" />
+                  </div>
+                )}
+                {!isLoadingVersions && versions.length === 0 && (
+                  <div className="p-4 text-center text-[10px] text-white/40">
+                    Nenhuma versão anterior encontrada.
+                  </div>
+                )}
+                {versions.map((v, i) => (
                   <div
-                    key={i}
+                    key={v.id}
                     className="space-y-1.5 rounded-lg border border-white/10 bg-slate-950/60 p-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
-                        v−{i + 1} · {c.length} chars
+                        {new Date(v.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </span>
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => handleRestore(i)}
+                        onClick={() => handleRestore(v.id)}
                         disabled={isFrozen}
                         className="h-6 gap-1 px-2 text-[11px] text-violet-300 hover:bg-violet-500/10"
                       >
@@ -692,13 +698,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                       </Button>
                     </div>
                     <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-white/70">
-                      {c}
+                      {v.copy}
                     </pre>
                   </div>
                 ))}
               </CollapsibleContent>
             </Collapsible>
-          )}
 
           {/* Prompt usado */}
           <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
