@@ -141,13 +141,14 @@ export function useCreativeJob(jobId: string | null | undefined) {
       return ["queued", "processing"].includes(data.job.status) ? 8_000 : false;
     },
     queryFn: async () => {
-      const r = await getJobWithItems({ data: { jobId: jobId! } });
-      const parsed = JSON.parse(r.json) as {
-        job: CreativeJobRow | null;
-        items: CreativeJobItemRow[];
-        draft: CreativeDraftRow | null;
-      };
-      return parsed;
+      const { data, error } = await supabase.from('creative_jobs').select('*').eq('id', jobId!).maybeSingle();
+      if (error) throw error;
+      if (!data) return { job: null, items: [], draft: null };
+
+      const { data: items } = await supabase.from('creative_job_items').select('*').eq('job_id', jobId!).order('slot_index', { ascending: true });
+      const { data: draft } = data.draft_id ? await supabase.from('creative_drafts').select('*').eq('id', data.draft_id).maybeSingle() : { data: null };
+
+      return { job: data as any, items: (items || []) as any, draft: (draft || null) as any };
     },
   });
 
