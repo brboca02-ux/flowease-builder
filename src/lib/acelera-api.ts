@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { logVisitorActivity } from "./visitor-audit";
 
 // Tipos simplificados para o novo sistema
 export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error";
@@ -81,6 +82,12 @@ export function useAceleraBatch() {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) throw new Error("Não foi possível iniciar sessão de visitante.");
+
+      await logVisitorActivity({
+        action: "generate_batch",
+        resource_type: "batch",
+        metadata: { count: payload.count, useAI: payload.useAI }
+      });
 
       // 1. Verificação Preventiva de Rate Limit Interno
       const { data: canGenerate, error: limitErr } = await supabase.rpc('check_user_generation_limit', {
@@ -224,6 +231,12 @@ export async function uploadReferenceImage(file: File): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) throw new Error("Sessão inválida.");
   
+  await logVisitorActivity({
+    action: "storage_upload",
+    resource_type: "storage",
+    metadata: { filename: file.name, size: file.size }
+  });
+
   const path = `${session.user.id}/refs/${Date.now()}-${file.name}`;
   const { error } = await supabase.storage.from("acelera-creatives").upload(path, file);
   if (error) throw error;

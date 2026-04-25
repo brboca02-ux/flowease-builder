@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, useRef } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
+import { migrateVisitorData, logVisitorActivity } from "@/lib/visitor-audit";
 
 const loginSearchSchema = z.object({
   redirect: fallback(z.string(), "/agenda").default("/agenda"),
@@ -33,16 +34,37 @@ function LoginPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/login" });
   const { user, loading: authLoading, isAnonymous } = useAuth();
+  const anonUserIdRef = useRef<string | null>(null);
 
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Capture current anonymous ID if present
+  useEffect(() => {
+    if (isAnonymous && user?.id) {
+      anonUserIdRef.current = user.id;
+    }
+  }, [user, isAnonymous]);
+
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
     if (!authLoading && user && !isAnonymous) {
-      void navigate({ to: search.redirect, replace: true });
+      const handleMigration = async () => {
+        if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
+          try {
+            await migrateVisitorData(anonUserIdRef.current, user.id);
+            toast.success("Seus rascunhos foram migrados com sucesso!");
+            anonUserIdRef.current = null; // Prevent duplicate migration
+          } catch (err) {
+            console.error("Erro ao migrar dados:", err);
+          }
+        }
+        void navigate({ to: search.redirect, replace: true });
+      };
+      
+      void handleMigration();
     }
   }, [user, authLoading, isAnonymous, navigate, search.redirect]);
 

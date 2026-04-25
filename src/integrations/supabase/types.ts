@@ -309,9 +309,11 @@ export type Database = {
           completed_jobs: number
           count: number
           created_at: string | null
+          expires_at: string | null
           failed_jobs: number
           id: string
           idempotency_key: string | null
+          migrated_from_anon: boolean | null
           parent_batch_id: string | null
           prompt: string
           reference_image_url: string | null
@@ -325,9 +327,11 @@ export type Database = {
           completed_jobs?: number
           count?: number
           created_at?: string | null
+          expires_at?: string | null
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          migrated_from_anon?: boolean | null
           parent_batch_id?: string | null
           prompt: string
           reference_image_url?: string | null
@@ -341,9 +345,11 @@ export type Database = {
           completed_jobs?: number
           count?: number
           created_at?: string | null
+          expires_at?: string | null
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          migrated_from_anon?: boolean | null
           parent_batch_id?: string | null
           prompt?: string
           reference_image_url?: string | null
@@ -457,12 +463,14 @@ export type Database = {
           creative_type: string | null
           creative_variation: Json | null
           cta: string | null
+          expires_at: string | null
           fallback_count: number | null
           format: string | null
           id: string
           idempotency_key: string | null
           last_ai_error: string | null
           metadata: Json | null
+          migrated_from_anon: boolean | null
           offer: string | null
           origin_screen: string | null
           pipeline_stage: string | null
@@ -508,12 +516,14 @@ export type Database = {
           creative_type?: string | null
           creative_variation?: Json | null
           cta?: string | null
+          expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
           metadata?: Json | null
+          migrated_from_anon?: boolean | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -559,12 +569,14 @@ export type Database = {
           creative_type?: string | null
           creative_variation?: Json | null
           cta?: string | null
+          expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
           metadata?: Json | null
+          migrated_from_anon?: boolean | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -635,9 +647,11 @@ export type Database = {
           created_at: string
           error_code: string | null
           error_message: string | null
+          expires_at: string | null
           id: string
           image_url: string | null
           job_id: string
+          migrated_from_anon: boolean | null
           prompt: string
           render_output: string | null
           slot_index: number
@@ -652,9 +666,11 @@ export type Database = {
           created_at?: string
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           id?: string
           image_url?: string | null
           job_id: string
+          migrated_from_anon?: boolean | null
           prompt: string
           render_output?: string | null
           slot_index: number
@@ -669,9 +685,11 @@ export type Database = {
           created_at?: string
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           id?: string
           image_url?: string | null
           job_id?: string
+          migrated_from_anon?: boolean | null
           prompt?: string
           render_output?: string | null
           slot_index?: number
@@ -751,12 +769,14 @@ export type Database = {
           draft_id: string | null
           error_code: string | null
           error_message: string | null
+          expires_at: string | null
           failed: number
           finished_at: string | null
           id: string
           idempotency_key: string
           last_heartbeat_at: string | null
           layout_spec: Json
+          migrated_from_anon: boolean | null
           priority: number | null
           prompt_version: string
           slot_index: number | null
@@ -774,12 +794,14 @@ export type Database = {
           draft_id?: string | null
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           failed?: number
           finished_at?: string | null
           id?: string
           idempotency_key: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          migrated_from_anon?: boolean | null
           priority?: number | null
           prompt_version?: string
           slot_index?: number | null
@@ -797,12 +819,14 @@ export type Database = {
           draft_id?: string | null
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           failed?: number
           finished_at?: string | null
           id?: string
           idempotency_key?: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          migrated_from_anon?: boolean | null
           priority?: number | null
           prompt_version?: string
           slot_index?: number | null
@@ -1519,6 +1543,7 @@ export type Database = {
           default_buffer_profile_id: string | null
           display_name: string | null
           is_admin: boolean | null
+          migrated_from_anon: boolean | null
           notes: string | null
           timezone: string
           updated_at: string
@@ -1531,6 +1556,7 @@ export type Database = {
           default_buffer_profile_id?: string | null
           display_name?: string | null
           is_admin?: boolean | null
+          migrated_from_anon?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -1543,6 +1569,7 @@ export type Database = {
           default_buffer_profile_id?: string | null
           display_name?: string | null
           is_admin?: boolean | null
+          migrated_from_anon?: boolean | null
           notes?: string | null
           timezone?: string
           updated_at?: string
@@ -1817,6 +1844,39 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_activity_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          fingerprint: string | null
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          resource_type: string | null
+          session_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          fingerprint?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          resource_type?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          fingerprint?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          resource_type?: string | null
+          session_id?: string | null
+        }
+        Relationships: []
+      }
       workflow_executions: {
         Row: {
           created_at: string
@@ -2001,6 +2061,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      check_visitor_abuse: {
+        Args: { p_fingerprint: string; p_ip: string }
+        Returns: boolean
+      }
       claim_creative_jobs: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {
@@ -2069,6 +2133,7 @@ export type Database = {
       }
       cleanup_anonymous_data: { Args: never; Returns: number }
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
+      cleanup_expired_visitor_data: { Args: never; Returns: undefined }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
       disable_protection_mode: { Args: { p_reason: string }; Returns: boolean }
@@ -2096,6 +2161,7 @@ export type Database = {
         }[]
       }
       get_system_health_dashboard: { Args: never; Returns: Json }
+      get_system_health_dashboard_v2: { Args: never; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_anonymous: { Args: never; Returns: boolean }
       log_system_event: {
@@ -2106,6 +2172,10 @@ export type Database = {
           p_module: string
           p_stage: string
         }
+        Returns: undefined
+      }
+      migrate_anonymous_data: {
+        Args: { new_id: string; old_id: string }
         Returns: undefined
       }
       reconcile_system_states: { Args: never; Returns: Json }
@@ -2147,6 +2217,7 @@ export type Database = {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
       }
+      trigger_data_cleanup: { Args: never; Returns: undefined }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       update_provider_health: {
