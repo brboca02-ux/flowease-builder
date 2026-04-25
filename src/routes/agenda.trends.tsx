@@ -39,6 +39,18 @@ function TrendsPage() {
         </button>
         <button
           type="button"
+          onClick={() => setTab("viral")}
+          className={cn(
+            "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+            tab === "viral"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted",
+          )}
+        >
+          <Zap className={cn("size-3.5", tab === "viral" ? "fill-primary-foreground" : "fill-none")} /> Viral Detector
+        </button>
+        <button
+          type="button"
           onClick={() => setTab("vitrine")}
           className={cn(
             "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
@@ -51,7 +63,9 @@ function TrendsPage() {
         </button>
       </div>
 
-      {tab === "scraper" ? <TrendScraper /> : <TrendHub />}
+      {tab === "scraper" && <TrendScraper />}
+      {tab === "viral" && <ViralNewsPanel />}
+      {tab === "vitrine" && <TrendHub />}
     </div>
   );
 }
