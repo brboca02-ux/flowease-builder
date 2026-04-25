@@ -4,6 +4,7 @@ import { TrendingUp, Link as LinkIcon, Radio, Zap } from "lucide-react";
 import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
 import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
+import { TrendSignalGrid } from "@/components/agenda/TrendSignalGrid";
 import { cn } from "@/lib/utils";
 
 type Tab = "scraper" | "vitrine" | "viral";
