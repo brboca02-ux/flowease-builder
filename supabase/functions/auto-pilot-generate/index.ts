@@ -1,6 +1,6 @@
-// Edge function: generate weekly batch of Instagram posts via Lovable AI
-// DSV Soluções context: recuperação de crédito.
-// Single batch JSON call (cost-optimized). Failover with simplified safe prompt.
+// Edge function: auto-pilot-generate
+// Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
+// Foco em DSV Soluções.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
