@@ -1048,7 +1048,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const updated = { ...cur, variantCopy, selectedVariant: "A" as any };
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase.from("human_review_items" as any).update({ variant_copy: variantCopy, selected_variant: "A" }).eq("id", id);
+      await supabase.from("creative_drafts").update({ variant_copy: variantCopy, selected_variant: "A" }).eq("id", id);
       set((s) => ({ items: { ...s.items, [id]: updated } }));
     }
   },
@@ -1056,25 +1056,21 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   selectVariant: async (id, variant) => {
     const cur = get().items[id];
     if (!cur || !cur.variantCopy) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
     if (variant === "B") {
-      const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
-      const updated = recomputeDerived(cur, { copy: cur.variantCopy, variantCopy: undefined, selectedVariant: undefined, copyHistory: history });
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-        set((s) => ({ items: { ...s.items, [id]: updated } }));
-      }
+      const updated = recomputeDerived(cur, { copy: cur.variantCopy, variantCopy: undefined, selectedVariant: undefined });
+      await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
+      set((s) => ({ items: { ...s.items, [id]: updated } }));
     } else {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("human_review_items" as any).update({ variant_copy: null, selected_variant: null }).eq("id", id);
-        set((s) => ({ items: { ...s.items, [id]: { ...cur, variantCopy: undefined, selectedVariant: undefined } } }));
-      }
+      await supabase.from("creative_drafts").update({ variant_copy: null, selected_variant: null }).eq("id", id);
+      set((s) => ({ items: { ...s.items, [id]: { ...cur, variantCopy: undefined, selectedVariant: undefined } } }));
     }
   },
 
   remove: async (id) => {
-    const { error } = await supabase.from("human_review_items" as any).delete().eq("id", id);
+    const { error } = await supabase.from("creative_drafts").delete().eq("id", id);
     if (!error) {
       set((s) => {
         const next = { ...s.items };
