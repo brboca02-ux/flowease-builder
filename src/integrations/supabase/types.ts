@@ -151,6 +151,8 @@ export type Database = {
           metadata: Json | null
           provider_name: string
           status: string
+          success_rate: number | null
+          updated_at: string | null
         }
         Insert: {
           cooldown_until?: string | null
@@ -160,6 +162,8 @@ export type Database = {
           metadata?: Json | null
           provider_name: string
           status?: string
+          success_rate?: number | null
+          updated_at?: string | null
         }
         Update: {
           cooldown_until?: string | null
@@ -169,6 +173,8 @@ export type Database = {
           metadata?: Json | null
           provider_name?: string
           status?: string
+          success_rate?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -721,6 +727,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      creative_jobs_dlq: {
+        Row: {
+          batch_id: string | null
+          created_at: string | null
+          error_log: Json | null
+          id: string
+          original_job_id: string | null
+          payload: Json | null
+          reason: string | null
+          retry_count: number | null
+          user_id: string | null
+        }
+        Insert: {
+          batch_id?: string | null
+          created_at?: string | null
+          error_log?: Json | null
+          id?: string
+          original_job_id?: string | null
+          payload?: Json | null
+          reason?: string | null
+          retry_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          batch_id?: string | null
+          created_at?: string | null
+          error_log?: Json | null
+          id?: string
+          original_job_id?: string | null
+          payload?: Json | null
+          reason?: string | null
+          retry_count?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      creative_system_events: {
+        Row: {
+          aggregate_id: string
+          created_at: string | null
+          event_type: string
+          id: number
+          payload: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          aggregate_id: string
+          created_at?: string | null
+          event_type: string
+          id?: number
+          payload?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          aggregate_id?: string
+          created_at?: string | null
+          event_type?: string
+          id?: number
+          payload?: Json | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       execution_queue: {
         Row: {
@@ -1704,6 +1773,16 @@ export type Database = {
         }
         Relationships: []
       }
+      v_system_health_metrics: {
+        Row: {
+          avg_latency: number | null
+          errors: number | null
+          health_score: number | null
+          module: string | null
+          successes: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       claim_creative_jobs: {
@@ -1815,6 +1894,10 @@ export type Database = {
       rollback_draft_version: {
         Args: { p_version_id: string }
         Returns: boolean
+      }
+      track_provider_error_v2: {
+        Args: { p_error_msg: string; p_provider: string }
+        Returns: undefined
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
