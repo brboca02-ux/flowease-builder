@@ -48,6 +48,7 @@ serve(async (req) => {
 
     const jobs = Array.from({ length: count }).map((_, index) => ({
       batch_id: batch.id,
+      slot_index: index,
       prompt,
       reference_image_url: referenceImageUrl,
       variation: variations[index % variations.length] || null,
