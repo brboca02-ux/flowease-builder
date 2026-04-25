@@ -34,11 +34,19 @@ function LoginPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/login" });
   const { user, loading: authLoading, isAnonymous } = useAuth();
+  const anonUserIdRef = useRef<string | null>(null);
 
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Capture current anonymous ID if present
+  useEffect(() => {
+    if (isAnonymous && user?.id) {
+      anonUserIdRef.current = user.id;
+    }
+  }, [user, isAnonymous]);
 
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
