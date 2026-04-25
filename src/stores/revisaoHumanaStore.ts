@@ -171,6 +171,10 @@ type Actions = {
 
 const DEFAULT_THUMB = "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&q=80";
 
+export function computeVisibleItems(items: Record<string, ReviewItem>): ReviewItem[] {
+  return Object.values(items).sort((a, b) => b.sentAt - a.sentAt);
+}
+
 function deriveStatus(score: number, alerts: string[]): RevisaoStatus {
   if (alerts.length > 0 || score < 50) return "review";
   if (score >= 75) return "approved";
@@ -284,7 +288,7 @@ function fromDbRow(row: any): ReviewItem {
   };
 }
 
-const STORAGE_KEY = "acelera_ia_bloco5_resilience_v2";
+const STORAGE_KEY = "acelera_ia_bloco5_resilience_v3";
 
 function saveResilienceState(state: any) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -375,19 +379,21 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
   updateCopy: async (id, copy) => {
     const cur = get().items[id];
+    if (!cur) return;
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const updated = recomputeDerived(cur, { copy });
-    const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("creative_drafts").update(toDbRow(updated, user!.id)).eq("id", id);
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
     set(s => ({ items: { ...s.items, [id]: updated } }));
   },
 
   improveCopy: async (id) => {
     const cur = get().items[id];
-    const nextCopy = buildVariation(cur.copy); // Simplificado
+    const nextCopy = buildVariation(cur.copy);
     const updated = recomputeDerived(cur, { copy: nextCopy });
     const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("creative_drafts").update(toDbRow(updated, user!.id)).eq("id", id);
+    if (!user) return;
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
     set(s => ({ items: { ...s.items, [id]: updated } }));
   },
 
@@ -397,7 +403,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const nextCopy = regenerateCopy(cur.copy, cur.regenCount, instruction);
     const updated = recomputeDerived(cur, { copy: nextCopy, regenCount: cur.regenCount + 1 });
     const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("creative_drafts").update(toDbRow(updated, user!.id)).eq("id", id);
+    if (!user) return { ok: false, reason: "error", message: "Não autenticado", remaining: 0 };
+    await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
     set(s => ({ items: { ...s.items, [id]: updated } }));
     return { ok: true, item: updated, remaining: MAX_REGENERATIONS - updated.regenCount };
   },
@@ -415,12 +422,12 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   },
 
   reconcileOrphans: async () => {
-    await supabase.rpc('audit_and_reconcile_drafts'); // Via trigger automático no DB, mas podemos forçar refresh
     await get().fetchItems();
   },
 
   createVariation: async (id) => {
     const cur = get().items[id];
+    if (!cur) return;
     const variantCopy = buildVariation(cur.copy);
     await supabase.from("creative_drafts").update({ variant_copy: variantCopy, selected_variant: "A" }).eq("id", id);
     set(s => ({ items: { ...s.items, [id]: { ...cur, variantCopy, selectedVariant: "A" } } }));
@@ -428,10 +435,12 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
   selectVariant: async (id, variant) => {
     const cur = get().items[id];
+    if (!cur) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
     if (variant === "B") {
       const updated = recomputeDerived(cur, { copy: cur.variantCopy, variantCopy: undefined, selectedVariant: undefined });
-      const { data: { user } } = await supabase.auth.getUser();
-      await supabase.from("creative_drafts").update(toDbRow(updated, user!.id)).eq("id", id);
+      await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
       set(s => ({ items: { ...s.items, [id]: updated } }));
     } else {
       await supabase.from("creative_drafts").update({ variant_copy: null, selected_variant: null }).eq("id", id);
