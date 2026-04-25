@@ -2161,6 +2161,7 @@ export type Database = {
         }[]
       }
       get_system_health_dashboard: { Args: never; Returns: Json }
+      get_system_health_dashboard_v2: { Args: never; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
       is_anonymous: { Args: never; Returns: boolean }
       log_system_event: {
@@ -2216,6 +2217,7 @@ export type Database = {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
       }
+      trigger_data_cleanup: { Args: never; Returns: undefined }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       update_provider_health: {
