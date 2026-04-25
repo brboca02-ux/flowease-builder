@@ -865,10 +865,13 @@ Deno.serve(async (req) => {
       let extractionInput: string;
       const dsvHeader = [
         `OBJETIVO: Identificar quais das dores abaixo estão presentes no texto, priorizando as selecionadas.`,
-        `REGRAS: NÃO inventar dores. Se uma tag não aparecer claramente, ignorar. Ser direto e específico.`,
-        `SAÍDA EM JSON: { "dores_identificadas": [], "insights": [], "titulos": [], "legenda": "", "hashtags": [] }`,
+        `REGRAS CRÍTICAS:`,
+        `1. NÃO inventar dores. Cada tag DEVE ter uma evidência literal (trecho real do texto).`,
+        `2. Se uma tag não aparecer claramente com evidência textual, IGNORE-A.`,
+        `3. Atribua confidence (0 a 1) baseado na clareza da evidência.`,
+        `4. Sua função é INTERPRETAR e EVIDENCIAR, nunca fabricar contexto.`,
         `TAGS SELECIONADAS PELO USUÁRIO (KEYWORDS_ALVO): ${keywordsAlvoStr}.`,
-        `Dores já detectadas localmente: ${matchedStr}.`,
+        `Detecção local de regex/frequência (pré-score): ${matchedStr}.`,
       ].join("\n");
 
       if (fonteExtracao === "ia_blind") {
