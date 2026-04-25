@@ -729,9 +729,34 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 variant="outline" 
                 size="sm" 
                 className="text-[9px] h-7 border-white/10" 
-                onClick={resetCooldown}
+                onClick={async () => {
+                   const { error } = await supabase.rpc('update_provider_health', {
+                     p_name: 'lovable-ai-gateway',
+                     p_status_code: 402,
+                     p_is_error: true
+                   });
+                   if (!error) toast.success("Circuit Breaker ativado (402)");
+                }}
               >
-                Reset Cooldown
+                Ativar Circuit Breaker
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-[9px] h-7 border-white/10" 
+                onClick={async () => {
+                   const { error } = await supabase.rpc('update_provider_health', {
+                     p_name: 'lovable-ai-gateway',
+                     p_status_code: 200,
+                     p_is_error: false
+                   });
+                   if (!error) {
+                     resetCooldown();
+                     toast.success("Sistema Restaurado");
+                   }
+                }}
+              >
+                Reset Total
               </Button>
             </div>
             <p className="mt-2 text-[9px] text-white/30 italic">
