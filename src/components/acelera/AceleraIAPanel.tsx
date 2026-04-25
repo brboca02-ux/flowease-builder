@@ -75,7 +75,7 @@ function regeneratePromptFromProduct(productInfo: string): string {
 }
 
 export function AceleraIAPanel() {
-  const [activeTab, setActiveTab] = useState("drafts");
+  const [activeTab, setActiveTab] = useState("setup");
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
@@ -346,8 +346,8 @@ export function AceleraIAPanel() {
         {/* Navigation Tabs */}
         <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
           {[
-            { id: "drafts", label: "Rascunhos", icon: FileEdit },
             { id: "setup", label: "Gerar Criativos", icon: Sparkles },
+            { id: "drafts", label: "Rascunhos", icon: FileEdit },
             { id: "active", label: "Em Produção", icon: Loader2 },
             { id: "review", label: "Revisão", icon: Eye },
             { id: "history", label: "Histórico", icon: History },

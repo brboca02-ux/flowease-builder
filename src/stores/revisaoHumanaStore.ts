@@ -366,7 +366,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     set({ isLoading: true });
     try {
       const { data, error } = await supabase
-        .from("creative_drafts") // Changed to creative_drafts
+        .from("creative_drafts")
         .select("*")
         .order("created_at", { ascending: false });
 
