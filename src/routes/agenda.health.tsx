@@ -56,8 +56,8 @@ function HealthDashboard() {
       const isOverrideActive = overrideSettings?.active && overrideSettings.expires_at && new Date(overrideSettings.expires_at) > new Date();
       
       if (error?.message?.includes("Acesso negado") && !isOverrideActive) {
-        toast.error("Acesso Restrito: Apenas administradores.");
-        navigate({ to: "/agenda" });
+        // Redirecionamento removido temporariamente para permitir visualização pública
+        console.warn("Acesso administrativo restrito, mas override pode estar ativo.");
       } else if (!data) {
         toast.error("Erro ao carregar diagnóstico real.");
       }
