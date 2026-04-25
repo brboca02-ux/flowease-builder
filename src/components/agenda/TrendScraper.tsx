@@ -17,6 +17,12 @@ import {
   AlertTriangle,
   Lightbulb,
   ShieldAlert,
+  Search,
+  ExternalLink,
+  Instagram,
+  Linkedin,
+  Facebook,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
