@@ -13,7 +13,8 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const IMAGE_TIMEOUT_MS = 15_000;
 
@@ -301,22 +302,26 @@ Responda APENAS com JSON puro nesse shape exato:
 
     const userMsg = `Tema do post: ${topic}`;
 
+    const bodyPayload = {
+      model: GEMINI_API_KEY ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: userMsg },
+      ],
+      response_format: { type: "json_object" },
+    };
+
     const aiRes = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      GEMINI_API_KEY 
+        ? `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` 
+        : "https://ai.gateway.lovable.dev/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${GEMINI_API_KEY || LOVABLE_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: userMsg },
-          ],
-          response_format: { type: "json_object" },
-        }),
+        body: JSON.stringify(bodyPayload),
       },
     );
 
