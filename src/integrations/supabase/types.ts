@@ -1891,6 +1891,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      replay_draft_status: { Args: { p_draft_id: string }; Returns: string }
       rollback_draft_version: {
         Args: { p_version_id: string }
         Returns: boolean
