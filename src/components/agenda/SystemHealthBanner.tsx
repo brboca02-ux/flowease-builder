@@ -67,8 +67,8 @@ async function fetchSystemHealth(): Promise<HealthAlert[]> {
         n === 1
           ? "1 lote do Acelera IA está travado há mais de 5 min"
           : `${n} lotes do Acelera IA estão travados há mais de 5 min`,
-      to: "/agenda/acelera-ia/historico",
-      cta: "Ver histórico",
+      to: "/agenda/health",
+      cta: "Diagnóstico",
       icon: <Sparkles className="size-4" />,
     });
   }
