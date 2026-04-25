@@ -81,6 +81,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const [localInstruction, setLocalInstruction] = useState("");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const aiCooldownUntil = useRevisaoHumanaStore((s) => s.aiCooldownUntil);
@@ -153,9 +154,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const canRegenerate = !isFrozen && regenRemaining > 0;
   const lowScore = current.score < 50;
 
-  function persistCopyIfNeeded() {
+  async function persistCopyIfNeeded() {
     if (editing && copyDraft !== current.copy) {
-      updateCopy(current.id, copyDraft);
+      await updateCopy(current.id, copyDraft);
     }
   }
 
@@ -191,9 +192,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   async function handleRegenerate(forceLocal = false) {
     if (isFrozen || submitting) return;
     setSubmitting(true);
-    persistCopyIfNeeded();
+    await persistCopyIfNeeded();
     
-    const result = await regenerate(current.id, forceLocal);
+    const result = await regenerate(current.id, forceLocal, localInstruction);
     setSubmitting(false);
 
     if (!result.ok) {
@@ -530,7 +531,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                           size="icon"
                           variant="ghost"
                           className="size-6 text-white/40 hover:text-violet-400"
-                          onClick={() => regenerateBlock(current.id, block.type)}
+                          onClick={async () => {
+                            const res = await regenerateBlock(current.id, block.type, localInstruction);
+                            if (res.ok) {
+                              if (res.fallbackUsed) {
+                                toast.info(`Versão local aplicada ao bloco ${block.type}.`, {
+                                  description: "IA indisponível, usamos o motor interno."
+                                });
+                              } else {
+                                toast.success(`Bloco ${block.type} regerado pela IA.`);
+                              }
+                            } else {
+                              toast.error(`Falha ao regerar bloco: ${res.message}`);
+                            }
+                          }}
                           disabled={isRegeneratingByBlockId[`${current.id}-${block.type}`]}
                         >
                           <RefreshCw className={`size-3 ${isRegeneratingByBlockId[`${current.id}-${block.type}`] ? 'animate-spin' : ''}`} />
@@ -810,7 +824,19 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             )
           )}
           {!isScheduled && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40 ml-1">
+                  Instrução Opcional (para IA ou Local)
+                </label>
+                <input
+                  value={localInstruction}
+                  onChange={(e) => setLocalInstruction(e.target.value)}
+                  placeholder="Ex: mais agressivo, foco em urgência..."
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-violet-500/50 outline-none"
+                />
+              </div>
+              
               <Button
                 variant="outline"
                 size="sm"

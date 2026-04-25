@@ -843,6 +843,16 @@ export function useScrapeTrend() {
   return { state, start, cancel, reset, updateExtracted, updateAnalysis, updateGeneration };
 }
 
+export type RegenerateDraftResult = 
+  | { success: true; data: { generation: GenerationInfo; extracted: ExtractedInfo; analysis: AnalysisInfo } }
+  | { 
+      success: false; 
+      errorType: "rate_limited" | "payment_required" | "provider_error" | "network_error" | "unknown";
+      message: string;
+      retryAfterSeconds?: number;
+      fallbackAvailable: boolean;
+    };
+
 export function useRegenerateDraft() {
   return useMutation({
     mutationFn: async (input: {
@@ -850,43 +860,63 @@ export function useRegenerateDraft() {
       template: NonNullable<GenerationInfo["template_escolhido"]>;
       edits?: { titulo?: string; resumo?: string; palavras_chave?: string[] };
       idioma?: string;
-    }) => {
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      if (!token) throw new Error("Não autenticado");
-      const r = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
-          },
-          body: JSON.stringify(input),
-        },
-      );
-      let data: any = null;
+    }): Promise<RegenerateDraftResult> => {
       try {
-        data = await r.json();
-      } catch {
-        data = null;
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (!token) return { 
+          success: false, 
+          errorType: "unknown", 
+          message: "Não autenticado", 
+          fallbackAvailable: true 
+        };
+
+        const r = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+            },
+            body: JSON.stringify(input),
+          },
+        );
+
+        let data: any = null;
+        try {
+          data = await r.json();
+        } catch {
+          data = null;
+        }
+
+        if (!r.ok) {
+          const errorType = r.status === 429 ? "rate_limited" : r.status === 402 ? "payment_required" : "provider_error";
+          const friendly =
+            r.status === 429
+              ? "Limite temporário da IA atingido. Tente novamente em instantes ou continue editando manualmente."
+              : r.status === 402
+                ? "Provedor de IA indisponível por crédito. Continue editando manualmente."
+                : data?.message || "Falha ao regenerar. Tente novamente.";
+          
+          return {
+            success: false,
+            errorType,
+            message: friendly,
+            retryAfterSeconds: data?.retryAfterSeconds,
+            fallbackAvailable: true
+          };
+        }
+        return { success: true, data };
+      } catch (e) {
+        return { 
+          success: false, 
+          errorType: "network_error", 
+          message: (e as Error).message || "Erro de conexão", 
+          fallbackAvailable: true 
+        };
       }
-      if (!r.ok) {
-        const friendly =
-          r.status === 429
-            ? "Limite temporário da IA atingido. Tente novamente em instantes ou continue editando manualmente."
-            : r.status === 402
-              ? "Provedor de IA indisponível por crédito. Continue editando manualmente."
-              : data?.message || "Falha ao regenerar. Tente novamente.";
-        const err: any = new Error(friendly);
-        err.status = r.status;
-        err.code = data?.error ?? `http_${r.status}`;
-        err.retryAfterSeconds = data?.retryAfterSeconds;
-        err.fallbackAvailable = data?.fallbackAvailable ?? false;
-        throw err;
-      }
-      return data as { generation: GenerationInfo; extracted: ExtractedInfo; analysis: AnalysisInfo };
     },
     retry: false,
   });

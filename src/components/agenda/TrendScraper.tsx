@@ -256,8 +256,12 @@ export function TrendScraper() {
         template: newTemplate,
         idioma,
       });
-      updateGeneration(r.generation);
-      toast.success(`Rascunho regerado com template "${newTemplate}"`);
+      if (r.success) {
+        updateGeneration(r.data.generation);
+        toast.success(`Rascunho regerado com template "${newTemplate}"`);
+      } else {
+        toast.error(r.message);
+      }
     } catch (e) {
       toast.error((e as Error).message);
     }
