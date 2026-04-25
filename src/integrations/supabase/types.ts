@@ -1792,6 +1792,7 @@ export type Database = {
       }
     }
     Functions: {
+      audit_consistency: { Args: never; Returns: Json }
       check_user_generation_limit: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -1895,6 +1896,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      reconcile_system_states: { Args: never; Returns: Json }
       record_publish_metric: {
         Args: {
           _error_code?: string
@@ -1906,6 +1908,10 @@ export type Database = {
       }
       replay_batch: { Args: { p_batch_id: string }; Returns: string }
       replay_draft_status: { Args: { p_draft_id: string }; Returns: string }
+      reprocess_dlq: {
+        Args: { p_error_type?: string; p_provider_override?: string }
+        Returns: Json
+      }
       reprocess_dlq_jobs: {
         Args: {
           p_batch_id?: string
