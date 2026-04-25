@@ -78,8 +78,9 @@ export function useAceleraBatch() {
     pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos (${payload.useAI ? 'com IA' : 'motor determinístico'})...` });
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Não autenticado");
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) throw new Error("Não foi possível iniciar sessão de visitante.");
 
       // 1. Verificação Preventiva de Rate Limit Interno
       const { data: canGenerate, error: limitErr } = await supabase.rpc('check_user_generation_limit', {
