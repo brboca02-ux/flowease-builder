@@ -35,21 +35,28 @@ Categoria: ${category}
 Título sugerido: ${title}
 Variante sugerida (seed): ${seed}`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.0-flash",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-      }),
-    });
+    const bodyPayload = {
+      model: GEMINI_API_KEY ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_object" },
+    };
+
+    const aiRes = await fetch(
+      GEMINI_API_KEY 
+        ? `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` 
+        : "https://ai.gateway.lovable.dev/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${GEMINI_API_KEY || LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(bodyPayload),
+      }
+    );
 
     if (aiRes.status === 402) {
       return new Response(JSON.stringify({ error: "Créditos esgotados." }), {
