@@ -4,6 +4,7 @@ import { TrendingUp, Link as LinkIcon, Radio, Zap } from "lucide-react";
 import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
 import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
+import { TrendSignalGrid } from "@/components/agenda/TrendSignalGrid";
 import { cn } from "@/lib/utils";
 
 type Tab = "scraper" | "vitrine" | "viral";
@@ -23,6 +24,8 @@ function TrendsPage() {
           capturadas automaticamente pelo seu cérebro Make.com.
         </p>
       </header>
+
+      <TrendSignalGrid />
 
       <div className="flex gap-1 rounded-md border border-input p-1 w-fit">
         <button

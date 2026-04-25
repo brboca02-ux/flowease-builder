@@ -1711,6 +1711,19 @@ export function useAssignPostToSeries() {
   });
 }
 
+// =================== Trend Capture Engine ===================
+
+export function useTrendingTermSignals() {
+  return useQuery({
+    queryKey: ["trend-capture-signals"],
+    queryFn: async () => {
+      const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+      return trendCaptureEngine.getRankedTrends();
+    },
+    staleTime: 10 * 60_000,
+  });
+}
+
 // =================== Viral News Detector ===================
 
 export interface ViralNewsItem {
