@@ -1041,6 +1041,8 @@ export type Database = {
           created_at: string
           dopamine_score: number
           expires_at: string
+          extracted_data_json: Json | null
+          extracted_raw_html: string | null
           fonte_extracao: string
           hook_idea: string
           id: string
@@ -1064,6 +1066,8 @@ export type Database = {
           created_at?: string
           dopamine_score?: number
           expires_at?: string
+          extracted_data_json?: Json | null
+          extracted_raw_html?: string | null
           fonte_extracao?: string
           hook_idea?: string
           id?: string
@@ -1087,6 +1091,8 @@ export type Database = {
           created_at?: string
           dopamine_score?: number
           expires_at?: string
+          extracted_data_json?: Json | null
+          extracted_raw_html?: string | null
           fonte_extracao?: string
           hook_idea?: string
           id?: string
