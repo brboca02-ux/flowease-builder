@@ -52,5 +52,5 @@ export async function getHealthDashboardData(): Promise<HealthData> {
     throw error;
   }
 
-  return data as HealthData;
+  return (data as unknown) as HealthData;
 }
