@@ -305,6 +305,7 @@ export type Database = {
           created_at: string | null
           failed_jobs: number
           id: string
+          idempotency_key: string | null
           prompt: string
           reference_image_url: string | null
           status: string
@@ -318,6 +319,7 @@ export type Database = {
           created_at?: string | null
           failed_jobs?: number
           id?: string
+          idempotency_key?: string | null
           prompt: string
           reference_image_url?: string | null
           status?: string
@@ -331,6 +333,7 @@ export type Database = {
           created_at?: string | null
           failed_jobs?: number
           id?: string
+          idempotency_key?: string | null
           prompt?: string
           reference_image_url?: string | null
           status?: string
@@ -1798,6 +1801,10 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      rollback_draft_version: {
+        Args: { p_version_id: string }
+        Returns: boolean
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
