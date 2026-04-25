@@ -798,6 +798,9 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
 
+    const blockKey = `full-${id}`;
+    if (state.isRegeneratingByBlockId[blockKey]) return { ok: false, reason: "limit", message: "Já em processamento", remaining: MAX_REGENERATIONS - cur.regenCount };
+
     // Check Cooldown
     if (!forceLocal && state.aiCooldownUntil && Date.now() < state.aiCooldownUntil) {
       const wait = Math.ceil((state.aiCooldownUntil - Date.now()) / 1000);
@@ -810,7 +813,10 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       };
     }
 
+    set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
+
     const seed = cur.regenCount + 1;
+    const idempotency_key = crypto.randomUUID();
     let newCopy = "";
     let fallbackUsed = false;
     let errorInfo: { reason: any, message: string, retryAfter?: number, statusCode?: number, providerStatus?: string } | null = null;
@@ -822,7 +828,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
           const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed }),
+            body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed, idempotency_key }),
           });
           
           const data = await res.json();
@@ -847,7 +853,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
               statusCode: 429,
               providerStatus: "rate_limited"
             };
-          } else if (res.status === 402) {
+          } else if (res.status === 402 || data.error === 'circuit_broken') {
             const nextState = { 
               lastAiError: "credit_exhausted",
               aiAttempts: state.aiAttempts,
@@ -858,8 +864,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
             errorInfo = { 
               reason: "credit_exhausted", 
-              message: "Provedor indisponível por crédito. Usamos geração local temporariamente.",
-              statusCode: 402,
+              message: data.message || "Provedor indisponível por crédito. Usamos geração local temporariamente.",
+              statusCode: res.status,
               providerStatus: "insufficient_credits"
             };
           } else if (!res.ok) {
@@ -930,7 +936,12 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
+      set((s) => ({ 
+        items: { ...s.items, [id]: updated },
+        isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false }
+      }));
+    } else {
+      set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
     }
 
     if (errorInfo) {
