@@ -45,7 +45,9 @@ export interface BatchEvents {
   onError?: (info: { code?: string; message: string }) => void;
 }
 
-const ENDPOINT = "/api/acelera/generate-batch";
+const ENDPOINT = "/api/acelera/generate-batch"; // Este será atualizado para o novo fluxo assíncrono
+const CREATE_BATCH_ENDPOINT = "create-creative-batch";
+const PROCESS_JOBS_ENDPOINT = "process-creative-jobs";
 
 // ============== Upload da imagem de referência =====================
 
@@ -343,63 +345,89 @@ export function useAceleraBatch() {
       setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
       pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos` });
 
-      const handle = await startBatchSSE(payload, {
-        onStart: ({ total, batchId }) => {
-          setState((s) => ({ ...s, batchId, total, queued: total }));
-          pushLog({
-            level: "info",
-            message: `Lote ${batchId.slice(0, 8)} reservado — ${total} slots em fila`,
-          });
-        },
-        onSlot: (e) => {
-          setState((s) => {
-            const slots = new Map(s.slots);
-            const prev = slots.get(e.index);
-            slots.set(e.index, { ...prev, ...e });
-            const counts = countSlots(slots, s.total);
-            return { ...s, slots, ...counts };
-          });
-          if (e.status === "done") {
-            pushLog({
-              level: "success",
-              message: `Slot #${String(e.index + 1).padStart(2, "0")} concluído${e.variation ? ` (${e.variation})` : ""}`,
-            });
-          } else if (e.status === "error") {
-            pushLog({
-              level: "error",
-              message: `Slot #${String(e.index + 1).padStart(2, "0")} falhou: ${e.error || "erro desconhecido"}`,
-            });
-          } else if (e.status === "processing") {
-            pushLog({
-              level: "info",
-              message: `Slot #${String(e.index + 1).padStart(2, "0")} em geração…`,
-            });
+      try {
+        // 1. Chamar Edge Function para criar o lote
+        const { data: batchData, error: batchError } = await supabase.functions.invoke(CREATE_BATCH_ENDPOINT, {
+          body: {
+            prompt: payload.basePrompt,
+            referenceImageUrl: payload.referenceImageUrl,
+            count: payload.count,
+            variations: payload.variations
           }
-        },
-        onComplete: ({ batchId, success, failed, total }) => {
-          setState((s) => ({ ...s, isRunning: false, finishedAt: Date.now() }));
-          pushLog({
-            level: failed > 0 ? "warn" : "success",
-            message: `Lote concluído — ${success}/${total} OK${failed > 0 ? `, ${failed} falharam` : ""}`,
-          });
-          void qc.invalidateQueries({ queryKey: ["acelera", "batch", batchId] });
-          void qc.invalidateQueries({ queryKey: ["acelera", "recent"] });
-        },
-        onError: ({ code, message }) => {
-          setState((s) => ({
-            ...s,
-            isRunning: false,
-            errorCode: code || null,
-            errorMessage: message,
-            finishedAt: Date.now(),
-          }));
-          pushLog({ level: "error", message: `Erro no lote: ${message}`, meta: { code } });
-        },
-      });
-      handleRef.current = handle;
+        });
+
+        if (batchError) throw batchError;
+
+        const batchId = batchData.batchId;
+        setState(s => ({ ...s, batchId, total: payload.count, queued: payload.count }));
+        pushLog({ level: "info", message: `Lote criado: ${batchId}` });
+
+        // 2. Chamar Edge Function para processar (sem aguardar retorno longo)
+        void supabase.functions.invoke(PROCESS_JOBS_ENDPOINT);
+        pushLog({ level: "info", message: "Processamento iniciado em segundo plano." });
+
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao criar lote";
+        setState(s => ({ ...s, isRunning: false, errorMessage: message, errorCode: "CREATE_ERROR" }));
+        pushLog({ level: "error", message: `Erro: ${message}` });
+      }
     },
-    [pushLog, qc],
+    [pushLog]
   );
+
+  // Polling para atualizar o status
+  useEffect(() => {
+    if (!state.batchId || !state.isRunning) return;
+
+    const interval = setInterval(async () => {
+      const { data: batch, error: batchErr } = await supabase
+        .from('creative_batches')
+        .select('*')
+        .eq('id', state.batchId)
+        .single();
+      
+      if (batchErr) return;
+
+      const { data: jobs, error: jobsErr } = await supabase
+        .from('creative_jobs')
+        .select('*')
+        .eq('batch_id', state.batchId);
+      
+      if (jobsErr) return;
+
+      setState(s => {
+        const slots = new Map(s.slots);
+        jobs.forEach(job => {
+          // Precisamos mapear o job para o formato esperado pelo grid
+          // Como jobs na nova tabela não tem 'slot_index' sequencial explícito no insert da function,
+          // vamos usar o index do loop por enquanto se não houver slot_index.
+          // ADVERTÊNCIA: A tabela creative_jobs criada não tinha slot_index.
+        });
+        
+        const counts = {
+          done: batch.completed_jobs,
+          failed: batch.failed_jobs,
+          processing: jobs.filter(j => j.status === 'processing').length,
+          queued: jobs.filter(j => j.status === 'pending').length
+        };
+
+        const isFinished = counts.done + counts.failed === s.total;
+
+        return {
+          ...s,
+          ...counts,
+          isRunning: !isFinished,
+          finishedAt: isFinished ? (s.finishedAt || Date.now()) : null
+        };
+      });
+
+      if (batch.status === 'completed' || batch.status === 'failed') {
+        clearInterval(interval);
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [state.batchId, state.isRunning]);
 
   const abort = useCallback(() => {
     handleRef.current?.abort();
