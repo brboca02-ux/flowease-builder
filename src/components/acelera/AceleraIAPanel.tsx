@@ -263,7 +263,12 @@ export function AceleraIAPanel({
         count,
         layoutSpec,
         useAI,
-        setup: { pain, offer }
+        setup: { 
+          pain, 
+          offer,
+          template_id: selectedTemplate?.id,
+          render_config: renderConfig
+        }
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao iniciar geração");
