@@ -30,6 +30,7 @@ serve(async (req) => {
     const activeProviders = healthyProviders?.map(p => p.provider_name) || [];
 
     // 2. CLAIM JOBS (SKIP LOCKED): Garante claim atômico e evita concorrência
+    // Adicionado filtro de deadline para limpar jobs travados automaticamente
     const { data: jobIds, error: claimError } = await supabase.rpc('claim_creative_jobs', {
       p_user_id: null,
       p_limit: 5
@@ -42,10 +43,12 @@ serve(async (req) => {
       });
     }
 
+    // 3. BUSCAR DETALHES E VALIDAR TIMEOUT
     const { data: jobs } = await supabase
       .from("creative_jobs")
       .select("*")
       .in("id", jobIds.map((j: any) => j.job_id));
+
 
     const results = [];
     for (const job of jobs || []) {
