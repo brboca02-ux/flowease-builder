@@ -69,7 +69,7 @@ const WORLDS = [
 ];
 
 function AgendaLayout() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, isAnonymous } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { data: profile } = useProfile();
@@ -77,19 +77,7 @@ function AgendaLayout() {
   // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
   useGlobalRealtimeSync();
 
-  // Route guard: sem usuário autenticado → /login preservando destino.
-  useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      void navigate({
-        to: "/login",
-        search: { redirect: location.pathname + location.searchStr, mode: "signin" },
-        replace: true,
-      });
-    }
-  }, [user, loading, navigate, location.pathname, location.searchStr]);
-
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
         Carregando...
@@ -99,6 +87,12 @@ function AgendaLayout() {
 
   return (
     <div className="flex h-screen flex-col bg-background">
+      {isAnonymous && (
+        <div className="bg-primary/10 px-4 py-1 text-center text-[10px] font-medium text-primary">
+          Modo visitante ativo — algumas funcionalidades podem ser limitadas. 
+          <Link to="/login" className="ml-1 underline">Fazer login</Link>
+        </div>
+      )}
       {/* Header — fixed, never scrolls */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
         <div className="flex items-center gap-4">
