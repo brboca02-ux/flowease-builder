@@ -31,13 +31,12 @@ export const Route = createFileRoute("/agenda/health")({
 });
 
 function HealthDashboard() {
-  const { data: profile } = useProfile();
   const [data, setData] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [refreshInterval, setRefreshInterval] = useState(30000);
   const navigate = useNavigate();
-
-  const isAdmin = profile?.user_id && (profile as any).is_admin; // Assuming we'll check admin status
 
   const refreshData = async () => {
     setLoading(true);
@@ -45,9 +44,14 @@ function HealthDashboard() {
       const result = await getHealthDashboardData();
       setData(result);
       setLastRefreshed(new Date());
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch health data:", error);
-      toast.error("Erro ao carregar diagnóstico real.");
+      if (error?.message?.includes("Acesso negado")) {
+        toast.error("Acesso Restrito: Apenas administradores.");
+        navigate({ to: "/agenda" });
+      } else {
+        toast.error("Erro ao carregar diagnóstico real.");
+      }
     } finally {
       setLoading(false);
     }
@@ -56,6 +60,41 @@ function HealthDashboard() {
   useEffect(() => {
     refreshData();
   }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden && !loading) {
+        refreshData();
+      }
+    }, refreshInterval);
+    return () => clearInterval(timer);
+  }, [refreshInterval, loading]);
+
+  const handleCriticalAction = async (action: string, description: string, fn: () => Promise<void>) => {
+    if (actionLoading) return;
+    
+    const reason = window.prompt(`Ação Crítica: ${action}\nDescrição: ${description}\n\nPor favor, informe o motivo:`);
+    if (!reason) return;
+
+    setActionLoading(action);
+    try {
+      // Registrar evento antes
+      await supabase.from('creative_system_events').insert({
+        event_type: 'critical_action',
+        payload: { action, reason, user_id: data?.user.id },
+        metadata: { description }
+      });
+
+      await fn();
+      toast.success(`${action} concluído com sucesso.`);
+      refreshData();
+    } catch (error) {
+      console.error(`Action ${action} failed:`, error);
+      toast.error(`Falha ao executar ${action}.`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   if (loading && !data) {
     return (
@@ -67,6 +106,8 @@ function HealthDashboard() {
       </div>
     );
   }
+
+  const isAdmin = data?.user.role === true;
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
@@ -88,7 +129,7 @@ function HealthDashboard() {
           </div>
           <Button variant="outline" size="sm" onClick={refreshData} disabled={loading} className="gap-2">
             <RefreshCcw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
-            Atualizar diagnóstico
+            Atualizar agora
           </Button>
         </div>
       </div>
@@ -99,10 +140,10 @@ function HealthDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <HealthMetricCard 
           title="Taxa de Sucesso" 
-          value="98.2%" 
+          value={data?.backend.jobs.completed ? `${((data.backend.jobs.completed / (data.backend.jobs.completed + data.backend.jobs.failed || 1)) * 100).toFixed(1)}%` : "Sem dados"} 
           description="Rascunhos aprovados vs gerados" 
           icon={<CheckCircle2 className="text-emerald-500" />}
-          trend="saudável"
+          trend={data?.backend.jobs.completed ? "saudável" : "sem dados"}
         />
         <HealthMetricCard 
           title="Jobs em DLQ" 
@@ -113,10 +154,10 @@ function HealthDashboard() {
         />
         <HealthMetricCard 
           title="Latência IA" 
-          value="12s" 
+          value="Sem dados" 
           description="Tempo médio de geração" 
           icon={<Cpu className="text-blue-500" />}
-          trend="saudável"
+          trend="sem dados"
         />
         <HealthMetricCard 
           title="Erros (24h)" 
