@@ -151,6 +151,7 @@ type Actions = {
   createVariation: (id: string) => Promise<void>;
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
+  regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
   reset: () => void;
   tickSync: () => void;
 };
@@ -288,6 +289,8 @@ function fromDbRow(row: any): ReviewItem {
     copyHistory: row.copy_history || [],
     schedulePayload: row.schedule_payload,
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
+    creativeVariation: row.creative_variation,
+    creativeOptions: row.creative_options,
   };
 }
 
@@ -528,7 +531,38 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     await get().updateCopy(id, newCopy);
   },
 
-  regenerate: async (id, forceLocal = false) => {
+  regenerateBlock: async (id, type) => {
+    const cur = get().items[id];
+    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
+    
+    const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
+    if (blockIndex === -1) return;
+    
+    const block = cur.creativeVariation.blocks[blockIndex];
+    const newBlock = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+    
+    const nextBlocks = [...cur.creativeVariation.blocks];
+    nextBlocks[blockIndex] = newBlock;
+    
+    const nextVariation = {
+      ...cur.creativeVariation,
+      blocks: nextBlocks,
+      totalScore: nextBlocks.reduce((acc, b) => acc + b.score, 0) / nextBlocks.length
+    };
+    
+    const nextCopy = nextBlocks.map(b => b.content).join("\n\n");
+    const updated = recomputeDerived(cur, {
+      copy: nextCopy,
+      creativeVariation: nextVariation
+    });
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
+      set((s) => ({ items: { ...s.items, [id]: updated } }));
+    }
+  },
+
     const cur = get().items[id];
     if (!cur) return { ok: false, reason: "not_found", message: "Não encontrado", remaining: 0 };
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
