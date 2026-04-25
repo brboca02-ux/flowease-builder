@@ -782,16 +782,14 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         copy: nextCopy,
         creativeVariation: nextVariation
       });
-      
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
         set((s) => ({ items: { ...s.items, [id]: updated } }));
       }
-        set((s) => ({ items: { ...s.items, [id]: updated } }));
-      }
       return { ok: true, item: updated, remaining: MAX_REGENERATIONS - cur.regenCount, fallbackUsed };
     } catch (err) {
+      console.error("regenerateBlock failed", err);
       return { ok: false, reason: "error", message: "Erro inesperado", remaining: 0 };
     } finally {
       set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
