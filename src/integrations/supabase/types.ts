@@ -814,6 +814,42 @@ export type Database = {
         }
         Relationships: []
       }
+      e2e_test_runs: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          failed_step: string | null
+          id: string
+          mode: string
+          status: string
+          steps_report: Json | null
+          test_id: string
+          total_time_ms: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          failed_step?: string | null
+          id?: string
+          mode?: string
+          status: string
+          steps_report?: Json | null
+          test_id: string
+          total_time_ms?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          failed_step?: string | null
+          id?: string
+          mode?: string
+          status?: string
+          steps_report?: Json | null
+          test_id?: string
+          total_time_ms?: number | null
+        }
+        Relationships: []
+      }
       execution_queue: {
         Row: {
           created_at: string
@@ -1866,7 +1902,9 @@ export type Database = {
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
-      execute_e2e_health_test: { Args: never; Returns: Json }
+      execute_e2e_health_test:
+        | { Args: never; Returns: Json }
+        | { Args: { p_mode?: string }; Returns: Json }
       export_health_report: { Args: never; Returns: Json }
       get_autopilot_cron_status: {
         Args: never
@@ -1876,6 +1914,7 @@ export type Database = {
           schedule: string
         }[]
       }
+      get_e2e_stability_metrics: { Args: never; Returns: Json }
       get_heartbeat_cron_status: {
         Args: never
         Returns: {
