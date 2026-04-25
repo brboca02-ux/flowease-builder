@@ -13,28 +13,53 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+  
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const { data: jobs, error } = await supabase
+    // 1. Claim Jobs Resiliente (SKIP LOCKED)
+    const { data: jobIds, error: claimError } = await supabase.rpc('claim_creative_jobs', {
+      p_user_id: null, // Global worker
+      p_limit: 5
+    });
+
+    if (claimError) throw claimError;
+
+    if (!jobIds || jobIds.length === 0) {
+      return new Response(JSON.stringify({ success: true, processed: 0 }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // 2. Buscar detalhes dos jobs reclamados
+    const { data: jobs, error: fetchError } = await supabase
       .from("creative_jobs")
       .select("*")
-      .in("status", ["pending", "retry"])
-      .lt("attempts", 3)
-      .order("created_at", { ascending: true })
-      .limit(5);
+      .in("id", jobIds.map((j: any) => j.job_id));
 
-    if (error) throw error;
+    if (fetchError) throw fetchError;
 
     const results = [];
-
     for (const job of jobs || []) {
       const result = await processJob(supabase, job);
       results.push(result);
     }
+
+    const executionTime = Date.now() - startTime;
+
+    // 3. Log de Observabilidade
+    await supabase.from("system_health_logs").insert({
+      module: 'worker',
+      stage: 'job_processing',
+      event_type: 'success',
+      execution_time_ms: executionTime,
+      message: `Processados ${results.length} jobs.`,
+      metadata: { results }
+    });
 
     return new Response(
       JSON.stringify({
@@ -47,6 +72,9 @@ serve(async (req) => {
       }
     );
   } catch (error) {
+    const executionTime = Date.now() - startTime;
+    console.error(`[worker-error] ${error.message}`);
+
     return new Response(
       JSON.stringify({
         success: false,
@@ -59,6 +87,7 @@ serve(async (req) => {
     );
   }
 });
+
 
 async function processJob(supabase: any, job: any) {
   await supabase
