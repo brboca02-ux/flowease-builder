@@ -90,17 +90,19 @@ export function AceleraIAPanel({
   const [useAI, setUseAI] = useState(false); // Novo: Default para motor determinístico
   const [pain, setPain] = useState("");
   const [offer, setOffer] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
+  const [renderConfig, setRenderConfig] = useState({ headline: "", cta: "Saiba Mais" });
 
   // Setup state
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const [productInfo, setProductInfo] = useState("");
   const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
   const [variations, setVariations] = useState<string[]>([
-    "Fundo azul corporativo",
-    "Apresentador sorrindo confiante",
-    "Iluminação dramática cinematográfica",
+    "Minimalista e elegante",
+    "Estilo high-tech futurista",
+    "Vibrante e colorido",
   ]);
-  const [count, setCount] = useState(12);
+  const [count, setCount] = useState(6);
 
   const layoutSpec: LayoutSpec = useMemo(
     () => ({
