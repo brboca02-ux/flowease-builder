@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 // Tipos simplificados para o novo sistema
 export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error";
