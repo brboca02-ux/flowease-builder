@@ -246,7 +246,42 @@ export type StartCreativeJobInput = {
 export function useStartCreativeJob() {
   return useMutation({
     mutationFn: async (input: StartCreativeJobInput) => {
-      return await startCreativeJob({ data: input });
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+
+      // 1) tenta inserir job
+      const { data: jobRow, error: insertErr } = await supabase
+        .from("creative_jobs")
+        .insert({
+          user_id: userId as any,
+          draft_id: input.draftId,
+          status: "queued",
+          total: input.count,
+          layout_spec: input.layoutSpec as any,
+        } as any)
+        .select("id, status, created_at")
+        .single();
+
+      if (insertErr) throw insertErr;
+
+      // 2) cria N itens
+      const items = Array.from({ length: input.count }).map((_, i) => ({
+        job_id: jobRow.id,
+        user_id: userId as any,
+        slot_index: i,
+        variation: input.variations[i % input.variations.length] || null,
+        status: "queued",
+      }));
+      const { error: itemsErr } = await supabase.from("creative_job_items").insert(items as any);
+      if (itemsErr) throw itemsErr;
+
+      // 3) atualiza draft
+      await supabase
+        .from("creative_drafts")
+        .update({ reference_image_url: input.referenceImageUrl })
+        .eq("id", input.draftId);
+
+      return { jobId: jobRow.id, status: jobRow.status };
     },
   });
 }
