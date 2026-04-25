@@ -186,9 +186,9 @@ const DEFAULT_THUMB =
   "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&q=80";
 
 function deriveStatus(score: number, alerts: string[]): RevisaoStatus {
-  if (alerts.length > 0 || score < 50) return "em_revisao";
-  if (score >= 75) return "pronto";
-  return "gerado";
+  if (alerts.length > 0 || score < 50) return "review";
+  if (score >= 75) return "approved";
+  return "ready_for_generation";
 }
 
 function recomputeDerived(
