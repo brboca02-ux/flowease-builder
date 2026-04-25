@@ -994,20 +994,51 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     return { ok: true, item: updated, remaining: MAX_REGENERATIONS - seed };
   },
 
-  restoreVersion: async (id, index) => {
-    const cur = get().items[id];
-    if (!cur || index < 0 || index >= cur.copyHistory.length) return false;
-    const restored = cur.copyHistory[index];
-    const history = [cur.copy, ...cur.copyHistory.filter((_, i) => i !== index)].slice(0, MAX_HISTORY);
-    const updated = recomputeDerived(cur, { copy: restored, copyHistory: history });
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("human_review_items" as any).update(toDbRow(updated, user.id)).eq("id", id);
-      set((s) => ({ items: { ...s.items, [id]: updated } }));
-      return true;
+  reconcileOrphans: async () => {
+    try {
+      const { data, error } = await supabase.from('creative_drafts').select('id, pipeline_stage, batch_id');
+      if (error) throw error;
+      for (const draft of data || []) {
+        if (draft.pipeline_stage === 'generating' && !draft.batch_id) {
+          await supabase.from('creative_drafts').update({ 
+            pipeline_stage: 'ready_for_generation',
+            last_ai_error: 'Batch perdido detectado via reconciliação local.'
+          }).eq('id', draft.id);
+        }
+      }
+    } catch (err) {
+      console.error("[revisao-store] reconciliation failed", err);
     }
-    return false;
+  },
+
+  restoreVersion: async (versionId: string) => {
+    try {
+      const { data, error } = await supabase.rpc('rollback_draft_version', { p_version_id: versionId });
+      if (error) throw error;
+      if (data) {
+        await get().fetchItems();
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("[revisao-store] rollback failed", err);
+      return false;
+    }
+  },
+
+  fetchVersions: async (draftId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('creative_draft_versions')
+        .select('*')
+        .eq('draft_id', draftId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error("[revisao-store] fetch versions failed", err);
+      return [];
+    }
   },
 
   createVariation: async (id) => {
