@@ -288,10 +288,17 @@ export function useCreativeJobsHistory(opts?: { limit?: number; status?: Creativ
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { jobs } = await listCreativeJobs({
-        data: { limit: opts?.limit ?? 30, status: opts?.status },
-      });
-      return jobs as CreativeJobRow[];
+      let q = supabase
+        .from("creative_jobs")
+        .select(
+          "id,status,total,done,failed,started_at,finished_at,created_at,updated_at,error_code,error_message,draft_id",
+        )
+        .order("created_at", { ascending: false })
+        .limit(opts?.limit ?? 30);
+      if (opts?.status && opts.status !== "all") q = q.eq("status", opts.status);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as CreativeJobRow[];
     },
   });
 }
