@@ -156,7 +156,7 @@ export type RegenerateResult =
   | { ok: true; item: ReviewItem; remaining: number }
   | {
       ok: false;
-      reason: "limit" | "not_found" | "frozen";
+      reason: "limit" | "not_found" | "frozen" | "credit_exhausted" | "error";
       message: string;
       remaining: number;
     };
@@ -178,7 +178,7 @@ type Actions = {
   markReady: (id: string) => void;
   updateCopy: (id: string, copy: string) => void;
   improveCopy: (id: string) => void;
-  regenerate: (id: string) => RegenerateResult;
+  regenerate: (id: string, forceLocal?: boolean) => Promise<RegenerateResult>;
   restoreVersion: (id: string, index: number) => boolean;
   createVariation: (id: string) => void;
   selectVariant: (id: string, variant: "A" | "B") => void;
@@ -538,7 +538,7 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
           return { items: { ...s.items, [id]: updated } };
         }),
 
-      regenerate: (id) => {
+      regenerate: async (id, forceLocal = false) => {
         const state = get();
         const cur = state.items[id];
         if (!cur) {
@@ -569,8 +569,58 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
             remaining: 0,
           };
         }
+
         const seed = cur.regenCount + 1;
-        const newCopy = regenerateCopy(cur.copy, seed);
+        let newCopy = "";
+
+        // Tenta regeneração real via Edge Function se não for forçado local
+        if (!forceLocal) {
+          try {
+            const { supabase } = await import("@/integrations/supabase/client");
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+              const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify({
+                  item_id: id,
+                  current_copy: cur.copy,
+                  category: cur.category,
+                  format: cur.format,
+                  title: cur.title,
+                  seed,
+                }),
+              });
+
+              if (res.status === 402) {
+                return {
+                  ok: false,
+                  reason: "credit_exhausted",
+                  message: "Créditos Lovable AI esgotados.",
+                  remaining: Math.max(0, MAX_REGENERATIONS - cur.regenCount),
+                };
+              }
+
+              if (res.ok) {
+                const data = await res.json();
+                if (data.ok && data.next?.copy) {
+                  newCopy = data.next.copy;
+                }
+              }
+            }
+          } catch (err) {
+            console.error("[revisao-store] Remote regeneration failed, falling back to local", err);
+          }
+        }
+
+        // Fallback para heurística local se a remota falhar ou for forçada
+        if (!newCopy) {
+          newCopy = regenerateCopy(cur.copy, seed);
+        }
+
         let updated: ReviewItem;
         if (newCopy === cur.copy) {
           updated = recomputeDerived(cur, { sentAt: Date.now() });
