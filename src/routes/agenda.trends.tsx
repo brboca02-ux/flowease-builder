@@ -6,7 +6,7 @@ import { TrendScraper } from "@/components/agenda/TrendScraper";
 import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
 import { cn } from "@/lib/utils";
 
-type Tab = "scraper" | "vitrine";
+type Tab = "scraper" | "vitrine" | "viral";
 
 function TrendsPage() {
   const [tab, setTab] = useState<Tab>("scraper");
