@@ -262,10 +262,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     <Sheet open={!!current} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto border-l border-violet-500/30 bg-slate-950 p-0 text-white sm:max-w-2xl"
+        className="w-full flex flex-col border-l border-violet-500/30 bg-slate-950 p-0 text-white sm:max-w-2xl"
       >
-        <div className="space-y-5 p-6">
-          <SheetHeader className="space-y-1 text-left">
+        <div className="flex-1 overflow-y-auto">
+          <div className="space-y-5 p-6">
+            <SheetHeader className="space-y-1 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-violet-200">
               <Sparkles className="size-4 text-violet-300" />
               {isScheduled ? "Painel de Decisão de Campanha" : "Estratégia & Revisão"}
@@ -651,9 +652,10 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </CollapsibleContent>
           </Collapsible>
         </div>
+      </div>
 
-        {/* Footer fixo */}
-        <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
+      {/* Footer fixo */}
+      <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
           {isScheduled ? (
             <div className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
               <strong className="font-bold">Item agendado.</strong> Para alterá-lo,
