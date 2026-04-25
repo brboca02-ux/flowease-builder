@@ -370,9 +370,10 @@ function HealthDashboard() {
                 icon={<Search className="size-4" />}
                 description="Varredura de integridade em todos os registros."
                 loading={actionLoading === "Auditoria"}
-                onClick={() => handleCriticalAction("Auditoria", "Varredura de integridade", async () => {
-                  // Simulação de ação real ou chamada para RPC específica futuramente
-                  await new Promise(r => setTimeout(r, 2000));
+                onClick={() => handleCriticalAction("Auditoria", "Varredura de integridade profunda", async () => {
+                  const { data: audit, error } = await supabase.rpc('audit_consistency');
+                  if (error) throw error;
+                  toast.info(`Auditoria concluída: ${audit.orphans} órfãos, ${audit.stuck_jobs} jobs presos.`);
                 })}
               />
               <ActionButton 
@@ -380,8 +381,10 @@ function HealthDashboard() {
                 icon={<RefreshCcw className="size-4" />}
                 description="Sincroniza estados divergentes entre draft e job."
                 loading={actionLoading === "Reconciliação"}
-                onClick={() => handleCriticalAction("Reconciliação", "Sincronização de estados", async () => {
-                  await new Promise(r => setTimeout(r, 2000));
+                onClick={() => handleCriticalAction("Reconciliação", "Sincronização e correção de estados", async () => {
+                  const { data: rec, error } = await supabase.rpc('reconcile_system_states');
+                  if (error) throw error;
+                  toast.success(`Sincronização concluída: ${rec.fixed_drafts} rascunhos e ${rec.fixed_jobs} jobs corrigidos.`);
                 })}
               />
               <ActionButton 
@@ -390,8 +393,10 @@ function HealthDashboard() {
                 description="Tentar executar novamente jobs que falharam."
                 disabled={data?.backend.dlq_total === 0 || !!actionLoading}
                 loading={actionLoading === "Reprocessar DLQ"}
-                onClick={() => handleCriticalAction("Reprocessar DLQ", "Reprocessamento manual de falhas", async () => {
-                  await new Promise(r => setTimeout(r, 2000));
+                onClick={() => handleCriticalAction("Reprocessar DLQ", "Reprocessamento manual de falhas da DLQ", async () => {
+                  const { data: dlq, error } = await supabase.rpc('reprocess_dlq');
+                  if (error) throw error;
+                  toast.success(`${dlq.reprocessed_count} jobs movidos de volta para a fila.`);
                 })}
               />
               <ActionButton 
