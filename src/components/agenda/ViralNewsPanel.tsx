@@ -1,4 +1,4 @@
-import { useViralNews } from "@/lib/agenda-api";
+import { useViralNews, useScrapeTrend } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,18 @@ import { cn } from "@/lib/utils";
 
 export function ViralNewsPanel() {
   const { data: news, isLoading, error, refetch } = useViralNews();
+  const { start: startScrape } = useScrapeTrend();
+
+  const handleGeneratePost = (item: any) => {
+    toast.info("Iniciando geração de post para: " + item.title);
+    void startScrape({
+      url: item.url,
+      template: "anunciar",
+      keywords_alvo: ["bloqueio judicial", "penhora", "serasa", "divida"]
+    });
+    // Rola para cima para mostrar o progresso se estiver na mesma página
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleCopyHook = (hook: string) => {
     void navigator.clipboard.writeText(hook);
@@ -142,7 +154,11 @@ export function ViralNewsPanel() {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase">{item.source}</span>
               </div>
-              <Button size="sm" className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider">
+              <Button 
+                size="sm" 
+                className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                onClick={() => handleGeneratePost(item)}
+              >
                 <Instagram className="size-3" /> Gerar Post
                 <ChevronRight className="size-3" />
               </Button>
