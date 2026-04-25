@@ -531,7 +531,20 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                           size="icon"
                           variant="ghost"
                           className="size-6 text-white/40 hover:text-violet-400"
-                          onClick={() => regenerateBlock(current.id, block.type)}
+                          onClick={async () => {
+                            const res = await regenerateBlock(current.id, block.type, localInstruction);
+                            if (res.ok) {
+                              if (res.fallbackUsed) {
+                                toast.info(`Versão local aplicada ao bloco ${block.type}.`, {
+                                  description: "IA indisponível, usamos o motor interno."
+                                });
+                              } else {
+                                toast.success(`Bloco ${block.type} regerado pela IA.`);
+                              }
+                            } else {
+                              toast.error(`Falha ao regerar bloco: ${res.message}`);
+                            }
+                          }}
                           disabled={isRegeneratingByBlockId[`${current.id}-${block.type}`]}
                         >
                           <RefreshCw className={`size-3 ${isRegeneratingByBlockId[`${current.id}-${block.type}`] ? 'animate-spin' : ''}`} />
