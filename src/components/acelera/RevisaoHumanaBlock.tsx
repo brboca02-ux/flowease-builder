@@ -53,20 +53,26 @@ export function RevisaoHumanaBlock() {
 
   const grouped = useMemo(() => {
     const g: Record<RevisaoStatus, ReviewItem[]> = {
-      gerado: [],
-      em_revisao: [],
-      pronto: [],
-      agendado: [],
+      draft: [],
+      ready_for_generation: [],
+      generating: [],
+      review: [],
+      approved: [],
+      scheduled: [],
+      failed: [],
     };
     for (const it of visibleItems) g[it.status].push(it);
     return g;
   }, [visibleItems]);
 
   const counts = {
-    gerado: grouped.gerado.length,
-    em_revisao: grouped.em_revisao.length,
-    pronto: grouped.pronto.length,
-    agendado: grouped.agendado.length,
+    draft: grouped.draft.length,
+    ready: grouped.ready_for_generation.length,
+    generating: grouped.generating.length,
+    review: grouped.review.length,
+    approved: grouped.approved.length,
+    scheduled: grouped.scheduled.length,
+    failed: grouped.failed.length,
   };
 
   const selected: ReviewItem | null = useMemo(() => {
@@ -76,12 +82,13 @@ export function RevisaoHumanaBlock() {
 
   // Aba inicial: a que tem mais itens "ativos" (não finais).
   const defaultTab: RevisaoStatus = useMemo(() => {
-    if (counts.em_revisao > 0) return "em_revisao";
-    if (counts.gerado > 0) return "gerado";
-    if (counts.pronto > 0) return "pronto";
-    if (counts.agendado > 0) return "agendado";
-    return "em_revisao";
-  }, [counts.em_revisao, counts.gerado, counts.pronto, counts.agendado]);
+    if (counts.draft > 0) return "draft";
+    if (counts.ready > 0) return "ready_for_generation";
+    if (counts.review > 0) return "review";
+    if (counts.approved > 0) return "approved";
+    if (counts.scheduled > 0) return "scheduled";
+    return "draft";
+  }, [counts]);
 
   return (
     <section
@@ -112,30 +119,35 @@ export function RevisaoHumanaBlock() {
           </div>
         </div>
 
-        {/* Badges de contagem */}
         <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
           <CountBadge
-            icon="📦"
-            label="Gerados"
-            count={counts.gerado}
+            icon="📝"
+            label="Rascunhos"
+            count={counts.draft}
+            tone="border-slate-400/40 bg-slate-500/10 text-slate-200"
+          />
+          <CountBadge
+            icon="🚀"
+            label="Para Gerar"
+            count={counts.ready}
+            tone="border-blue-400/40 bg-blue-500/10 text-blue-200"
+          />
+          <CountBadge
+            icon="👁️"
+            label="Em Revisão"
+            count={counts.review}
             tone="border-violet-400/40 bg-violet-500/10 text-violet-200"
           />
           <CountBadge
-            icon="⚠"
-            label="Precisam revisão"
-            count={counts.em_revisao}
-            tone="border-amber-400/40 bg-amber-500/10 text-amber-200"
-          />
-          <CountBadge
             icon="✓"
-            label="Prontos"
-            count={counts.pronto}
+            label="Aprovados"
+            count={counts.approved}
             tone="border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
           />
           <CountBadge
             icon="🗓"
             label="Agendados"
-            count={counts.agendado}
+            count={counts.scheduled}
             tone="border-sky-400/40 bg-sky-500/10 text-sky-200"
           />
         </div>
@@ -145,22 +157,11 @@ export function RevisaoHumanaBlock() {
       <div className="p-4 sm:p-5">
         <Tabs defaultValue={defaultTab} className="w-full">
           <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg bg-slate-900/60 p-1">
-            <RevisaoTab value="gerado" label="Gerados" count={counts.gerado} />
-            <RevisaoTab
-              value="em_revisao"
-              label="Em Revisão"
-              count={counts.em_revisao}
-            />
-            <RevisaoTab
-              value="pronto"
-              label="Prontos para Agendar"
-              count={counts.pronto}
-            />
-            <RevisaoTab
-              value="agendado"
-              label="Agendados"
-              count={counts.agendado}
-            />
+            <RevisaoTab value="draft" label="Rascunhos" count={counts.draft} />
+            <RevisaoTab value="ready_for_generation" label="Prontos para Gerar" count={counts.ready} />
+            <RevisaoTab value="review" label="Em Revisão" count={counts.review} />
+            <RevisaoTab value="approved" label="Aprovados" count={counts.approved} />
+            <RevisaoTab value="scheduled" label="Agendados" count={counts.scheduled} />
           </TabsList>
 
           {(Object.keys(grouped) as RevisaoStatus[]).map((status) => (
@@ -295,7 +296,7 @@ function RevisaoCard({
   const hasAlerts = item.alerts.length > 0;
   const tone = scoreToneClasses(item.scoreTone);
   const ageMin = Math.max(0, Math.floor((Date.now() - item.sentAt) / 60_000));
-  const isScheduled = item.lifecycle === "agendado" && item.scheduledFor;
+  const isScheduled = item.lifecycle === "scheduled" && item.scheduledFor;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-slate-900/60 transition hover:-translate-y-0.5 hover:border-violet-400/40 hover:shadow-[0_8px_24px_-12px_rgba(167,139,250,0.4)]">
@@ -400,22 +401,13 @@ function RevisaoCard({
 
 function EmptyState({ status }: { status: RevisaoStatus }) {
   const messages: Record<RevisaoStatus, { title: string; hint: string }> = {
-    gerado: {
-      title: "Nenhum criativo aguardando",
-      hint: "Envie um rascunho de Agenda → Rascunhos para começar.",
-    },
-    em_revisao: {
-      title: "Nada precisando de revisão",
-      hint: "Quando um criativo recebido tiver score baixo ou alertas, ele aparece aqui.",
-    },
-    pronto: {
-      title: "Nenhum criativo pronto",
-      hint: "Itens com score ≥75 e sem alertas aparecem aqui, prontos para aprovar.",
-    },
-    agendado: {
-      title: "Nenhum criativo agendado",
-      hint: "Aprove um item para vê-lo na fila de agendamento (mock).",
-    },
+    draft: { title: "Nenhum rascunho", hint: "Crie novos rascunhos para começar." },
+    ready_for_generation: { title: "Nenhum pronto para gerar", hint: "Revise e prepare rascunhos para geração." },
+    generating: { title: "Nada sendo gerado", hint: "Jobs ativos aparecerão aqui." },
+    review: { title: "Nada em revisão", hint: "Itens que precisam de ajuste aparecerão aqui." },
+    approved: { title: "Nenhum aprovado", hint: "Aprove itens para agendamento." },
+    scheduled: { title: "Nenhum agendado", hint: "Itens agendados aparecerão aqui." },
+    failed: { title: "Nenhuma falha", hint: "Erros de processo aparecerão aqui." },
   };
   const m = messages[status];
   return (

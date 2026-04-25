@@ -348,7 +348,9 @@ export type Database = {
           count: number
           created_at: string
           id: string
+          metadata: Json | null
           origin_screen: string
+          pipeline_stage: string | null
           product_info: string
           reference_image_url: string | null
           source_post_id: string | null
@@ -364,7 +366,9 @@ export type Database = {
           count?: number
           created_at?: string
           id?: string
+          metadata?: Json | null
           origin_screen: string
+          pipeline_stage?: string | null
           product_info: string
           reference_image_url?: string | null
           source_post_id?: string | null
@@ -380,7 +384,9 @@ export type Database = {
           count?: number
           created_at?: string
           id?: string
+          metadata?: Json | null
           origin_screen?: string
+          pipeline_stage?: string | null
           product_info?: string
           reference_image_url?: string | null
           source_post_id?: string | null
