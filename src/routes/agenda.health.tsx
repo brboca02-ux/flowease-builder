@@ -118,6 +118,22 @@ function HealthDashboard() {
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
+      {overrideMode && (
+        <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-center justify-between">
+          <div className="flex items-center gap-2 text-amber-700 font-medium">
+            <ShieldAlert className="size-4" />
+            <span className="text-sm">Modo manutenção ativo – acesso ampliado temporariamente (Somente Leitura)</span>
+          </div>
+          {isAdmin && (
+            <Button variant="outline" size="xs" onClick={() => handleCriticalAction("Desativar Override", "Voltando ao modo de segurança restrita", async () => {
+              await supabase.rpc('toggle_system_override_mode', { p_active: false });
+            })}>
+              Desativar Modo
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
