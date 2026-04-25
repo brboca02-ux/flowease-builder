@@ -262,21 +262,28 @@ export function AceleraIAPanel() {
   );
 
   const handleRetryAllFailed = useCallback(async () => {
-    const failedSlots = slots.filter((s) => s.status === "error");
+    const failedSlots = slots.filter((s) => s.status === "error" || s.status === "failed");
     if (failedSlots.length === 0) return;
     toast.message(`Reprocessando ${failedSlots.length} slot(s)…`);
-    // sequencial para não saturar rate limit
-    for (const s of failedSlots) {
-      try {
-        await regenerateSlot(s.index);
-      } catch {
-        // erro individual já loga + atualiza estado; segue o resto
-      }
+    
+    try {
+      // No novo sistema assíncrono, atualizamos os jobs para pending e chamamos o worker
+      const { error } = await (supabase as any)
+        .from('creative_jobs')
+        .update({ status: 'pending', attempts: 0 })
+        .in('id', failedSlots.map(s => (s as any).jobId).filter(Boolean));
+      
+      if (error) throw error;
+      
+      await supabase.functions.invoke('process-creative-jobs');
+      toast.success("Reprocessamento iniciado.");
+    } catch (e) {
+      toast.error("Falha ao reprocessar.");
     }
-  }, [slots, regenerateSlot]);
+  }, [slots]);
 
   const handleDownloadAll = useCallback(async () => {
-    const doneSlots = slots.filter((s) => s.status === "done" && s.imageUrl);
+    const doneSlots = slots.filter((s) => (s.status === "done" || s.status === "completed") && s.imageUrl);
     if (doneSlots.length === 0) {
       toast.error("Nenhum criativo pronto para baixar");
       return;

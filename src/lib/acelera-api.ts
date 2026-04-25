@@ -125,18 +125,21 @@ export function useAceleraBatch() {
         const newSlots = new Map(s.slots);
         jobs.forEach((job: any) => {
           let status = job.status as CreativeStatus;
+          const jobId = job.id;
+          
           // Mapeamento de compatibilidade para UI antiga que usa 'done', 'error', 'queued'
-          if (status === "completed" || status === "done") status = "done" as any;
-          if (status === "failed" || status === "error") status = "error" as any;
-          if (status === "pending" || status === "queued") status = "queued" as any;
+          if (status === "completed" || (status as string) === "done") status = "done" as any;
+          if (status === "failed" || (status as string) === "error") status = "error" as any;
+          if (status === "pending" || (status as string) === "queued") status = "queued" as any;
 
           newSlots.set(job.slot_index, {
             index: job.slot_index,
             status,
             imageUrl: job.image_url,
             variation: job.variation,
-            error: job.error_message
-          });
+            error: job.error_message,
+            jobId // Guardar ID para reprocessar
+          } as any);
         });
 
         const done = batch.completed_jobs;
