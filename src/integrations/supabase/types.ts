@@ -1985,10 +1985,12 @@ export type Database = {
         Returns: boolean
       }
       simulate_failure: { Args: { p_mode: string }; Returns: undefined }
-      toggle_system_override_mode: {
-        Args: { p_active: boolean }
-        Returns: boolean
-      }
+      toggle_system_override_mode:
+        | { Args: { p_active: boolean }; Returns: boolean }
+        | {
+            Args: { p_active: boolean; p_hours?: number; p_reason?: string }
+            Returns: boolean
+          }
       track_provider_error_v2: {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
