@@ -21,7 +21,7 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // 1. CIRCUIT BREAKER CHECK
+    // 1. CIRCUIT BREAKER CHECK: Filtrar apenas provedores que não estão em cooldown
     const { data: healthyProviders } = await supabase
       .from("ai_provider_health")
       .select("provider_name")
@@ -29,7 +29,7 @@ serve(async (req) => {
     
     const activeProviders = healthyProviders?.map(p => p.provider_name) || [];
 
-    // 2. CLAIM JOBS (SKIP LOCKED)
+    // 2. CLAIM JOBS (SKIP LOCKED): Garante claim atômico e evita concorrência
     const { data: jobIds, error: claimError } = await supabase.rpc('claim_creative_jobs', {
       p_user_id: null,
       p_limit: 5
@@ -55,7 +55,7 @@ serve(async (req) => {
 
     const executionTime = Date.now() - startTime;
 
-    // 3. HEALTH LOGGING
+    // 3. OBSERVABILIDADE: Log de performance e saúde
     await supabase.from("system_health_logs").insert({
       module: 'worker',
       stage: 'job_processing',
@@ -79,7 +79,7 @@ serve(async (req) => {
 });
 
 async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProviders: string[]) {
-  // Tentar apenas provedores saudáveis
+  // Filtrar provedores configurados que estão saudáveis no momento
   const providersToTry = PROVIDERS.filter(p => healthyProviders.includes(p));
   
   if (providersToTry.length === 0) {
@@ -101,7 +101,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         completed_at: new Date().toISOString()
       }).eq("id", job.id);
 
-      // Event Sourcing
+      // 4. EVENT SOURCING: Log de evento imutável
       await supabase.from("creative_system_events").insert({
         event_type: 'job_completed',
         aggregate_id: job.batch_id,
@@ -111,7 +111,8 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
       return { jobId: job.id, success: true, provider };
     } catch (error) {
-      // Track error for Circuit Breaker
+      console.error(`[provider-fail] ${provider}: ${error.message}`);
+      // 5. CIRCUIT BREAKER TRIP: Notifica erro para degradar o provider
       await supabase.rpc('track_provider_error_v2', {
         p_provider: provider,
         p_error_msg: error.message
@@ -119,289 +120,79 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
     }
   }
 
+  // 6. DLQ: O Trigger 'trg_job_dlq' no banco moverá este job para DLQ se attempts >= 3
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
 
-
-
-async function processJob(supabase: any, job: any) {
-  await supabase
-    .from("creative_jobs")
-    .update({
-      status: "processing",
-      started_at: new Date().toISOString(),
-      attempts: job.attempts + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", job.id);
-
-  for (const provider of PROVIDERS) {
-    try {
-      await logJob(supabase, job.id, provider, "started", "Tentando provider.");
-
-      const imageUrl = await generateImageWithProvider(provider, job);
-
-      await supabase
-        .from("creative_jobs")
-        .update({
-          status: "completed",
-          provider,
-          image_url: imageUrl,
-          completed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", job.id);
-
-      await logJob(supabase, job.id, provider, "success", "Imagem gerada com sucesso.");
-
-      await refreshBatchStatus(supabase, job.batch_id);
-
-      return {
-        jobId: job.id,
-        success: true,
-        provider,
-        imageUrl,
-      };
-    } catch (error) {
-      await logJob(
-        supabase,
-        job.id,
-        provider,
-        "failed",
-        String(error.message || error)
-      );
-    }
-  }
-
-  const nextStatus = job.attempts + 1 >= job.max_attempts ? "failed" : "retry";
-
-  await supabase
-    .from("creative_jobs")
-    .update({
-      status: nextStatus,
-      error_message: "Todos os providers falharam.",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", job.id);
-
-  await refreshBatchStatus(supabase, job.batch_id);
-
-  return {
-    jobId: job.id,
-    success: false,
-    status: nextStatus,
-  };
-}
-
 async function generateImageWithProvider(provider: string, job: any) {
-  if (provider === "openai") {
-    return await generateWithOpenAI(job);
-  }
-
-  if (provider === "stability") {
-    return await generateWithStability(job);
-  }
-
-  if (provider === "replicate") {
-    return await generateWithReplicate(job);
-  }
-
+  if (provider === "openai") return await generateWithOpenAI(job);
+  if (provider === "stability") return await generateWithStability(job);
+  if (provider === "replicate") return await generateWithReplicate(job);
   throw new Error("Provider desconhecido.");
 }
 
 async function generateWithOpenAI(job: any) {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
-
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY ausente.");
-  }
+  if (!apiKey) throw new Error("OPENAI_API_KEY ausente.");
 
   const response = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
+    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "dall-e-3", // Corrigido de "gpt-image-1"
+      model: "dall-e-3",
       prompt: buildFinalPrompt(job),
       size: "1024x1024",
     }),
   });
 
   const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error?.message || "Erro OpenAI.");
-  }
-
-  if (data.data?.[0]?.url) {
-    return data.data[0].url;
-  }
-
-  if (data.data?.[0]?.b64_json) {
-    return `data:image/png;base64,${data.data[0].b64_json}`;
-  }
-
-  throw new Error("OpenAI não retornou imagem.");
+  if (!response.ok) throw new Error(data.error?.message || "Erro OpenAI.");
+  return data.data?.[0]?.url || `data:image/png;base64,${data.data?.[0]?.b64_json}`;
 }
 
 async function generateWithStability(job: any) {
   const apiKey = Deno.env.get("STABILITY_API_KEY");
+  if (!apiKey) throw new Error("STABILITY_API_KEY ausente.");
 
-  if (!apiKey) {
-    throw new Error("STABILITY_API_KEY ausente.");
-  }
-
-  const response = await fetch(
-    "https://api.stability.ai/v2beta/stable-image/generate/core",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        prompt: buildFinalPrompt(job),
-        aspect_ratio: "1:1",
-        output_format: "png",
-      }),
-    }
-  );
+  const response = await fetch("https://api.stability.ai/v2beta/stable-image/generate/core", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${apiKey}`, "Accept": "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: buildFinalPrompt(job), aspect_ratio: "1:1", output_format: "png" }),
+  });
 
   const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Erro Stability.");
-  }
-
-  if (!data.image) {
-    throw new Error("Stability não retornou imagem.");
-  }
-
+  if (!response.ok) throw new Error(data.message || "Erro Stability.");
   return `data:image/png;base64,${data.image}`;
 }
 
 async function generateWithReplicate(job: any) {
   const apiKey = Deno.env.get("REPLICATE_API_TOKEN");
-
-  if (!apiKey) {
-    throw new Error("REPLICATE_API_TOKEN ausente.");
-  }
+  if (!apiKey) throw new Error("REPLICATE_API_TOKEN ausente.");
 
   const response = await fetch("https://api.replicate.com/v1/predictions", {
     method: "POST",
-    headers: {
-      "Authorization": `Token ${apiKey}`,
-      "Content-Type": "application/json",
-    },
+    headers: { "Authorization": `Token ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       version: "black-forest-labs/flux-schnell",
-      input: {
-        prompt: buildFinalPrompt(job),
-        aspect_ratio: "1:1",
-        output_format: "png",
-      },
+      input: { prompt: buildFinalPrompt(job), aspect_ratio: "1:1", output_format: "png" },
     }),
   });
 
   const prediction = await response.json();
-
-  if (!response.ok) {
-    throw new Error(prediction.detail || "Erro Replicate.");
-  }
-
+  if (!response.ok) throw new Error(prediction.detail || "Erro Replicate.");
   const getUrl = prediction.urls?.get;
-
-  if (!getUrl) {
-    throw new Error("Replicate não retornou URL de consulta.");
-  }
+  if (!getUrl) throw new Error("Replicate sem URL de consulta.");
 
   for (let i = 0; i < 20; i++) {
-    await sleep(2000);
-
-    const poll = await fetch(getUrl, {
-      headers: {
-        "Authorization": `Token ${apiKey}`,
-      },
-    });
-
+    await new Promise(r => setTimeout(r, 2000));
+    const poll = await fetch(getUrl, { headers: { "Authorization": `Token ${apiKey}` } });
     const pollData = await poll.json();
-
-    if (pollData.status === "succeeded") {
-      if (Array.isArray(pollData.output)) return pollData.output[0];
-      return pollData.output;
-    }
-
-    if (pollData.status === "failed" || pollData.status === "canceled") {
-      throw new Error("Replicate falhou.");
-    }
+    if (pollData.status === "succeeded") return Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
+    if (pollData.status === "failed") throw new Error("Replicate falhou.");
   }
-
   throw new Error("Timeout Replicate.");
 }
 
 function buildFinalPrompt(job: any) {
-  return `
-${job.prompt}
-
-Variação específica:
-${job.variation || "Sem variação específica"}
-
-Regras obrigatórias:
-- Criativo para Instagram Feed 1:1
-- Texto em português do Brasil
-- Alta legibilidade
-- Aparência profissional
-- Sem lorem ipsum
-- Sem watermark
-- Manter identidade visual consistente
-`.trim();
-}
-
-async function logJob(
-  supabase: any,
-  jobId: string,
-  provider: string,
-  status: string,
-  message: string
-) {
-  await supabase.from("creative_job_logs").insert({
-    job_id: jobId,
-    provider,
-    status,
-    message,
-  });
-}
-
-async function refreshBatchStatus(supabase: any, batchId: string) {
-  const { data: jobs } = await supabase
-    .from("creative_jobs")
-    .select("status")
-    .eq("batch_id", batchId);
-
-  const total = jobs?.length || 0;
-  const completed = jobs?.filter((j: any) => j.status === "completed").length || 0;
-  const failed = jobs?.filter((j: any) => j.status === "failed").length || 0;
-
-  let status = "processing";
-
-  if (completed + failed >= total) {
-    status = failed === total ? "failed" : "completed";
-  }
-
-  await supabase
-    .from("creative_batches")
-    .update({
-      completed_jobs: completed,
-      failed_jobs: failed,
-      status,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", batchId);
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return `${job.prompt}\n\nVariação: ${job.variation || "Geral"}\n\nRegras: 1:1, profissional, PT-BR.`.trim();
 }
