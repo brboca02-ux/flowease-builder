@@ -92,6 +92,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const restoreVersion = useRevisaoHumanaStore((s) => s.restoreVersion);
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
+  const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
   const isRegeneratingByBlockId = useRevisaoHumanaStore((s) => s.isRegeneratingByBlockId);
   const simulateAiError = useRevisaoHumanaStore((s) => s.simulateAiError);
   const resetCooldown = useRevisaoHumanaStore((s) => s.resetCooldown);
