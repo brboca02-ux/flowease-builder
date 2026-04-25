@@ -1,6 +1,6 @@
 /**
- * generate-post-image — Gera imagem 1080×1350 (4:5 IG feed) com Nano Banana.
- * Usa LOVABLE_API_KEY (gateway free para google/gemini-2.5-flash-image).
+ * generate-post-image — Gera imagem para post Instagram usando Gemini 2.5 Flash Image (Nano Banana)
+ * via API direta do Google (GEMINI_API_KEY) com fallback opcional para Lovable AI Gateway.
  * Salva no bucket post-media e atualiza instagram_posts.media_url.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -11,7 +11,8 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -31,6 +32,84 @@ function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; mime: string } {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { bytes, mime };
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/**
+ * Gera imagem usando Gemini API direta (preferencial - usa GEMINI_API_KEY do Google Cloud)
+ */
+async function generateWithGeminiDirect(prompt: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  if (!GEMINI_API_KEY) return null;
+
+  const model = "gemini-2.5-flash-image";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseModalities: ["IMAGE", "TEXT"],
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const t = await res.text();
+    console.error("Gemini direct error:", res.status, t);
+    return null;
+  }
+
+  const data = await res.json();
+  const parts = data?.candidates?.[0]?.content?.parts ?? [];
+  for (const p of parts) {
+    if (p.inlineData?.data) {
+      return {
+        bytes: base64ToBytes(p.inlineData.data),
+        mime: p.inlineData.mimeType ?? "image/png",
+      };
+    }
+  }
+  console.error("Gemini direct: no image in response", JSON.stringify(data).slice(0, 500));
+  return null;
+}
+
+/**
+ * Fallback: Lovable AI Gateway (pode dar 402 se sem créditos)
+ */
+async function generateWithLovableGateway(prompt: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  if (!LOVABLE_API_KEY) return null;
+
+  const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${LOVABLE_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "google/gemini-2.5-flash-image",
+      messages: [{ role: "user", content: prompt }],
+      modalities: ["image", "text"],
+    }),
+  });
+
+  if (!aiRes.ok) {
+    const t = await aiRes.text();
+    console.error("Lovable gateway error:", aiRes.status, t);
+    return null;
+  }
+
+  const aiData = await aiRes.json();
+  const imageUrl: string | undefined = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!imageUrl?.startsWith("data:")) return null;
+  return dataUrlToBytes(imageUrl);
 }
 
 Deno.serve(async (req) => {
@@ -67,11 +146,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     const niche = cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
-    // Paleta padrão DSV: azul corporativo + dourado
     const palette = (cp?.instagram_safe_palette as { primary?: string; accent?: string } | null)
       ?? { primary: "#1E3A8A", accent: "#C9A84C" };
 
-    // Aspect ratio por tipo de post
     const aspect = post.post_type === "reels" || post.post_type === "story"
       ? "9:16 (1080x1920 vertical)"
       : "4:5 (1080x1350 retrato Instagram feed)";
@@ -89,34 +166,22 @@ Contexto: ${summary}.
 ${style_hint ? `Direção extra: ${style_hint}.` : ""}
 Importante: sem palavras, sem letras, sem logos. Apenas imagem cativante que ilustre o tema.`;
 
-    const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image",
-        messages: [{ role: "user", content: prompt }],
-        modalities: ["image", "text"],
-      }),
-    });
+    // 1) Tentar Gemini direto (GEMINI_API_KEY)
+    let result = await generateWithGeminiDirect(prompt);
+    let source = "gemini_direct";
 
-    if (aiRes.status === 429) return json({ ok: false, error: "rate_limit" }, 429);
-    if (aiRes.status === 402) return json({ ok: false, error: "credits_exhausted" }, 402);
-    if (!aiRes.ok) {
-      const t = await aiRes.text();
-      console.error("AI image error:", aiRes.status, t);
-      return json({ ok: false, error: `ai_error_${aiRes.status}` }, 500);
+    // 2) Fallback Lovable Gateway
+    if (!result) {
+      console.log("Gemini direct falhou, tentando Lovable Gateway...");
+      result = await generateWithLovableGateway(prompt);
+      source = "lovable_gateway";
     }
 
-    const aiData = await aiRes.json();
-    const imageUrl: string | undefined = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    if (!imageUrl?.startsWith("data:")) {
-      return json({ ok: false, error: "no_image_returned" }, 500);
+    if (!result) {
+      return json({ ok: false, error: "image_generation_failed" }, 500);
     }
 
-    const { bytes, mime } = dataUrlToBytes(imageUrl);
+    const { bytes, mime } = result;
     const ext = mime.includes("png") ? "png" : mime.includes("jpeg") ? "jpg" : "png";
     const objectPath = `${userData.user.id}/${post_id}-${Date.now()}.${ext}`;
 
@@ -144,10 +209,9 @@ Importante: sem palavras, sem letras, sem logos. Apenas imagem cativante que ilu
       post_id,
       user_id: userData.user.id,
       event_type: "media_generated",
-      payload: { source: "nano_banana", path: storageRef, style_hint: style_hint ?? null },
+      payload: { source, path: storageRef, style_hint: style_hint ?? null },
     });
 
-    // Retorna URL assinada para preview imediato
     const { data: signed } = await admin.storage
       .from("post-media")
       .createSignedUrl(objectPath, 60 * 60 * 24);
@@ -157,6 +221,7 @@ Importante: sem palavras, sem letras, sem logos. Apenas imagem cativante que ilu
       media_url: storageRef,
       preview_url: signed?.signedUrl ?? null,
       mime,
+      source,
     });
   } catch (e) {
     console.error("generate-post-image error:", e);
