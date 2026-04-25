@@ -55,7 +55,7 @@ export function CompareDialog({
         action: {
           label: "Ver rascunhos",
           onClick: () => {
-            window.location.href = "/agenda/rascunhos";
+            window.location.href = "/agenda/acelera-ia?tab=drafts";
           },
         },
       });

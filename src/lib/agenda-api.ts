@@ -48,6 +48,7 @@ export function usePostsRange(start: string, end: string) {
   });
 }
 
+/** @deprecated Use useRevisaoHumanaStore para rascunhos integrados ao Acelera IA */
 export function useDrafts() {
   return useQuery({
     queryKey: ["posts", "drafts"],

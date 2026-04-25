@@ -177,12 +177,12 @@ function ApprovalPage() {
       qc.invalidateQueries({ queryKey: ["posts", "drafts"] });
       toast.success("Movido para Rascunhos", {
         description: "Sem agendamento — vai esperar você ajustar.",
-        action: {
-          label: "Ver rascunhos",
-          onClick: () => {
-            window.location.href = "/agenda/rascunhos";
+          action: {
+            label: "Ver rascunhos",
+            onClick: () => {
+              window.location.href = "/agenda/acelera-ia?tab=drafts";
+            },
           },
-        },
       });
     } catch (e) {
       toast.error((e as Error).message);
