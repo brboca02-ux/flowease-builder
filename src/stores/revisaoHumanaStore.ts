@@ -156,7 +156,8 @@ type Actions = {
   updateCopy: (id: string, copy: string) => Promise<void>;
   improveCopy: (id: string) => Promise<void>;
   regenerate: (id: string, forceLocal?: boolean, instruction?: string) => Promise<RegenerateResult>;
-  restoreVersion: (id: string, index: number) => Promise<boolean>;
+  restoreVersion: (versionId: string) => Promise<boolean>;
+  fetchVersions: (draftId: string) => Promise<any[]>;
   createVariation: (id: string) => Promise<void>;
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -164,6 +165,7 @@ type Actions = {
   updateBlockContent: (id: string, type: CreativeBlock['type'], content: string) => Promise<void>;
   simulateAiError: (type: '429' | '402' | '500') => void;
   resetCooldown: () => void;
+  reconcileOrphans: () => Promise<void>;
   logAiError: (log: {
     itemId?: string;
     blockId?: string;
@@ -177,6 +179,7 @@ type Actions = {
   reset: () => void;
   tickSync: () => void;
 };
+
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
