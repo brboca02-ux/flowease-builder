@@ -84,12 +84,11 @@ export function useCreateCreativeDraft() {
   return useMutation({
     mutationFn: async (input: CreateCreativeDraftInput) => {
       const { data: auth } = await supabase.auth.getUser();
-      const userId = auth.user?.id;
       
       const { data: row, error } = await supabase
         .from("creative_drafts")
         .insert({
-          user_id: userId,
+          user_id: auth.user?.id as any,
           source_post_id: input.sourcePostId ?? null,
           origin_screen: input.originScreen,
           product_info: input.productInfo,
@@ -98,7 +97,7 @@ export function useCreateCreativeDraft() {
           variations: input.variations ?? [],
           count: input.count ?? 12,
           status: "ready",
-        })
+        } as any)
         .select("id, created_at")
         .single();
 
