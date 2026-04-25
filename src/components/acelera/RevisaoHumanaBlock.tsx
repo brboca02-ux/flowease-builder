@@ -29,8 +29,8 @@ import {
 } from "@/stores/revisaoHumanaStore";
 import { useRevisaoSync } from "@/hooks/useRevisaoSync";
 
-export function RevisaoHumanaBlock() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function RevisaoHumanaBlock({ initialSelectedId }: { initialSelectedId?: string }) {
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId || null);
 
   const fetchItems = useRevisaoHumanaStore((s) => s.fetchItems);
   const isLoading = useRevisaoHumanaStore((s) => s.isLoading);
@@ -41,6 +41,13 @@ export function RevisaoHumanaBlock() {
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
+
+  // Atualiza selectedId se o initialSelectedId mudar (ex: via deep link)
+  useEffect(() => {
+    if (initialSelectedId) {
+      setSelectedId(initialSelectedId);
+    }
+  }, [initialSelectedId]);
 
   // Sincronização periódica
   useRevisaoSync(true);

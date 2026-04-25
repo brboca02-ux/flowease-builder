@@ -74,8 +74,14 @@ function regeneratePromptFromProduct(productInfo: string): string {
   ].join("\n");
 }
 
-export function AceleraIAPanel() {
-  const [activeTab, setActiveTab] = useState("setup");
+export function AceleraIAPanel({ 
+  initialTab, 
+  initialDraftId 
+}: { 
+  initialTab?: string; 
+  initialDraftId?: string; 
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab || "setup");
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
@@ -429,7 +435,7 @@ export function AceleraIAPanel() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25 }}
             >
-              <RevisaoHumanaBlock />
+              <RevisaoHumanaBlock initialSelectedId={initialDraftId} />
             </motion.div>
           ) : activeTab === "setup" ? (
             <motion.div

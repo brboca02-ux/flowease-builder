@@ -2,8 +2,15 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { AceleraIAPanel } from "@/components/acelera/AceleraIAPanel";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { z } from "zod";
+
+const aceleraSearchSchema = z.object({
+  tab: z.string().optional(),
+  draftId: z.string().optional(),
+});
 
 export const Route = createFileRoute("/agenda/acelera-ia")({
+  validateSearch: (search) => aceleraSearchSchema.parse(search),
   head: () => ({
     meta: [
       { title: "Acelera IA — Geração de Criativos em Lote | AutoFlow Academy" },
@@ -49,5 +56,7 @@ export const Route = createFileRoute("/agenda/acelera-ia")({
 });
 
 function AceleraRoute() {
-  return <AceleraIAPanel />;
+  const { tab, draftId } = Route.useSearch();
+  return <AceleraIAPanel initialTab={tab} initialDraftId={draftId} />;
 }
+
