@@ -1948,6 +1948,7 @@ export type Database = {
         Args: { p_is_error: boolean; p_name: string; p_status_code: number }
         Returns: undefined
       }
+      validate_system_integrations: { Args: never; Returns: Json }
       verify_internal_hook_secret: {
         Args: { _candidate: string }
         Returns: boolean
