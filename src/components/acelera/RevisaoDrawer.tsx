@@ -691,6 +691,51 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
+          
+          {/* Debug/Test Resilience */}
+          <div className="mt-8 pt-8 border-t border-white/5 opacity-30 hover:opacity-100 transition-opacity">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-3 flex items-center gap-2">
+              <AlertTriangle className="size-3" />
+              Simulação de Resiliência (Teste Manual)
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-[9px] h-7 border-white/10" 
+                onClick={() => simulateAiError('429')}
+              >
+                Simular 429 (Rate Limit)
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-[9px] h-7 border-white/10" 
+                onClick={() => simulateAiError('402')}
+              >
+                Simular 402 (Pagamento)
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-[9px] h-7 border-white/10" 
+                onClick={() => simulateAiError('500')}
+              >
+                Simular 500 (Erro)
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-[9px] h-7 border-white/10" 
+                onClick={resetCooldown}
+              >
+                Reset Cooldown
+              </Button>
+            </div>
+            <p className="mt-2 text-[9px] text-white/30 italic">
+              * Teste o comportamento da UI e a persistência no localStorage.
+            </p>
+          </div>
         </div>
       </div>
 
