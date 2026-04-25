@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 // Tipos simplificados para o novo sistema
-export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed";
+export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error";
 
 export interface BatchSlotEvent {
   index: number;
@@ -18,6 +18,7 @@ export interface BatchRequest {
   productInfo: string;
   variations: string[];
   count: number;
+  layoutSpec?: any;
 }
 
 export type BatchLogLevel = "info" | "success" | "warn" | "error";
@@ -123,9 +124,15 @@ export function useAceleraBatch() {
       setState(s => {
         const newSlots = new Map(s.slots);
         jobs.forEach((job: any) => {
+          let status = job.status as CreativeStatus;
+          // Mapeamento de compatibilidade para UI antiga que usa 'done', 'error', 'queued'
+          if (status === "completed") status = "done" as any;
+          if (status === "failed") status = "error" as any;
+          if (status === "pending") status = "queued" as any;
+
           newSlots.set(job.slot_index, {
             index: job.slot_index,
-            status: job.status as CreativeStatus,
+            status,
             imageUrl: job.image_url,
             variation: job.variation,
             error: job.error_message
