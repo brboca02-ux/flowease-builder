@@ -308,16 +308,47 @@ function fromDbRow(row: any): ReviewItem {
 /* Store                                                               */
 /* ------------------------------------------------------------------ */
 
+// LocalStorage keys
+const STORAGE_KEY = "acelera_ia_bloco5_resilience";
+
+function loadResilienceState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved);
+    return {
+      lastAiError: parsed.lastAiError || null,
+      aiAttempts: parsed.aiAttempts || 0,
+      aiCooldownUntil: parsed.aiCooldownUntil || null,
+      fallbackUsedCount: parsed.fallbackUsedCount || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveResilienceState(state: {
+  lastAiError: string | null;
+  aiAttempts: number;
+  aiCooldownUntil: number | null;
+  fallbackUsedCount: number;
+}) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+const savedState = loadResilienceState();
+
 export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   items: {},
   inflight: {},
+  isRegeneratingByBlockId: {},
   syncTick: 0,
   lastSync: Date.now(),
   isLoading: false,
-  lastAiError: null,
-  aiAttempts: 0,
-  aiCooldownUntil: null,
-  fallbackUsedCount: 0,
+  lastAiError: savedState?.lastAiError || null,
+  aiAttempts: savedState?.aiAttempts || 0,
+  aiCooldownUntil: savedState?.aiCooldownUntil || null,
+  fallbackUsedCount: savedState?.fallbackUsedCount || 0,
 
   fetchItems: async () => {
     set({ isLoading: true });
