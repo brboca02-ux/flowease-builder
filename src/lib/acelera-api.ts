@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 // Tipos simplificados para o novo sistema
 export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error";
@@ -72,11 +73,30 @@ export function useAceleraBatch() {
     }));
   }, []);
 
-  const start = useCallback(async (payload: BatchRequest) => {
+  const start = useCallback(async (payload: BatchRequest & { draftId?: string }) => {
     setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
     pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos (${payload.useAI ? 'com IA' : 'motor determinístico'})...` });
 
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Não autenticado");
+
+      // 1. Verificação Preventiva de Rate Limit Interno
+      const { data: canGenerate, error: limitErr } = await supabase.rpc('check_user_generation_limit', {
+        p_user_id: user.id
+      });
+      
+      if (limitErr) throw limitErr;
+      if (!canGenerate) {
+        throw new Error("Limite de geração atingido (max 5 batches/min). Aguarde um momento.");
+      }
+
+      // 2. Criar idempotency_key baseada no conteúdo + user + timestamp (minuto)
+      // Garante que se o usuário clicar duas vezes rápido, o backend trate.
+      const contentHash = btoa(payload.basePrompt).slice(0, 16);
+      const timeBucket = Math.floor(Date.now() / 60000);
+      const idempotency_key = `batch_${user.id}_${contentHash}_${timeBucket}`;
+
       const { data, error } = await supabase.functions.invoke("create-creative-batch", {
         body: {
           prompt: payload.basePrompt,
@@ -84,19 +104,21 @@ export function useAceleraBatch() {
           count: payload.count,
           variations: payload.variations,
           useAI: payload.useAI,
-          setup: payload.setup
+          setup: payload.setup,
+          idempotency_key,
+          draft_id: payload.draftId,
+          user_id: user.id
         }
       });
 
       if (error) throw error;
 
       setState(s => ({ ...s, batchId: data.batchId }));
-      pushLog({ level: "success", message: `Lote ${data.batchId} criado.` });
+      pushLog({ level: "success", message: data.reused ? `Lote existente recuperado (idempotência).` : `Lote ${data.batchId} criado.` });
       
-      // Se não estiver concluído imediatamente (motor determinístico pode concluir no create)
       if (!data.completedImmediately) {
         void supabase.functions.invoke("process-creative-jobs");
-        pushLog({ level: "info", message: "Processamento iniciado." });
+        pushLog({ level: "info", message: "Fila de processamento notificada." });
       } else {
         pushLog({ level: "success", message: "Geração instantânea concluída." });
       }
@@ -105,8 +127,10 @@ export function useAceleraBatch() {
       const msg = err.message || "Erro ao criar lote";
       setState(s => ({ ...s, isRunning: false, errorMessage: msg, errorCode: "CREATE_ERROR" }));
       pushLog({ level: "error", message: msg });
+      toast.error("Erro na Esteira", { description: msg });
     }
   }, [pushLog]);
+
 
   // Polling reescrito para compatibilidade e performance
   useEffect(() => {
