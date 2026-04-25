@@ -356,7 +356,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 {meta.label}
               </span>
             </div>
-          </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <Badge variant="outline" className="border-white/15 bg-white/5 text-white/70">
                 {current.format}
