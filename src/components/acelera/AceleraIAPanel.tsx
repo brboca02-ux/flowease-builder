@@ -78,6 +78,9 @@ export function AceleraIAPanel() {
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
+  const [useAI, setUseAI] = useState(false); // Novo: Default para motor determinístico
+  const [pain, setPain] = useState("");
+  const [offer, setOffer] = useState("");
 
   // Setup state
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
@@ -108,11 +111,23 @@ export function AceleraIAPanel() {
       productInfo,
       variations,
       count,
+      pain,
+      offer
     }),
-    [referenceImageUrl, basePrompt, productInfo, variations, count],
+    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer],
   );
 
-  const validation = useMemo(() => validateInputs(setup), [setup]);
+  const validation = useMemo(() => {
+    const res = validateInputs(setup);
+    // Se não usar IA, pain e offer são obrigatórios
+    if (!useAI) {
+      if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
+      if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
+      if (res.errors.length > 0) res.ok = false;
+    }
+    return res;
+  }, [setup, useAI]);
+  
   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
   const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
@@ -219,12 +234,14 @@ export function AceleraIAPanel() {
     setStage("active");
     try {
       await start({
-        referenceImageUrl,
+        referenceImageUrl: referenceImageUrl || "",
         basePrompt,
         productInfo,
         variations,
         count,
         layoutSpec,
+        useAI,
+        setup: { pain, offer }
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao iniciar geração");
@@ -391,6 +408,46 @@ export function AceleraIAPanel() {
                   imageUrl={referenceImageUrl}
                   onChange={setReferenceImageUrl}
                 />
+                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">Estratégia do Motor</h3>
+                    <div className="flex items-center gap-2 bg-slate-950/50 p-1 rounded-lg border border-white/5">
+                      <button 
+                        onClick={() => setUseAI(false)}
+                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${!useAI ? 'bg-amber-500 text-slate-950' : 'text-white/40 hover:text-white/60'}`}
+                      >
+                        DETERMINÍSTICO
+                      </button>
+                      <button 
+                        onClick={() => setUseAI(true)}
+                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${useAI ? 'bg-amber-500 text-slate-950' : 'text-white/40 hover:text-white/60'}`}
+                      >
+                        IA PREMIUM
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-white/40 uppercase mb-1 block">Dor principal (O que dói?)</label>
+                      <input 
+                        value={pain}
+                        onChange={e => setPain(e.target.value)}
+                        placeholder="Ex: Nome negativado, falta de clientes..."
+                        className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500/50 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-white/40 uppercase mb-1 block">Oferta (A solução)</label>
+                      <input 
+                        value={offer}
+                        onChange={e => setOffer(e.target.value)}
+                        placeholder="Ex: Análise gratuita, Ebook grátis..."
+                        className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500/50 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
                 <ProductInfoCard value={productInfo} onChange={setProductInfo} />
               </div>
               <div className="space-y-4">
