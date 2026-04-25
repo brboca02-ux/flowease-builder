@@ -29,7 +29,7 @@ export function CreativeGrid({ total, slots, onPreviewSlot, onRetrySlot }: Props
   // monta lista completa preenchendo "queued" para slots ainda não anunciados
   const map = new Map(slots.map((s) => [s.index, s]));
   const full: BatchSlotEvent[] = Array.from({ length: total }).map((_, i) => {
-    return map.get(i) ?? { index: i, status: "queued" as const };
+    return map.get(i) ?? ({ index: i, status: "queued" } as BatchSlotEvent);
   });
 
   return (

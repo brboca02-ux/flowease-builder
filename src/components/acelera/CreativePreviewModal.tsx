@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
-  const open = slot !== null && slot.status === "done" && !!slot.imageUrl;
+  const open = slot !== null && (slot.status === "done" || (slot.status as string) === "completed") && !!slot.imageUrl;
 
   async function download() {
     if (!slot?.imageUrl) return;

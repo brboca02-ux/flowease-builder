@@ -20,17 +20,17 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 25 }}
       className={`group relative aspect-square overflow-hidden rounded-xl border bg-slate-950/80 ${
-        status === "done"
+        (status === "done" || (status as string) === "completed")
           ? "border-emerald-400/40 shadow-[0_0_20px_-5px_rgba(16,185,129,0.4)]"
-          : status === "error"
+          : (status === "error" || (status as string) === "failed")
             ? "border-red-500/50"
-            : status === "processing"
+            : (status === "processing")
               ? "border-amber-400/40 shadow-[0_0_20px_-5px_rgba(212,175,55,0.4)]"
               : "border-white/10"
       }`}
     >
       {/* Imagem (done) — key inclui imageUrl para forçar remount em regeneração */}
-      {status === "done" && slot.imageUrl && (
+      {(status === "done" || (status as string) === "completed") && slot.imageUrl && (
         <motion.img
           key={slot.imageUrl}
           initial={{ opacity: 0, scale: 1.05 }}
@@ -59,14 +59,14 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
       )}
 
       {/* Queued */}
-      {status === "queued" && (
+      {(status === "queued" || (status as string) === "pending") && (
         <div className="absolute inset-0 grid place-items-center text-white/30">
           <Clock className="size-7" />
         </div>
       )}
 
       {/* Error */}
-      {status === "error" && (
+      {(status === "error" || (status as string) === "failed") && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
           <AlertCircle className="size-7 text-red-400" />
           <p className="line-clamp-3 text-[10px] text-red-200">{slot.error || "Erro"}</p>
@@ -94,7 +94,7 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
       )}
 
       {/* Done overlay */}
-      {status === "done" && (
+      {(status === "done" || (status as string) === "completed") && (
         <>
           <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-emerald-950 shadow-lg">
             <CheckCircle2 className="size-3" /> Validado
