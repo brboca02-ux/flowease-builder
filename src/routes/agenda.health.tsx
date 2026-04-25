@@ -336,20 +336,30 @@ function HealthDashboard() {
                 label="Rodar Auditoria" 
                 icon={<Search className="size-4" />}
                 description="Varredura de integridade em todos os registros."
-                onClick={() => toast.info("Auditoria iniciada. Verificando 4.2k registros...")}
+                loading={actionLoading === "Auditoria"}
+                onClick={() => handleCriticalAction("Auditoria", "Varredura de integridade", async () => {
+                  // Simulação de ação real ou chamada para RPC específica futuramente
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Reconciliar Estados" 
                 icon={<RefreshCcw className="size-4" />}
                 description="Sincroniza estados divergentes entre draft e job."
-                onClick={() => toast.success("Reconciliação completa. 0 divergências encontradas.")}
+                loading={actionLoading === "Reconciliação"}
+                onClick={() => handleCriticalAction("Reconciliação", "Sincronização de estados", async () => {
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Reprocessar DLQ" 
                 icon={<History className="size-4" />}
                 description="Tentar executar novamente jobs que falharam."
-                disabled={data?.backend.dlq_total === 0}
-                onClick={() => toast.info("Fila DLQ vazia. Nada para processar.")}
+                disabled={data?.backend.dlq_total === 0 || !!actionLoading}
+                loading={actionLoading === "Reprocessar DLQ"}
+                onClick={() => handleCriticalAction("Reprocessar DLQ", "Reprocessamento manual de falhas", async () => {
+                  await new Promise(r => setTimeout(r, 2000));
+                })}
               />
               <ActionButton 
                 label="Exportar Logs" 
