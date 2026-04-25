@@ -168,6 +168,39 @@ function HealthDashboard() {
         />
       </div>
 
+      {/* Validação de Autenticações e Execução */}
+      <Card className="border-primary/20 bg-primary/5">
+        <div className="p-4 border-b flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="size-5 text-primary" />
+            <h3 className="font-bold text-lg">Validação de Autenticações e Execução</h3>
+          </div>
+          <Badge variant="outline" className="font-mono">Real-time check</Badge>
+        </div>
+        <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ValidationItem 
+            title="Supabase Auth" 
+            status={data?.validation?.auth.status ?? "Sem dados"} 
+            details={`${data?.validation?.auth.role} - ID: ${data?.validation?.auth.user_id?.substring(0,8)}...`}
+          />
+          <ValidationItem 
+            title="Database & RLS" 
+            status={data?.validation?.database.status ?? "Sem dados"} 
+            details={data?.validation?.database.rls_active ? "RLS Ativo / Leitura OK" : "Verificar Permissões"}
+          />
+          <ValidationItem 
+            title="Storage Buckets" 
+            status={data?.validation?.storage.status ?? "Sem dados"} 
+            details={`${data?.validation?.storage.buckets.length ?? 0} buckets acessíveis`}
+          />
+          <ValidationItem 
+            title="IA Providers" 
+            status={data?.validation?.ia.some(i => i.status === 'Crítico') ? 'Crítico' : data?.validation?.ia.some(i => i.status === 'Atenção') ? 'Atenção' : 'OK'} 
+            details={`${data?.validation?.ia.length ?? 0} provedores monitorados`}
+          />
+        </div>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Core Infrastructure */}
         <div className="lg:col-span-2 space-y-6">
@@ -497,6 +530,30 @@ function HealthDashboard() {
           </AccordionItem>
         </Accordion>
       </Card>
+    </div>
+  );
+}
+
+function ValidationItem({ title, status, details }: { title: string, status: string, details: string }) {
+  const statusConfig: Record<string, { color: string, icon: React.ReactNode }> = {
+    "OK": { color: "text-emerald-600 bg-emerald-50 border-emerald-200", icon: <CheckCircle2 className="size-4" /> },
+    "Atenção": { color: "text-amber-600 bg-amber-50 border-amber-200", icon: <AlertTriangle className="size-4" /> },
+    "Crítico": { color: "text-destructive bg-destructive/5 border-destructive/20", icon: <AlertOctagon className="size-4" /> },
+    "Sem dados": { color: "text-muted-foreground bg-muted border-border", icon: <Clock className="size-4" /> }
+  };
+
+  const config = statusConfig[status] || statusConfig["Sem dados"];
+
+  return (
+    <div className={`p-3 rounded-lg border flex flex-col gap-2 ${config.color}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold uppercase tracking-tight">{title}</span>
+        {config.icon}
+      </div>
+      <div>
+        <div className="text-sm font-bold">{status}</div>
+        <div className="text-[10px] opacity-80 truncate">{details}</div>
+      </div>
     </div>
   );
 }

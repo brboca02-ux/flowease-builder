@@ -1372,42 +1372,33 @@ export type Database = {
       }
       system_health_logs: {
         Row: {
-          created_at: string
-          error_code: string | null
-          event_type: string
-          execution_time_ms: number | null
+          check_type: string
+          created_at: string | null
           id: string
           message: string | null
           metadata: Json | null
           module: string
-          stage: string | null
-          status_code: number | null
+          status: string
           user_id: string | null
         }
         Insert: {
-          created_at?: string
-          error_code?: string | null
-          event_type: string
-          execution_time_ms?: number | null
+          check_type: string
+          created_at?: string | null
           id?: string
           message?: string | null
           metadata?: Json | null
           module: string
-          stage?: string | null
-          status_code?: number | null
+          status: string
           user_id?: string | null
         }
         Update: {
-          created_at?: string
-          error_code?: string | null
-          event_type?: string
-          execution_time_ms?: number | null
+          check_type?: string
+          created_at?: string | null
           id?: string
           message?: string | null
           metadata?: Json | null
           module?: string
-          stage?: string | null
-          status_code?: number | null
+          status?: string
           user_id?: string | null
         }
         Relationships: []
@@ -1799,16 +1790,6 @@ export type Database = {
         }
         Relationships: []
       }
-      v_system_health_metrics: {
-        Row: {
-          avg_latency: number | null
-          errors: number | null
-          health_score: number | null
-          module: string | null
-          successes: number | null
-        }
-        Relationships: []
-      }
     }
     Functions: {
       check_user_generation_limit: {
@@ -1948,6 +1929,7 @@ export type Database = {
         Args: { p_is_error: boolean; p_name: string; p_status_code: number }
         Returns: undefined
       }
+      validate_system_integrations: { Args: never; Returns: Json }
       verify_internal_hook_secret: {
         Args: { _candidate: string }
         Returns: boolean

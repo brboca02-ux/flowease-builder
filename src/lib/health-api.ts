@@ -1,5 +1,30 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export interface ValidationData {
+  auth: {
+    status: "OK" | "Atenção" | "Crítico";
+    user_id: string;
+    role: string;
+    session_active: boolean;
+  };
+  database: {
+    status: "OK" | "Atenção" | "Crítico";
+    rls_active: boolean;
+    read_permission: boolean;
+    message?: string;
+  };
+  ia: Array<{
+    provider: string;
+    status: "OK" | "Atenção" | "Crítico";
+    last_error?: string;
+  }>;
+  storage: {
+    status: "OK" | "Atenção" | "Crítico";
+    buckets: string[];
+  };
+  timestamp: string;
+}
+
 export interface HealthData {
   user: {
     id: string;
@@ -42,15 +67,24 @@ export interface HealthData {
     active: boolean;
   }>;
   last_updated: string;
+  validation?: ValidationData;
 }
 
 export async function getHealthDashboardData(): Promise<HealthData> {
-  const { data, error } = await supabase.rpc('get_system_health_dashboard');
+  const [dashboardResponse, validationResponse] = await Promise.all([
+    supabase.rpc('get_system_health_dashboard'),
+    supabase.rpc('validate_system_integrations')
+  ]);
   
-  if (error) {
-    console.error("RPC Error:", error);
-    throw error;
+  if (dashboardResponse.error) {
+    console.error("Dashboard RPC Error:", dashboardResponse.error);
+    throw dashboardResponse.error;
   }
 
-  return (data as unknown) as HealthData;
+  const data = (dashboardResponse.data as unknown) as HealthData;
+  if (!validationResponse.error) {
+    data.validation = (validationResponse.data as unknown) as ValidationData;
+  }
+
+  return data;
 }
