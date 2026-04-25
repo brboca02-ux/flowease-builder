@@ -1703,6 +1703,12 @@ export type Database = {
       }
     }
     Functions: {
+      claim_creative_jobs: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          job_id: string
+        }[]
+      }
       claim_due_posts: {
         Args: { _limit?: number }
         Returns: {
