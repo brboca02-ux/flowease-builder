@@ -116,7 +116,7 @@ function AgendaLayout() {
               Make.com não conectado
             </span>
           )}
-          <span className="hidden text-xs text-muted-foreground md:inline">{user.email}</span>
+          <span className="hidden text-xs text-muted-foreground md:inline">{user?.email || "Visitante"}</span>
           <Button variant="ghost" size="sm" onClick={() => void signOut()} title="Sair">
             <LogOut className="size-4" />
           </Button>
