@@ -1848,6 +1848,10 @@ export type Database = {
     Functions: {
       audit_consistency: { Args: never; Returns: Json }
       can_read_admin_data: { Args: never; Returns: boolean }
+      check_execution_allowed: {
+        Args: { p_batch_size?: number }
+        Returns: boolean
+      }
       check_user_generation_limit: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -1921,6 +1925,7 @@ export type Database = {
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
+      disable_protection_mode: { Args: { p_reason: string }; Returns: boolean }
       execute_e2e_health_test:
         | { Args: never; Returns: Json }
         | { Args: { p_mode?: string }; Returns: Json }

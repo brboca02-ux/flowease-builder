@@ -124,7 +124,26 @@ function HealthDashboard() {
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
       {data?.e2e?.protection_mode && (
         <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg flex items-center justify-between animate-pulse">
-...
+          <div className="flex items-center gap-3 text-destructive font-bold">
+            <ShieldAlert className="size-6" />
+            <div>
+              <p className="text-sm">SISTEMA EM MODO PROTEÇÃO (FALLBACK-FIRST)</p>
+              <p className="text-[10px] opacity-80 font-normal">Falhas E2E consecutivas detectadas. Execuções em massa bloqueadas preventivamente.</p>
+            </div>
+          </div>
+          {isAdmin && (
+            <Button variant="destructive" size="sm" onClick={() => handleCriticalAction("Forçar Recuperação", "Desativando modo proteção manualmente", async () => {
+              const reason = window.prompt("Por que você está desativando a proteção manual? (mín. 5 caracteres)");
+              if (!reason || reason.length < 5) {
+                toast.error("Motivo obrigatório e deve ter pelo menos 5 caracteres.");
+                return;
+              }
+              await supabase.rpc('disable_protection_mode', { p_reason: reason });
+              refreshData();
+            })}>
+              Restaurar Normalidade
+            </Button>
+          )}
         </div>
       )}
 
