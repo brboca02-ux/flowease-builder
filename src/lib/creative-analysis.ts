@@ -1,13 +1,9 @@
+export * from './creative-engine/engine';
+export * from './creative-engine/validator';
+
 /**
  * Heurísticas de análise de criativo — Bloco 5 (Revisão Humana).
- *
- * 100% client-side, sem dependência de IA / backend.
- * Usado para:
- *  - extrair CTA, oferta e tipo de criativo a partir da copy
- *  - calcular um score de qualidade (0–100)
- *  - sugerir melhorias e gerar alertas
- *  - "melhorar copy" (mock determinístico — adiciona CTA/urgência se faltar)
- *  - gerar prompt-base automático quando o criativo não tem prompt
+...
  */
 
 /* ------------------------------------------------------------------ */

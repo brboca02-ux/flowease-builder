@@ -17,7 +17,13 @@ import {
   buildVariation,
   improveCopyHeuristic,
   regenerateCopy,
+  generateCreativeBlocks,
+  regenerateBlock,
+  CreativeBlock,
+  CreativeVariation,
+  expandKeywords,
 } from "@/lib/creative-analysis";
+import { CreativeOptions } from "@/lib/creative-engine/engine";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -74,6 +80,8 @@ export type ReviewItem = {
   copyHistory: string[];
   schedulePayload?: SchedulePayload;
   scheduledFor?: number;
+  creativeVariation?: CreativeVariation;
+  creativeOptions?: CreativeOptions;
 };
 
 export type SchedulePayload = {
@@ -247,6 +255,8 @@ function toDbRow(item: ReviewItem, userId: string) {
     selected_variant: item.selectedVariant,
     scheduled_for: item.scheduledFor ? new Date(item.scheduledFor).toISOString() : null,
     schedule_payload: item.schedulePayload as any,
+    creative_variation: item.creativeVariation as any,
+    creative_options: item.creativeOptions as any,
   };
 }
 
@@ -345,11 +355,26 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         ? buildAutoPrompt({ copy, category, format, title })
         : promptProvided;
 
+      // Extract options for creative engine
+      const creativeOptions: CreativeOptions = {
+        niche: category.toLowerCase(),
+        pain: "dor detectada", // Fallback, normally should come from block 3
+        offer: "oferta detectada",
+        tone: "profissional",
+        format: format,
+        goal: "conversao"
+      };
+
+      // Auto-enrichment without IA
+      const enrichedPains = expandKeywords(creativeOptions.pain);
+      
+      const creativeVariation = generateCreativeBlocks(creativeOptions);
+
       const skeleton: ReviewItem = {
-        id: "", // Will be set by DB
+        id: "", 
         sourceId,
         title,
-        copy,
+        copy: creativeVariation.blocks.map(b => b.content).join("\n\n"),
         thumbnail: input.thumbnail ?? DEFAULT_THUMB,
         format,
         category,
@@ -367,6 +392,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         sentAt: Date.now(),
         regenCount: 0,
         copyHistory: [],
+        creativeVariation,
+        creativeOptions
       };
       const item = recomputeDerived(skeleton);
 
