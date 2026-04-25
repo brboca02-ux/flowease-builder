@@ -866,10 +866,29 @@ export function useRegenerateDraft() {
           body: JSON.stringify(input),
         },
       );
-      const data = await r.json();
-      if (!r.ok) throw new Error(data?.message || "Falha ao regenerar");
+      let data: any = null;
+      try {
+        data = await r.json();
+      } catch {
+        data = null;
+      }
+      if (!r.ok) {
+        const friendly =
+          r.status === 429
+            ? "Limite temporário da IA atingido. Tente novamente em instantes ou continue editando manualmente."
+            : r.status === 402
+              ? "Provedor de IA indisponível por crédito. Continue editando manualmente."
+              : data?.message || "Falha ao regenerar. Tente novamente.";
+        const err: any = new Error(friendly);
+        err.status = r.status;
+        err.code = data?.error ?? `http_${r.status}`;
+        err.retryAfterSeconds = data?.retryAfterSeconds;
+        err.fallbackAvailable = data?.fallbackAvailable ?? false;
+        throw err;
+      }
       return data as { generation: GenerationInfo; extracted: ExtractedInfo; analysis: AnalysisInfo };
     },
+    retry: false,
   });
 }
 
