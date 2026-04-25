@@ -340,11 +340,50 @@ export type Database = {
         }
         Relationships: []
       }
+      creative_draft_versions: {
+        Row: {
+          copy: string | null
+          created_at: string
+          draft_id: string
+          id: string
+          metadata: Json | null
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          copy?: string | null
+          created_at?: string
+          draft_id: string
+          id?: string
+          metadata?: Json | null
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          copy?: string | null
+          created_at?: string
+          draft_id?: string
+          id?: string
+          metadata?: Json | null
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_draft_versions_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "creative_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       creative_drafts: {
         Row: {
           ai_cooldown_until: string | null
           alerts: string[] | null
           base_prompt: string | null
+          batch_id: string | null
           category: string | null
           consumed_at: string | null
           consumed_by_job: string | null
@@ -391,6 +430,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_id?: string | null
           category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
@@ -437,6 +477,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_id?: string | null
           category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
@@ -480,6 +521,13 @@ export type Database = {
           variations?: string[]
         }
         Relationships: [
+          {
+            foreignKeyName: "creative_drafts_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "creative_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "creative_drafts_source_post_id_fkey"
             columns: ["source_post_id"]
@@ -1221,6 +1269,48 @@ export type Database = {
           timezone?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      system_health_logs: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          event_type: string
+          execution_time_ms: number | null
+          id: string
+          message: string | null
+          metadata: Json | null
+          module: string
+          stage: string | null
+          status_code: number | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          event_type: string
+          execution_time_ms?: number | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          module: string
+          stage?: string | null
+          status_code?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          event_type?: string
+          execution_time_ms?: number | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          module?: string
+          stage?: string | null
+          status_code?: number | null
+          user_id?: string | null
         }
         Relationships: []
       }
