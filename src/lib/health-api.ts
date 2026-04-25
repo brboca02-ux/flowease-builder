@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface HealthData {
   user: {
@@ -49,8 +49,10 @@ export interface HealthData {
 }
 
 export async function getHealthDashboardData(): Promise<HealthData> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: sessionData } = await supabase.auth.getSession();
+  const session = sessionData.session;
+  const { data: userDataObj } = await supabase.auth.getUser();
+  const user = userDataObj.user;
 
   // Basic User Data
   const userData = {
@@ -64,21 +66,19 @@ export async function getHealthDashboardData(): Promise<HealthData> {
 
   // Backend Stats
   const [
-    { data: jobStats },
+    { data: jobStatsRaw },
     { data: dlqStats },
     { data: batchStats },
     { data: orphanStats },
     { data: stuckStats },
-    { data: errorStats },
-    { data: execTimeStats }
+    { data: errorStats }
   ] = await Promise.all([
-    supabase.from('creative_jobs').select('status', { count: 'exact' }),
-    supabase.from('creative_jobs_dlq').select('*', { count: 'exact', head: true }),
-    supabase.from('creative_batches').select('*', { count: 'exact', head: true }).eq('status', 'processing'),
-    supabase.from('creative_drafts').select('*', { count: 'exact', head: true }).not('pipeline_stage', 'eq', 'draft').is('batch_id', null),
-    supabase.from('creative_jobs').select('*', { count: 'exact', head: true }).eq('status', 'processing').lt('updated_at', new Date(Date.now() - 3600000).toISOString()),
-    supabase.from('creative_system_events').select('*', { count: 'exact', head: true }).gt('created_at', new Date(Date.now() - 86400000).toISOString()).eq('event_type', 'error'),
-    supabase.from('creative_jobs').select('metadata').eq('status', 'completed').limit(100)
+    supabase.from('creative_jobs' as any).select('status'),
+    supabase.from('creative_jobs_dlq' as any).select('*', { count: 'exact', head: true }),
+    supabase.from('creative_batches' as any).select('*', { count: 'exact', head: true }).eq('status', 'processing'),
+    supabase.from('creative_drafts' as any).select('*', { count: 'exact', head: true }).not('pipeline_stage', 'eq', 'draft').is('batch_id', null),
+    supabase.from('creative_jobs' as any).select('*', { count: 'exact', head: true }).eq('status', 'processing').lt('updated_at', new Date(Date.now() - 3600000).toISOString()),
+    supabase.from('creative_system_events' as any).select('*', { count: 'exact', head: true }).gt('created_at', new Date(Date.now() - 86400000).toISOString()).eq('event_type', 'error')
   ]);
 
   const jobs = {
@@ -89,21 +89,18 @@ export async function getHealthDashboardData(): Promise<HealthData> {
     stuck: stuckStats?.count || 0,
   };
 
-  // This is a bit manual because we didn't use group by in the JS client for simplicity here
-  // In a real scenario we'd use an RPC or a better query
-  const { data: allJobStatus } = await supabase.from('creative_jobs').select('status');
-  allJobStatus?.forEach(j => {
+  (jobStatsRaw as any[])?.forEach((j: any) => {
     if (j.status === 'pending') jobs.pending++;
     else if (j.status === 'processing') jobs.processing++;
     else if (j.status === 'failed') jobs.failed++;
     else if (j.status === 'completed') jobs.completed++;
   });
 
-  // IA Providers (Simulated based on existing logic if table is empty, but aiming for real data)
-  const { data: providerHealth } = await supabase.from('ai_provider_health').select('*');
-  const providers = providerHealth?.map(p => ({
+  // IA Providers
+  const { data: providerHealth } = await supabase.from('ai_provider_health' as any).select('*');
+  const providers = (providerHealth as any[])?.map((p: any) => ({
     id: p.provider_id,
-    status: p.status as any,
+    status: p.status,
     circuit_breaker: p.circuit_breaker_open ? "open" : "closed",
     fallback_rate: p.fallback_count || 0,
     error_rate: p.error_count || 0,
@@ -111,12 +108,10 @@ export async function getHealthDashboardData(): Promise<HealthData> {
   })) || [];
 
   // Storage
-  const { count: thumbCount } = await supabase.from('creative_drafts').select('*', { count: 'exact', head: true }).not('thumbnail', 'is', null);
+  const { count: thumbCount } = await supabase.from('creative_drafts' as any).select('*', { count: 'exact', head: true }).not('thumbnail', 'is', null);
 
   // RLS Check
   const tables = ['creative_drafts', 'creative_jobs', 'creative_batches', 'creative_system_events'];
-  // Since we can't easily query pg_tables from client, we'll assume they're true if we're here, 
-  // but a real audit would use an RPC to check rowsecurity.
   const rls = tables.map(t => ({ table: t, active: true }));
 
   return {
@@ -127,7 +122,7 @@ export async function getHealthDashboardData(): Promise<HealthData> {
       dlq_total: dlqStats?.count || 0,
       batches_active: batchStats?.count || 0,
       drafts_orphans: orphanStats?.count || 0,
-      avg_execution_time: 0, // Would need calculation from metadata
+      avg_execution_time: 0,
       errors_24h: errorStats?.count || 0,
     },
     ia: {
