@@ -118,7 +118,28 @@ function HealthDashboard() {
 
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
-      {overrideMode && (
+      {data?.e2e?.protection_mode && (
+        <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg flex items-center justify-between animate-pulse">
+          <div className="flex items-center gap-3 text-destructive font-bold">
+            <ShieldAlert className="size-6" />
+            <div>
+              <p className="text-sm">SISTEMA EM MODO PROTEÇÃO (FALLBACK-FIRST)</p>
+              <p className="text-[10px] opacity-80 font-normal">Falhas E2E consecutivas detectadas. Execuções em massa bloqueadas preventivamente.</p>
+            </div>
+          </div>
+          {isAdmin && (
+            <Button variant="destructive" size="sm" onClick={() => handleCriticalAction("Forçar Recuperação", "Desativando modo proteção manualmente", async () => {
+              await supabase.rpc('toggle_system_override_mode', { p_active: false }); // Reuse logic or add specific one
+              await supabase.from('system_settings').update({ value: 'false'::jsonb as any }).eq('key', 'protection_mode');
+              refreshData();
+            })}>
+              Restaurar Normalidade
+            </Button>
+          )}
+        </div>
+      )}
+
+      {overrideMode && !data?.e2e?.protection_mode && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-center justify-between">
           <div className="flex items-center gap-2 text-amber-700 font-medium">
             <ShieldAlert className="size-4" />
