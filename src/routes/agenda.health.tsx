@@ -125,7 +125,7 @@ function HealthDashboard() {
             <span className="text-sm">Modo manutenção ativo – acesso ampliado temporariamente (Somente Leitura)</span>
           </div>
           {isAdmin && (
-            <Button variant="outline" size="xs" onClick={() => handleCriticalAction("Desativar Override", "Voltando ao modo de segurança restrita", async () => {
+            <Button variant="outline" size="sm" onClick={() => handleCriticalAction("Desativar Override", "Voltando ao modo de segurança restrita", async () => {
               await supabase.rpc('toggle_system_override_mode', { p_active: false });
             })}>
               Desativar Modo
