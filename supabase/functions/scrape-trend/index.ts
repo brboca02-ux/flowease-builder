@@ -924,17 +924,34 @@ Deno.serve(async (req) => {
         : [];
       const finalDores: string[] = [];
       const seenDores = new Set<string>();
-      for (const d of [...(extracted.dores_detectadas as string[] | undefined ?? []), ...keywordIntel.matched]) {
-        const norm = stripAccents(String(d));
-        if (!norm || seenDores.has(norm)) continue;
-        // Aceita só se está na lista alvo (case-insensitive).
+      const tagsAnalisadas = Array.isArray(extracted.tags_analisadas)
+        ? extracted.tags_analisadas as Array<{tag: string, confidence: number, evidence: string}>
+        : [];
+      
+      const finalDores: string[] = [];
+      const seenDores = new Set<string>();
+      
+      for (const item of tagsAnalisadas) {
+        if (item.confidence < 0.4 || !item.evidence) continue;
+        const norm = stripAccents(String(item.tag));
         const canonical = keywordsAlvo.find((kw) => stripAccents(kw) === norm);
-        if (!canonical) continue;
-        seenDores.add(norm);
-        finalDores.push(canonical);
+        if (canonical && !seenDores.has(norm)) {
+          seenDores.add(norm);
+          finalDores.push(canonical);
+        }
       }
+      
+      // Fallback para detecção local se a IA falhou mas temos hits fortes de regex
+      if (finalDores.length === 0) {
+        for (const kw of keywordIntel.matched) {
+          if ((keywordIntel.hits[kw] || 0) >= 2) {
+             finalDores.push(kw);
+          }
+        }
+      }
+
       extracted.dores_detectadas = finalDores;
-      void aiDores; // referência para clareza
+      extracted.tags_analisadas = tagsAnalisadas.filter(t => finalDores.includes(t.tag));
 
       await sse.send("stage:extracted", extracted);
 
