@@ -436,7 +436,7 @@ function HealthDashboard() {
               </div>
             </div>
             <div className="p-4 space-y-3">
-              <ChecklistItem label="Worker Heartbeat" status="online" />
+              <ChecklistItem label="Worker Heartbeat" status={data?.backend.last_worker_run ? "online" : "offline"} />
               <ChecklistItem label="Edge Functions" status="online" />
               <ChecklistItem label="Cron Publish" status="online" />
               <ChecklistItem label="Auto-Save Hook" status="online" />
