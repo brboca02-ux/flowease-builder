@@ -403,10 +403,22 @@ function HealthDashboard() {
                 })}
               />
               <ActionButton 
-                label="Exportar Logs" 
+                label="Exportar Relatório" 
                 icon={<HardDrive className="size-4" />}
-                description="Download de relatório técnico em formato JSON."
-                onClick={() => toast.success("Relatório gerado com sucesso.")}
+                description="Download de auditoria completa em formato JSON."
+                loading={actionLoading === "Exportar"}
+                onClick={() => handleCriticalAction("Exportar", "Geração de relatório de auditoria", async () => {
+                  const { data: report, error } = await supabase.rpc('export_health_report');
+                  if (error) throw error;
+                  
+                  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `audit-report-${format(new Date(), 'yyyy-MM-dd-HHmm')}.json`;
+                  a.click();
+                  toast.success("Relatório exportado com sucesso.");
+                })}
               />
               
               <div className="pt-2 border-t mt-4">

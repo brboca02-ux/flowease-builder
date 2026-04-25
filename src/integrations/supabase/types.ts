@@ -1866,6 +1866,7 @@ export type Database = {
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
+      export_health_report: { Args: never; Returns: Json }
       get_autopilot_cron_status: {
         Args: never
         Returns: {
