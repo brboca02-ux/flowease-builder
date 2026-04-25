@@ -88,9 +88,9 @@ function AgendaLayout() {
   return (
     <div className="flex h-screen flex-col bg-background">
       {isAnonymous && (
-        <div className="bg-primary/10 px-4 py-1 text-center text-[10px] font-medium text-primary">
-          Modo visitante ativo — algumas funcionalidades podem ser limitadas. 
-          <Link to="/login" className="ml-1 underline">Fazer login</Link>
+        <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm">
+          👋 Modo visitante ativo — as alterações são salvas para você, mas crie uma conta para sincronizar entre dispositivos. 
+          <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors">Entrar</Link>
         </div>
       )}
       {/* Header — fixed, never scrolls */}
