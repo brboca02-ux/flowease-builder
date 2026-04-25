@@ -74,8 +74,14 @@ function regeneratePromptFromProduct(productInfo: string): string {
   ].join("\n");
 }
 
-export function AceleraIAPanel() {
-  const [activeTab, setActiveTab] = useState("setup");
+export function AceleraIAPanel({ 
+  initialTab, 
+  initialDraftId 
+}: { 
+  initialTab?: string; 
+  initialDraftId?: string; 
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab || "setup");
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
