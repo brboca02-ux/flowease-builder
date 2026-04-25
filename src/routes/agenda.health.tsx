@@ -221,7 +221,7 @@ function HealthDashboard() {
                     <TableCell>{data?.backend.drafts_orphans ? <Badge variant="destructive">Corrigir</Badge> : <Badge variant="outline">Zero</Badge>}</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="font-medium">Jobs Presos (>1h)</TableCell>
+                    <TableCell className="font-medium">Jobs Presos ({">"}1h)</TableCell>
                     <TableCell className="text-right font-mono text-destructive font-bold">{data?.backend.jobs.stuck ?? 0}</TableCell>
                     <TableCell>{data?.backend.jobs.stuck ? <Badge variant="destructive">Crítico</Badge> : <Badge variant="outline">Saudável</Badge>}</TableCell>
                   </TableRow>
