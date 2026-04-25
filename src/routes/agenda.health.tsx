@@ -38,22 +38,24 @@ function HealthDashboard() {
   const [refreshInterval, setRefreshInterval] = useState(30000);
   const navigate = useNavigate();
 
-  const [overrideMode, setOverrideMode] = useState(false);
+  const [overrideSettings, setOverrideSettings] = useState<{ active: boolean; expires_at?: string; reason?: string } | null>(null);
 
   const refreshData = async () => {
     setLoading(true);
     try {
       const { data: settings } = await supabase.from('system_settings').select('value').eq('key', 'system_override_mode').single();
-      const isOverride = (settings?.value as unknown as boolean) || false;
-      setOverrideMode(isOverride);
+      const val = settings?.value as any;
+      setOverrideSettings(val);
 
       const result = await getHealthDashboardData();
       setData(result);
       setLastRefreshed(new Date());
     } catch (error: any) {
       console.error("Failed to fetch health data:", error);
-      // Only navigate away if it's truly restricted and not in override mode
-      if (error?.message?.includes("Acesso negado") && !overrideMode) {
+      // Valida se o acesso foi negado e se não temos um override válido
+      const isOverrideActive = overrideSettings?.active && overrideSettings.expires_at && new Date(overrideSettings.expires_at) > new Date();
+      
+      if (error?.message?.includes("Acesso negado") && !isOverrideActive) {
         toast.error("Acesso Restrito: Apenas administradores.");
         navigate({ to: "/agenda" });
       } else if (!data) {
