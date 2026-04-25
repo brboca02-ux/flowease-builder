@@ -82,7 +82,16 @@ serve(async (req) => {
 });
 
 async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProviders: string[]) {
-  // Filtrar provedores configurados que estão saudáveis no momento
+  // 1. HARD TIMEOUT CHECK: Se passou da deadline, abortar imediatamente
+  if (job.deadline_at && new Date(job.deadline_at) < new Date()) {
+    await supabase.from("creative_jobs").update({
+      status: 'failed',
+      error_message: 'Job cancelado por timeout (Deadline Exceeded).'
+    }).eq('id', job.id);
+    return { jobId: job.id, success: false, reason: 'timeout' };
+  }
+
+  // 2. CIRCUIT BREAKER FILTER
   const providersToTry = PROVIDERS.filter(p => healthyProviders.includes(p));
   
   if (providersToTry.length === 0) {
@@ -104,7 +113,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         completed_at: new Date().toISOString()
       }).eq("id", job.id);
 
-      // 4. EVENT SOURCING: Log de evento imutável
+      // Event Sourcing
       await supabase.from("creative_system_events").insert({
         event_type: 'job_completed',
         aggregate_id: job.batch_id,
@@ -115,7 +124,6 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       return { jobId: job.id, success: true, provider };
     } catch (error) {
       console.error(`[provider-fail] ${provider}: ${error.message}`);
-      // 5. CIRCUIT BREAKER TRIP: Notifica erro para degradar o provider
       await supabase.rpc('track_provider_error_v2', {
         p_provider: provider,
         p_error_msg: error.message
@@ -123,9 +131,9 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
     }
   }
 
-  // 6. DLQ: O Trigger 'trg_job_dlq' no banco moverá este job para DLQ se attempts >= 3
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
+
 
 async function generateImageWithProvider(provider: string, job: any) {
   if (provider === "openai") return await generateWithOpenAI(job);
