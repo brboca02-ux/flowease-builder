@@ -1,5 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { AceleraIAPanel } from "@/components/acelera/AceleraIAPanel";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/agenda/acelera-ia")({
   head: () => ({
@@ -19,6 +21,31 @@ export const Route = createFileRoute("/agenda/acelera-ia")({
     ],
   }),
   component: AceleraRoute,
+  errorComponent: ({ error, reset }) => {
+    const router = useRouter();
+    const msg = error?.message ?? "Erro inesperado.";
+    const friendly =
+      msg.includes("429") || msg.toLowerCase().includes("rate")
+        ? "A IA está com limite temporário. Continue editando manualmente — seu progresso está salvo."
+        : msg.includes("402")
+          ? "Provedor de IA indisponível por crédito. Continue editando manualmente."
+          : "Algo deu errado, mas seu trabalho está salvo. Tente novamente.";
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
+        <AlertTriangle className="size-10 text-amber-500" />
+        <h2 className="text-lg font-semibold">Continuamos com você</h2>
+        <p className="max-w-md text-sm text-muted-foreground">{friendly}</p>
+        <Button
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+        >
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  },
 });
 
 function AceleraRoute() {
