@@ -373,7 +373,8 @@ function HealthDashboard() {
                 onClick={() => handleCriticalAction("Auditoria", "Varredura de integridade profunda", async () => {
                   const { data: audit, error } = await supabase.rpc('audit_consistency');
                   if (error) throw error;
-                  toast.info(`Auditoria concluída: ${audit.orphans} órfãos, ${audit.stuck_jobs} jobs presos.`);
+                  const res = audit as any;
+                  toast.info(`Auditoria concluída: ${res?.orphans ?? 0} órfãos, ${res?.stuck_jobs ?? 0} jobs presos.`);
                 })}
               />
               <ActionButton 
@@ -384,7 +385,8 @@ function HealthDashboard() {
                 onClick={() => handleCriticalAction("Reconciliação", "Sincronização e correção de estados", async () => {
                   const { data: rec, error } = await supabase.rpc('reconcile_system_states');
                   if (error) throw error;
-                  toast.success(`Sincronização concluída: ${rec.fixed_drafts} rascunhos e ${rec.fixed_jobs} jobs corrigidos.`);
+                  const res = rec as any;
+                  toast.success(`Sincronização concluída: ${res?.fixed_drafts ?? 0} rascunhos e ${res?.fixed_jobs ?? 0} jobs corrigidos.`);
                 })}
               />
               <ActionButton 
@@ -396,7 +398,8 @@ function HealthDashboard() {
                 onClick={() => handleCriticalAction("Reprocessar DLQ", "Reprocessamento manual de falhas da DLQ", async () => {
                   const { data: dlq, error } = await supabase.rpc('reprocess_dlq');
                   if (error) throw error;
-                  toast.success(`${dlq.reprocessed_count} jobs movidos de volta para a fila.`);
+                  const res = dlq as any;
+                  toast.success(`${res?.reprocessed_count ?? 0} jobs movidos de volta para a fila.`);
                 })}
               />
               <ActionButton 
