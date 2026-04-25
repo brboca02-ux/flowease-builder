@@ -122,8 +122,8 @@ function HealthDashboard() {
           title="Erros (24h)" 
           value={data?.backend.errors_24h ?? 0} 
           description="Eventos críticos registrados" 
-          icon={<ShieldAlert className={data?.backend.errors_24h ? "text-amber-500" : "text-muted-foreground"} />}
-          trend={data?.backend.errors_24h > 5 ? "atenção" : "saudável"}
+          icon={<ShieldAlert className={(data?.backend.errors_24h ?? 0) > 0 ? "text-amber-500" : "text-muted-foreground"} />}
+          trend={(data?.backend.errors_24h ?? 0) > 5 ? "atenção" : "saudável"}
         />
       </div>
 
