@@ -377,7 +377,7 @@ async function callAi(
 const TOOL_EXTRACT: ToolDef = {
   name: "extract_trend_info",
   description:
-    "Extrai informações estratégicas + DORES detectadas para a estratégia DSV (recuperação de crédito).",
+    "Extrai informações estratégicas + DORES detectadas com EVIDÊNCIAS reais para a estratégia DSV (recuperação de crédito).",
   parameters: {
     type: "object",
     properties: {
@@ -408,17 +408,18 @@ const TOOL_EXTRACT: ToolDef = {
         maximum: 100,
         description: "Quão confiante está na qualidade da extração com base no conteúdo recebido",
       },
-      dores_detectadas: {
+      tags_analisadas: {
         type: "array",
-        items: { type: "string" },
-        description:
-          "Subset das KEYWORDS_ALVO que aparecem (literalmente ou por sinônimo) no conteúdo. Use exatamente os termos da lista de KEYWORDS_ALVO.",
-      },
-      evidencias_dor: {
-        type: "array",
-        items: { type: "string" },
-        description:
-          "Até 5 trechos curtos (máx 200 chars cada) do conteúdo que comprovam as dores detectadas.",
+        items: {
+          type: "object",
+          properties: {
+            tag: { type: "string", description: "Tag da lista KEYWORDS_ALVO" },
+            confidence: { type: "number", description: "Confiança de 0 a 1" },
+            evidence: { type: "string", description: "Trecho REAL e literal do texto que comprova a tag" }
+          },
+          required: ["tag", "confidence", "evidence"]
+        },
+        description: "Análise detalhada das tags com evidências literais. NÃO inclua tags sem evidência clara no texto."
       },
       risco_se_pagar_banco_direto: {
         type: "string",
@@ -438,8 +439,7 @@ const TOOL_EXTRACT: ToolDef = {
       "estatisticas",
       "destaque",
       "confianca_extracao",
-      "dores_detectadas",
-      "evidencias_dor",
+      "tags_analisadas",
       "risco_se_pagar_banco_direto",
     ],
   },
