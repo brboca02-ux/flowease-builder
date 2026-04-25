@@ -96,6 +96,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const isRegeneratingByBlockId = useRevisaoHumanaStore((s) => s.isRegeneratingByBlockId);
   const simulateAiError = useRevisaoHumanaStore((s) => s.simulateAiError);
   const resetCooldown = useRevisaoHumanaStore((s) => s.resetCooldown);
+  const updateBlockContent = useRevisaoHumanaStore((s) => s.updateBlockContent);
 
   // Countdown logic for AI Cooldown
   useEffect(() => {
