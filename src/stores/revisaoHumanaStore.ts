@@ -576,7 +576,8 @@ export const useRevisaoHumanaStore = create<State & Actions>()(
         // Tenta regeneração real via Edge Function se não for forçado local
         if (!forceLocal) {
           try {
-            const { data: { session } } = await (await import("@/lib/supabase")).supabase.auth.getSession();
+            const { supabase } = await import("@/integrations/supabase/client");
+            const { data: { session } } = await supabase.auth.getSession();
             if (session) {
               const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
                 method: "POST",

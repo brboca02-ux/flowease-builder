@@ -608,7 +608,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleRegenerate}
+                onClick={() => handleRegenerate(false)}
                 disabled={submitting || !canRegenerate}
                 title={
                   canRegenerate
