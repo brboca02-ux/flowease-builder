@@ -440,11 +440,6 @@ export function AceleraIAPanel() {
               transition={{ duration: 0.25 }}
               className="grid gap-4 lg:grid-cols-2"
             >
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -12 }}
-              transition={{ duration: 0.25 }}
-              className="grid gap-4 lg:grid-cols-2"
-            >
               <div className="space-y-4">
                 <ReferenceUploader
                   imageUrl={referenceImageUrl}
@@ -619,7 +614,6 @@ export function AceleraIAPanel() {
               <p className="mt-1 text-xs text-white/30">Em breve você poderá consultar lotes anteriores aqui.</p>
             </motion.div>
           )}
-        </AnimatePresence>
         </AnimatePresence>
       </div>
 
