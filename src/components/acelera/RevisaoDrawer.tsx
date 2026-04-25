@@ -651,8 +651,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
-          </div>
         </div>
+      </div>
 
         {/* Footer fixo */}
         <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
