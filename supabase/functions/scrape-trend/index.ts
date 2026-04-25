@@ -968,6 +968,7 @@ Deno.serve(async (req) => {
         analysis = {
           palavras_chave: finalDores.slice(0, 8).length > 0 ? finalDores.slice(0, 8) : keywordsAlvo.slice(0, 8),
           angulo: "alerta",
+          nivel_consciencia: "consciente_problema",
           nivel_viral: "médio",
           publico_ideal: "Pessoas endividadas que pensam em pagar o banco sem orientação.",
           insight: (extracted.destaque as string | undefined) ?? "",
