@@ -534,6 +534,30 @@ function HealthDashboard() {
   );
 }
 
+function ValidationItem({ title, status, details }: { title: string, status: string, details: string }) {
+  const statusConfig: Record<string, { color: string, icon: React.ReactNode }> = {
+    "OK": { color: "text-emerald-600 bg-emerald-50 border-emerald-200", icon: <CheckCircle2 className="size-4" /> },
+    "Atenção": { color: "text-amber-600 bg-amber-50 border-amber-200", icon: <AlertTriangle className="size-4" /> },
+    "Crítico": { color: "text-destructive bg-destructive/5 border-destructive/20", icon: <AlertOctagon className="size-4" /> },
+    "Sem dados": { color: "text-muted-foreground bg-muted border-border", icon: <Clock className="size-4" /> }
+  };
+
+  const config = statusConfig[status] || statusConfig["Sem dados"];
+
+  return (
+    <div className={`p-3 rounded-lg border flex flex-col gap-2 ${config.color}`}>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold uppercase tracking-tight">{title}</span>
+        {config.icon}
+      </div>
+      <div>
+        <div className="text-sm font-bold">{status}</div>
+        <div className="text-[10px] opacity-80 truncate">{details}</div>
+      </div>
+    </div>
+  );
+}
+
 function HealthMetricCard({ title, value, description, icon, trend }: { title: string, value: string | number, description: string, icon: React.ReactNode, trend: "saudável" | "atenção" | "crítico" | "sem dados" }) {
   const statusColors = {
     "saudável": "bg-emerald-500",
