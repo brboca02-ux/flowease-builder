@@ -51,7 +51,20 @@ function LoginPage() {
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
     if (!authLoading && user && !isAnonymous) {
-      void navigate({ to: search.redirect, replace: true });
+      const handleMigration = async () => {
+        if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
+          try {
+            await migrateVisitorData(anonUserIdRef.current, user.id);
+            toast.success("Seus rascunhos foram migrados com sucesso!");
+            anonUserIdRef.current = null; // Prevent duplicate migration
+          } catch (err) {
+            console.error("Erro ao migrar dados:", err);
+          }
+        }
+        void navigate({ to: search.redirect, replace: true });
+      };
+      
+      void handleMigration();
     }
   }, [user, authLoading, isAnonymous, navigate, search.redirect]);
 
