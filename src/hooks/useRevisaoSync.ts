@@ -1,20 +1,14 @@
 /**
- * Hook de sincronização periódica do Bloco 5.
- *
- * Mock: dispara `tickSync()` no store a cada 5s para revalidar contadores
- * de tempo, slots e estado derivado. Quando houver backend, este é o ponto
- * de plug para fazer um `fetch` real e reconciliar `items` com o servidor.
- *
- * Não causa re-render desnecessário em quem não consome `syncTick` ou
- * `lastSync`, pois o store usa seleção por chave.
+ * Hook de sincronização periódica do Bloco 5 com o Supabase.
  */
 
 import { useEffect } from "react";
 import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
 
-const SYNC_INTERVAL_MS = 5000;
+const SYNC_INTERVAL_MS = 10000; // 10s para sync em background
 
 export function useRevisaoSync(enabled: boolean = true): void {
+  const fetchItems = useRevisaoHumanaStore((s) => s.fetchItems);
   const tick = useRevisaoHumanaStore((s) => s.tickSync);
 
   useEffect(() => {
@@ -28,14 +22,17 @@ export function useRevisaoSync(enabled: boolean = true): void {
     document.addEventListener("visibilitychange", onVisibility);
 
     const id = window.setInterval(() => {
-      // Pausa quando a aba está oculta — economia de trabalho.
       if (!visible) return;
+      // Atualiza o tempo local
       tick();
+      // Busca atualizações do banco
+      fetchItems();
     }, SYNC_INTERVAL_MS);
 
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [enabled, tick]);
+  }, [enabled, tick, fetchItems]);
 }
+
