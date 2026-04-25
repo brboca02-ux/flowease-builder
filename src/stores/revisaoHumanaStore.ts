@@ -197,9 +197,9 @@ function recomputeDerived(
 ): ReviewItem {
   const next: ReviewItem = { ...base, ...overrides };
   if (
-    next.lifecycle === "aprovado" ||
-    next.lifecycle === "agendado" ||
-    next.lifecycle === "rejeitado"
+    next.lifecycle === "approved" ||
+    next.lifecycle === "scheduled" ||
+    next.lifecycle === "failed"
   ) {
     return next;
   }
@@ -245,7 +245,7 @@ function pickScheduleSlot(
 function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
   const taken = new Set<number>();
   for (const it of Object.values(items)) {
-    if (it.lifecycle === "agendado" && typeof it.scheduledFor === "number") {
+    if (it.lifecycle === "scheduled" && typeof it.scheduledFor === "number") {
       taken.add(it.scheduledFor);
     }
   }
@@ -443,8 +443,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         creativeType: category,
         alerts: [],
         suggestions: [],
-        status: "gerado",
-        lifecycle: "gerado",
+        status: "draft",
+        lifecycle: "draft",
         sentAt: Date.now(),
         regenCount: 0,
         copyHistory: [],
@@ -580,8 +580,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
     const updated: ReviewItem = {
       ...cur,
-      status: "agendado",
-      lifecycle: "agendado",
+      status: "scheduled",
+      lifecycle: "scheduled",
       schedulePayload: payload,
       scheduledFor: slot,
     };
@@ -591,7 +591,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       if (!user) throw new Error("Não autenticado");
 
       const { error } = await supabase
-        .from("human_review_items" as any)
+        .from("creative_drafts")
         .update(toDbRow(updated, user.id))
         .eq("id", id);
 
@@ -1059,10 +1059,10 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 /* ------------------------------------------------------------------ */
 
 export function computeVisibleItems(items: Record<string, ReviewItem>): ReviewItem[] {
-  const arr = Object.values(items).filter((i) => i.lifecycle !== "rejeitado");
+  const arr = Object.values(items).filter((i) => i.lifecycle !== "failed");
   return arr.sort((a, b) => {
-    const aDone = a.lifecycle === "agendado" ? 1 : 0;
-    const bDone = b.lifecycle === "agendado" ? 1 : 0;
+    const aDone = a.lifecycle === "scheduled" ? 1 : 0;
+    const bDone = b.lifecycle === "scheduled" ? 1 : 0;
     if (aDone !== bDone) return aDone - bDone;
     if (aDone === 1) return (a.scheduledFor ?? 0) - (b.scheduledFor ?? 0);
     if (a.score !== b.score) return a.score - b.score;
