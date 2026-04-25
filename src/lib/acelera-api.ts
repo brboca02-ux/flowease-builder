@@ -126,9 +126,9 @@ export function useAceleraBatch() {
         jobs.forEach((job: any) => {
           let status = job.status as CreativeStatus;
           // Mapeamento de compatibilidade para UI antiga que usa 'done', 'error', 'queued'
-          if (status === "completed") status = "done" as any;
-          if (status === "failed") status = "error" as any;
-          if (status === "pending") status = "queued" as any;
+          if (status === "completed" || status === "done") status = "done" as any;
+          if (status === "failed" || status === "error") status = "error" as any;
+          if (status === "pending" || status === "queued") status = "queued" as any;
 
           newSlots.set(job.slot_index, {
             index: job.slot_index,
