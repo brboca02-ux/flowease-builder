@@ -309,7 +309,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       supabase.from("creative_system_events").insert({
         event_type: 'draft_approved',
         aggregate_id: current.id,
-        user_id: current.userId, // Presumindo que userId está disponível no ReviewItem ou via auth
+        user_id: (current as any).userId, // Presumindo que userId está disponível no ReviewItem ou via auth
         payload: { format: result.item.format, score: result.item.score }
       });
 
