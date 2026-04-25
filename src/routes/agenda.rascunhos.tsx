@@ -122,11 +122,8 @@ function RascunhosPage() {
     setSendingId(p.id);
 
     try {
-      // Pequeno delay para o usuário ver o spinner — UX, não tecnicamente
-      // necessário. Quando houver backend, vira a chamada real.
-      await new Promise((r) => setTimeout(r, 350));
-
-      const result = sendToReview({
+      // Chamada assíncrona ao store (Supabase)
+      const result = await sendToReview({
         sourceId: p.id,
         title,
         copy: p.caption ?? "",
@@ -153,12 +150,13 @@ function RascunhosPage() {
       }
 
       toast.success(`"${title}" enviado para o Acelera IA`, {
-        description: "Já aparece no Bloco 5 — Revisão Humana, pronto para curadoria.",
+        description: "Salvo no banco de dados e pronto para curadoria.",
         action: {
           label: "Ver no Bloco 5",
           onClick: () => goToAceleraBlock5(),
         },
       });
+
     } finally {
       setSendingId(null);
     }

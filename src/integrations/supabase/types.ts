@@ -638,6 +638,93 @@ export type Database = {
         }
         Relationships: []
       }
+      human_review_items: {
+        Row: {
+          alerts: string[] | null
+          category: string
+          copy: string
+          copy_history: string[] | null
+          created_at: string
+          creative_type: string | null
+          cta: string | null
+          format: string
+          id: string
+          lifecycle: Database["public"]["Enums"]["review_lifecycle"]
+          offer: string | null
+          prompt: string | null
+          prompt_auto_generated: boolean | null
+          regen_count: number | null
+          schedule_payload: Json | null
+          scheduled_for: string | null
+          score: number | null
+          score_tone: string | null
+          selected_variant: string | null
+          source_id: string | null
+          suggestions: string[] | null
+          thumbnail: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          variant_copy: string | null
+        }
+        Insert: {
+          alerts?: string[] | null
+          category?: string
+          copy: string
+          copy_history?: string[] | null
+          created_at?: string
+          creative_type?: string | null
+          cta?: string | null
+          format?: string
+          id?: string
+          lifecycle?: Database["public"]["Enums"]["review_lifecycle"]
+          offer?: string | null
+          prompt?: string | null
+          prompt_auto_generated?: boolean | null
+          regen_count?: number | null
+          schedule_payload?: Json | null
+          scheduled_for?: string | null
+          score?: number | null
+          score_tone?: string | null
+          selected_variant?: string | null
+          source_id?: string | null
+          suggestions?: string[] | null
+          thumbnail?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          variant_copy?: string | null
+        }
+        Update: {
+          alerts?: string[] | null
+          category?: string
+          copy?: string
+          copy_history?: string[] | null
+          created_at?: string
+          creative_type?: string | null
+          cta?: string | null
+          format?: string
+          id?: string
+          lifecycle?: Database["public"]["Enums"]["review_lifecycle"]
+          offer?: string | null
+          prompt?: string | null
+          prompt_auto_generated?: boolean | null
+          regen_count?: number | null
+          schedule_payload?: Json | null
+          scheduled_for?: string | null
+          score?: number | null
+          score_tone?: string | null
+          selected_variant?: string | null
+          source_id?: string | null
+          suggestions?: string[] | null
+          thumbnail?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          variant_copy?: string | null
+        }
+        Relationships: []
+      }
       instagram_posts: {
         Row: {
           awaiting_since: string | null
@@ -1368,6 +1455,13 @@ export type Database = {
         | "unknown"
       post_type: "feed" | "reels" | "story" | "carousel"
       queue_status: "queued" | "running" | "done" | "failed"
+      review_lifecycle:
+        | "gerado"
+        | "em_revisao"
+        | "pronto"
+        | "aprovado"
+        | "agendado"
+        | "rejeitado"
       step_status:
         | "pending"
         | "running"
@@ -1540,6 +1634,14 @@ export const Constants = {
       ],
       post_type: ["feed", "reels", "story", "carousel"],
       queue_status: ["queued", "running", "done", "failed"],
+      review_lifecycle: [
+        "gerado",
+        "em_revisao",
+        "pronto",
+        "aprovado",
+        "agendado",
+        "rejeitado",
+      ],
       step_status: [
         "pending",
         "running",

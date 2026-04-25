@@ -225,27 +225,36 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     }
     setSubmitting(true);
     persistCopyIfNeeded();
-    const result = approve(current.id);
-    if (!result.ok) {
+    
+    approve(current.id).then((result) => {
+      if (!result.ok) {
+        setSubmitting(false);
+        toast.error("Não foi possível aprovar", { 
+          description: result.reason === "error" ? result.message : "Erro desconhecido" 
+        });
+        return;
+      }
+      const when = result.item.scheduledFor
+        ? new Date(result.item.scheduledFor).toLocaleString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : null;
+      toast.success(`"${current.title}" agendado`, {
+        description: when
+          ? `Agendado para ${when} (${result.item.format}).`
+          : "Agendado com sucesso.",
+      });
+      setTimeout(onClose, 400);
+    }).catch(err => {
       setSubmitting(false);
-      toast.error("Não foi possível aprovar", { description: result.message });
-      return;
-    }
-    const when = result.item.scheduledFor
-      ? new Date(result.item.scheduledFor).toLocaleString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : null;
-    toast.success(`"${current.title}" agendado`, {
-      description: when
-        ? `Mock: agendado para ${when} (${result.item.format}). Quando o backend estiver ligado, o envio será automático.`
-        : "Mock: agendado dentro do Acelera IA.",
+      console.error(err);
+      toast.error("Erro inesperado ao aprovar");
     });
-    setTimeout(onClose, 400);
   }
+
 
   return (
     <Sheet open={!!current} onOpenChange={(o) => !o && onClose()}>
