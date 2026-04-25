@@ -154,17 +154,17 @@ function HealthDashboard() {
         />
         <HealthMetricCard 
           title="Latência IA" 
-          value="Sem dados" 
-          description="Tempo médio de geração" 
+          value={data?.backend.avg_latency ? `${data.backend.avg_latency.toFixed(1)}s` : "Sem dados"} 
+          description="Tempo médio de geração (24h)" 
           icon={<Cpu className="text-blue-500" />}
-          trend="sem dados"
+          trend={data?.backend.avg_latency ? "saudável" : "sem dados"}
         />
         <HealthMetricCard 
           title="Erros (24h)" 
           value={data?.backend.errors_24h ?? 0} 
           description="Eventos críticos registrados" 
           icon={<ShieldAlert className={(data?.backend.errors_24h ?? 0) > 0 ? "text-amber-500" : "text-muted-foreground"} />}
-          trend={(data?.backend.errors_24h ?? 0) > 5 ? "atenção" : "saudável"}
+          trend={(data?.backend.errors_24h ?? 0) > 5 ? "atenção" : (data?.backend.errors_24h ?? 0) === 0 ? "saudável" : "saudável"}
         />
       </div>
 
