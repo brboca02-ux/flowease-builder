@@ -302,9 +302,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           </div>
 
-          {/* Banner de agendamento */}
           {isScheduled && current.scheduledFor && (
-...
 
             <div className="flex items-center gap-3 rounded-xl border border-sky-400/40 bg-sky-500/10 p-3">
               <CalendarClock className="size-5 text-sky-300" />
