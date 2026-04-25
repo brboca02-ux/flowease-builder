@@ -78,7 +78,9 @@ export type ReviewItem = {
   creativeVariation?: CreativeVariation;
   creativeOptions?: CreativeOptions;
   batchId?: string;
+  confidenceScore?: number;
 };
+
 
 export type SchedulePayload = {
   source: "acelera_ia.bloco5";
