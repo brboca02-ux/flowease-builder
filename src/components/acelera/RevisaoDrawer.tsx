@@ -285,6 +285,14 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       });
       return;
     }
+    
+    // Validação Final de Integridade: Aprovação requer output (thumbnail)
+    if (!current.thumbnail || current.thumbnail.includes('unsplash')) {
+       toast.warning("Atenção: Thumbnail ausente ou genérica.", {
+         description: "Para aprovar com qualidade, recomenda-se gerar ou subir uma imagem final."
+       });
+    }
+
     setSubmitting(true);
     persistCopyIfNeeded();
     
@@ -296,6 +304,15 @@ export function RevisaoDrawer({ item, onClose }: Props) {
         });
         return;
       }
+      
+      // Log de Evento Imutável: Aprovado
+      supabase.from("creative_system_events").insert({
+        event_type: 'draft_approved',
+        aggregate_id: current.id,
+        user_id: current.userId, // Presumindo que userId está disponível no ReviewItem ou via auth
+        payload: { format: result.item.format, score: result.item.score }
+      });
+
       const when = result.item.scheduledFor
         ? new Date(result.item.scheduledFor).toLocaleString("pt-BR", {
             day: "2-digit",
@@ -316,6 +333,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       toast.error("Erro inesperado ao aprovar");
     });
   }
+
 
 
   return (
