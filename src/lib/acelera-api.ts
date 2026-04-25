@@ -19,6 +19,8 @@ export interface BatchRequest {
   variations: string[];
   count: number;
   layoutSpec?: any;
+  useAI?: boolean; // Novo campo
+  setup?: any;    // Para passar os campos pain/offer
 }
 
 export type BatchLogLevel = "info" | "success" | "warn" | "error";
@@ -72,7 +74,7 @@ export function useAceleraBatch() {
 
   const start = useCallback(async (payload: BatchRequest) => {
     setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
-    pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos...` });
+    pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos (${payload.useAI ? 'com IA' : 'motor determinístico'})...` });
 
     try {
       const { data, error } = await supabase.functions.invoke("create-creative-batch", {
@@ -80,7 +82,9 @@ export function useAceleraBatch() {
           prompt: payload.basePrompt,
           referenceImageUrl: payload.referenceImageUrl,
           count: payload.count,
-          variations: payload.variations
+          variations: payload.variations,
+          useAI: payload.useAI,
+          setup: payload.setup
         }
       });
 
@@ -89,9 +93,13 @@ export function useAceleraBatch() {
       setState(s => ({ ...s, batchId: data.batchId }));
       pushLog({ level: "success", message: `Lote ${data.batchId} criado.` });
       
-      // Inicia processamento
-      void supabase.functions.invoke("process-creative-jobs");
-      pushLog({ level: "info", message: "Processamento iniciado." });
+      // Se não estiver concluído imediatamente (motor determinístico pode concluir no create)
+      if (!data.completedImmediately) {
+        void supabase.functions.invoke("process-creative-jobs");
+        pushLog({ level: "info", message: "Processamento iniciado." });
+      } else {
+        pushLog({ level: "success", message: "Geração instantânea concluída." });
+      }
 
     } catch (err: any) {
       const msg = err.message || "Erro ao criar lote";
