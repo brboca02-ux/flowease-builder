@@ -643,7 +643,8 @@ export interface KeywordIntel {
 
 export interface AnalysisInfo {
   palavras_chave?: string[];
-  angulo?: "polêmico" | "educativo" | "alerta" | "oportunidade";
+  angulo?: "medo" | "urgência" | "oportunidade" | "educativo" | "alerta" | "polêmico";
+  nivel_consciencia?: "inconsciente" | "consciente_problema" | "consciente_solucao" | "consciente_produto" | "totalmente_consciente";
   nivel_viral?: "baixo" | "médio" | "alto";
   publico_ideal?: string;
   insight?: string;
