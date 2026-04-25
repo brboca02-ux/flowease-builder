@@ -115,69 +115,8 @@ function RascunhosPage() {
     }
   }
 
-  async function handleSendToAceleraIA(p: Post) {
-    if (sendingId) return; // anti clique-duplo global
-
-    const title = p.title?.trim() || "Sem título";
-    setSendingId(p.id);
-
-    try {
-      // Chamada assíncrona ao store (Supabase)
-      const result = await sendToReview({
-        sourceId: p.id,
-        title,
-        copy: p.caption ?? "",
-        thumbnail: p.media_url ?? undefined,
-        category: p.content_category ?? "Geral",
-      });
-
-      if (!result.ok) {
-        toast.error("Não foi possível enviar para o Acelera IA", {
-          description: result.message,
-        });
-        return;
-      }
-
-      if (!result.created) {
-        toast.info(`"${title}" já está no Acelera IA`, {
-          description: "Este rascunho já foi enviado — abra o Acelera IA para revisar.",
-          action: {
-            label: "Ver no Acelera IA",
-            onClick: () => goToAceleraBlock5(),
-          },
-        });
-        return;
-      }
-
-      toast.success(`"${title}" enviado para o Acelera IA`, {
-        description: "Salvo no banco de dados e pronto para curadoria.",
-        action: {
-          label: "Ver no Bloco 5",
-          onClick: () => goToAceleraBlock5(),
-        },
-      });
-
-    } finally {
-      setSendingId(null);
-    }
-  }
-
-  /** Navega para a Acelera IA e tenta scroll até o Bloco 5. */
-  function goToAceleraBlock5() {
-    void navigate({ to: "/agenda/acelera-ia" }).then(() => {
-      // Aguarda render para encontrar a âncora.
-      const tryScroll = (attempts = 0) => {
-        const el = document.getElementById("acelera-bloco5");
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-          return;
-        }
-        if (attempts < 10) {
-          window.setTimeout(() => tryScroll(attempts + 1), 100);
-        }
-      };
-      window.setTimeout(() => tryScroll(), 50);
-    });
+  function goToAceleraDrafts() {
+    void navigate({ to: "/agenda/acelera-ia" });
   }
 
   return (
@@ -281,44 +220,13 @@ function RascunhosPage() {
                   >
                     <Pencil className="size-3.5" /> Editar
                   </Button>
-                  {(() => {
-                    const sent = isAlreadySent(p.id);
-                    const sending = sendingId === p.id;
-                    const disabled = sent || sending || sendingId !== null;
-                    return (
-                      <Button
-                        size="sm"
-                        onClick={() => handleSendToAceleraIA(p)}
-                        disabled={disabled}
-                        title={
-                          sent
-                            ? "Este rascunho já está no Acelera IA — Bloco 5"
-                            : sending
-                              ? "Enviando…"
-                              : "Enviar para o Acelera IA (Bloco 5 — Revisão Humana)"
-                        }
-                        className={
-                          sent
-                            ? "gap-1.5 bg-emerald-600/90 text-white hover:bg-emerald-600 disabled:opacity-100"
-                            : "gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
-                        }
-                      >
-                        {sent ? (
-                          <>
-                            <Check className="size-3.5" /> No Acelera IA
-                          </>
-                        ) : sending ? (
-                          <>
-                            <Loader2 className="size-3.5 animate-spin" /> Enviando…
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="size-3.5" /> Enviar para Acelera IA
-                          </>
-                        )}
-                      </Button>
-                    );
-                  })()}
+                  <Button
+                    size="sm"
+                    onClick={() => goToAceleraDrafts()}
+                    className="gap-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500"
+                  >
+                    <Sparkles className="size-3.5" /> Acelerar no IA
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
