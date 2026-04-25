@@ -59,8 +59,13 @@ export function useCreativeDraft(draftId: string | null | undefined) {
     enabled: !!draftId,
     staleTime: 60_000,
     queryFn: async () => {
-      const { draft } = await getCreativeDraft({ data: { draftId: draftId! } });
-      return draft;
+      const { data, error } = await supabase
+        .from("creative_drafts")
+        .select("*")
+        .eq("id", draftId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data as CreativeDraftRow;
     },
   });
 }
@@ -78,8 +83,26 @@ export type CreateCreativeDraftInput = {
 export function useCreateCreativeDraft() {
   return useMutation({
     mutationFn: async (input: CreateCreativeDraftInput) => {
-      const r = await createCreativeDraft({ data: input });
-      return r;
+      const { data: auth } = await supabase.auth.getUser();
+      
+      const { data: row, error } = await supabase
+        .from("creative_drafts")
+        .insert({
+          user_id: auth.user?.id as any,
+          source_post_id: input.sourcePostId ?? null,
+          origin_screen: input.originScreen,
+          product_info: input.productInfo,
+          base_prompt: input.basePrompt ?? "",
+          reference_image_url: input.referenceImageUrl ?? null,
+          variations: input.variations ?? [],
+          count: input.count ?? 12,
+          status: "ready",
+        } as any)
+        .select("id, created_at")
+        .single();
+
+      if (error) throw new Error(`Falha ao criar base: ${error.message}`);
+      return { draftId: row.id, createdAt: row.created_at };
     },
   });
 }
@@ -118,13 +141,14 @@ export function useCreativeJob(jobId: string | null | undefined) {
       return ["queued", "processing"].includes(data.job.status) ? 8_000 : false;
     },
     queryFn: async () => {
-      const r = await getJobWithItems({ data: { jobId: jobId! } });
-      const parsed = JSON.parse(r.json) as {
-        job: CreativeJobRow | null;
-        items: CreativeJobItemRow[];
-        draft: CreativeDraftRow | null;
-      };
-      return parsed;
+      const { data, error } = await supabase.from('creative_jobs').select('*').eq('id', jobId!).maybeSingle();
+      if (error) throw error;
+      if (!data) return { job: null, items: [], draft: null };
+
+      const { data: items } = await supabase.from('creative_job_items').select('*').eq('job_id', jobId!).order('slot_index', { ascending: true });
+      const { data: draft } = data.draft_id ? await supabase.from('creative_drafts').select('*').eq('id', data.draft_id).maybeSingle() : { data: null };
+
+      return { job: data as any, items: (items || []) as any, draft: (draft || null) as any };
     },
   });
 
@@ -222,7 +246,42 @@ export type StartCreativeJobInput = {
 export function useStartCreativeJob() {
   return useMutation({
     mutationFn: async (input: StartCreativeJobInput) => {
-      return await startCreativeJob({ data: input });
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+
+      // 1) tenta inserir job
+      const { data: jobRow, error: insertErr } = await supabase
+        .from("creative_jobs")
+        .insert({
+          user_id: userId as any,
+          draft_id: input.draftId,
+          status: "queued",
+          total: input.count,
+          layout_spec: input.layoutSpec as any,
+        } as any)
+        .select("id, status, created_at")
+        .single();
+
+      if (insertErr) throw insertErr;
+
+      // 2) cria N itens
+      const items = Array.from({ length: input.count }).map((_, i) => ({
+        job_id: jobRow.id,
+        user_id: userId as any,
+        slot_index: i,
+        variation: input.variations[i % input.variations.length] || null,
+        status: "queued",
+      }));
+      const { error: itemsErr } = await supabase.from("creative_job_items").insert(items as any);
+      if (itemsErr) throw itemsErr;
+
+      // 3) atualiza draft
+      await supabase
+        .from("creative_drafts")
+        .update({ reference_image_url: input.referenceImageUrl })
+        .eq("id", input.draftId);
+
+      return { jobId: jobRow.id, status: jobRow.status };
     },
   });
 }
@@ -231,7 +290,28 @@ export function useCancelCreativeJob() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (jobId: string) => {
-      return await cancelCreativeJob({ data: { jobId } });
+      const { error } = await supabase
+        .from("creative_jobs")
+        .update({ status: "cancelled", finished_at: new Date().toISOString() })
+        .eq("id", jobId)
+        .in("status", ["queued", "processing"]);
+      if (error) throw error;
+
+      await supabase
+        .from("creative_job_items")
+        .update({ status: "skipped" })
+        .eq("job_id", jobId)
+        .eq("status", "queued");
+
+      const { data: auth } = await supabase.auth.getUser();
+      await supabase.from("creative_job_logs").insert({
+        user_id: auth.user?.id as any,
+        job_id: jobId,
+        event: "batch_cancelled",
+        payload: {},
+      } as any);
+
+      return { ok: true };
     },
     onSuccess: (_d, jobId) => {
       void qc.invalidateQueries({ queryKey: ["creative-job", jobId] });
@@ -244,7 +324,39 @@ export function useRetryCreativeJobItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (args: { jobId: string; slotIndex: number }) => {
-      return await retryCreativeJobItem({ data: args });
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+
+      const { data: job, error: jobErr } = await supabase
+        .from("creative_jobs")
+        .select("id, user_id, status")
+        .eq("id", args.jobId)
+        .maybeSingle();
+      if (jobErr) throw jobErr;
+      if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
+
+      const { error: updErr } = await supabase
+        .from("creative_job_items")
+        .update({ status: "queued", error_code: null, error_message: null })
+        .eq("job_id", args.jobId)
+        .eq("slot_index", args.slotIndex);
+      if (updErr) throw updErr;
+
+      if (["completed", "partial_success", "failed"].includes(job.status)) {
+        await supabase
+          .from("creative_jobs")
+          .update({ status: "queued", finished_at: null, error_code: null, error_message: null })
+          .eq("id", args.jobId);
+      }
+
+      await supabase.from("creative_job_logs").insert({
+        user_id: userId as any,
+        job_id: args.jobId,
+        event: "item_retry_requested",
+        payload: { slot_index: args.slotIndex },
+      } as any);
+
+      return { ok: true };
     },
     onSuccess: (_d, args) => {
       void qc.invalidateQueries({ queryKey: ["creative-job", args.jobId] });
@@ -264,10 +376,17 @@ export function useCreativeJobsHistory(opts?: { limit?: number; status?: Creativ
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { jobs } = await listCreativeJobs({
-        data: { limit: opts?.limit ?? 30, status: opts?.status },
-      });
-      return jobs as CreativeJobRow[];
+      let q = supabase
+        .from("creative_jobs")
+        .select(
+          "id,status,total,done,failed,started_at,finished_at,created_at,updated_at,error_code,error_message,draft_id",
+        )
+        .order("created_at", { ascending: false })
+        .limit(opts?.limit ?? 30);
+      if (opts?.status && opts.status !== "all") q = q.eq("status", opts.status);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as CreativeJobRow[];
     },
   });
 }
@@ -314,16 +433,16 @@ export function useCreativeAnalytics() {
   return useMemo(
     () => ({
       track: (event: string, payload?: Record<string, unknown>, ids?: { jobId?: string; draftId?: string }) => {
-        void logCreativeEvent({
-          data: {
-            event,
-            payload: payload ?? {},
-            jobId: ids?.jobId ?? null,
-            draftId: ids?.draftId ?? null,
-          },
-        }).catch(() => {
-          /* analytics nunca quebra UX */
-        });
+        void (async () => {
+          const { data: auth } = await supabase.auth.getUser();
+          await supabase.from("creative_job_logs").insert({
+            user_id: auth.user?.id as any,
+            job_id: ids?.jobId ?? null,
+            draft_id: ids?.draftId ?? null,
+            event: event as any,
+            payload: (payload ?? {}) as any,
+          } as any);
+        })();
       },
     }),
     [],

@@ -32,19 +32,19 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/login" });
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isAnonymous } = useAuth();
 
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Já logado? Redireciona automaticamente.
+  // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && user && !isAnonymous) {
       void navigate({ to: search.redirect, replace: true });
     }
-  }, [user, authLoading, navigate, search.redirect]);
+  }, [user, authLoading, isAnonymous, navigate, search.redirect]);
 
   // Mantém ?mode= sincronizado com a tab para deep-links amigáveis
   useEffect(() => {

@@ -6,8 +6,8 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  /** mantido para compatibilidade — sempre false agora (sem login anônimo) */
   isAnonymous: boolean;
+  signInAnonymously: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -16,6 +16,7 @@ const AuthContext = createContext<AuthContextValue>({
   session: null,
   loading: true,
   isAnonymous: false,
+  signInAnonymously: async () => {},
   signOut: async () => {},
 });
 
@@ -27,18 +28,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
-    // Setup do listener PRIMEIRO (best practice Supabase)
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
       setSession(newSession);
       setLoading(false);
     });
 
-    // Depois lê a sessão atual
     void (async () => {
       const { data } = await supabase.auth.getSession();
       if (!mounted) return;
-      setSession(data.session);
+      
+      if (!data.session && mounted) {
+        // Tenta login anônimo se não houver sessão
+        const { data: anonData, error } = await supabase.auth.signInAnonymously();
+        if (!error && mounted) {
+          setSession(anonData.session);
+        }
+      } else {
+        setSession(data.session);
+      }
       setLoading(false);
     })();
 
@@ -49,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const user = session?.user ?? null;
+  const isAnonymous = user?.is_anonymous ?? false;
 
   return (
     <AuthContext.Provider
@@ -56,7 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         loading,
-        isAnonymous: false,
+        isAnonymous,
+        signInAnonymously: async () => {
+          await supabase.auth.signInAnonymously();
+        },
         signOut: async () => {
           await supabase.auth.signOut();
         },

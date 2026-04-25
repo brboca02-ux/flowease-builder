@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Post = Database["public"]["Tables"]["instagram_posts"]["Row"];
@@ -222,19 +223,29 @@ export function useDuplicatePost() {
 // =================== Profile ===================
 
 export function useProfile() {
+  const { user, isAnonymous } = useAuth();
   return useQuery({
-    queryKey: ["profile"],
+    queryKey: ["profile", user?.id],
     queryFn: async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return null;
+      if (!user) return null;
+      if (isAnonymous) {
+        // Retorna um perfil mockado ou vazio para anônimos
+        return {
+          user_id: user.id,
+          display_name: "Visitante",
+          buffer_connected: false,
+          auto_pilot_enabled: false,
+        } as Profile;
+      }
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("user_id", auth.user.id)
+        .eq("user_id", user.id)
         .maybeSingle();
       if (error) throw error;
       return data as Profile | null;
     },
+    enabled: !!user,
   });
 }
 
