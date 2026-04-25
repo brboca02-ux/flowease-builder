@@ -98,8 +98,8 @@ export function HealthAlerts() {
         <span>
           1) Verifique no Make.com se o cenário está ativo (botão On).{" "}
           2) Confirme em{" "}
-          <Link to="/agenda/debug" className="font-semibold underline underline-offset-2">
-            Debug
+          <Link to="/agenda/health" className="font-semibold underline underline-offset-2">
+            Dashboard
           </Link>{" "}
           se houve trigger recente. 3) Cheque se há posts em status <code>scheduled</code>.
         </span>
