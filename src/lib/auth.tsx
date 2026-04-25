@@ -6,8 +6,8 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  /** mantido para compatibilidade — sempre false agora (sem login anônimo) */
   isAnonymous: boolean;
+  signInAnonymously: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
