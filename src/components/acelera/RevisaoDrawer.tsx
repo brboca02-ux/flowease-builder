@@ -542,6 +542,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                     value={block.content}
                     readOnly={!editing || isFrozen}
                     rows={2}
+                    onChange={(e) => updateBlockContent(current.id, block.type, e.target.value)}
                     className="min-h-0 border-none bg-transparent p-0 text-sm focus-visible:ring-0"
                   />
 
