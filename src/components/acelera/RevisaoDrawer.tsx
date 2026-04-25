@@ -127,11 +127,13 @@ export function RevisaoDrawer({ item, onClose }: Props) {
 
   // Reseta o estado quando o item muda
   useEffect(() => {
-    setCopyDraft(item?.copy ?? "");
-    setEditing(false);
-    setPromptOpen(false);
-    setHistoryOpen(false);
-    setSubmitting(false);
+    if (item?.id) {
+      setCopyDraft(item.copy);
+      setEditing(false);
+      setPromptOpen(false);
+      setHistoryOpen(false);
+      setSubmitting(false);
+    }
   }, [item?.id, item?.copy]);
 
   const validation = useMemo(
@@ -176,7 +178,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     updateCopy(current.id, copyDraft);
     setEditing(false);
     toast.success("Alterações salvas", {
-      description: "Score, alertas e sugestões foram recalculados.",
+      description: "Score e blocos foram atualizados.",
     });
   }
 
@@ -554,11 +556,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   </div>
                   
                   <Textarea
-                    value={block.content}
+                    key={`${current.id}-${block.type}-${block.content.length}`}
+                    defaultValue={block.content}
                     readOnly={!editing || isFrozen}
-                    rows={2}
-                    onChange={(e) => updateBlockContent(current.id, block.type, e.target.value)}
-                    className="min-h-0 border-none bg-transparent p-0 text-sm focus-visible:ring-0"
+                    rows={Math.max(2, block.content.split('\n').length)}
+                    onBlur={(e) => updateBlockContent(current.id, block.type, e.target.value)}
+                    className="min-h-0 border-none bg-transparent p-0 text-sm focus-visible:ring-0 resize-none overflow-hidden"
                   />
 
                   {genericIssues.length > 0 && (
