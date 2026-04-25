@@ -62,6 +62,56 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_error_logs: {
+        Row: {
+          block_id: string | null
+          created_at: string
+          error_type: string | null
+          fallback_used: boolean | null
+          id: string
+          item_id: string | null
+          message: string | null
+          provider_status: string | null
+          retry_after_seconds: number | null
+          status_code: number | null
+          user_id: string
+        }
+        Insert: {
+          block_id?: string | null
+          created_at?: string
+          error_type?: string | null
+          fallback_used?: boolean | null
+          id?: string
+          item_id?: string | null
+          message?: string | null
+          provider_status?: string | null
+          retry_after_seconds?: number | null
+          status_code?: number | null
+          user_id: string
+        }
+        Update: {
+          block_id?: string | null
+          created_at?: string
+          error_type?: string | null
+          fallback_used?: boolean | null
+          id?: string
+          item_id?: string | null
+          message?: string | null
+          provider_status?: string | null
+          retry_after_seconds?: number | null
+          status_code?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_error_logs_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "human_review_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_media_cache: {
         Row: {
           cache_key: string
