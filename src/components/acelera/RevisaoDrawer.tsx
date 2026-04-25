@@ -178,7 +178,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     updateCopy(current.id, copyDraft);
     setEditing(false);
     toast.success("Alterações salvas", {
-      description: "Score, alertas e sugestões foram recalculados.",
+      description: "Score e blocos foram atualizados.",
     });
   }
 
