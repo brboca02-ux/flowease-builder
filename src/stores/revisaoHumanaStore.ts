@@ -762,7 +762,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
     try {
       const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
-      if (blockIndex === -1) return;
+      if (blockIndex === -1) return { ok: false, reason: "not_found", message: "Bloco não encontrado", remaining: 0 };
       
       const nextBlocks = [...cur.creativeVariation.blocks];
       nextBlocks[blockIndex] = { 
