@@ -42,6 +42,13 @@ export function RevisaoHumanaBlock({ initialSelectedId }: { initialSelectedId?: 
     fetchItems();
   }, [fetchItems]);
 
+  // Atualiza selectedId se o initialSelectedId mudar (ex: via deep link)
+  useEffect(() => {
+    if (initialSelectedId) {
+      setSelectedId(initialSelectedId);
+    }
+  }, [initialSelectedId]);
+
   // Sincronização periódica
   useRevisaoSync(true);
 
