@@ -78,7 +78,9 @@ export type ReviewItem = {
   creativeVariation?: CreativeVariation;
   creativeOptions?: CreativeOptions;
   batchId?: string;
+  confidenceScore?: number;
 };
+
 
 export type SchedulePayload = {
   source: "acelera_ia.bloco5";
@@ -285,8 +287,10 @@ function fromDbRow(row: any): ReviewItem {
     creativeVariation: row.creative_variation,
     creativeOptions: row.creative_options,
     batchId: row.batch_id,
+    confidenceScore: row.confidence_score,
   };
 }
+
 
 const STORAGE_KEY = "acelera_ia_bloco5_resilience_v3";
 

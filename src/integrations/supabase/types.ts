@@ -312,6 +312,7 @@ export type Database = {
           failed_jobs: number
           id: string
           idempotency_key: string | null
+          parent_batch_id: string | null
           prompt: string
           reference_image_url: string | null
           status: string
@@ -327,6 +328,7 @@ export type Database = {
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          parent_batch_id?: string | null
           prompt: string
           reference_image_url?: string | null
           status?: string
@@ -342,6 +344,7 @@ export type Database = {
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          parent_batch_id?: string | null
           prompt?: string
           reference_image_url?: string | null
           status?: string
@@ -350,7 +353,15 @@ export type Database = {
           user_id?: string | null
           user_priority?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "creative_batches_parent_batch_id_fkey"
+            columns: ["parent_batch_id"]
+            isOneToOne: false
+            referencedRelation: "creative_batches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       creative_draft_versions: {
         Row: {
@@ -397,6 +408,7 @@ export type Database = {
           base_prompt: string | null
           batch_id: string | null
           category: string | null
+          confidence_score: number | null
           consumed_at: string | null
           consumed_by_job: string | null
           content_hash: string | null
@@ -444,6 +456,7 @@ export type Database = {
           base_prompt?: string | null
           batch_id?: string | null
           category?: string | null
+          confidence_score?: number | null
           consumed_at?: string | null
           consumed_by_job?: string | null
           content_hash?: string | null
@@ -491,6 +504,7 @@ export type Database = {
           base_prompt?: string | null
           batch_id?: string | null
           category?: string | null
+          confidence_score?: number | null
           consumed_at?: string | null
           consumed_by_job?: string | null
           content_hash?: string | null
@@ -660,6 +674,7 @@ export type Database = {
       creative_jobs: {
         Row: {
           created_at: string
+          deadline_at: string | null
           done: number
           draft_id: string | null
           error_code: string | null
@@ -682,6 +697,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deadline_at?: string | null
           done?: number
           draft_id?: string | null
           error_code?: string | null
@@ -704,6 +720,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deadline_at?: string | null
           done?: number
           draft_id?: string | null
           error_code?: string | null
@@ -1901,11 +1918,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      replay_batch: { Args: { p_batch_id: string }; Returns: string }
       replay_draft_status: { Args: { p_draft_id: string }; Returns: string }
+      reprocess_dlq_jobs: {
+        Args: {
+          p_batch_id?: string
+          p_error_type?: string
+          p_force_provider?: string
+        }
+        Returns: number
+      }
       rollback_draft_version: {
         Args: { p_version_id: string }
         Returns: boolean
       }
+      simulate_failure: { Args: { p_mode: string }; Returns: undefined }
       track_provider_error_v2: {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined

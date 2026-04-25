@@ -447,7 +447,18 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               <span className="text-white/40">
                 Enviado há {formatRelativeTime(ageMin)}
               </span>
+              {current.confidenceScore && current.confidenceScore < 0.8 && (
+                <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px]">
+                  ⚡ Processamento Instável (Score: {Math.round(current.confidenceScore * 100)}%)
+                </Badge>
+              )}
+              {current.confidenceScore && current.confidenceScore >= 0.8 && (
+                <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-[10px]">
+                  🛡️ Alta Confiabilidade
+                </Badge>
+              )}
             </div>
+
           </div>
 
           {/* Score */}
