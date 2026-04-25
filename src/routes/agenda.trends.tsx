@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { TrendingUp, Link as LinkIcon, Radio } from "lucide-react";
+import { TrendingUp, Link as LinkIcon, Radio, Zap } from "lucide-react";
 import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
+import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
 import { cn } from "@/lib/utils";
 
 type Tab = "scraper" | "vitrine";
