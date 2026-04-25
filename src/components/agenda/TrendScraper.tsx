@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner";
 import {
   useScrapeTrend,
+  useDeterministicScrape,
   useRegenerateDraft,
   useGenerateTitleDraft,
   type DsvEmotion,
