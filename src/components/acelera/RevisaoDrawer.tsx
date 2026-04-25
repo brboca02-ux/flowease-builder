@@ -450,7 +450,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           {/* Blocos Independentes */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-white/70">
+              <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
                 🧩 Blocos do Criativo
               </label>
               <div className="flex gap-2">
