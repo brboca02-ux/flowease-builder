@@ -342,7 +342,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
           {/* Título + status */}
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-bold text-white">{current.title}</h3>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-white">{current.title}</h3>
+                <Badge variant="outline" className="border-amber-400/30 bg-amber-500/10 text-amber-200 text-[10px] h-5">
+                  Preenchido Automaticamente
+                </Badge>
+              </div>
               <span
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.chip}`}
               >
@@ -350,6 +355,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 {meta.label}
               </span>
             </div>
+          </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <Badge variant="outline" className="border-white/15 bg-white/5 text-white/70">
                 {current.format}
