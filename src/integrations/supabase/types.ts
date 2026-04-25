@@ -1040,6 +1040,7 @@ export type Database = {
           consumed_post_id: string | null
           created_at: string
           dopamine_score: number
+          dores_selecionadas: string[] | null
           expires_at: string
           extracted_data_json: Json | null
           extracted_raw_html: string | null
@@ -1047,6 +1048,8 @@ export type Database = {
           hook_idea: string
           id: string
           keywords: string[]
+          original_content: string | null
+          raw_text: string | null
           source_name: string
           source_url: string
           suggested_format: Database["public"]["Enums"]["trend_format"]
@@ -1065,6 +1068,7 @@ export type Database = {
           consumed_post_id?: string | null
           created_at?: string
           dopamine_score?: number
+          dores_selecionadas?: string[] | null
           expires_at?: string
           extracted_data_json?: Json | null
           extracted_raw_html?: string | null
@@ -1072,6 +1076,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          original_content?: string | null
+          raw_text?: string | null
           source_name?: string
           source_url: string
           suggested_format?: Database["public"]["Enums"]["trend_format"]
@@ -1090,6 +1096,7 @@ export type Database = {
           consumed_post_id?: string | null
           created_at?: string
           dopamine_score?: number
+          dores_selecionadas?: string[] | null
           expires_at?: string
           extracted_data_json?: Json | null
           extracted_raw_html?: string | null
@@ -1097,6 +1104,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          original_content?: string | null
+          raw_text?: string | null
           source_name?: string
           source_url?: string
           suggested_format?: Database["public"]["Enums"]["trend_format"]
