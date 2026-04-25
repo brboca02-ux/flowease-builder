@@ -153,7 +153,7 @@ export function useAceleraBatch() {
           done,
           failed,
           processing: jobs.filter((j: any) => j.status === "processing").length,
-          queued: jobs.filter((j: any) => j.status === "pending").length,
+          queued: jobs.filter((j: any) => j.status === "pending" || j.status === "queued").length,
           isRunning: !isFinished,
           finishedAt: isFinished ? (s.finishedAt || Date.now()) : null
         };
