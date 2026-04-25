@@ -184,12 +184,30 @@ export function AceleraIAPanel() {
     toast.success("Prompt regenerado com base na oferta.");
   }
 
-  function handleOpenPreview() {
+  async function handleOpenPreview() {
     if (!validation.ok) {
       const first = validation.errors[0] || "Setup incompleto";
       toast.error(first);
       return;
     }
+
+    // Envio assíncrono para o webhook do n8n conforme solicitado
+    // Não usamos await para não bloquear a abertura do modal caso o webhook demore
+    fetch("https://dsvsolucoes.app.n8n.cloud/webhook-test/15a408e3-0d59-4854-91fb-18b46bc6fe63", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event: "visualizar_prompt_final",
+        timestamp: new Date().toISOString(),
+        setup,
+        finalPrompt,
+        layoutSpec,
+        source: "AceleraIAPanel"
+      }),
+    }).catch((err) => {
+      console.error("Erro ao enviar dados para n8n:", err);
+    });
+
     setPreviewOpen(true);
   }
 
