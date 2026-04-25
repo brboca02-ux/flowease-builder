@@ -403,19 +403,15 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
         ? buildAutoPrompt({ copy, category, format, title })
         : promptProvided;
 
-      // Extract options for creative engine
       const creativeOptions: CreativeOptions = {
         niche: category.toLowerCase(),
-        pain: "dor detectada", // Fallback, normally should come from block 3
+        pain: "dor detectada", 
         offer: "oferta detectada",
         tone: "profissional",
         format: format,
         goal: "conversao"
       };
 
-      // Auto-enrichment without IA
-      const enrichedPains = expandKeywords(creativeOptions.pain);
-      
       const creativeVariation = generateCreativeBlocks(creativeOptions);
 
       const skeleton: ReviewItem = {
@@ -465,6 +461,84 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       set((s) => ({ inflight: { ...s.inflight, [sourceId]: undefined } as any }));
       return { ok: false, reason: "invalid", message: "Falha ao salvar no banco" };
     }
+  },
+
+  logAiError: async (log: {
+    itemId?: string;
+    blockId?: string;
+    statusCode?: number;
+    errorType: string;
+    providerStatus?: string;
+    fallbackUsed?: boolean;
+    retryAfterSeconds?: number;
+    message: string;
+  }) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      await supabase.from("ai_error_logs" as any).insert({
+        user_id: user.id,
+        item_id: log.itemId,
+        block_id: log.blockId,
+        status_code: log.statusCode,
+        error_type: log.errorType,
+        provider_status: log.providerStatus,
+        fallback_used: log.fallbackUsed,
+        retry_after_seconds: log.retryAfterSeconds,
+        message: log.message,
+      });
+    } catch (e) {
+      console.error("Failed to log AI error", e);
+    }
+  },
+
+  simulateAiError: (type) => {
+    const attempts = get().aiAttempts + 1;
+    let cooldown = 0;
+    let errorType = "";
+    
+    if (type === '429') {
+      const backoffs = [30, 60, 120, 300];
+      cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
+      errorType = "rate_limited";
+    } else if (type === '402') {
+      cooldown = 1800; // 30 min
+      errorType = "credit_exhausted";
+    } else {
+      cooldown = 60;
+      errorType = "error";
+    }
+
+    const nextState = {
+      lastAiError: errorType,
+      aiAttempts: attempts,
+      aiCooldownUntil: Date.now() + (cooldown * 1000),
+    };
+
+    set(nextState);
+    saveResilienceState({
+      ...nextState,
+      fallbackUsedCount: get().fallbackUsedCount
+    });
+
+    toast.warning(`Simulação: Erro ${type} detectado`, {
+      description: `Cooldown de ${Math.ceil(cooldown / 60)} min ativado.`
+    });
+  },
+
+  resetCooldown: () => {
+    const nextState = {
+      aiCooldownUntil: null,
+      aiAttempts: 0,
+      lastAiError: null
+    };
+    set(nextState);
+    saveResilienceState({
+      ...nextState,
+      fallbackUsedCount: get().fallbackUsedCount
+    });
+    toast.success("Cooldown resetado");
   },
 
   approve: async (id) => {
