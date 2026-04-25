@@ -151,14 +151,26 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     });
   }
 
-  function handleRegenerate() {
-    if (isFrozen) return;
+  async function handleRegenerate(forceLocal = false) {
+    if (isFrozen || submitting) return;
+    setSubmitting(true);
     persistCopyIfNeeded();
-    const result = regenerate(current.id);
+    
+    const result = await regenerate(current.id, forceLocal);
+    setSubmitting(false);
+
     if (!result.ok) {
       if (result.reason === "limit") {
         toast.error("Limite de regenerações atingido", {
           description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo. Restaure uma versão anterior se quiser experimentar de novo.`,
+        });
+      } else if (result.reason === "credit_exhausted") {
+        toast.error("Créditos esgotados na Lovable AI", {
+          description: "Deseja usar a regeneração heurística local (mais simples)?",
+          action: {
+            label: "Regenerar Local",
+            onClick: () => handleRegenerate(true),
+          },
         });
       } else {
         toast.error("Não foi possível regenerar", {
