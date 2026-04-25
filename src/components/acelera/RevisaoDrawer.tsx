@@ -14,7 +14,7 @@
  * Tudo conectado ao store global `useRevisaoHumanaStore`.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Sheet,
   SheetContent,
@@ -45,6 +45,8 @@ import {
   CalendarClock,
   Lock,
   Undo2,
+  Clock,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
@@ -77,7 +79,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [promptOpen, setPromptOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const aiCooldownUntil = useRevisaoHumanaStore((s) => s.aiCooldownUntil);
+  const lastAiError = useRevisaoHumanaStore((s) => s.lastAiError);
   const approve = useRevisaoHumanaStore((s) => s.approve);
   const reject = useRevisaoHumanaStore((s) => s.reject);
   const updateCopy = useRevisaoHumanaStore((s) => s.updateCopy);
@@ -87,6 +93,30 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const createVariation = useRevisaoHumanaStore((s) => s.createVariation);
   const selectVariant = useRevisaoHumanaStore((s) => s.selectVariant);
   const regenerateBlock = useRevisaoHumanaStore((s) => s.regenerateBlock);
+
+  // Countdown logic for AI Cooldown
+  useEffect(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+
+    if (aiCooldownUntil && aiCooldownUntil > Date.now()) {
+      const updateCountdown = () => {
+        const remaining = Math.max(0, Math.ceil((aiCooldownUntil - Date.now()) / 1000));
+        setCountdown(remaining);
+        if (remaining <= 0 && timerRef.current) {
+          clearInterval(timerRef.current);
+        }
+      };
+      
+      updateCountdown();
+      timerRef.current = setInterval(updateCountdown, 1000);
+    } else {
+      setCountdown(0);
+    }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [aiCooldownUntil]);
 
 
   // Reseta o estado quando o item muda
@@ -164,26 +194,33 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     if (!result.ok) {
       if (result.reason === "limit") {
         toast.error("Limite de regenerações atingido", {
-          description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo. Restaure uma versão anterior se quiser experimentar de novo.`,
+          description: `Máximo de ${MAX_REGENERATIONS} regenerações por criativo.`,
+        });
+      } else if (result.reason === "rate_limited") {
+        toast.warning("IA em resfriamento", {
+          description: result.message,
         });
       } else if (result.reason === "credit_exhausted") {
-        toast.error("Créditos esgotados na Lovable AI", {
-          description: "Deseja usar a regeneração heurística local (mais simples)?",
-          action: {
-            label: "Regenerar Local",
-            onClick: () => handleRegenerate(true),
-          },
+        toast.warning("Geração local ativada", {
+          description: result.message,
         });
       } else {
-        toast.error("Não foi possível regenerar", {
+        toast.error("Erro inesperado", {
           description: result.message,
         });
       }
       return;
     }
-    toast.success("Copy regenerada", {
-      description: `Nova versão gerada. Restam ${result.remaining} regenerações.`,
-    });
+    
+    if (result.fallbackUsed) {
+      toast.info("Geração local utilizada", {
+        description: "A IA está indisponível no momento, então usamos nosso motor interno.",
+      });
+    } else {
+      toast.success("Copy regenerada pela IA", {
+        description: `Nova versão gerada. Restam ${result.remaining} regenerações.`,
+      });
+    }
   }
 
   function handleCreateVariation() {
