@@ -501,36 +501,23 @@ function HealthDashboard() {
             <AccordionContent>
               <ScrollArea className="h-[200px] w-full bg-black/95 rounded-b-lg overflow-auto">
                 <div className="p-4 font-mono text-[11px] text-emerald-500/90 leading-relaxed">
-                  <div className="mb-2 text-muted-foreground/50 border-b border-white/5 pb-1">
-                    # [SESSION_ID: {Math.random().toString(36).substring(7).toUpperCase()}] STARTING LIVE TELEMETRY...
-                  </div>
-                  {data?.backend.last_worker_run && (
+                  {data?.backend.recent_events && data.backend.recent_events.length > 0 ? (
+                    data.backend.recent_events.map((ev, idx) => (
+                      <div key={idx} className="flex gap-2 mb-1">
+                        <span className="text-white/30">[{format(new Date(ev.created_at), "HH:mm:ss")}]</span>
+                        <span className={ev.event_type === 'error' ? 'text-destructive' : 'text-blue-400'}>
+                          [{ev.event_type.toUpperCase()}]
+                        </span>
+                        <span>{ev.msg || ev.err || "Evento sem mensagem"}</span>
+                      </div>
+                    ))
+                  ) : (
                     <div className="flex gap-2">
-                      <span className="text-white/30">[{format(new Date(data.backend.last_worker_run), "HH:mm:ss")}]</span>
-                      <span className="text-emerald-400">[OK]</span>
-                      <span>Worker Heartbeat: Execução recente detectada</span>
+                      <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
+                      <span className="text-white/40">[IDLE]</span>
+                      <span>Nenhum evento detectado nas últimas 24h.</span>
                     </div>
                   )}
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-emerald-400">[OK]</span>
-                    <span>RLS Polling: 8 tabelas validadas com sucesso</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-emerald-400">[OK]</span>
-                    <span>Consistência de esquemas: Nenhuma migração pendente detectada</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-amber-400">[WARN]</span>
-                    <span>IA Provider 'openai-gpt-4o' retornando latência acima do percentil 90</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="text-white/30">[{format(new Date(), "HH:mm:ss")}]</span>
-                    <span className="text-white/40">[IDLE]</span>
-                    <span>Aguardando eventos de processamento em lote...</span>
-                  </div>
                   <div className="mt-4 opacity-50 animate-pulse">_</div>
                 </div>
               </ScrollArea>
