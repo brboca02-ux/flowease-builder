@@ -21,72 +21,107 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // 1. Claim Jobs Resiliente (SKIP LOCKED)
+    // 1. CIRCUIT BREAKER CHECK
+    const { data: healthyProviders } = await supabase
+      .from("ai_provider_health")
+      .select("provider_name")
+      .or(`cooldown_until.is.null,cooldown_until.lt.${new Date().toISOString()}`);
+    
+    const activeProviders = healthyProviders?.map(p => p.provider_name) || [];
+
+    // 2. CLAIM JOBS (SKIP LOCKED)
     const { data: jobIds, error: claimError } = await supabase.rpc('claim_creative_jobs', {
-      p_user_id: null, // Global worker
+      p_user_id: null,
       p_limit: 5
     });
 
     if (claimError) throw claimError;
-
     if (!jobIds || jobIds.length === 0) {
       return new Response(JSON.stringify({ success: true, processed: 0 }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // 2. Buscar detalhes dos jobs reclamados
-    const { data: jobs, error: fetchError } = await supabase
+    const { data: jobs } = await supabase
       .from("creative_jobs")
       .select("*")
       .in("id", jobIds.map((j: any) => j.job_id));
 
-    if (fetchError) throw fetchError;
-
     const results = [];
     for (const job of jobs || []) {
-      const result = await processJob(supabase, job);
+      const result = await processJobWithCircuitBreaker(supabase, job, activeProviders);
       results.push(result);
     }
 
     const executionTime = Date.now() - startTime;
 
-    // 3. Log de Observabilidade
+    // 3. HEALTH LOGGING
     await supabase.from("system_health_logs").insert({
       module: 'worker',
       stage: 'job_processing',
       event_type: 'success',
       execution_time_ms: executionTime,
-      message: `Processados ${results.length} jobs.`,
-      metadata: { results }
+      message: `Processados ${results.length} jobs com Circuit Breaker ativo.`,
+      metadata: { results, activeProviders }
     });
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        processed: results.length,
-        results,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      JSON.stringify({ success: true, processed: results.length, results }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    const executionTime = Date.now() - startTime;
     console.error(`[worker-error] ${error.message}`);
-
     return new Response(
-      JSON.stringify({
-        success: false,
-        error: String(error.message || error),
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      JSON.stringify({ success: false, error: String(error.message || error) }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
+
+async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProviders: string[]) {
+  // Tentar apenas provedores saudáveis
+  const providersToTry = PROVIDERS.filter(p => healthyProviders.includes(p));
+  
+  if (providersToTry.length === 0) {
+    await supabase.from("creative_jobs").update({
+      status: 'failed',
+      error_message: 'Nenhum provedor de IA disponível (Circuit Breaker Tripped).'
+    }).eq('id', job.id);
+    return { jobId: job.id, success: false, reason: 'circuit_breaker' };
+  }
+
+  for (const provider of providersToTry) {
+    try {
+      const imageUrl = await generateImageWithProvider(provider, job);
+      
+      await supabase.from("creative_jobs").update({
+        status: "completed",
+        provider,
+        image_url: imageUrl,
+        completed_at: new Date().toISOString()
+      }).eq("id", job.id);
+
+      // Event Sourcing
+      await supabase.from("creative_system_events").insert({
+        event_type: 'job_completed',
+        aggregate_id: job.batch_id,
+        user_id: job.user_id,
+        payload: { job_id: job.id, provider }
+      });
+
+      return { jobId: job.id, success: true, provider };
+    } catch (error) {
+      // Track error for Circuit Breaker
+      await supabase.rpc('track_provider_error_v2', {
+        p_provider: provider,
+        p_error_msg: error.message
+      });
+    }
+  }
+
+  return { jobId: job.id, success: false, reason: 'all_providers_failed' };
+}
+
 
 
 async function processJob(supabase: any, job: any) {
