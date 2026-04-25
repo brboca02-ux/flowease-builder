@@ -29,8 +29,8 @@ import {
 } from "@/stores/revisaoHumanaStore";
 import { useRevisaoSync } from "@/hooks/useRevisaoSync";
 
-export function RevisaoHumanaBlock() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function RevisaoHumanaBlock({ initialSelectedId }: { initialSelectedId?: string }) {
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId || null);
 
   const fetchItems = useRevisaoHumanaStore((s) => s.fetchItems);
   const isLoading = useRevisaoHumanaStore((s) => s.isLoading);
