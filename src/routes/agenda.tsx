@@ -88,9 +88,9 @@ function AgendaLayout() {
   return (
     <div className="flex h-screen flex-col bg-background">
       {isAnonymous && (
-        <div className="bg-primary/10 px-4 py-1 text-center text-[10px] font-medium text-primary">
-          Modo visitante ativo — algumas funcionalidades podem ser limitadas. 
-          <Link to="/login" className="ml-1 underline">Fazer login</Link>
+        <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20">
+          ✨ Modo visitante ativo — alterações salvas neste dispositivo. 
+          <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors">Sincronizar Conta</Link>
         </div>
       )}
       {/* Header — fixed, never scrolls */}
@@ -116,8 +116,10 @@ function AgendaLayout() {
               Make.com não conectado
             </span>
           )}
-          <span className="hidden text-xs text-muted-foreground md:inline">{user?.email || "Visitante"}</span>
-          <Button variant="ghost" size="sm" onClick={() => void signOut()} title="Sair">
+          <span className="hidden text-xs font-medium text-muted-foreground md:inline">
+            {isAnonymous ? "Sessão Visitante" : user?.email}
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => void signOut()} title={isAnonymous ? "Limpar Sessão" : "Sair"}>
             <LogOut className="size-4" />
           </Button>
         </div>

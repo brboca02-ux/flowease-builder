@@ -78,8 +78,9 @@ export function useAceleraBatch() {
     pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos (${payload.useAI ? 'com IA' : 'motor determinístico'})...` });
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Não autenticado");
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) throw new Error("Não foi possível iniciar sessão de visitante.");
 
       // 1. Verificação Preventiva de Rate Limit Interno
       const { data: canGenerate, error: limitErr } = await supabase.rpc('check_user_generation_limit', {
@@ -218,10 +219,10 @@ export function useAceleraBatch() {
 
 // Funções de compatibilidade para não quebrar outros arquivos
 export async function uploadReferenceImage(file: File): Promise<string> {
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData?.user) throw new Error("Sessão inválida.");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error("Sessão inválida.");
   
-  const path = `${userData.user.id}/refs/${Date.now()}-${file.name}`;
+  const path = `${session.user.id}/refs/${Date.now()}-${file.name}`;
   const { error } = await supabase.storage.from("acelera-creatives").upload(path, file);
   if (error) throw error;
 
