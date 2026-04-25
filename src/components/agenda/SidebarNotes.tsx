@@ -70,7 +70,7 @@ export function SidebarNotes({ stats }: { stats: Stats }) {
         <ul className="space-y-1.5 text-xs">
           <li>
             <Link
-              to="/agenda/rascunhos"
+              to="/agenda/acelera-ia"
               className="-mx-2 flex items-center justify-between rounded-md px-2 py-1 transition hover:bg-muted"
               title="Ver todos os rascunhos"
             >
