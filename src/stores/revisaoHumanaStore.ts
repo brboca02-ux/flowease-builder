@@ -694,7 +694,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   regenerateBlock: async (id, type, instruction) => {
     const cur = get().items[id];
     const state = get();
-    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
+    if (!cur || !cur.creativeVariation || !cur.creativeOptions) return { ok: false, reason: "not_found", message: "Item não encontrado", remaining: 0 };
     
     const blockKey = `${id}-${type}`;
     set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: true } }));
