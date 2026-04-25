@@ -309,9 +309,11 @@ export type Database = {
           completed_jobs: number
           count: number
           created_at: string | null
+          expires_at: string | null
           failed_jobs: number
           id: string
           idempotency_key: string | null
+          migrated_from_anon: boolean | null
           parent_batch_id: string | null
           prompt: string
           reference_image_url: string | null
@@ -325,9 +327,11 @@ export type Database = {
           completed_jobs?: number
           count?: number
           created_at?: string | null
+          expires_at?: string | null
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          migrated_from_anon?: boolean | null
           parent_batch_id?: string | null
           prompt: string
           reference_image_url?: string | null
@@ -341,9 +345,11 @@ export type Database = {
           completed_jobs?: number
           count?: number
           created_at?: string | null
+          expires_at?: string | null
           failed_jobs?: number
           id?: string
           idempotency_key?: string | null
+          migrated_from_anon?: boolean | null
           parent_batch_id?: string | null
           prompt?: string
           reference_image_url?: string | null
@@ -362,6 +368,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      creative_brands: {
+        Row: {
+          created_at: string | null
+          font_family: string | null
+          id: string
+          is_default: boolean | null
+          logo_url: string | null
+          name: string
+          primary_color: string | null
+          secondary_color: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          font_family?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          font_family?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_url?: string | null
+          name?: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       creative_draft_versions: {
         Row: {
@@ -407,6 +449,7 @@ export type Database = {
           alerts: string[] | null
           base_prompt: string | null
           batch_id: string | null
+          brand_id: string | null
           category: string | null
           confidence_score: number | null
           consumed_at: string | null
@@ -420,12 +463,14 @@ export type Database = {
           creative_type: string | null
           creative_variation: Json | null
           cta: string | null
+          expires_at: string | null
           fallback_count: number | null
           format: string | null
           id: string
           idempotency_key: string | null
           last_ai_error: string | null
           metadata: Json | null
+          migrated_from_anon: boolean | null
           offer: string | null
           origin_screen: string | null
           pipeline_stage: string | null
@@ -434,6 +479,7 @@ export type Database = {
           prompt_auto_generated: boolean | null
           reference_image_url: string | null
           regen_count: number | null
+          render_config: Json | null
           schedule_payload: Json | null
           scheduled_for: string | null
           score: number | null
@@ -442,6 +488,7 @@ export type Database = {
           source_post_id: string | null
           status: string
           suggestions: string[] | null
+          template_id: string | null
           thumbnail: string | null
           title: string | null
           updated_at: string
@@ -455,6 +502,7 @@ export type Database = {
           alerts?: string[] | null
           base_prompt?: string | null
           batch_id?: string | null
+          brand_id?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -468,12 +516,14 @@ export type Database = {
           creative_type?: string | null
           creative_variation?: Json | null
           cta?: string | null
+          expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
           metadata?: Json | null
+          migrated_from_anon?: boolean | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -482,6 +532,7 @@ export type Database = {
           prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
           regen_count?: number | null
+          render_config?: Json | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
@@ -490,6 +541,7 @@ export type Database = {
           source_post_id?: string | null
           status?: string
           suggestions?: string[] | null
+          template_id?: string | null
           thumbnail?: string | null
           title?: string | null
           updated_at?: string
@@ -503,6 +555,7 @@ export type Database = {
           alerts?: string[] | null
           base_prompt?: string | null
           batch_id?: string | null
+          brand_id?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -516,12 +569,14 @@ export type Database = {
           creative_type?: string | null
           creative_variation?: Json | null
           cta?: string | null
+          expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
           metadata?: Json | null
+          migrated_from_anon?: boolean | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -530,6 +585,7 @@ export type Database = {
           prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
           regen_count?: number | null
+          render_config?: Json | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
@@ -538,6 +594,7 @@ export type Database = {
           source_post_id?: string | null
           status?: string
           suggestions?: string[] | null
+          template_id?: string | null
           thumbnail?: string | null
           title?: string | null
           updated_at?: string
@@ -555,6 +612,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "creative_drafts_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "creative_brands"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "creative_drafts_source_post_id_fkey"
             columns: ["source_post_id"]
             isOneToOne: false
@@ -568,6 +632,13 @@ export type Database = {
             referencedRelation: "recommended_bases"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "creative_drafts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "creative_templates"
+            referencedColumns: ["id"]
+          },
         ]
       }
       creative_job_items: {
@@ -576,12 +647,16 @@ export type Database = {
           created_at: string
           error_code: string | null
           error_message: string | null
+          expires_at: string | null
           id: string
           image_url: string | null
           job_id: string
+          migrated_from_anon: boolean | null
           prompt: string
+          render_output: string | null
           slot_index: number
           status: string
+          template_id: string | null
           updated_at: string
           user_id: string
           variation: string | null
@@ -591,12 +666,16 @@ export type Database = {
           created_at?: string
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           id?: string
           image_url?: string | null
           job_id: string
+          migrated_from_anon?: boolean | null
           prompt: string
+          render_output?: string | null
           slot_index: number
           status?: string
+          template_id?: string | null
           updated_at?: string
           user_id: string
           variation?: string | null
@@ -606,12 +685,16 @@ export type Database = {
           created_at?: string
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           id?: string
           image_url?: string | null
           job_id?: string
+          migrated_from_anon?: boolean | null
           prompt?: string
+          render_output?: string | null
           slot_index?: number
           status?: string
+          template_id?: string | null
           updated_at?: string
           user_id?: string
           variation?: string | null
@@ -622,6 +705,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "creative_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_job_items_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "creative_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -679,12 +769,14 @@ export type Database = {
           draft_id: string | null
           error_code: string | null
           error_message: string | null
+          expires_at: string | null
           failed: number
           finished_at: string | null
           id: string
           idempotency_key: string
           last_heartbeat_at: string | null
           layout_spec: Json
+          migrated_from_anon: boolean | null
           priority: number | null
           prompt_version: string
           slot_index: number | null
@@ -702,12 +794,14 @@ export type Database = {
           draft_id?: string | null
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           failed?: number
           finished_at?: string | null
           id?: string
           idempotency_key: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          migrated_from_anon?: boolean | null
           priority?: number | null
           prompt_version?: string
           slot_index?: number | null
@@ -725,12 +819,14 @@ export type Database = {
           draft_id?: string | null
           error_code?: string | null
           error_message?: string | null
+          expires_at?: string | null
           failed?: number
           finished_at?: string | null
           id?: string
           idempotency_key?: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          migrated_from_anon?: boolean | null
           priority?: number | null
           prompt_version?: string
           slot_index?: number | null
@@ -811,6 +907,42 @@ export type Database = {
           id?: number
           payload?: Json | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      creative_templates: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          format: string
+          id: string
+          is_active: boolean | null
+          layout_definition: Json
+          name: string
+          slug: string
+          thumbnail_url: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          layout_definition: Json
+          name: string
+          slug: string
+          thumbnail_url?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_active?: boolean | null
+          layout_definition?: Json
+          name?: string
+          slug?: string
+          thumbnail_url?: string | null
         }
         Relationships: []
       }
@@ -968,6 +1100,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      generation_quotas: {
+        Row: {
+          created_at: string | null
+          daily_batch_count: number | null
+          hourly_batch_count: number | null
+          id: string
+          is_anonymous: boolean | null
+          last_reset_at: string | null
+          max_daily_quota: number | null
+          max_hourly_quota: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          daily_batch_count?: number | null
+          hourly_batch_count?: number | null
+          id?: string
+          is_anonymous?: boolean | null
+          last_reset_at?: string | null
+          max_daily_quota?: number | null
+          max_hourly_quota?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          daily_batch_count?: number | null
+          hourly_batch_count?: number | null
+          id?: string
+          is_anonymous?: boolean | null
+          last_reset_at?: string | null
+          max_daily_quota?: number | null
+          max_hourly_quota?: number | null
+          user_id?: string
+        }
+        Relationships: []
       }
       hashtag_clusters: {
         Row: {
@@ -1673,6 +1841,39 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_activity_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          fingerprint: string | null
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          resource_type: string | null
+          session_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          fingerprint?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          resource_type?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          fingerprint?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          resource_type?: string | null
+          session_id?: string | null
+        }
+        Relationships: []
+      }
       workflow_executions: {
         Row: {
           created_at: string
@@ -1852,6 +2053,7 @@ export type Database = {
         Args: { p_batch_size?: number }
         Returns: boolean
       }
+      check_usage_quota: { Args: never; Returns: boolean }
       check_user_generation_limit: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -1922,7 +2124,9 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      cleanup_anonymous_data: { Args: never; Returns: number }
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
+      cleanup_expired_visitor_data: { Args: never; Returns: undefined }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
       disable_protection_mode: { Args: { p_reason: string }; Returns: boolean }
@@ -1960,6 +2164,10 @@ export type Database = {
           p_module: string
           p_stage: string
         }
+        Returns: undefined
+      }
+      migrate_anonymous_data: {
+        Args: { new_id: string; old_id: string }
         Returns: undefined
       }
       reconcile_system_states: { Args: never; Returns: Json }
