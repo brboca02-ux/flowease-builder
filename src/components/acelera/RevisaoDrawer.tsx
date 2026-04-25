@@ -529,8 +529,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                           variant="ghost"
                           className="size-6 text-white/40 hover:text-violet-400"
                           onClick={() => regenerateBlock(current.id, block.type)}
+                          disabled={isRegeneratingByBlockId[`${current.id}-${block.type}`]}
                         >
-                          <RefreshCw className="size-3" />
+                          <RefreshCw className={`size-3 ${isRegeneratingByBlockId[`${current.id}-${block.type}`] ? 'animate-spin' : ''}`} />
                         </Button>
                       )}
                     </div>
