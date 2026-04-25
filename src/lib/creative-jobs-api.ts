@@ -324,7 +324,39 @@ export function useRetryCreativeJobItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (args: { jobId: string; slotIndex: number }) => {
-      return await retryCreativeJobItem({ data: args });
+      const { data: auth } = await supabase.auth.getUser();
+      const userId = auth.user?.id;
+
+      const { data: job, error: jobErr } = await supabase
+        .from("creative_jobs")
+        .select("id, user_id, status")
+        .eq("id", args.jobId)
+        .maybeSingle();
+      if (jobErr) throw jobErr;
+      if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
+
+      const { error: updErr } = await supabase
+        .from("creative_job_items")
+        .update({ status: "queued", error_code: null, error_message: null })
+        .eq("job_id", args.jobId)
+        .eq("slot_index", args.slotIndex);
+      if (updErr) throw updErr;
+
+      if (["completed", "partial_success", "failed"].includes(job.status)) {
+        await supabase
+          .from("creative_jobs")
+          .update({ status: "queued", finished_at: null, error_code: null, error_message: null })
+          .eq("id", args.jobId);
+      }
+
+      await supabase.from("creative_job_logs").insert({
+        user_id: userId as any,
+        job_id: args.jobId,
+        event: "item_retry_requested",
+        payload: { slot_index: args.slotIndex },
+      } as any);
+
+      return { ok: true };
     },
     onSuccess: (_d, args) => {
       void qc.invalidateQueries({ queryKey: ["creative-job", args.jobId] });
