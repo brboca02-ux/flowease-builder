@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 /**
  * TrendCaptureEngine Module
  * 
@@ -32,13 +34,14 @@ export class TrendCaptureEngine {
    */
   public async fetchNews(): Promise<RawTrend[]> {
     try {
-      // No frontend, chamamos uma edge function para evitar CORS e bloqueios
-      // Aqui simulamos a normalização dos dados vindos do backend
-      const response = await fetch("/api/collect-viral-news");
-      if (!response.ok) return [];
-      const data = await response.json();
+      // Coleta notícias da edge function implantada
+      const { data: newsItems, error } = await supabase.functions.invoke("collect-viral-news");
+      if (error || !newsItems) {
+        console.error("Erro ao buscar notícias da edge function:", error);
+        return [];
+      }
       
-      return data.map((item: any) => ({
+      return (newsItems as any[]).map((item: any) => ({
         termo: item.title,
         origem: "news" as const,
         data: item.publishedAt,
