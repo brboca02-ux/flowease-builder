@@ -37,6 +37,8 @@ import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
+import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
+import { TemplateConfigEditor } from "./TemplateConfigEditor";
 
 // Code splitting: modais só baixam quando o usuário decide abrir.
 const PromptPreviewModal = lazy(() =>
