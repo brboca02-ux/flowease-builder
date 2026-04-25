@@ -31,6 +31,17 @@ export interface ValidationData {
   timestamp: string;
 }
 
+export interface E2EMetrics {
+  success_rate_24h: number;
+  avg_time_ms: number;
+  step_failures: Record<string, number>;
+  last_run?: {
+    status: "OK" | "FAILED" | "PARTIAL";
+    created_at: string;
+    failed_step: string | null;
+  };
+}
+
 export interface HealthData {
   user: {
     id: string;
@@ -81,12 +92,14 @@ export interface HealthData {
   }>;
   last_updated: string;
   validation?: ValidationData;
+  e2e?: E2EMetrics;
 }
 
 export async function getHealthDashboardData(): Promise<HealthData> {
-  const [dashboardResponse, validationResponse] = await Promise.all([
+  const [dashboardResponse, validationResponse, e2eResponse] = await Promise.all([
     supabase.rpc('get_system_health_dashboard'),
-    supabase.rpc('validate_system_integrations')
+    supabase.rpc('validate_system_integrations'),
+    supabase.rpc('get_e2e_stability_metrics')
   ]);
   
   if (dashboardResponse.error) {
@@ -97,6 +110,9 @@ export async function getHealthDashboardData(): Promise<HealthData> {
   const data = (dashboardResponse.data as unknown) as HealthData;
   if (!validationResponse.error) {
     data.validation = (validationResponse.data as unknown) as ValidationData;
+  }
+  if (!e2eResponse.error) {
+    data.e2e = (e2eResponse.data as unknown) as E2EMetrics;
   }
 
   return data;
