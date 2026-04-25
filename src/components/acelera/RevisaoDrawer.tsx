@@ -651,11 +651,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
+          </div>
         </div>
-      </div>
 
-      {/* Footer fixo */}
-      <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
+        {/* Footer fixo */}
+        <div className="sticky bottom-0 space-y-2 border-t border-white/10 bg-slate-950/95 p-4 backdrop-blur">
           {isScheduled ? (
             <div className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-[11px] text-sky-100">
               <strong className="font-bold">Item agendado.</strong> Para alterá-lo,
