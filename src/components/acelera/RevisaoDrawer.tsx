@@ -56,6 +56,7 @@ import {
   type ReviewItem,
 } from "@/stores/revisaoHumanaStore";
 import { validateForApproval, calculateBlockScore, detectGenericText } from "@/lib/creative-analysis";
+import { supabase } from "@/integrations/supabase/client";
 
 type Props = {
   item: ReviewItem | null;
