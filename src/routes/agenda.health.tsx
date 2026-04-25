@@ -38,18 +38,25 @@ function HealthDashboard() {
   const [refreshInterval, setRefreshInterval] = useState(30000);
   const navigate = useNavigate();
 
+  const [overrideMode, setOverrideMode] = useState(false);
+
   const refreshData = async () => {
     setLoading(true);
     try {
+      const { data: settings } = await supabase.from('system_settings').select('value').eq('key', 'system_override_mode').single();
+      const isOverride = (settings?.value as unknown as boolean) || false;
+      setOverrideMode(isOverride);
+
       const result = await getHealthDashboardData();
       setData(result);
       setLastRefreshed(new Date());
     } catch (error: any) {
       console.error("Failed to fetch health data:", error);
-      if (error?.message?.includes("Acesso negado")) {
+      // Only navigate away if it's truly restricted and not in override mode
+      if (error?.message?.includes("Acesso negado") && !overrideMode) {
         toast.error("Acesso Restrito: Apenas administradores.");
         navigate({ to: "/agenda" });
-      } else {
+      } else if (!data) {
         toast.error("Erro ao carregar diagnóstico real.");
       }
     } finally {
