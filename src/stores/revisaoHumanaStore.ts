@@ -124,9 +124,11 @@ export type RegenerateResult =
   | { ok: true; item: ReviewItem; remaining: number }
   | {
       ok: false;
-      reason: "limit" | "not_found" | "frozen" | "credit_exhausted" | "error";
+      reason: "limit" | "not_found" | "frozen" | "credit_exhausted" | "rate_limited" | "error";
       message: string;
       remaining: number;
+      retryAfterSeconds?: number;
+      fallbackUsed?: boolean;
     };
 
 type State = {
@@ -135,6 +137,11 @@ type State = {
   syncTick: number;
   lastSync: number;
   isLoading: boolean;
+  // IA Monitoring & Backoff
+  lastAiError: string | null;
+  aiAttempts: number;
+  aiCooldownUntil: number | null;
+  fallbackUsedCount: number;
 };
 
 type Actions = {
@@ -304,6 +311,10 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
   syncTick: 0,
   lastSync: Date.now(),
   isLoading: false,
+  lastAiError: null,
+  aiAttempts: 0,
+  aiCooldownUntil: null,
+  fallbackUsedCount: 0,
 
   fetchItems: async () => {
     set({ isLoading: true });

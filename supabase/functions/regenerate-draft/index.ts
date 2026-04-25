@@ -62,7 +62,10 @@ Variante sugerida (seed): ${seed}`;
       return new Response(
         JSON.stringify({
           error: "rate_limited",
-          message: "Muitas regenerações em sequência. Aguarde alguns segundos e tente novamente.",
+          message: "A IA atingiu o limite temporário. Geramos uma versão local para você continuar.",
+          retryAfterSeconds: 60,
+          providerStatus: "rate_limited",
+          fallbackAvailable: true
         }),
         { status: 429, headers: { ...CORS, "Content-Type": "application/json" } }
       );
@@ -72,7 +75,9 @@ Variante sugerida (seed): ${seed}`;
       return new Response(
         JSON.stringify({
           error: "payment_required",
-          message: "Créditos de IA esgotados. Adicione créditos para continuar.",
+          message: "Provedor indisponível por crédito. Usamos geração local temporariamente.",
+          providerStatus: "insufficient_credits",
+          fallbackAvailable: true
         }),
         { status: 402, headers: { ...CORS, "Content-Type": "application/json" } }
       );
@@ -84,7 +89,9 @@ Variante sugerida (seed): ${seed}`;
       return new Response(
         JSON.stringify({
           error: "ai_gateway_error",
-          message: `Falha no provedor de IA (${aiRes.status}). Tente novamente em instantes.`,
+          message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
+          providerStatus: `error_${aiRes.status}`,
+          fallbackAvailable: true
         }),
         { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
       );
