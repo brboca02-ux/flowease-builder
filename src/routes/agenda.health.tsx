@@ -528,24 +528,24 @@ function HealthMetricCard({ title, value, description, icon, trend }: { title: s
   );
 }
 
-function ActionButton({ label, icon, description, onClick, disabled, variant = "outline" }: { label: string, icon: React.ReactNode, description: string, onClick?: () => void, disabled?: boolean, variant?: "outline" | "destructive-outline" }) {
+function ActionButton({ label, icon, description, onClick, disabled, loading, variant = "outline" }: { label: string, icon: React.ReactNode, description: string, onClick?: () => void, disabled?: boolean, loading?: boolean, variant?: "outline" | "destructive-outline" }) {
   const isDestructive = variant === "destructive-outline";
   
   return (
     <button 
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || loading}
       className={`w-full flex items-start gap-3 p-3 rounded-lg border transition-all text-left group
-        ${disabled ? 'opacity-50 cursor-not-allowed bg-muted/50' : isDestructive ? 'hover:bg-destructive/5 hover:border-destructive border-border' : 'hover:bg-primary/5 hover:border-primary border-border'}
+        ${(disabled || loading) ? 'opacity-50 cursor-not-allowed bg-muted/50' : isDestructive ? 'hover:bg-destructive/5 hover:border-destructive border-border' : 'hover:bg-primary/5 hover:border-primary border-border'}
       `}
     >
-      <div className={`p-2 rounded-md ${disabled ? 'bg-muted text-muted-foreground' : isDestructive ? 'bg-destructive/10 text-destructive group-hover:scale-110 transition-transform' : 'bg-primary/10 text-primary group-hover:scale-110 transition-transform'}`}>
-        {icon}
+      <div className={`p-2 rounded-md ${(disabled || loading) ? 'bg-muted text-muted-foreground' : isDestructive ? 'bg-destructive/10 text-destructive group-hover:scale-110 transition-transform' : 'bg-primary/10 text-primary group-hover:scale-110 transition-transform'}`}>
+        {loading ? <RefreshCcw className="size-4 animate-spin" /> : icon}
       </div>
       <div className="flex-1 overflow-hidden">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold truncate">{label}</span>
-          <ArrowRight className={`size-3 transition-transform ${disabled ? 'hidden' : 'group-hover:translate-x-1'}`} />
+          {!loading && <ArrowRight className={`size-3 transition-transform ${disabled ? 'hidden' : 'group-hover:translate-x-1'}`} />}
         </div>
         <p className="text-[10px] text-muted-foreground truncate">{description}</p>
       </div>
