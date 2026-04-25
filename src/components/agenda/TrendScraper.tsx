@@ -197,7 +197,7 @@ export function TrendScraper() {
     toast.info("Pesquisa aberta em nova aba. Copie a URL desejada e cole abaixo.");
   }
 
-  function handleStart() {
+  async function handleStart() {
     if (!url.trim()) {
       handleQuickSearch("google");
       return;
@@ -208,6 +208,31 @@ export function TrendScraper() {
       toast.error("URL inválida. Se preferir, deixe em branco para pesquisar.");
       return;
     }
+    
+    // Deterministic Scrape (NO AI)
+    try {
+      await deterministicScrape(url.trim());
+      toast.success("Dados extraídos com sucesso!");
+    } catch (e) {
+      // O erro é tratado pelo hook, mas mostramos o toast
+      toast.error("Falha na extração automática. Tente o modo manual.");
+    }
+  }
+
+  async function handleManualScrape() {
+    if (!rawText.trim()) {
+      toast.error("Cole o texto da página primeiro.");
+      return;
+    }
+    try {
+      await deterministicScrape(undefined, rawText.trim());
+      toast.success("Dados extraídos do texto manual!");
+    } catch (e) {
+      toast.error("Erro ao processar texto manual.");
+    }
+  }
+
+  function handleStartAI() {
     if (keywordsAlvo.length < 3) {
       toast.error("Selecione pelo menos 3 tags de monitoramento");
       return;
