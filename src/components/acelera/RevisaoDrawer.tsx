@@ -668,43 +668,37 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             )
           )}
           {!isScheduled && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleEditCopy}
                 disabled={submitting || editing || isFrozen}
-                className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                className="w-full border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
               >
-                <PencilLine className="mr-1.5 size-3.5" /> Editar
+                <PencilLine className="mr-1.5 size-3.5" /> Editar Texto
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleRegenerate(false)}
-                disabled={submitting || !canRegenerate}
-                title={
-                  canRegenerate
-                    ? `Regenerar (${regenRemaining} restantes)`
-                    : "Limite atingido"
-                }
-                className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
-              >
-                <RefreshCw className="mr-1.5 size-3.5" />
-                Regenerar
-                <span className="ml-1 rounded-full bg-violet-500/30 px-1 font-mono text-[9px] tabular-nums">
-                  {regenRemaining}
-                </span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCreateVariation}
-                disabled={submitting || isFrozen}
-                className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
-              >
-                <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleRegenerate(false)}
+                  disabled={submitting || !canRegenerate}
+                  className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100"
+                >
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                  Regenerar IA
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCreateVariation}
+                  disabled={submitting || isFrozen}
+                  className="border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20 hover:text-fuchsia-100"
+                >
+                  <CopyIcon className="mr-1.5 size-3.5" /> Variação A/B
+                </Button>
+              </div>
             </div>
           )}
           <div className={isScheduled ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
