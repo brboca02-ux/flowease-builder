@@ -88,12 +88,12 @@ Variante sugerida (seed): ${seed}`;
       console.error("AI Gateway error", aiRes.status, errText);
       return new Response(
         JSON.stringify({
-          error: "ai_gateway_error",
-          message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
+          error: aiRes.status === 402 ? "payment_required" : aiRes.status === 429 ? "rate_limited" : "ai_gateway_error",
+          message: aiRes.status === 500 ? "Falha inesperada. Salvamos seu progresso e você pode tentar novamente." : "Erro na comunicação com o provedor de IA.",
           providerStatus: `error_${aiRes.status}`,
           fallbackAvailable: true
         }),
-        { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
+        { status: aiRes.status >= 500 ? 502 : aiRes.status, headers: { ...CORS, "Content-Type": "application/json" } }
       );
     }
 
