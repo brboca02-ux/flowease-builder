@@ -775,6 +775,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
           } else if (!res.ok) {
             const nextState = { 
               lastAiError: "error",
+              aiAttempts: state.aiAttempts,
               aiCooldownUntil: Date.now() + (60 * 1000) // 60s pause
             };
             set(nextState);
