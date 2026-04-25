@@ -148,10 +148,10 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const ageMin = Math.max(0, Math.floor((Date.now() - current.sentAt) / 60_000));
 
   const isFrozen =
-    current.lifecycle === "agendado" ||
-    current.lifecycle === "aprovado" ||
-    current.lifecycle === "rejeitado";
-  const isScheduled = current.lifecycle === "agendado" && current.scheduledFor;
+    current.lifecycle === "scheduled" ||
+    current.lifecycle === "approved" ||
+    current.lifecycle === "failed";
+  const isScheduled = current.lifecycle === "scheduled" && current.scheduledFor;
   const regenRemaining = Math.max(0, MAX_REGENERATIONS - current.regenCount);
   const canRegenerate = !isFrozen && regenRemaining > 0;
   const lowScore = current.score < 50;

@@ -455,7 +455,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
       const { data, error } = await supabase
         .from("creative_drafts")
-        .insert(toDbRow(item, user.id))
+        .insert([toDbRow(item, user.id)]) // Wrap in array
         .select()
         .single();
 
@@ -592,7 +592,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
       const { error } = await supabase
         .from("creative_drafts")
-        .update(toDbRow(updated, user.id))
+        .update(toDbRow(updated, user.id) as any) // Cast as any for update
         .eq("id", id);
 
       if (error) throw error;
