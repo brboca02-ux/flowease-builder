@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Post = Database["public"]["Tables"]["instagram_posts"]["Row"];
