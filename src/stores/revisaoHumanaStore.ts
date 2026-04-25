@@ -760,6 +760,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
           } else if (res.status === 402) {
             const nextState = { 
               lastAiError: "credit_exhausted",
+              aiAttempts: state.aiAttempts,
               aiCooldownUntil: Date.now() + (1800 * 1000) // 30 min pause
             };
             set(nextState);
