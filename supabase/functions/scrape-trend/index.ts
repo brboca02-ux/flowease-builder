@@ -448,7 +448,7 @@ const TOOL_EXTRACT: ToolDef = {
 const TOOL_ANALYZE: ToolDef = {
   name: "analyze_trend",
   description:
-    "Análise estratégica DSV: 10 insights ancorados em dores, mostrando por que a DSV deve agir ANTES do pagamento ao banco.",
+    "Análise estratégica DSV: insights, ângulo e nível de consciência baseados nas dores detectadas.",
   parameters: {
     type: "object",
     properties: {
@@ -459,7 +459,12 @@ const TOOL_ANALYZE: ToolDef = {
       },
       angulo: {
         type: "string",
-        enum: ["polêmico", "educativo", "alerta", "oportunidade"],
+        enum: ["medo", "urgência", "oportunidade", "educativo", "alerta", "polêmico"],
+      },
+      nivel_consciencia: {
+        type: "string",
+        enum: ["inconsciente", "consciente_problema", "consciente_solucao", "consciente_produto", "totalmente_consciente"],
+        description: "Nível de consciência do público de Eugene Schwartz."
       },
       nivel_viral: { type: "string", enum: ["baixo", "médio", "alto"] },
       publico_ideal: { type: "string", description: "Quem é o público-alvo desse conteúdo (1 linha)" },
@@ -478,7 +483,7 @@ const TOOL_ANALYZE: ToolDef = {
         minItems: 10,
         maxItems: 10,
         description:
-          "EXATAMENTE 10 insights. Cada item liga um FATO da matéria a uma DOR detectada e mostra por que o devedor precisa procurar a DSV ANTES de pagar o banco.",
+          "EXATAMENTE 10 insights estratégicos ancorados no texto.",
         items: {
           type: "object",
           properties: {
@@ -489,12 +494,12 @@ const TOOL_ANALYZE: ToolDef = {
             dor_relacionada: {
               type: "string",
               description:
-                "Uma das KEYWORDS_ALVO/dores_detectadas. Use exatamente um termo da lista.",
+                "Uma das KEYWORDS_ALVO.",
             },
             por_que_dsv_antes: {
               type: "string",
               description:
-                "Frase específica explicando por que esse fato reforça a necessidade de agir com a DSV ANTES de pagar o banco. Mencione consequência concreta (ex.: juros mantidos, perda de score, risco de novo bloqueio).",
+                "Frase específica explicando por que agir com a DSV ANTES de pagar o banco.",
             },
             gatilho_emocional: {
               type: "string",
@@ -508,6 +513,7 @@ const TOOL_ANALYZE: ToolDef = {
     required: [
       "palavras_chave",
       "angulo",
+      "nivel_consciencia",
       "nivel_viral",
       "publico_ideal",
       "insight",
