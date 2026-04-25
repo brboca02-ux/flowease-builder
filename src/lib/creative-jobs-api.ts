@@ -380,16 +380,16 @@ export function useCreativeAnalytics() {
   return useMemo(
     () => ({
       track: (event: string, payload?: Record<string, unknown>, ids?: { jobId?: string; draftId?: string }) => {
-        const { data: auth } = supabase.auth.onAuthStateChange((_event, session) => {
-          const userId = session?.user?.id;
-          void supabase.from("creative_job_logs").insert({
-            user_id: userId as any,
+        void (async () => {
+          const { data: auth } = await supabase.auth.getUser();
+          await supabase.from("creative_job_logs").insert({
+            user_id: auth.user?.id as any,
             job_id: ids?.jobId ?? null,
             draft_id: ids?.draftId ?? null,
             event: event as any,
             payload: (payload ?? {}) as any,
-          }).catch(() => {});
-        });
+          } as any);
+        })();
       },
     }),
     [],
