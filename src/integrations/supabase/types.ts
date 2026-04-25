@@ -318,6 +318,7 @@ export type Database = {
           total_jobs: number
           updated_at: string | null
           user_id: string | null
+          user_priority: number | null
         }
         Insert: {
           completed_jobs?: number
@@ -332,6 +333,7 @@ export type Database = {
           total_jobs?: number
           updated_at?: string | null
           user_id?: string | null
+          user_priority?: number | null
         }
         Update: {
           completed_jobs?: number
@@ -346,6 +348,7 @@ export type Database = {
           total_jobs?: number
           updated_at?: string | null
           user_id?: string | null
+          user_priority?: number | null
         }
         Relationships: []
       }
@@ -667,6 +670,7 @@ export type Database = {
           idempotency_key: string
           last_heartbeat_at: string | null
           layout_spec: Json
+          priority: number | null
           prompt_version: string
           slot_index: number | null
           started_at: string | null
@@ -688,6 +692,7 @@ export type Database = {
           idempotency_key: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          priority?: number | null
           prompt_version?: string
           slot_index?: number | null
           started_at?: string | null
@@ -709,6 +714,7 @@ export type Database = {
           idempotency_key?: string
           last_heartbeat_at?: string | null
           layout_spec?: Json
+          priority?: number | null
           prompt_version?: string
           slot_index?: number | null
           started_at?: string | null
@@ -1785,6 +1791,10 @@ export type Database = {
       }
     }
     Functions: {
+      check_user_generation_limit: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       claim_creative_jobs: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {
