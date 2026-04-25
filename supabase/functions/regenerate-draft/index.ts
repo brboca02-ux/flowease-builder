@@ -111,7 +111,8 @@ Deno.serve(async (req) => {
       JSON.stringify({
         ok: true,
         next: {
-          copy: parsed.copy
+          copy: block_type ? undefined : parsed.copy,
+          content: block_type ? parsed.content : undefined
         }
       }),
       { headers: { ...CORS, "Content-Type": "application/json" } }
