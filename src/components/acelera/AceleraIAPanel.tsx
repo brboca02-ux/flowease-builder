@@ -130,6 +130,17 @@ export function AceleraIAPanel({
 
   const validation = useMemo(() => {
     const res = validateInputs(setup);
+    
+    if (!selectedTemplate) {
+      res.errors.push("Selecione um template de design para o lote.");
+      res.ok = false;
+    }
+
+    if (!renderConfig.headline) {
+      res.errors.push("Defina a Headline que será aplicada ao layout.");
+      res.ok = false;
+    }
+
     // Se não usar IA, pain e offer são obrigatórios
     if (!useAI) {
       if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
@@ -137,7 +148,7 @@ export function AceleraIAPanel({
       if (res.errors.length > 0) res.ok = false;
     }
     return res;
-  }, [setup, useAI]);
+  }, [setup, useAI, selectedTemplate, renderConfig]);
   
   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
