@@ -142,6 +142,36 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_provider_health: {
+        Row: {
+          cooldown_until: string | null
+          error_count: number | null
+          last_error_at: string | null
+          last_error_code: number | null
+          metadata: Json | null
+          provider_name: string
+          status: string
+        }
+        Insert: {
+          cooldown_until?: string | null
+          error_count?: number | null
+          last_error_at?: string | null
+          last_error_code?: number | null
+          metadata?: Json | null
+          provider_name: string
+          status?: string
+        }
+        Update: {
+          cooldown_until?: string | null
+          error_count?: number | null
+          last_error_at?: string | null
+          last_error_code?: number | null
+          metadata?: Json | null
+          provider_name?: string
+          status?: string
+        }
+        Relationships: []
+      }
       ai_usage_log: {
         Row: {
           called_at: string
@@ -747,8 +777,13 @@ export type Database = {
           cta: string | null
           format: string
           id: string
+          idempotency_key: string | null
+          last_job_error: string | null
           lifecycle: Database["public"]["Enums"]["review_lifecycle"]
           offer: string | null
+          processing_started_at: string | null
+          processing_status: string | null
+          processing_worker_id: string | null
           prompt: string | null
           prompt_auto_generated: boolean | null
           regen_count: number | null
@@ -775,8 +810,13 @@ export type Database = {
           cta?: string | null
           format?: string
           id?: string
+          idempotency_key?: string | null
+          last_job_error?: string | null
           lifecycle?: Database["public"]["Enums"]["review_lifecycle"]
           offer?: string | null
+          processing_started_at?: string | null
+          processing_status?: string | null
+          processing_worker_id?: string | null
           prompt?: string | null
           prompt_auto_generated?: boolean | null
           regen_count?: number | null
@@ -803,8 +843,13 @@ export type Database = {
           cta?: string | null
           format?: string
           id?: string
+          idempotency_key?: string | null
+          last_job_error?: string | null
           lifecycle?: Database["public"]["Enums"]["review_lifecycle"]
           offer?: string | null
+          processing_started_at?: string | null
+          processing_status?: string | null
+          processing_worker_id?: string | null
           prompt?: string | null
           prompt_auto_generated?: boolean | null
           regen_count?: number | null
@@ -1496,6 +1541,48 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_next_creative_job: {
+        Args: { timeout_seconds?: number; worker_id: string }
+        Returns: {
+          alerts: string[] | null
+          category: string
+          copy: string
+          copy_history: string[] | null
+          created_at: string
+          creative_type: string | null
+          cta: string | null
+          format: string
+          id: string
+          idempotency_key: string | null
+          last_job_error: string | null
+          lifecycle: Database["public"]["Enums"]["review_lifecycle"]
+          offer: string | null
+          processing_started_at: string | null
+          processing_status: string | null
+          processing_worker_id: string | null
+          prompt: string | null
+          prompt_auto_generated: boolean | null
+          regen_count: number | null
+          schedule_payload: Json | null
+          scheduled_for: string | null
+          score: number | null
+          score_tone: string | null
+          selected_variant: string | null
+          source_id: string | null
+          suggestions: string[] | null
+          thumbnail: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          variant_copy: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "human_review_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_old_creative_jobs: { Args: never; Returns: number }
       cleanup_old_execution_steps: { Args: never; Returns: undefined }
@@ -1528,6 +1615,10 @@ export type Database = {
       }
       try_lock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
       unlock_workflow: { Args: { _workflow_id: string }; Returns: boolean }
+      update_provider_health: {
+        Args: { p_is_error: boolean; p_name: string; p_status_code: number }
+        Returns: undefined
+      }
       verify_internal_hook_secret: {
         Args: { _candidate: string }
         Returns: boolean
