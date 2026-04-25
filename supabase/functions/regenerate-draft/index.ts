@@ -58,15 +58,36 @@ Variante sugerida (seed): ${seed}`;
       }
     );
 
+    if (aiRes.status === 429) {
+      return new Response(
+        JSON.stringify({
+          error: "rate_limited",
+          message: "Muitas regenerações em sequência. Aguarde alguns segundos e tente novamente.",
+        }),
+        { status: 429, headers: { ...CORS, "Content-Type": "application/json" } }
+      );
+    }
+
     if (aiRes.status === 402) {
-      return new Response(JSON.stringify({ error: "Créditos esgotados." }), {
-        status: 402,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          error: "payment_required",
+          message: "Créditos de IA esgotados. Adicione créditos para continuar.",
+        }),
+        { status: 402, headers: { ...CORS, "Content-Type": "application/json" } }
+      );
     }
 
     if (!aiRes.ok) {
-      throw new Error(`AI Gateway error: ${aiRes.status}`);
+      const errText = await aiRes.text().catch(() => "");
+      console.error("AI Gateway error", aiRes.status, errText);
+      return new Response(
+        JSON.stringify({
+          error: "ai_gateway_error",
+          message: `Falha no provedor de IA (${aiRes.status}). Tente novamente em instantes.`,
+        }),
+        { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
+      );
     }
 
     const aiData = await aiRes.json();
