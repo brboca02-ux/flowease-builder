@@ -154,7 +154,11 @@ export function ViralNewsPanel() {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase">{item.source}</span>
               </div>
-              <Button size="sm" className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider">
+              <Button 
+                size="sm" 
+                className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                onClick={() => handleGeneratePost(item)}
+              >
                 <Instagram className="size-3" /> Gerar Post
                 <ChevronRight className="size-3" />
               </Button>
