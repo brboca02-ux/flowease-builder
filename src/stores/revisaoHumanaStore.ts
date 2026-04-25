@@ -713,7 +713,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     const seed = cur.regenCount + 1;
     let newCopy = "";
     let fallbackUsed = false;
-    let errorInfo: { reason: any, message: string, retryAfter?: number } | null = null;
+    let errorInfo: { reason: any, message: string, retryAfter?: number, statusCode?: number, providerStatus?: string } | null = null;
 
     if (!forceLocal) {
       try {
@@ -729,43 +729,92 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
 
           if (res.status === 429) {
             const attempts = state.aiAttempts + 1;
-            let cooldown = 30;
-            if (attempts === 2) cooldown = 60;
-            if (attempts === 3) cooldown = 120;
-            if (attempts > 3) cooldown = 300; // 5 min
+            const backoffs = [30, 60, 120, 300];
+            const cooldown = backoffs[Math.min(attempts - 1, backoffs.length - 1)];
 
-            set({ 
+            const nextState = { 
               lastAiError: "rate_limited", 
               aiAttempts: attempts,
               aiCooldownUntil: Date.now() + (cooldown * 1000)
-            });
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
 
             errorInfo = { 
               reason: "rate_limited", 
-              message: data.message || "IA atingiu o limite.",
-              retryAfter: cooldown
+              message: "Limite temporário da IA. Continuamos com uma versão local.",
+              retryAfter: cooldown,
+              statusCode: 429,
+              providerStatus: "rate_limited"
             };
           } else if (res.status === 402) {
-            set({ lastAiError: "credit_exhausted" });
-            errorInfo = { reason: "credit_exhausted", message: data.message || "Créditos insuficientes." };
+            const nextState = { 
+              lastAiError: "credit_exhausted",
+              aiCooldownUntil: Date.now() + (1800 * 1000) // 30 min pause
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
+
+            errorInfo = { 
+              reason: "credit_exhausted", 
+              message: "Provedor indisponível por crédito. Usamos geração local temporariamente.",
+              statusCode: 402,
+              providerStatus: "insufficient_credits"
+            };
           } else if (!res.ok) {
-            set({ lastAiError: "error" });
-            errorInfo = { reason: "error", message: data.message || "Falha na IA." };
+            const nextState = { 
+              lastAiError: "error",
+              aiCooldownUntil: Date.now() + (60 * 1000) // 60s pause
+            };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
+
+            errorInfo = { 
+              reason: "error", 
+              message: "Falha inesperada. Salvamos seu progresso e você pode tentar novamente.",
+              statusCode: res.status,
+              providerStatus: data.providerStatus || `error_${res.status}`
+            };
           } else if (data.ok && data.next?.copy) {
             newCopy = data.next.copy;
-            set({ aiAttempts: 0, aiCooldownUntil: null, lastAiError: null });
+            const nextState = { aiAttempts: 0, aiCooldownUntil: null, lastAiError: null };
+            set(nextState);
+            saveResilienceState({ ...nextState, fallbackUsedCount: get().fallbackUsedCount });
           }
         }
       } catch (err) { 
         console.error("[revisao-store] IA call failed", err);
-        errorInfo = { reason: "error", message: "Erro de conexão com o servidor de IA." };
+        errorInfo = { 
+          reason: "error", 
+          message: "Erro de conexão com o servidor de IA.",
+          errorType: "network_error"
+        } as any;
       }
     }
 
     if (!newCopy) {
       newCopy = regenerateCopy(cur.copy, seed);
       fallbackUsed = true;
-      set(s => ({ fallbackUsedCount: s.fallbackUsedCount + 1 }));
+      const count = state.fallbackUsedCount + 1;
+      set({ fallbackUsedCount: count });
+      saveResilienceState({
+        lastAiError: get().lastAiError,
+        aiAttempts: get().aiAttempts,
+        aiCooldownUntil: get().aiCooldownUntil,
+        fallbackUsedCount: count
+      });
+    }
+
+    if (errorInfo) {
+      get().logAiError({
+        itemId: id,
+        statusCode: errorInfo.statusCode,
+        errorType: errorInfo.reason,
+        providerStatus: errorInfo.providerStatus,
+        fallbackUsed: true,
+        retryAfterSeconds: errorInfo.retryAfter,
+        message: errorInfo.message
+      });
     }
 
     const history = [cur.copy, ...cur.copyHistory].slice(0, MAX_HISTORY);
