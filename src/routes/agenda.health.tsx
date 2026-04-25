@@ -118,33 +118,28 @@ function HealthDashboard() {
 
   const isAdmin = data?.user.role === true;
 
+  const isOverrideActive = overrideSettings?.active && overrideSettings.expires_at && new Date(overrideSettings.expires_at) > new Date();
+
   return (
     <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
       {data?.e2e?.protection_mode && (
         <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg flex items-center justify-between animate-pulse">
-          <div className="flex items-center gap-3 text-destructive font-bold">
-            <ShieldAlert className="size-6" />
-            <div>
-              <p className="text-sm">SISTEMA EM MODO PROTEÇÃO (FALLBACK-FIRST)</p>
-              <p className="text-[10px] opacity-80 font-normal">Falhas E2E consecutivas detectadas. Execuções em massa bloqueadas preventivamente.</p>
-            </div>
-          </div>
-          {isAdmin && (
-            <Button variant="destructive" size="sm" onClick={() => handleCriticalAction("Forçar Recuperação", "Desativando modo proteção manualmente", async () => {
-              await supabase.from('system_settings').update({ value: false } as any).eq('key', 'protection_mode');
-              refreshData();
-            })}>
-              Restaurar Normalidade
-            </Button>
-          )}
+...
         </div>
       )}
 
-      {overrideMode && !data?.e2e?.protection_mode && (
+      {isOverrideActive && !data?.e2e?.protection_mode && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-lg flex items-center justify-between">
-          <div className="flex items-center gap-2 text-amber-700 font-medium">
-            <ShieldAlert className="size-4" />
-            <span className="text-sm">Modo manutenção ativo – acesso ampliado temporariamente (Somente Leitura)</span>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-amber-700 font-medium">
+              <ShieldAlert className="size-4" />
+              <span className="text-sm">Modo manutenção ativo – acesso ampliado temporariamente (Somente Leitura)</span>
+            </div>
+            {overrideSettings?.expires_at && (
+              <p className="text-[10px] text-amber-600/80">
+                Expira em: {format(new Date(overrideSettings.expires_at), "HH:mm 'do dia' dd/MM")} - Motivo: {overrideSettings.reason}
+              </p>
+            )}
           </div>
           {isAdmin && (
             <Button variant="outline" size="sm" onClick={() => handleCriticalAction("Desativar Override", "Voltando ao modo de segurança restrita", async () => {
