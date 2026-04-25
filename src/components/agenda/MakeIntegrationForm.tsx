@@ -170,7 +170,7 @@ export function MakeIntegrationForm() {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
       if (!token) {
-        toast.error("Faça login para testar.");
+        toast.error("Sessão expirada. Recarregue a página.");
         setTesting(false);
         return;
       }
