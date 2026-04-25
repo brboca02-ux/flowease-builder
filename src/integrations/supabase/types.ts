@@ -342,57 +342,141 @@ export type Database = {
       }
       creative_drafts: {
         Row: {
-          base_prompt: string
+          ai_cooldown_until: string | null
+          alerts: string[] | null
+          base_prompt: string | null
+          category: string | null
           consumed_at: string | null
           consumed_by_job: string | null
+          content_hash: string | null
+          copy: string | null
+          copy_history: string[] | null
           count: number
           created_at: string
+          creative_options: Json | null
+          creative_type: string | null
+          creative_variation: Json | null
+          cta: string | null
+          fallback_count: number | null
+          format: string | null
           id: string
+          idempotency_key: string | null
+          last_ai_error: string | null
           metadata: Json | null
-          origin_screen: string
+          offer: string | null
+          origin_screen: string | null
           pipeline_stage: string | null
-          product_info: string
+          product_info: string | null
+          prompt: string | null
+          prompt_auto_generated: boolean | null
           reference_image_url: string | null
+          regen_count: number | null
+          schedule_payload: Json | null
+          scheduled_for: string | null
+          score: number | null
+          score_tone: string | null
+          selected_variant: string | null
           source_post_id: string | null
           status: string
+          suggestions: string[] | null
+          thumbnail: string | null
+          title: string | null
           updated_at: string
           user_id: string
+          user_locked: boolean | null
+          variant_copy: string | null
           variations: string[]
         }
         Insert: {
-          base_prompt?: string
+          ai_cooldown_until?: string | null
+          alerts?: string[] | null
+          base_prompt?: string | null
+          category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
+          content_hash?: string | null
+          copy?: string | null
+          copy_history?: string[] | null
           count?: number
           created_at?: string
+          creative_options?: Json | null
+          creative_type?: string | null
+          creative_variation?: Json | null
+          cta?: string | null
+          fallback_count?: number | null
+          format?: string | null
           id?: string
+          idempotency_key?: string | null
+          last_ai_error?: string | null
           metadata?: Json | null
-          origin_screen: string
+          offer?: string | null
+          origin_screen?: string | null
           pipeline_stage?: string | null
-          product_info: string
+          product_info?: string | null
+          prompt?: string | null
+          prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
+          regen_count?: number | null
+          schedule_payload?: Json | null
+          scheduled_for?: string | null
+          score?: number | null
+          score_tone?: string | null
+          selected_variant?: string | null
           source_post_id?: string | null
           status?: string
+          suggestions?: string[] | null
+          thumbnail?: string | null
+          title?: string | null
           updated_at?: string
           user_id: string
+          user_locked?: boolean | null
+          variant_copy?: string | null
           variations?: string[]
         }
         Update: {
-          base_prompt?: string
+          ai_cooldown_until?: string | null
+          alerts?: string[] | null
+          base_prompt?: string | null
+          category?: string | null
           consumed_at?: string | null
           consumed_by_job?: string | null
+          content_hash?: string | null
+          copy?: string | null
+          copy_history?: string[] | null
           count?: number
           created_at?: string
+          creative_options?: Json | null
+          creative_type?: string | null
+          creative_variation?: Json | null
+          cta?: string | null
+          fallback_count?: number | null
+          format?: string | null
           id?: string
+          idempotency_key?: string | null
+          last_ai_error?: string | null
           metadata?: Json | null
-          origin_screen?: string
+          offer?: string | null
+          origin_screen?: string | null
           pipeline_stage?: string | null
-          product_info?: string
+          product_info?: string | null
+          prompt?: string | null
+          prompt_auto_generated?: boolean | null
           reference_image_url?: string | null
+          regen_count?: number | null
+          schedule_payload?: Json | null
+          scheduled_for?: string | null
+          score?: number | null
+          score_tone?: string | null
+          selected_variant?: string | null
           source_post_id?: string | null
           status?: string
+          suggestions?: string[] | null
+          thumbnail?: string | null
+          title?: string | null
           updated_at?: string
           user_id?: string
+          user_locked?: boolean | null
+          variant_copy?: string | null
           variations?: string[]
         }
         Relationships: [
