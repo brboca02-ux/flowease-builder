@@ -663,7 +663,7 @@ export interface ScrapeState {
   stage: ScrapeStage;
   fromCache: boolean;
   confianca: number;
-  fonteExtracao: "html_full" | "og_meta" | "ia_blind" | "cache" | "";
+  fonteExtracao: "html_full" | "og_meta" | "ia_blind" | "raw_text" | "cache" | "";
   extracted: ExtractedInfo | null;
   analysis: AnalysisInfo | null;
   generation: GenerationInfo | null;
@@ -696,7 +696,8 @@ export function useScrapeTrend() {
 
   const start = useCallback(
     async (input: {
-      url: string;
+      url?: string;
+      rawText?: string;
       template?: GenerationInfo["template_escolhido"];
       idioma?: string;
       force?: boolean;

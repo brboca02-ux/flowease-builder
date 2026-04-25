@@ -655,7 +655,8 @@ function makeSse() {
 // ----------------- main handler -----------------
 
 interface ScrapeRequest {
-  url: string;
+  url?: string;
+  rawText?: string;
   template?: "educar" | "inspirar" | "entreter" | "convencer" | "anunciar";
   qtd?: number;
   idioma?: string;
@@ -682,19 +683,21 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (!body.url || typeof body.url !== "string") {
-    return new Response(JSON.stringify({ error: "Missing url" }), {
+  if (!body.url && !body.rawText) {
+    return new Response(JSON.stringify({ error: "Missing url or rawText" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-  try {
-    new URL(body.url);
-  } catch {
-    return new Response(JSON.stringify({ error: "Invalid url" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  if (body.url) {
+    try {
+      new URL(body.url);
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid url" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
   }
 
   // Auth: read user from JWT
@@ -730,15 +733,16 @@ Deno.serve(async (req) => {
 
   (async () => {
     try {
-      const url = body.url;
-      const hash = await urlHashHex(url);
+      const url = body.url || "";
+      const rawText = body.rawText || "";
+      const hash = url ? await urlHashHex(url) : `text-${Date.now()}`;
       const lang = body.idioma === "auto" || !body.idioma ? "português" : body.idioma;
       const keywordsAlvo = sanitizeKeywordList(body.keywords_alvo);
 
       // ---------- Fase 0: cache ----------
       // Cache leva keywords em conta: chaves diferentes geram resultados diferentes.
       const keywordsKey = keywordsAlvo.slice().sort().join("|");
-      if (!body.force) {
+      if (!body.force && url) {
         const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
         const { data: cached } = await admin
           .from("trend_items")
@@ -787,14 +791,33 @@ Deno.serve(async (req) => {
       let html = "";
       let parsed: ParseResult | null = null;
       let confianca = 0;
-      let fonteExtracao: "html_full" | "og_meta" | "ia_blind" = "html_full";
+      let fonteExtracao: "html_full" | "og_meta" | "ia_blind" | "raw_text" = "html_full";
 
-      try {
-        html = await fetchWithTimeout(url, FETCH_TIMEOUT);
-        parsed = parseHtml(html);
-        confianca = scoreLocal(parsed);
-      } catch (e) {
-        console.warn("fetch failed", (e as Error).message);
+      if (rawText) {
+        fonteExtracao = "raw_text";
+        parsed = {
+          title: "Análise de Texto Manual",
+          description: rawText.slice(0, 200),
+          ogTitle: "",
+          ogDescription: "",
+          ogSite: "Entrada Manual",
+          h1: "",
+          paragraphs: [rawText.slice(0, 1000)],
+          jsonLd: null,
+          language: "pt-BR",
+          publishedAt: new Date().toISOString(),
+          author: "Usuário",
+          fullText: rawText,
+        };
+        confianca = 100;
+      } else {
+        try {
+          html = await fetchWithTimeout(url, FETCH_TIMEOUT);
+          parsed = parseHtml(html);
+          confianca = scoreLocal(parsed);
+        } catch (e) {
+          console.warn("fetch failed", (e as Error).message);
+        }
       }
 
       if (parsed && confianca < 30 && (parsed.ogTitle || parsed.ogDescription)) {
@@ -835,9 +858,11 @@ Deno.serve(async (req) => {
 
       let extractionInput: string;
       const dsvHeader = [
-        `KEYWORDS_ALVO (dores que importam para a DSV — recuperação de crédito): ${keywordsAlvoStr}.`,
-        `Dores já detectadas localmente no texto: ${matchedStr}.`,
-        `Foco: identifique cada KEYWORD_ALVO presente, traga evidências curtas e explique o RISCO de pagar o banco SEM passar pela DSV antes.`,
+        `OBJETIVO: Identificar quais das dores abaixo estão presentes no texto, priorizando as selecionadas.`,
+        `REGRAS: NÃO inventar dores. Se uma tag não aparecer claramente, ignorar. Ser direto e específico.`,
+        `SAÍDA EM JSON: { "dores_identificadas": [], "insights": [], "titulos": [], "legenda": "", "hashtags": [] }`,
+        `TAGS SELECIONADAS PELO USUÁRIO (KEYWORDS_ALVO): ${keywordsAlvoStr}.`,
+        `Dores já detectadas localmente: ${matchedStr}.`,
       ].join("\n");
 
       if (fonteExtracao === "ia_blind") {
@@ -1054,8 +1079,11 @@ Deno.serve(async (req) => {
         title: String(extracted.titulo ?? "").slice(0, 500),
         summary: String(extracted.resumo ?? "").slice(0, 2000),
         source_name: sourceName.slice(0, 100),
-        source_url: url,
+        source_url: url || "manual",
         url_hash: hash,
+        raw_text: rawText,
+        dores_selecionadas: keywordsAlvo,
+        original_content: parsed?.fullText || rawText,
         dopamine_score:
           analysis.nivel_viral === "alto" ? 85 : analysis.nivel_viral === "médio" ? 60 : 35,
         suggested_format: "feed" as const,

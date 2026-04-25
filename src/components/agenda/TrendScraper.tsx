@@ -238,7 +238,8 @@ export function TrendScraper() {
       return;
     }
     void start({
-      url: url.trim(),
+      url: url.trim() || undefined,
+      rawText: rawText.trim() || undefined,
       template,
       idioma,
       force,
