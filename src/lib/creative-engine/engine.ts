@@ -161,7 +161,8 @@ export function generateCreativeBlocks(options: CreativeOptions & {
 export function regenerateBlock(
   type: CreativeBlock['type'], 
   options: CreativeOptions, 
-  currentIndex: number
+  currentIndex: number,
+  instruction?: string
 ): CreativeBlock {
   const { niche, pain, offer, goal } = options;
   let list: string[] = [];
@@ -174,9 +175,13 @@ export function regenerateBlock(
   else if (type === 'offer') list = COPY_BLOCKS.offer_text;
 
   const nextIndex = (currentIndex + 1) % list.length;
-  const content = list[nextIndex]
+  let content = list[nextIndex]
     .replace('{pain}', pain)
     .replace('{offer}', offer);
+
+  if (instruction && instruction.trim().length > 3) {
+    content = `${content}\n\n[Instrução aplicada: ${instruction}]`;
+  }
 
   return {
     type,

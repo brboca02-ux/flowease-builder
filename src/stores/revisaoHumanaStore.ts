@@ -154,12 +154,12 @@ type Actions = {
   markReady: (id: string) => Promise<void>;
   updateCopy: (id: string, copy: string) => Promise<void>;
   improveCopy: (id: string) => Promise<void>;
-  regenerate: (id: string, forceLocal?: boolean) => Promise<RegenerateResult>;
+  regenerate: (id: string, forceLocal?: boolean, instruction?: string) => Promise<RegenerateResult>;
   restoreVersion: (id: string, index: number) => Promise<boolean>;
   createVariation: (id: string) => Promise<void>;
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
-  regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
+  regenerateBlock: (id: string, type: CreativeBlock['type'], instruction?: string) => Promise<void>;
   updateBlockContent: (id: string, type: CreativeBlock['type'], content: string) => Promise<void>;
   simulateAiError: (type: '429' | '402' | '500') => void;
   resetCooldown: () => void;
@@ -691,7 +691,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  regenerateBlock: async (id, type) => {
+  regenerateBlock: async (id, type, instruction) => {
     const cur = get().items[id];
     const state = get();
     if (!cur || !cur.creativeVariation || !cur.creativeOptions) return;
@@ -723,7 +723,8 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
               category: cur.category, 
               format: cur.format, 
               title: cur.title, 
-              block_type: type 
+              block_type: type,
+              instruction
             }),
           });
 
@@ -743,7 +744,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     if (!newContent) {
       const blockIndex = cur.creativeVariation.blocks.findIndex(b => b.type === type);
       const block = cur.creativeVariation.blocks[blockIndex];
-      const result = regenerateBlock(type, cur.creativeOptions, block.variationIndex);
+      const result = regenerateBlock(type, cur.creativeOptions, block.variationIndex, instruction);
       newContent = result.content;
       fallbackUsed = true;
     }
@@ -791,7 +792,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       set(s => ({ isRegeneratingByBlockId: { ...s.isRegeneratingByBlockId, [blockKey]: false } }));
     }
   },
-  regenerate: async (id, forceLocal = false) => {
+  regenerate: async (id, forceLocal = false, instruction) => {
     const cur = get().items[id];
     const state = get();
 
@@ -828,7 +829,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
           const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/regenerate-draft`, {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed, idempotency_key }),
+            body: JSON.stringify({ item_id: id, current_copy: cur.copy, category: cur.category, format: cur.format, title: cur.title, seed, idempotency_key, instruction }),
           });
           
           const data = await res.json();
@@ -901,7 +902,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     }
 
     if (!newCopy) {
-      newCopy = regenerateCopy(cur.copy, seed);
+      newCopy = regenerateCopy(cur.copy, seed, instruction);
       fallbackUsed = true;
       const count = state.fallbackUsedCount + 1;
       set({ fallbackUsedCount: count });
