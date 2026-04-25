@@ -933,36 +933,28 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     
     // Sincroniza blocos se existirem
     let nextVariation = cur.creativeVariation;
-    if (nextVariation) {
-      // Se a cópia mudou drasticamente (IA), tentamos reconstruir blocos ou colocar tudo no primeiro
-      // Se foi local (apenas hook/closer), os blocos originais ficam dessincronizados
-      // Para simplificar e garantir que a UI atualize, se houver blocos, vamos re-mapear
-      // o conteúdo total para o primeiro bloco se não soubermos como dividir, 
-      // ou apenas marcar que a variação mudou.
-      const firstBlock = nextVariation.blocks[0];
-      if (firstBlock) {
-        const nextBlocks = [...nextVariation.blocks];
-        // Estratégia simples: o novo texto vira o conteúdo do primeiro bloco (Hook) 
-        // e limpamos os outros para evitar duplicidade na visualização por blocos,
-        // OU tentamos manter a estrutura se for local.
-        if (fallbackUsed) {
-           // Se local, sabemos que mudamos hook e closer. 
-           // Mas regenerateCopy retorna uma string única.
-           // Para manter a UI de blocos funcional, vamos atualizar o primeiro bloco com a nova copy
-           // e deixar os outros vazios ou apenas um bloco único "Full Copy".
-           nextBlocks[0] = { ...firstBlock, content: newCopy };
-           for (let i = 1; i < nextBlocks.length; i++) {
-             nextBlocks[i] = { ...nextBlocks[i], content: "" };
-           }
-        } else {
-           // Se IA, mesma lógica: novo conteúdo no primeiro bloco, outros limpos.
-           nextBlocks[0] = { ...firstBlock, content: newCopy };
-           for (let i = 1; i < nextBlocks.length; i++) {
-             nextBlocks[i] = { ...nextBlocks[i], content: "" };
-           }
+    if (nextVariation && nextVariation.blocks.length > 0) {
+      // Se a cópia mudou drasticamente (IA ou Local), tentamos reconstruir blocos ou colocar tudo no primeiro
+      const nextBlocks = [...nextVariation.blocks];
+      
+      if (fallbackUsed) {
+        // Geração local atualiza o texto completo.
+        // Vamos manter a estrutura de blocos se possível, ou colocar tudo no bloco principal se o texto não for separável.
+        // Para manter a UI funcional, vamos tentar atualizar apenas os blocos que a regeneração local tocou
+        // Mas a função regenerateCopy retorna uma string única unificada.
+        // Estratégia: Atualiza o primeiro bloco com o novo conteúdo unificado e limpa os demais para evitar duplicidade.
+        nextBlocks[0] = { ...nextBlocks[0], content: newCopy };
+        for (let i = 1; i < nextBlocks.length; i++) {
+          nextBlocks[i] = { ...nextBlocks[i], content: "" };
         }
-        nextVariation = { ...nextVariation, blocks: nextBlocks };
+      } else {
+        // Regeneração IA: Novo conteúdo unificado no primeiro bloco, limpa outros.
+        nextBlocks[0] = { ...nextBlocks[0], content: newCopy };
+        for (let i = 1; i < nextBlocks.length; i++) {
+          nextBlocks[i] = { ...nextBlocks[i], content: "" };
+        }
       }
+      nextVariation = { ...nextVariation, blocks: nextBlocks };
     }
 
     const updated = recomputeDerived(cur, {
