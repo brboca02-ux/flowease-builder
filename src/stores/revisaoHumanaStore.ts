@@ -160,6 +160,8 @@ type Actions = {
   selectVariant: (id: string, variant: "A" | "B") => Promise<void>;
   remove: (id: string) => Promise<void>;
   regenerateBlock: (id: string, type: CreativeBlock['type']) => Promise<void>;
+  simulateAiError: (type: '429' | '402' | '500') => void;
+  resetCooldown: () => void;
   reset: () => void;
   tickSync: () => void;
 };
