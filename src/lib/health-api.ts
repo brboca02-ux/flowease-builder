@@ -3,24 +3,30 @@ import { supabase } from "@/integrations/supabase/client";
 export interface ValidationData {
   auth: {
     status: "OK" | "Atenção" | "Crítico";
-    user_id: string;
     role: string;
-    session_active: boolean;
+    session_valid: boolean;
+    expiry?: string;
   };
   database: {
     status: "OK" | "Atenção" | "Crítico";
-    rls_active: boolean;
-    read_permission: boolean;
-    message?: string;
+    read: string;
+    write: string;
+    rls: string;
+    error?: string;
   };
-  ia: Array<{
-    provider: string;
+  ia: Record<string, {
     status: "OK" | "Atenção" | "Crítico";
-    last_error?: string;
+    error_code?: string;
+    circuit?: string;
   }>;
   storage: {
     status: "OK" | "Atenção" | "Crítico";
-    buckets: string[];
+    bucket_count: number;
+    public_access: boolean;
+  };
+  edge: {
+    status: "OK" | "Atenção" | "Crítico" | "Sem dados";
+    last_activity?: string;
   };
   timestamp: string;
 }
