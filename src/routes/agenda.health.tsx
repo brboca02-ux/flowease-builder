@@ -430,7 +430,20 @@ function HealthDashboard() {
               />
               
               <div className="pt-2 border-t mt-4">
-                <h4 className="text-[10px] font-bold uppercase text-muted-foreground mb-2">Engenharia do Caos</h4>
+                <h4 className="text-[10px] font-bold uppercase text-muted-foreground mb-2">Engenharia do Caos & E2E</h4>
+                <ActionButton 
+                  label="Executar Teste E2E" 
+                  icon={<Zap className="size-4" />}
+                  description="Fluxo completo: Draft -> Batch -> Job (Dry Run)."
+                  loading={actionLoading === "E2E Test"}
+                  onClick={() => handleCriticalAction("E2E Test", "Execução de teste de ponta a ponta em modo seguro", async () => {
+                    const { data: test, error } = await supabase.rpc('execute_e2e_health_test');
+                    if (error) throw error;
+                    const res = test as any;
+                    toast.success(`Teste E2E iniciado: ${res.message}`);
+                    console.log("E2E Test Report:", res);
+                  })}
+                />
                 <ActionButton 
                   variant="destructive-outline"
                   label="Simular Falha de Provider" 
