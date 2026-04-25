@@ -558,7 +558,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </div>
             </div>
 
-            {current.creativeVariation?.blocks.map((block) => {
+            {current.creativeVariation?.blocks?.map((block) => {
               const scoreInfo = calculateBlockScore(block.content, block.type);
               const genericIssues = detectGenericText(block.content);
               

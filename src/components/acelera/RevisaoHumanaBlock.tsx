@@ -79,7 +79,10 @@ export function RevisaoHumanaBlock({ initialSelectedId }: { initialSelectedId?: 
       scheduled: [],
       failed: [],
     };
-    for (const it of visibleItems) g[it.status].push(it);
+    for (const it of visibleItems) {
+      if (g[it.status]) g[it.status].push(it);
+      else g.draft.push(it); // Fallback para status desconhecido
+    }
     return g;
   }, [visibleItems]);
 

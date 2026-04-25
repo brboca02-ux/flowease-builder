@@ -284,8 +284,8 @@ function fromDbRow(row: any): ReviewItem {
     copyHistory: row.copy_history || [],
     schedulePayload: row.schedule_payload,
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
-    creativeVariation: row.creative_variation,
-    creativeOptions: row.creative_options,
+    creativeVariation: row.creative_variation?.blocks ? row.creative_variation : null,
+    creativeOptions: row.creative_options?.pain ? row.creative_options : null,
     batchId: row.batch_id,
     confidenceScore: row.confidence_score,
   };
