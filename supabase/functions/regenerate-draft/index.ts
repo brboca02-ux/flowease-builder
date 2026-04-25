@@ -22,7 +22,45 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { current_copy, category, format, title, seed, block_type } = await req.json();
+    const { item_id, current_copy, category, format, title, seed, block_type, idempotency_key } = await req.json();
+    const supabaseClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+    // 1. Health Check (Circuit Breaker)
+    const { data: health } = await supabaseClient
+      .from("ai_provider_health")
+      .select("status, cooldown_until")
+      .eq("provider_name", "lovable-ai-gateway")
+      .single();
+
+    if (health && health.status === 'circuit_broken' && health.cooldown_until && new Date(health.cooldown_until) > new Date()) {
+       return new Response(
+        JSON.stringify({
+          error: "circuit_broken",
+          message: "IA em manutenção preventiva. Usando motor local.",
+          fallbackAvailable: true
+        }),
+        { status: 402, headers: { ...CORS, "Content-Type": "application/json" } }
+      );
+    }
+
+    // 2. Claim Job / Idempotency check
+    if (item_id && idempotency_key) {
+      const { data: item } = await supabaseClient
+        .from("human_review_items")
+        .select("processing_status, idempotency_key")
+        .eq("id", item_id)
+        .single();
+      
+      if (item && item.processing_status === 'completed' && item.idempotency_key === idempotency_key) {
+        return new Response(JSON.stringify({ ok: true, cached: true }), { headers: { ...CORS, "Content-Type": "application/json" } });
+      }
+
+      await supabaseClient.from("human_review_items").update({ 
+        processing_status: 'processing',
+        processing_started_at: new Date().toISOString(),
+        idempotency_key: idempotency_key
+      }).eq("id", item_id);
+    }
 
     const system = block_type 
       ? `Você é um copywriter especialista. Regenerar APENAS o bloco de ${block_type} de um anúncio ${format}.
@@ -65,34 +103,24 @@ Deno.serve(async (req) => {
       }
     );
 
-    if (aiRes.status === 429) {
-      return new Response(
-        JSON.stringify({
-          error: "rate_limited",
-          message: "A IA atingiu o limite temporário. Geramos uma versão local para você continuar.",
-          retryAfterSeconds: 60,
-          providerStatus: "rate_limited",
-          fallbackAvailable: true
-        }),
-        { status: 429, headers: { ...CORS, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (aiRes.status === 402) {
-      return new Response(
-        JSON.stringify({
-          error: "payment_required",
-          message: "Provedor indisponível por crédito. Usamos geração local temporariamente.",
-          providerStatus: "insufficient_credits",
-          fallbackAvailable: true
-        }),
-        { status: 402, headers: { ...CORS, "Content-Type": "application/json" } }
-      );
-    }
+    // Update Health
+    await supabaseClient.rpc("update_provider_health", {
+      p_name: "lovable-ai-gateway",
+      p_status_code: aiRes.status,
+      p_is_error: !aiRes.ok
+    });
 
     if (!aiRes.ok) {
       const errText = await aiRes.text().catch(() => "");
       console.error("AI Gateway error", aiRes.status, errText);
+      
+      if (item_id) {
+        await supabaseClient.from("human_review_items").update({ 
+          processing_status: 'failed',
+          last_job_error: `AI Error ${aiRes.status}: ${errText.slice(0, 100)}`
+        }).eq("id", item_id);
+      }
+
       return new Response(
         JSON.stringify({
           error: aiRes.status === 402 ? "payment_required" : aiRes.status === 429 ? "rate_limited" : "ai_gateway_error",
@@ -106,6 +134,12 @@ Deno.serve(async (req) => {
 
     const aiData = await aiRes.json();
     const parsed = JSON.parse(aiData.choices[0].message.content);
+
+    if (item_id) {
+      await supabaseClient.from("human_review_items").update({ 
+        processing_status: 'completed'
+      }).eq("id", item_id);
+    }
 
     return new Response(
       JSON.stringify({
