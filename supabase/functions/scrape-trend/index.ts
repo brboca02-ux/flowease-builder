@@ -377,7 +377,7 @@ async function callAi(
 const TOOL_EXTRACT: ToolDef = {
   name: "extract_trend_info",
   description:
-    "Extrai informações estratégicas + DORES detectadas para a estratégia DSV (recuperação de crédito).",
+    "Extrai informações estratégicas + DORES detectadas com EVIDÊNCIAS reais para a estratégia DSV (recuperação de crédito).",
   parameters: {
     type: "object",
     properties: {
@@ -408,17 +408,18 @@ const TOOL_EXTRACT: ToolDef = {
         maximum: 100,
         description: "Quão confiante está na qualidade da extração com base no conteúdo recebido",
       },
-      dores_detectadas: {
+      tags_analisadas: {
         type: "array",
-        items: { type: "string" },
-        description:
-          "Subset das KEYWORDS_ALVO que aparecem (literalmente ou por sinônimo) no conteúdo. Use exatamente os termos da lista de KEYWORDS_ALVO.",
-      },
-      evidencias_dor: {
-        type: "array",
-        items: { type: "string" },
-        description:
-          "Até 5 trechos curtos (máx 200 chars cada) do conteúdo que comprovam as dores detectadas.",
+        items: {
+          type: "object",
+          properties: {
+            tag: { type: "string", description: "Tag da lista KEYWORDS_ALVO" },
+            confidence: { type: "number", description: "Confiança de 0 a 1" },
+            evidence: { type: "string", description: "Trecho REAL e literal do texto que comprova a tag" }
+          },
+          required: ["tag", "confidence", "evidence"]
+        },
+        description: "Análise detalhada das tags com evidências literais. NÃO inclua tags sem evidência clara no texto."
       },
       risco_se_pagar_banco_direto: {
         type: "string",
@@ -438,8 +439,7 @@ const TOOL_EXTRACT: ToolDef = {
       "estatisticas",
       "destaque",
       "confianca_extracao",
-      "dores_detectadas",
-      "evidencias_dor",
+      "tags_analisadas",
       "risco_se_pagar_banco_direto",
     ],
   },
@@ -448,7 +448,7 @@ const TOOL_EXTRACT: ToolDef = {
 const TOOL_ANALYZE: ToolDef = {
   name: "analyze_trend",
   description:
-    "Análise estratégica DSV: 10 insights ancorados em dores, mostrando por que a DSV deve agir ANTES do pagamento ao banco.",
+    "Análise estratégica DSV: insights, ângulo e nível de consciência baseados nas dores detectadas.",
   parameters: {
     type: "object",
     properties: {
@@ -459,7 +459,12 @@ const TOOL_ANALYZE: ToolDef = {
       },
       angulo: {
         type: "string",
-        enum: ["polêmico", "educativo", "alerta", "oportunidade"],
+        enum: ["medo", "urgência", "oportunidade", "educativo", "alerta", "polêmico"],
+      },
+      nivel_consciencia: {
+        type: "string",
+        enum: ["inconsciente", "consciente_problema", "consciente_solucao", "consciente_produto", "totalmente_consciente"],
+        description: "Nível de consciência do público de Eugene Schwartz."
       },
       nivel_viral: { type: "string", enum: ["baixo", "médio", "alto"] },
       publico_ideal: { type: "string", description: "Quem é o público-alvo desse conteúdo (1 linha)" },
@@ -478,7 +483,7 @@ const TOOL_ANALYZE: ToolDef = {
         minItems: 10,
         maxItems: 10,
         description:
-          "EXATAMENTE 10 insights. Cada item liga um FATO da matéria a uma DOR detectada e mostra por que o devedor precisa procurar a DSV ANTES de pagar o banco.",
+          "EXATAMENTE 10 insights estratégicos ancorados no texto.",
         items: {
           type: "object",
           properties: {
@@ -489,12 +494,12 @@ const TOOL_ANALYZE: ToolDef = {
             dor_relacionada: {
               type: "string",
               description:
-                "Uma das KEYWORDS_ALVO/dores_detectadas. Use exatamente um termo da lista.",
+                "Uma das KEYWORDS_ALVO.",
             },
             por_que_dsv_antes: {
               type: "string",
               description:
-                "Frase específica explicando por que esse fato reforça a necessidade de agir com a DSV ANTES de pagar o banco. Mencione consequência concreta (ex.: juros mantidos, perda de score, risco de novo bloqueio).",
+                "Frase específica explicando por que agir com a DSV ANTES de pagar o banco.",
             },
             gatilho_emocional: {
               type: "string",
@@ -508,6 +513,7 @@ const TOOL_ANALYZE: ToolDef = {
     required: [
       "palavras_chave",
       "angulo",
+      "nivel_consciencia",
       "nivel_viral",
       "publico_ideal",
       "insight",
@@ -859,10 +865,13 @@ Deno.serve(async (req) => {
       let extractionInput: string;
       const dsvHeader = [
         `OBJETIVO: Identificar quais das dores abaixo estão presentes no texto, priorizando as selecionadas.`,
-        `REGRAS: NÃO inventar dores. Se uma tag não aparecer claramente, ignorar. Ser direto e específico.`,
-        `SAÍDA EM JSON: { "dores_identificadas": [], "insights": [], "titulos": [], "legenda": "", "hashtags": [] }`,
+        `REGRAS CRÍTICAS:`,
+        `1. NÃO inventar dores. Cada tag DEVE ter uma evidência literal (trecho real do texto).`,
+        `2. Se uma tag não aparecer claramente com evidência textual, IGNORE-A.`,
+        `3. Atribua confidence (0 a 1) baseado na clareza da evidência.`,
+        `4. Sua função é INTERPRETAR e EVIDENCIAR, nunca fabricar contexto.`,
         `TAGS SELECIONADAS PELO USUÁRIO (KEYWORDS_ALVO): ${keywordsAlvoStr}.`,
-        `Dores já detectadas localmente: ${matchedStr}.`,
+        `Detecção local de regex/frequência (pré-score): ${matchedStr}.`,
       ].join("\n");
 
       if (fonteExtracao === "ia_blind") {
@@ -910,22 +919,34 @@ Deno.serve(async (req) => {
       extracted.url = url;
 
       // Se a IA listou poucas dores mas a detecção local achou mais, complementa.
-      const aiDores = Array.isArray(extracted.dores_detectadas)
-        ? (extracted.dores_detectadas as string[]).map((s) => stripAccents(String(s)))
+      const tagsAnalisadas = Array.isArray(extracted.tags_analisadas)
+        ? extracted.tags_analisadas as Array<{tag: string, confidence: number, evidence: string}>
         : [];
+      
       const finalDores: string[] = [];
       const seenDores = new Set<string>();
-      for (const d of [...(extracted.dores_detectadas as string[] | undefined ?? []), ...keywordIntel.matched]) {
-        const norm = stripAccents(String(d));
-        if (!norm || seenDores.has(norm)) continue;
-        // Aceita só se está na lista alvo (case-insensitive).
+      
+      for (const item of tagsAnalisadas) {
+        if (item.confidence < 0.3 || !item.evidence) continue;
+        const norm = stripAccents(String(item.tag));
         const canonical = keywordsAlvo.find((kw) => stripAccents(kw) === norm);
-        if (!canonical) continue;
-        seenDores.add(norm);
-        finalDores.push(canonical);
+        if (canonical && !seenDores.has(norm)) {
+          seenDores.add(norm);
+          finalDores.push(canonical);
+        }
       }
+      
+      // Fallback para detecção local se a IA falhou mas temos hits fortes de regex
+      if (finalDores.length === 0) {
+        for (const kw of keywordIntel.matched) {
+          if ((keywordIntel.hits[kw] || 0) >= 2) {
+             finalDores.push(kw);
+          }
+        }
+      }
+
       extracted.dores_detectadas = finalDores;
-      void aiDores; // referência para clareza
+      extracted.tags_analisadas = tagsAnalisadas.filter(t => finalDores.includes(t.tag));
 
       await sse.send("stage:extracted", extracted);
 
@@ -947,6 +968,7 @@ Deno.serve(async (req) => {
         analysis = {
           palavras_chave: finalDores.slice(0, 8).length > 0 ? finalDores.slice(0, 8) : keywordsAlvo.slice(0, 8),
           angulo: "alerta",
+          nivel_consciencia: "consciente_problema",
           nivel_viral: "médio",
           publico_ideal: "Pessoas endividadas que pensam em pagar o banco sem orientação.",
           insight: (extracted.destaque as string | undefined) ?? "",
@@ -964,10 +986,10 @@ Deno.serve(async (req) => {
           `KEYWORDS_ALVO: ${keywordsAlvoStr}`,
           `DORES_DETECTADAS: ${finalDores.join(", ") || "(nenhuma)"}`,
           "",
-          "REGRAS DOS 10 INSIGHTS:",
-          "1) Cada insight conecta um FATO da matéria a UMA dor da lista DORES_DETECTADAS (ou KEYWORDS_ALVO se DORES_DETECTADAS estiver vazio).",
-          "2) Cada insight DEVE explicitar por que o devedor precisa procurar a DSV ANTES de fechar acordo / pagar o banco direto. Use consequências concretas: juros mantidos, score travado, novo bloqueio judicial, perda do desconto correto, renegociação amarrada, etc.",
-          "3) Distribua os 5 gatilhos emocionais (medo, urgência, esperança, indignação, alívio) entre os 10 insights.",
+          "REGRAS ESTRATÉGICAS:",
+          "1) Identifique o NÍVEL DE CONSCIÊNCIA do público com base no texto (Eugene Schwartz).",
+          "2) Escolha o melhor ÂNGULO (medo, urgência, oportunidade, etc).",
+          "3) Gere 10 insights conectando o FATO à DOR e à DSV Soluções.",
           "",
           `Conteúdo extraído:\n${JSON.stringify(extracted, null, 2)}`,
         ].join("\n");

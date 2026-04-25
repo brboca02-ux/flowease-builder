@@ -597,6 +597,12 @@ export type ScrapeStage =
   | "done"
   | "error";
 
+export interface TagAnalysis {
+  tag: string;
+  confidence: number;
+  evidence: string;
+}
+
 export interface ExtractedInfo {
   titulo?: string;
   resumo?: string;
@@ -609,9 +615,8 @@ export interface ExtractedInfo {
   estatisticas?: string[];
   destaque?: string;
   confianca_extracao?: number;
-  // DSV: dores detectadas via tags de monitoramento
   dores_detectadas?: string[];
-  evidencias_dor?: string[];
+  tags_analisadas?: TagAnalysis[];
   risco_se_pagar_banco_direto?: string;
 }
 
@@ -638,7 +643,8 @@ export interface KeywordIntel {
 
 export interface AnalysisInfo {
   palavras_chave?: string[];
-  angulo?: "polêmico" | "educativo" | "alerta" | "oportunidade";
+  angulo?: "medo" | "urgência" | "oportunidade" | "educativo" | "alerta" | "polêmico";
+  nivel_consciencia?: "inconsciente" | "consciente_problema" | "consciente_solucao" | "consciente_produto" | "totalmente_consciente";
   nivel_viral?: "baixo" | "médio" | "alto";
   publico_ideal?: string;
   insight?: string;

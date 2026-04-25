@@ -603,64 +603,90 @@ export function TrendScraper() {
           )}
 
           {state.extracted && state.stage !== "error" && (
-            <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
-              <div>
-                <span className="text-xs font-semibold uppercase text-muted-foreground">Título</span>
-                <p className="font-medium">{state.extracted.titulo ?? "—"}</p>
-              </div>
-              {state.extracted.resumo && (
-                <div>
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">Resumo</span>
-                  <p className="text-muted-foreground">{state.extracted.resumo}</p>
-                </div>
-              )}
-
-              {/* Dores detectadas + risco DSV */}
-              {(state.extracted.dores_detectadas?.length ?? 0) > 0 && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
-                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase text-amber-800 dark:text-amber-300">
-                    <AlertTriangle className="size-3.5" /> Dores detectadas
+            <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 text-sm">
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Título do Conteúdo</span>
+                    <p className="font-semibold leading-snug">{state.extracted.titulo ?? "—"}</p>
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {state.extracted.dores_detectadas!.map((d) => (
-                      <span
-                        key={d}
-                        className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200"
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Resumo Executivo</span>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{state.extracted.resumo}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 border-l pl-4 dark:border-white/10">
+                   <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Estratégia de Copy</span>
+                    <div className="flex flex-wrap gap-1.5 mt-1">
+                      {state.analysis?.angulo && (
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary border border-primary/20 uppercase tracking-wider">
+                          {state.analysis.angulo}
+                        </span>
+                      )}
+                      {state.analysis?.nivel_consciencia && (
+                        <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 uppercase tracking-wider">
+                          {state.analysis.nivel_consciencia.replace("_", " ")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Potencial de Alcance</span>
+                    <div className="flex items-center gap-2 mt-1">
+                       <div className="h-1.5 w-24 rounded-full bg-muted overflow-hidden">
+                          <div 
+                            className={cn(
+                              "h-full rounded-full transition-all",
+                              state.analysis?.nivel_viral === "alto" ? "bg-emerald-500 w-full" : 
+                              state.analysis?.nivel_viral === "médio" ? "bg-amber-500 w-2/3" : "bg-rose-500 w-1/3"
+                            )}
+                          />
+                       </div>
+                       <span className="text-[10px] font-medium uppercase">{state.analysis?.nivel_viral || "baixo"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dores detectadas com EVIDÊNCIAS */}
+              {(state.extracted.tags_analisadas?.length ?? 0) > 0 && (
+                <div className="space-y-2 pt-2 border-t dark:border-white/10">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
+                    <AlertTriangle className="size-3" /> Análise de Tags & Evidências
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {state.extracted.tags_analisadas!.map((item, idx) => (
+                      <div 
+                        key={idx} 
+                        className="group relative rounded-md border border-amber-500/20 bg-amber-500/5 p-2 transition-all hover:bg-amber-500/10"
                       >
-                        {d}
-                        {state.keywordIntel?.hits[d]
-                          ? ` · ${state.keywordIntel.hits[d]}×`
-                          : ""}
-                      </span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-tight">
+                            {item.tag}
+                          </span>
+                          <span className="text-[9px] font-black text-amber-700 dark:text-amber-500">
+                            {Math.round(item.confidence * 100)}% CONF.
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-amber-800/80 dark:text-amber-400/80 italic leading-tight line-clamp-2 group-hover:line-clamp-none transition-all">
+                          "{item.evidence}"
+                        </p>
+                      </div>
                     ))}
                   </div>
-                  {state.extracted.risco_se_pagar_banco_direto && (
-                    <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-900 dark:text-amber-100">
-                      <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
-                      <span>
-                        <span className="font-semibold">Risco se pagar o banco direto: </span>
-                        {state.extracted.risco_se_pagar_banco_direto}
-                      </span>
-                    </p>
-                  )}
                 </div>
               )}
 
-              {state.analysis?.angulo && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    {state.analysis.angulo}
-                  </span>
-                  {state.analysis.nivel_viral && (
-                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-                      viral: {state.analysis.nivel_viral}
+              {state.extracted.risco_se_pagar_banco_direto && (
+                <div className="rounded-md bg-rose-500/10 p-3 border border-rose-500/20">
+                  <p className="text-[11px] text-rose-900 dark:text-rose-200 leading-snug">
+                    <span className="font-bold flex items-center gap-1 mb-1 text-rose-700 dark:text-rose-400">
+                      <ShieldAlert className="size-3.5" /> RISCO DE PAGAMENTO DIRETO:
                     </span>
-                  )}
-                  {state.analysis.emocao_predominante && (
-                    <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-                      {state.analysis.emocao_predominante}
-                    </span>
-                  )}
+                    {state.extracted.risco_se_pagar_banco_direto}
+                  </p>
                 </div>
               )}
             </div>
@@ -834,12 +860,43 @@ export function TrendScraper() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5">
+          <div className="flex flex-wrap gap-2 pt-2 border-t dark:border-white/10">
+            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5 h-8 text-[11px] font-bold">
               <Save className="size-3.5" /> Copiar texto
             </Button>
-            <Button onClick={reset} variant="ghost" size="sm" className="gap-1.5">
-              <RefreshCw className="size-3.5" /> Nova raspagem
+            
+            <div className="flex items-center gap-1.5 ml-auto">
+              <Button 
+                onClick={() => handleRegenerate("convencer")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-rose-600 border-rose-200 hover:bg-rose-50"
+                disabled={regen.isPending}
+              >
+                Versão Agressiva
+              </Button>
+              <Button 
+                onClick={() => handleRegenerate("inspirar")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-blue-600 border-blue-200 hover:bg-blue-50"
+                disabled={regen.isPending}
+              >
+                Versão Suave
+              </Button>
+              <Button 
+                onClick={() => handleRegenerate("educar")} 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-[10px] uppercase tracking-wider font-black text-slate-600 border-slate-200 hover:bg-slate-50"
+                disabled={regen.isPending}
+              >
+                Institucional
+              </Button>
+            </div>
+
+            <Button onClick={reset} variant="ghost" size="sm" className="gap-1.5 h-8 text-[10px] text-muted-foreground ml-auto">
+              <RefreshCw className="size-3" /> Nova raspagem
             </Button>
           </div>
         </Card>
