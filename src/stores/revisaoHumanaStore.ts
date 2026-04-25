@@ -253,7 +253,7 @@ function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
 }
 
 /** Converte de ReviewItem para o schema do Banco */
-function toDbRow(item: ReviewItem, userId: string) {
+function toDbRow(item: ReviewItem, userId: string): any {
   return {
     user_id: userId,
     source_id: item.sourceId,
@@ -271,7 +271,7 @@ function toDbRow(item: ReviewItem, userId: string) {
     creative_type: item.creativeType,
     alerts: item.alerts,
     suggestions: item.suggestions,
-    lifecycle: item.lifecycle,
+    pipeline_stage: item.lifecycle,
     regen_count: item.regenCount,
     copy_history: item.copyHistory,
     variant_copy: item.variantCopy,
