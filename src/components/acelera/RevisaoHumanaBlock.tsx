@@ -52,6 +52,16 @@ export function RevisaoHumanaBlock({ initialSelectedId }: { initialSelectedId?: 
   // Sincronização periódica
   useRevisaoSync(true);
 
+  // Fallback se o draftId solicitado não for encontrado após o carregamento inicial
+  useEffect(() => {
+    if (!isLoading && initialSelectedId && !itemsMap[initialSelectedId]) {
+      toast.info("Rascunho não encontrado ou já processado.", {
+        description: "Mostrando todos os rascunhos disponíveis."
+      });
+      setSelectedId(null);
+    }
+  }, [isLoading, initialSelectedId, itemsMap]);
+
   const visibleItems = useMemo<ReviewItem[]>(
     () => computeVisibleItems(itemsMap),
     [itemsMap],
