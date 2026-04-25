@@ -32,18 +32,24 @@ import { useRevisaoSync } from "@/hooks/useRevisaoSync";
 export function RevisaoHumanaBlock() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Tick de sincronização periódica (5s) — atualiza tempos relativos e
-  // serve de ponto de plug para futura integração com backend.
-  useRevisaoSync(true);
-
-  // CRÍTICO: pegar SOMENTE o objeto cru `items` (referência estável).
+  const fetchItems = useRevisaoHumanaStore((s) => s.fetchItems);
+  const isLoading = useRevisaoHumanaStore((s) => s.isLoading);
   const itemsMap = useRevisaoHumanaStore((s) => s.items);
   const lastSync = useRevisaoHumanaStore((s) => s.lastSync);
+
+  // Carrega itens do Supabase ao montar
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
+
+  // Sincronização periódica
+  useRevisaoSync(true);
 
   const visibleItems = useMemo<ReviewItem[]>(
     () => computeVisibleItems(itemsMap),
     [itemsMap],
   );
+
 
   const grouped = useMemo(() => {
     const g: Record<RevisaoStatus, ReviewItem[]> = {
