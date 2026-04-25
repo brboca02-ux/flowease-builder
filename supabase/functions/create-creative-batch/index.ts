@@ -56,8 +56,12 @@ serve(async (req) => {
       }
     }
 
-    const prompt = body.finalPrompt || body.prompt || setup?.prompt || "Geração de criativo";
-    const count = Number(body.count || setup?.count || 1);
+    let prompt = body.finalPrompt || body.prompt || setup?.prompt || "Geração de criativo";
+    
+    // SANITIZAÇÃO: Limitar tamanho e remover scripts/caracteres perigosos
+    prompt = prompt.substring(0, 1000).replace(/[<>]/g, '');
+    
+    const count = Math.min(Number(body.count || setup?.count || 1), 48); // Hard cap de 48 slots
     
     // 2. Criar Batch
     const { data: batch, error: batchError } = await supabase
@@ -68,10 +72,12 @@ serve(async (req) => {
         total_jobs: count,
         status: "pending",
         idempotency_key,
-        user_id: body.user_id // Se fornecido
+        user_id: body.user_id,
+        parent_batch_id: body.parent_batch_id // Suporte a replay
       })
       .select()
       .single();
+
 
     if (batchError) throw batchError;
 
