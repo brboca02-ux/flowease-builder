@@ -651,6 +651,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
+          </div>
         </div>
       </div>
 
