@@ -1951,6 +1951,7 @@ export type Database = {
       }
       get_system_health_dashboard: { Args: never; Returns: Json }
       is_admin: { Args: never; Returns: boolean }
+      is_anonymous: { Args: never; Returns: boolean }
       log_system_event: {
         Args: {
           p_event_type: string
