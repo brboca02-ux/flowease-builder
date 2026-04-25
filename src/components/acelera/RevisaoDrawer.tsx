@@ -799,15 +799,15 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                   variant="outline"
                   size="sm"
                   onClick={() => handleRegenerate(false)}
-                  disabled={submitting || !canRegenerate || countdown > 0}
+                  disabled={submitting || !canRegenerate || countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]}
                   className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100 relative overflow-hidden"
                 >
-                  <RefreshCw className={`mr-1.5 size-3.5 ${submitting ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`mr-1.5 size-3.5 ${submitting || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`] ? 'animate-spin' : ''}`} />
                   {countdown > 0 ? `IA (${countdown}s)` : 'Regenerar IA'}
-                  {countdown > 0 && (
+                  {(countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]) && (
                     <div 
                       className="absolute bottom-0 left-0 h-0.5 bg-violet-500 transition-all duration-1000"
-                      style={{ width: `${(countdown / 60) * 100}%` }}
+                      style={{ width: countdown > 0 ? `${(countdown / 60) * 100}%` : '100%' }}
                     />
                   )}
                 </Button>
