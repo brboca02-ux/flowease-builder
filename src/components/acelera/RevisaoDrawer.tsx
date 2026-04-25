@@ -192,9 +192,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   async function handleRegenerate(forceLocal = false) {
     if (isFrozen || submitting) return;
     setSubmitting(true);
-    persistCopyIfNeeded();
+    await persistCopyIfNeeded();
     
-    const result = await regenerate(current.id, forceLocal);
+    const result = await regenerate(current.id, forceLocal, localInstruction);
     setSubmitting(false);
 
     if (!result.ok) {
