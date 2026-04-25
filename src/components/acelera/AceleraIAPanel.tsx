@@ -23,7 +23,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2 } from "lucide-react";
+import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -350,6 +350,18 @@ export function AceleraIAPanel({
     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
       <div className="mx-auto max-w-7xl">
         {/* Navigation Tabs */}
+        {initialTab === "drafts" && (
+          <motion.div 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5 text-amber-200/90 shadow-lg shadow-amber-950/20"
+          >
+            <AlertCircle className="size-4 shrink-0 text-amber-400" />
+            <p className="text-xs font-semibold tracking-wide">
+              MIGRAÇÃO CONCLUÍDA: Seus rascunhos agora estão centralizados na esteira Acelera IA.
+            </p>
+          </motion.div>
+        )}
         <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
           {[
             { id: "setup", label: "Gerar Criativos", icon: Sparkles },
