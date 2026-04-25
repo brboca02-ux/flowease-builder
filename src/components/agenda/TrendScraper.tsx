@@ -161,15 +161,40 @@ export function TrendScraper() {
     [state.analysis?.insights_dsv],
   );
 
+  function handleQuickSearch(provider: "google" | "instagram" | "linkedin" | "facebook") {
+    const tags = keywordsAlvo.slice(0, 3).join(", ");
+    let query = "";
+    
+    switch (provider) {
+      case "google":
+        query = `${tags} WhatsApp Instagram site oficial contato`;
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
+        break;
+      case "instagram":
+        query = `${tags} site:instagram.com`;
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
+        break;
+      case "linkedin":
+        query = `${tags} site:linkedin.com`;
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
+        break;
+      case "facebook":
+        query = `${tags} site:facebook.com`;
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
+        break;
+    }
+    toast.info("Pesquisa aberta em nova aba. Copie a URL desejada e cole abaixo.");
+  }
+
   function handleStart() {
     if (!url.trim()) {
-      toast.error("Cole uma URL para começar");
+      handleQuickSearch("google");
       return;
     }
     try {
       new URL(url);
     } catch {
-      toast.error("URL inválida");
+      toast.error("URL inválida. Se preferir, deixe em branco para pesquisar.");
       return;
     }
     if (keywordsAlvo.length < 3) {
