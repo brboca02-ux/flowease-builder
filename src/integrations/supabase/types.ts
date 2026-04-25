@@ -1793,6 +1793,16 @@ export type Database = {
           schedule: string
         }[]
       }
+      log_system_event: {
+        Args: {
+          p_event_type: string
+          p_message: string
+          p_metadata?: Json
+          p_module: string
+          p_stage: string
+        }
+        Returns: undefined
+      }
       record_publish_metric: {
         Args: {
           _error_code?: string
