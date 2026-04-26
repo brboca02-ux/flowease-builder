@@ -51,7 +51,8 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   const [result, setResult] = useState<AnalyzeSiteResult | null>(null);
   const [meta, setMeta] = useState<AnalyzeSiteMeta | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [elapsed, setElapsed] = useState(0); // segundos decorridos do Deep Scan
+  const [isDeepScan, setIsDeepScan] = useState(false);
+  const [elapsed, setElapsed] = useState(0); 
   const [errorState, setErrorState] = useState<{ message: string; firewall: boolean } | null>(null);
   const [accept, setAccept] = useState({ niche: true, voice: true, audience: true, signature: true, hashtags: true, palette: true });
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -70,43 +71,78 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     }
   }
 
-  async function handleAnalyze() {
+  async function handleAnalyze(deep = false) {
     if (!url.trim()) return;
     setResult(null);
     setMeta(null);
     setErrorState(null);
     setScanning(true);
+    setIsDeepScan(deep);
     setElapsed(0);
 
-    // Cronômetro regressivo (1s)
     stopTicker();
-    tickRef.current = setInterval(() => {
-      setElapsed((s) => (s < DEEP_SCAN_SECONDS ? s + 1 : s));
-    }, 1000);
+    if (deep) {
+      tickRef.current = setInterval(() => {
+        setElapsed((s) => (s < DEEP_SCAN_SECONDS ? s + 1 : s));
+      }, 1000);
+    }
 
-    // Lança a request real e o delay narrativo em paralelo —
-    // só revelamos o resultado quando AMBOS terminarem (≥60s).
-    const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
     try {
-      const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
+      if (deep) {
+        const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
+        const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
+        
+        const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
+        if (!phrases.some(p => p.toLowerCase().includes(SIGNATURE_AUTHORITY_PHRASE.toLowerCase()))) {
+          phrases.push(SIGNATURE_AUTHORITY_PHRASE);
+        }
+        r.result.signature_phrases = phrases;
 
-      // Veracidade DSV: garantir frase de autoridade no perfil
-      const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
-      const hasAuthority = phrases.some(
-        (p) => p.trim().toLowerCase() === SIGNATURE_AUTHORITY_PHRASE.toLowerCase()
-      );
-      if (!hasAuthority) phrases.push(SIGNATURE_AUTHORITY_PHRASE);
-      r.result.signature_phrases = phrases;
+        setResult(r.result);
+        setMeta(r.meta);
+      } else {
+        // MODO SCAN BASE (GRATUITO) - Local classification
+        const scanBase = async () => {
+          const response = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url.trim())}`);
+          const data = await response.json();
+          const info = data.data;
 
-      setResult(r.result);
-      setMeta(r.meta);
+          const text = `${info.title} ${info.description} ${url}`.toLowerCase();
+          
+          // Heurística local de nichos
+          let niche = "Geral";
+          if (/crédito|nome limpo|serasa|spc|dívida|bancário/.test(text)) niche = "Recuperação de Crédito";
+          else if (/marketing|digital|vendas|anúncio/.test(text)) niche = "Marketing Digital";
+          else if (/advogado|jurídico|lei|processo/.test(text)) niche = "Jurídico";
+          else if (/fitness|academia|saúde|dieta/.test(text)) niche = "Saúde e Bem-estar";
+
+          // Heurística local de público
+          let audience = "Público geral";
+          if (niche === "Recuperação de Crédito") audience = "Pessoas com restrição no CPF e dívidas bancárias";
+          else if (niche === "Marketing Digital") audience = "Empreendedores e donos de pequenos negócios";
+
+          setResult({
+            niche,
+            voice_tone: "Profissional e Acessível",
+            target_audience: audience,
+            signature_phrases: [SIGNATURE_AUTHORITY_PHRASE],
+            suggested_hashtags: ["#negocios", `#${niche.replace(/\s/g, "")}`],
+            local_market: "Brasil",
+            brand_palette: null,
+            instagram_safe_palette: null
+          });
+          setMeta({ source: "og-only", fetched_url: url, warnings: ["Análise básica concluída — versão profunda disponível"] });
+        };
+        await scanBase();
+      }
     } catch (e) {
       const err = e as Error & { firewall?: boolean };
       setErrorState({ message: err.message, firewall: !!err.firewall });
+      toast.error("Falha na análise. Tente o Scan Base.");
     } finally {
       stopTicker();
       setScanning(false);
-      setElapsed(DEEP_SCAN_SECONDS);
+      setElapsed(deep ? DEEP_SCAN_SECONDS : 0);
     }
   }
 
