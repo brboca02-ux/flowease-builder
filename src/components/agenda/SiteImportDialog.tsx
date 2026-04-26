@@ -119,8 +119,8 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     try {
       if (deep) {
         const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
-        const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
-        
+        const [r] = await Promise.all([analyze.mutateAsync({ url: url.trim(), skip_ai: false, force_refresh: force }), minDelay]);
+
         const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
         if (!phrases.some(p => p.toLowerCase().includes(SIGNATURE_AUTHORITY_PHRASE.toLowerCase()))) {
           phrases.push(SIGNATURE_AUTHORITY_PHRASE);
