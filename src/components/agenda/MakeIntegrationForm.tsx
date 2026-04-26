@@ -113,6 +113,9 @@ export function MakeIntegrationForm() {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [hmacSecret, setHmacSecret] = useState("");
 
+  // Sensitive data should not be kept in local state after unmount or refresh if possible,
+  // but React state is already ephemeral. We ensure it's not leaked to localStorage.
+
   // Queries e Mutations para persistência
   const { data: integrations, isLoading: loadingConfigs } = useQuery({
     queryKey: ["make-configs"],

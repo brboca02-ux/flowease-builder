@@ -31,9 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!mounted) return;
       
-      console.log(`[Auth] Event: ${event}`, newSession?.user?.id ? `User: ${newSession.user.id}` : 'No user');
+      // Sanitized log for production hardening
+      console.log(`[Auth] Event: ${event}`, newSession?.user?.id ? `User detected` : 'No user');
 
-      // Se a sessão foi invalidada (por logout ou expiração)
       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
         setSession(null);
         setLoading(false);
