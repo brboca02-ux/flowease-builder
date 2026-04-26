@@ -80,7 +80,7 @@ function LoginPage() {
       void handleMigration();
     }
     return () => { mounted = false; };
-  }, [user, authLoading, isAnonymous, navigate, search.redirect]);
+  }, [user?.id, authLoading, isAnonymous]);
 
   // Mantém ?mode= sincronizado com a tab para deep-links amigáveis
   useEffect(() => {
