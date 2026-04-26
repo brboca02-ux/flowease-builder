@@ -18,14 +18,10 @@ import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AgendaTrendsRouteImport } from './routes/agenda.trends'
 import { Route as AgendaTemplatesRouteImport } from './routes/agenda.templates'
-import { Route as AgendaSetupMakeRouteImport } from './routes/agenda.setup-make'
-import { Route as AgendaSettingsRouteImport } from './routes/agenda.settings'
 import { Route as AgendaRascunhosRouteImport } from './routes/agenda.rascunhos'
 import { Route as AgendaOpsRouteImport } from './routes/agenda.ops'
 import { Route as AgendaHojeRouteImport } from './routes/agenda.hoje'
-import { Route as AgendaHealthRouteImport } from './routes/agenda.health'
 import { Route as AgendaFilaRouteImport } from './routes/agenda.fila'
-import { Route as AgendaDebugRouteImport } from './routes/agenda.debug'
 import { Route as AgendaAprovacaoRouteImport } from './routes/agenda.aprovacao'
 import { Route as AgendaAceleraIaRouteImport } from './routes/agenda.acelera-ia'
 import { Route as ApiAceleraRegenerateSlotRouteImport } from './routes/api/acelera/regenerate-slot'
@@ -87,16 +83,6 @@ const AgendaTemplatesRoute = AgendaTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AgendaRoute,
 } as any)
-const AgendaSetupMakeRoute = AgendaSetupMakeRouteImport.update({
-  id: '/setup-make',
-  path: '/setup-make',
-  getParentRoute: () => AgendaRoute,
-} as any)
-const AgendaSettingsRoute = AgendaSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AgendaRoute,
-} as any)
 const AgendaRascunhosRoute = AgendaRascunhosRouteImport.update({
   id: '/rascunhos',
   path: '/rascunhos',
@@ -112,19 +98,9 @@ const AgendaHojeRoute = AgendaHojeRouteImport.update({
   path: '/hoje',
   getParentRoute: () => AgendaRoute,
 } as any)
-const AgendaHealthRoute = AgendaHealthRouteImport.update({
-  id: '/health',
-  path: '/health',
-  getParentRoute: () => AgendaRoute,
-} as any)
 const AgendaFilaRoute = AgendaFilaRouteImport.update({
   id: '/fila',
   path: '/fila',
-  getParentRoute: () => AgendaRoute,
-} as any)
-const AgendaDebugRoute = AgendaDebugRouteImport.update({
-  id: '/debug',
-  path: '/debug',
   getParentRoute: () => AgendaRoute,
 } as any)
 const AgendaAprovacaoRoute = AgendaAprovacaoRouteImport.update({
@@ -223,14 +199,10 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
-  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
-  '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/ops': typeof AgendaOpsRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
-  '/agenda/settings': typeof AgendaSettingsRoute
-  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -256,14 +228,10 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
-  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
-  '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/ops': typeof AgendaOpsRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
-  '/agenda/settings': typeof AgendaSettingsRoute
-  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -291,14 +259,10 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/agenda/acelera-ia': typeof AgendaAceleraIaRouteWithChildren
   '/agenda/aprovacao': typeof AgendaAprovacaoRoute
-  '/agenda/debug': typeof AgendaDebugRoute
   '/agenda/fila': typeof AgendaFilaRoute
-  '/agenda/health': typeof AgendaHealthRoute
   '/agenda/hoje': typeof AgendaHojeRoute
   '/agenda/ops': typeof AgendaOpsRoute
   '/agenda/rascunhos': typeof AgendaRascunhosRoute
-  '/agenda/settings': typeof AgendaSettingsRoute
-  '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -327,14 +291,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
-    | '/agenda/debug'
     | '/agenda/fila'
-    | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/ops'
     | '/agenda/rascunhos'
-    | '/agenda/settings'
-    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
     | '/auth/callback'
@@ -360,14 +320,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
-    | '/agenda/debug'
     | '/agenda/fila'
-    | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/ops'
     | '/agenda/rascunhos'
-    | '/agenda/settings'
-    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
     | '/auth/callback'
@@ -394,14 +350,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/agenda/acelera-ia'
     | '/agenda/aprovacao'
-    | '/agenda/debug'
     | '/agenda/fila'
-    | '/agenda/health'
     | '/agenda/hoje'
     | '/agenda/ops'
     | '/agenda/rascunhos'
-    | '/agenda/settings'
-    | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
     | '/auth/callback'
@@ -507,20 +459,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaTemplatesRouteImport
       parentRoute: typeof AgendaRoute
     }
-    '/agenda/setup-make': {
-      id: '/agenda/setup-make'
-      path: '/setup-make'
-      fullPath: '/agenda/setup-make'
-      preLoaderRoute: typeof AgendaSetupMakeRouteImport
-      parentRoute: typeof AgendaRoute
-    }
-    '/agenda/settings': {
-      id: '/agenda/settings'
-      path: '/settings'
-      fullPath: '/agenda/settings'
-      preLoaderRoute: typeof AgendaSettingsRouteImport
-      parentRoute: typeof AgendaRoute
-    }
     '/agenda/rascunhos': {
       id: '/agenda/rascunhos'
       path: '/rascunhos'
@@ -542,25 +480,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaHojeRouteImport
       parentRoute: typeof AgendaRoute
     }
-    '/agenda/health': {
-      id: '/agenda/health'
-      path: '/health'
-      fullPath: '/agenda/health'
-      preLoaderRoute: typeof AgendaHealthRouteImport
-      parentRoute: typeof AgendaRoute
-    }
     '/agenda/fila': {
       id: '/agenda/fila'
       path: '/fila'
       fullPath: '/agenda/fila'
       preLoaderRoute: typeof AgendaFilaRouteImport
-      parentRoute: typeof AgendaRoute
-    }
-    '/agenda/debug': {
-      id: '/agenda/debug'
-      path: '/debug'
-      fullPath: '/agenda/debug'
-      preLoaderRoute: typeof AgendaDebugRouteImport
       parentRoute: typeof AgendaRoute
     }
     '/agenda/aprovacao': {
@@ -686,14 +610,10 @@ const AgendaAceleraIaRouteWithChildren = AgendaAceleraIaRoute._addFileChildren(
 interface AgendaRouteChildren {
   AgendaAceleraIaRoute: typeof AgendaAceleraIaRouteWithChildren
   AgendaAprovacaoRoute: typeof AgendaAprovacaoRoute
-  AgendaDebugRoute: typeof AgendaDebugRoute
   AgendaFilaRoute: typeof AgendaFilaRoute
-  AgendaHealthRoute: typeof AgendaHealthRoute
   AgendaHojeRoute: typeof AgendaHojeRoute
   AgendaOpsRoute: typeof AgendaOpsRoute
   AgendaRascunhosRoute: typeof AgendaRascunhosRoute
-  AgendaSettingsRoute: typeof AgendaSettingsRoute
-  AgendaSetupMakeRoute: typeof AgendaSetupMakeRoute
   AgendaTemplatesRoute: typeof AgendaTemplatesRoute
   AgendaTrendsRoute: typeof AgendaTrendsRoute
   AgendaIndexRoute: typeof AgendaIndexRoute
@@ -702,14 +622,10 @@ interface AgendaRouteChildren {
 const AgendaRouteChildren: AgendaRouteChildren = {
   AgendaAceleraIaRoute: AgendaAceleraIaRouteWithChildren,
   AgendaAprovacaoRoute: AgendaAprovacaoRoute,
-  AgendaDebugRoute: AgendaDebugRoute,
   AgendaFilaRoute: AgendaFilaRoute,
-  AgendaHealthRoute: AgendaHealthRoute,
   AgendaHojeRoute: AgendaHojeRoute,
   AgendaOpsRoute: AgendaOpsRoute,
   AgendaRascunhosRoute: AgendaRascunhosRoute,
-  AgendaSettingsRoute: AgendaSettingsRoute,
-  AgendaSetupMakeRoute: AgendaSetupMakeRoute,
   AgendaTemplatesRoute: AgendaTemplatesRoute,
   AgendaTrendsRoute: AgendaTrendsRoute,
   AgendaIndexRoute: AgendaIndexRoute,
@@ -741,3 +657,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
