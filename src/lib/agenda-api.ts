@@ -1135,7 +1135,7 @@ export function useGenerateNow() {
         throw new Error(errMsg || "Falha ao gerar posts. Tente novamente em instantes.");
       }
       
-      return data as { ok: boolean; posts_generated: number };
+      return data as { ok: boolean; posts_generated: number; generation_mode?: "ai" | "local_fallback"; warning?: string | null };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts"] });

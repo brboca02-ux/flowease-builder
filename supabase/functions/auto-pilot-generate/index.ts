@@ -44,6 +44,8 @@ interface GeneratedPost {
   hashtags: string[];
 }
 
+type ContentCategory = GeneratedPost["content_category"];
+
 const FIXED_HASHTAGS: string[] = ["RecuperacaoDeCredito", "DSVSolucoes"];
 
 const BATCH_TOOL = {
@@ -104,6 +106,47 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
   while (result.length < totalPosts) result.push("educational");
   while (result.length > totalPosts) result.pop();
   return result;
+}
+
+function buildLocalFallbackPosts(params: {
+  slots: { day_offset: number; time_slot: string }[];
+  categories: ContentCategory[];
+  niche: string;
+  audience: string;
+  themeAnchor: string;
+}): GeneratedPost[] {
+  const theme = params.themeAnchor?.trim() || params.niche;
+  const templates: Record<ContentCategory, (i: number) => Omit<GeneratedPost, "day_offset" | "time_slot" | "content_category">> = {
+    educational: (i) => ({
+      title: ["Como começar a limpar seu nome", "Organize sua recuperação de crédito", "O primeiro passo para negociar dívidas"][i % 3],
+      caption: `Muita gente adia a recuperação de crédito porque acredita que precisa resolver tudo de uma vez. Na prática, o primeiro passo é entender quais dívidas estão ativas, separar prioridades e buscar uma negociação segura.\n\nPara ${params.audience}, isso significa sair do improviso e seguir um plano claro: confirmar valores, avaliar condições e evitar promessas sem registro.\n\nTema da semana: ${theme}.`,
+      hashtags: ["EducacaoFinanceira", "NomeLimpo", "NegociacaoDeDividas"],
+    }),
+    engagement: (i) => ({
+      title: ["Qual sua maior dúvida sobre nome limpo?", "Você sabe por onde começar?", "Mito ou verdade sobre dívidas"][i % 3],
+      caption: `Quando o assunto é recuperação de crédito, a maior dificuldade costuma ser saber em quem confiar e qual passo tomar primeiro.\n\nConta aqui: hoje sua maior dúvida é entender a dívida, negociar com segurança ou voltar a ter crédito?\n\nA resposta ajuda a criar um caminho mais simples para quem quer reorganizar a vida financeira.`,
+      hashtags: ["VidaFinanceira", "Credito", "Dividas"],
+    }),
+    inspirational: (i) => ({
+      title: ["Recomeçar também é estratégia", "Nome limpo começa com decisão", "Um passo por vez"][i % 3],
+      caption: `Ter restrição no nome não define a sua história. O que muda o cenário é transformar preocupação em ação: buscar informação, negociar com orientação e acompanhar cada etapa com atenção.\n\nO recomeço financeiro costuma acontecer aos poucos, mas cada passo certo reduz a ansiedade e aumenta o controle sobre o futuro.\n\nTema da semana: ${theme}.`,
+      hashtags: ["Recomeco", "SaudeFinanceira", "Superacao"],
+    }),
+    sales: (i) => ({
+      title: ["Quer ajuda para limpar seu nome?", "Negocie com mais segurança", "Recupere seu crédito com orientação"][i % 3],
+      caption: `Se você quer entender suas opções para regularizar o nome, o caminho começa com uma análise cuidadosa do seu caso.\n\nA DSV Soluções orienta pessoas que buscam recuperação de crédito com clareza, segurança e acompanhamento. Chame no WhatsApp ou envie uma mensagem no Direct para saber o próximo passo.`,
+      hashtags: ["Atendimento", "ConsultoriaFinanceira", "CreditoRecuperado"],
+    }),
+  };
+
+  return params.slots.map((slot, index) => {
+    const content_category = params.categories[index] ?? "educational";
+    return {
+      ...slot,
+      content_category,
+      ...templates[content_category](index),
+    };
+  });
 }
 
 async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
@@ -255,17 +298,21 @@ Cada post deve ter:
 - caption rica
 - 3 hashtags dinâmicas SEM o # (apenas a palavra)`;
 
-    // 8. Call AI (with failover)
+    // 8. Call AI (with local fallback when AI credits/rate limit are unavailable)
     let generated: GeneratedPost[];
+    let generationMode: "ai" | "local_fallback" = "ai";
+    let generationWarning: string | null = null;
     try {
       generated = await callBatchAI({ system, user }, true);
     } catch (e) {
       const msg = (e as Error).message;
-      if (msg === "RATE_LIMIT" || msg === "CREDITS_EXHAUSTED") throw e;
-      // Safe prompt fallback: 3 posts simples
-      const safeSystem = `Você é um social media DSV. Gere 3 posts educativos curtos. Responda APENAS com JSON: {"posts":[{day_offset,time_slot,content_category,title,caption,hashtags:[3 strings]}]}.`;
-      const safeUser = `3 posts educativos sobre limpar nome (recuperação de crédito). Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
-      generated = await callBatchAI({ system: safeSystem, user: safeUser }, false);
+      generationMode = "local_fallback";
+      generationWarning = msg === "RATE_LIMIT"
+        ? "Limite temporário da IA atingido. Posts básicos foram criados sem IA."
+        : msg === "CREDITS_EXHAUSTED"
+          ? "Créditos da IA esgotados. Posts básicos foram criados sem IA."
+          : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
+      generated = buildLocalFallbackPosts({ slots, categories: cats, niche, audience, themeAnchor });
     }
 
     // 9. Insert posts
@@ -292,7 +339,7 @@ Cada post deve ter:
           content_category: g.content_category,
           scheduled_at: scheduled.toISOString(),
           timezone: tz,
-          generation_metadata: { run_id: runId, theme: themeAnchor || null, model: "google/gemini-2.5-flash" },
+          generation_metadata: { run_id: runId, theme: themeAnchor || null, model: generationMode === "ai" ? "google/gemini-2.5-flash" : "local_fallback", warning: generationWarning },
         };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -316,12 +363,12 @@ Cada post deve ter:
       posts_generated: rows.length,
       duration_ms: Date.now() - startedAt,
       completed_at: new Date().toISOString(),
-      metadata: { skipped_due_to_conflict: generated.length - rows.length },
+      metadata: { skipped_due_to_conflict: generated.length - rows.length, generation_mode: generationMode, warning: generationWarning },
     }).eq("id", runId!);
 
     await supabase.from("auto_pilot_config").update({ last_generated_at: new Date().toISOString() }).eq("user_id", user_id);
 
-    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId }), {
+    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId, generation_mode: generationMode, warning: generationWarning }), {
       headers: { ...CORS, "Content-Type": "application/json" },
     });
   } catch (e) {
