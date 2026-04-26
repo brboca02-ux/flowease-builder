@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles, Radar, ScanSearch, Fingerprint, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useAnalyzeSite, useUpdateContentProfile, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
+import { useAnalyzeSite, useUpdateContentProfile, useSiteScanCache, useSaveSiteScan, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
 
 interface Props {
   current: {
@@ -58,6 +58,23 @@ export function SiteImportDialog({ current, onApplied }: Props) {
 
   const analyze = useAnalyzeSite();
   const updateContent = useUpdateContentProfile();
+  const saveCache = useSaveSiteScan();
+  const cache = useSiteScanCache(url.trim());
+
+  useEffect(() => {
+    if (cache.data && !scanning && !result) {
+      const isAI = Object.keys(cache.data.scan_ai || {}).length > 0;
+      const res = (isAI ? cache.data.scan_ai : cache.data.scan_base) as unknown as AnalyzeSiteResult;
+      if (res) {
+        setResult(res as AnalyzeSiteResult);
+        setMeta({
+          source: isAI ? "ai-cache" : "base-cache",
+          fetched_url: url,
+          warnings: [`Carregado do cache (${new Date(cache.data.last_scan_at!).toLocaleDateString()})`]
+        });
+      }
+    }
+  }, [cache.data, url]);
 
   useEffect(() => () => {
     if (tickRef.current) clearInterval(tickRef.current);
@@ -70,8 +87,21 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     }
   }
 
-  async function handleAnalyze(deep = false) {
+  async function handleAnalyze(deep = false, force = false) {
     if (!url.trim()) return;
+
+    // Check TTL if not forcing
+    if (!force && cache.data) {
+      const lastScan = new Date(cache.data.last_scan_at!).getTime();
+      const now = new Date().getTime();
+      const diffHours = (now - lastScan) / (1000 * 60 * 60);
+      const diffDays = diffHours / 24;
+
+      const hasAI = Object.keys(cache.data.scan_ai || {}).length > 0;
+      
+      if (!deep && diffHours < 24) return; // Base TTL 24h
+      if (deep && hasAI && diffDays < 7) return; // AI TTL 7d
+    }
     setResult(null);
     setMeta(null);
     setErrorState(null);
@@ -99,6 +129,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
 
         setResult(r.result);
         setMeta(r.meta);
+        await saveCache.mutateAsync({ domain: url.trim(), scan_ai: r.result });
       } else {
         // MODO SCAN BASE (GRATUITO) - Local classification
         const scanBase = async () => {
@@ -144,7 +175,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
             }
           }
 
-          setResult({
+          const scanResult: AnalyzeSiteResult = {
             niche,
             voice_tone: "Profissional e Acessível",
             target_audience: audience,
@@ -153,7 +184,10 @@ export function SiteImportDialog({ current, onApplied }: Props) {
             local_market: "Brasil",
             brand_palette: null,
             instagram_safe_palette: null
-          });
+          };
+
+          setResult(scanResult);
+          await saveCache.mutateAsync({ domain: url.trim(), scan_base: scanResult });
           setMeta({ 
             source: "og-only", 
             fetched_url: url, 
@@ -317,7 +351,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
             <div className="space-y-3 rounded-md border border-amber-500/40 bg-gradient-to-br from-amber-500/5 to-transparent p-3 shadow-[0_0_24px_-12px_rgba(251,191,36,0.5)]">
               <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
                 <Sparkles className="size-3.5" />
-                Deep Scan concluído — dados destacados em dourado
+                {meta.source.includes("cache") ? "Resultado em cache" : "Deep Scan concluído"} — dados destacados em dourado
+                {meta.source.includes("cache") && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-4 w-4 ml-1 hover:bg-amber-500/20" 
+                    onClick={() => handleAnalyze(meta.source === "ai-cache", true)}
+                    title="Atualizar análise"
+                  >
+                    <Radar className="size-3" />
+                  </Button>
+                )}
               </div>
               {meta.source !== "home" && (
                 <div className="rounded bg-muted/50 px-2 py-1.5 text-[11px] text-muted-foreground">
