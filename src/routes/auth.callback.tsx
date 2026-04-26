@@ -17,6 +17,9 @@ function AuthCallbackPage() {
       try {
         // O supabase processa o hash/query automaticamente se detectSessionInUrl: true (padrão)
         // Mas vamos forçar o getSession para garantir que a sessão foi estabelecida
+        // Aguarda um pequeno delay para garantir que o Supabase processou os tokens da URL
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
         const { data, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
@@ -28,8 +31,11 @@ function AuthCallbackPage() {
         if (data.session) {
           console.log("[AuthCallback] Session established for user:", data.session.user.id);
           toast.success("Login realizado com sucesso!");
+          
           const params = new URLSearchParams(window.location.search);
-          const next = params.get("next") || "/agenda";
+          const hashParams = new URLSearchParams(window.location.hash.substring(1));
+          
+          const next = params.get("next") || hashParams.get("next") || "/agenda";
           void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
