@@ -27,7 +27,7 @@ interface Props {
  * Deep Scan narrativo (60s) — somente para análise de SITE.
  * O TrendHub (captura de notícias via Make) permanece instantâneo e independente.
  */
-const DEEP_SCAN_SECONDS = 60;
+const DEEP_SCAN_SECONDS = 30;
 
 type ScanStep = {
   at: number; // segundo em que a etapa começa
@@ -36,11 +36,10 @@ type ScanStep = {
 };
 
 const SCAN_STEPS: ScanStep[] = [
-  { at: 0,  icon: ShieldCheck, label: "Identificando protocolos de segurança do domínio…" },
-  { at: 12, icon: ScanSearch,  label: "Lendo estrutura HTML, OG tags e rotas internas…" },
-  { at: 26, icon: Radar,       label: "Mapeando palavras-chave de crédito e reabilitação bancária…" },
-  { at: 42, icon: Fingerprint, label: "Calibrando tom de autoridade técnica…" },
-  { at: 54, icon: Sparkles,    label: "Finalizando perfil de autoridade DSV…" },
+  { at: 0,  icon: ShieldCheck, label: "Acessando metadados públicos e OG tags…" },
+  { at: 8,  icon: ScanSearch,  label: "Lendo estrutura HTML e rotas internas…" },
+  { at: 18, icon: Radar,       label: "Processando classificação de nicho DSV…" },
+  { at: 26, icon: Sparkles,    label: "Finalizando perfil estratégico…" },
 ];
 
 const SIGNATURE_AUTHORITY_PHRASE = "Pagamento antes do protocolo";
@@ -51,7 +50,8 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   const [result, setResult] = useState<AnalyzeSiteResult | null>(null);
   const [meta, setMeta] = useState<AnalyzeSiteMeta | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [elapsed, setElapsed] = useState(0); // segundos decorridos do Deep Scan
+  const [isDeepScan, setIsDeepScan] = useState(false);
+  const [elapsed, setElapsed] = useState(0); 
   const [errorState, setErrorState] = useState<{ message: string; firewall: boolean } | null>(null);
   const [accept, setAccept] = useState({ niche: true, voice: true, audience: true, signature: true, hashtags: true, palette: true });
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -70,43 +70,106 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     }
   }
 
-  async function handleAnalyze() {
+  async function handleAnalyze(deep = false) {
     if (!url.trim()) return;
     setResult(null);
     setMeta(null);
     setErrorState(null);
     setScanning(true);
+    setIsDeepScan(deep);
     setElapsed(0);
 
-    // Cronômetro regressivo (1s)
     stopTicker();
-    tickRef.current = setInterval(() => {
-      setElapsed((s) => (s < DEEP_SCAN_SECONDS ? s + 1 : s));
-    }, 1000);
+    if (deep) {
+      tickRef.current = setInterval(() => {
+        setElapsed((s) => (s < DEEP_SCAN_SECONDS ? s + 1 : s));
+      }, 1000);
+    }
 
-    // Lança a request real e o delay narrativo em paralelo —
-    // só revelamos o resultado quando AMBOS terminarem (≥60s).
-    const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
     try {
-      const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
+      if (deep) {
+        const minDelay = new Promise<void>((res) => setTimeout(res, DEEP_SCAN_SECONDS * 1000));
+        const [r] = await Promise.all([analyze.mutateAsync(url.trim()), minDelay]);
+        
+        const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
+        if (!phrases.some(p => p.toLowerCase().includes(SIGNATURE_AUTHORITY_PHRASE.toLowerCase()))) {
+          phrases.push(SIGNATURE_AUTHORITY_PHRASE);
+        }
+        r.result.signature_phrases = phrases;
 
-      // Veracidade DSV: garantir frase de autoridade no perfil
-      const phrases = r.result.signature_phrases ? [...r.result.signature_phrases] : [];
-      const hasAuthority = phrases.some(
-        (p) => p.trim().toLowerCase() === SIGNATURE_AUTHORITY_PHRASE.toLowerCase()
-      );
-      if (!hasAuthority) phrases.push(SIGNATURE_AUTHORITY_PHRASE);
-      r.result.signature_phrases = phrases;
+        setResult(r.result);
+        setMeta(r.meta);
+      } else {
+        // MODO SCAN BASE (GRATUITO) - Local classification
+        const scanBase = async () => {
+          const proxyUrl = `https://api.microlink.io/?url=${encodeURIComponent(url.trim())}`;
+          const response = await fetch(proxyUrl);
+          const data = await response.json();
+          const info = data.data;
 
-      setResult(r.result);
-      setMeta(r.meta);
+          const text = `${info.title || ""} ${info.description || ""} ${url}`.toLowerCase();
+          
+          let niche = "Geral";
+          let audience = "Público geral";
+
+          // Dicionário local de palavras-chave
+          const categories = [
+            { 
+              id: "Recuperação de Crédito", 
+              keys: /crédito|nome limpo|serasa|spc|dívida|bancário|negativado|limpa nome|acordo/,
+              audience: "Pessoas com restrição no CPF e dívidas bancárias"
+            },
+            { 
+              id: "Marketing Digital", 
+              keys: /marketing|digital|vendas|anúncio|social media|tráfego|lançamento|copywriter/,
+              audience: "Empreendedores e donos de pequenos negócios"
+            },
+            { 
+              id: "Jurídico", 
+              keys: /advogado|jurídico|lei|processo|direito|justiça|causa|liminar/,
+              audience: "Pessoas buscando auxílio legal ou justiça especializada"
+            },
+            { 
+              id: "Saúde e Bem-estar", 
+              keys: /fitness|academia|saúde|dieta|treino|corpo|nutrição|bem estar/,
+              audience: "Pessoas focadas em estilo de vida saudável e performance"
+            }
+          ];
+
+          for (const cat of categories) {
+            if (cat.keys.test(text)) {
+              niche = cat.id;
+              audience = cat.audience;
+              break;
+            }
+          }
+
+          setResult({
+            niche,
+            voice_tone: "Profissional e Acessível",
+            target_audience: audience,
+            signature_phrases: [SIGNATURE_AUTHORITY_PHRASE],
+            suggested_hashtags: ["#negocios", `#${niche.replace(/\s/g, "")}`],
+            local_market: "Brasil",
+            brand_palette: null,
+            instagram_safe_palette: null
+          });
+          setMeta({ 
+            source: "og-only", 
+            fetched_url: url, 
+            warnings: ["Análise básica concluída (Grátis). Para detalhes profundos, use o Deep Scan."] 
+          });
+        };
+        await scanBase();
+      }
     } catch (e) {
       const err = e as Error & { firewall?: boolean };
       setErrorState({ message: err.message, firewall: !!err.firewall });
+      toast.error("Falha na análise. Tente o Scan Base.");
     } finally {
       stopTicker();
       setScanning(false);
-      setElapsed(DEEP_SCAN_SECONDS);
+      setElapsed(deep ? DEEP_SCAN_SECONDS : 0);
     }
   }
 
@@ -156,14 +219,14 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setErrorState(null); setElapsed(0); stopTicker(); } }}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
-          <Globe className="mr-2 size-4" /> Importar do meu site (IA)
+          <Globe className="mr-2 size-4" /> Importar do meu site
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Radar className="size-5 text-amber-500" />
-            Deep Scan do site com IA
+            Análise do Site
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
@@ -177,35 +240,43 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                 onChange={(e) => setUrl(e.target.value)}
                 disabled={scanning}
               />
-              <Button
-                onClick={handleAnalyze}
-                disabled={scanning || !url.trim()}
-                className={scanning ? "min-w-[140px] bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700" : "min-w-[140px]"}
-              >
-                {scanning ? (
-                  <span className="flex items-center gap-2 tabular-nums">
-                    <Loader2 className="size-4 animate-spin" />
-                    {String(Math.floor(remaining / 60)).padStart(1, "0")}:
-                    {String(remaining % 60).padStart(2, "0")}
-                  </span>
-                ) : (
-                  "Analisar"
-                )}
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  onClick={() => handleAnalyze(false)}
+                  disabled={scanning || !url.trim()}
+                  variant="outline"
+                  className="min-w-[120px]"
+                >
+                  {scanning && !isDeepScan ? <Loader2 className="size-4 animate-spin" /> : "Scan Base"}
+                </Button>
+                <Button
+                  onClick={() => handleAnalyze(true)}
+                  disabled={scanning || !url.trim()}
+                  className={scanning && isDeepScan ? "min-w-[140px] bg-gradient-to-r from-amber-500 to-amber-600 text-white" : "min-w-[140px]"}
+                >
+                  {scanning && isDeepScan ? (
+                    <span className="flex items-center gap-2 tabular-nums">
+                      <Loader2 className="size-4 animate-spin" />
+                      {String(Math.floor(remaining / 60)).padStart(1, "0")}:
+                      {String(remaining % 60).padStart(2, "0")}
+                    </span>
+                  ) : (
+                    "Deep Scan (IA)"
+                  )}
+                </Button>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              O Deep Scan leva ~60s para sites SPA (carregamento dinâmico). Notícias do TrendHub continuam instantâneas.
+              Scan Base é instantâneo e local. Deep Scan usa IA para mapear nicho e tom de voz (~60s).
             </p>
           </div>
 
           {/* Deep Scan visual */}
-          {scanning && (
+          {scanning && isDeepScan && (
             <div className="relative space-y-3 overflow-hidden rounded-lg border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-background to-amber-500/10 p-4">
-              {/* Linha de varredura animada */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute inset-x-0 h-[2px] animate-[scan_2.4s_linear_infinite] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
               </div>
-
               <div className="relative flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 ring-1 ring-amber-500/40">
                   <activeStep.icon className="size-5 animate-pulse text-amber-500" />
@@ -219,35 +290,12 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                   </p>
                 </div>
               </div>
-
               <div className="relative h-2 w-full overflow-hidden rounded-full bg-amber-500/10">
                 <div
                   className="h-full bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_12px_rgba(251,191,36,0.6)] transition-all duration-1000 ease-linear"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-
-              <ul className="relative grid grid-cols-1 gap-1 text-[11px] sm:grid-cols-2">
-                {SCAN_STEPS.map((s) => {
-                  const done = elapsed >= s.at + 8 || (s === SCAN_STEPS[SCAN_STEPS.length - 1] && elapsed >= DEEP_SCAN_SECONDS - 2);
-                  const active = activeStep === s;
-                  return (
-                    <li
-                      key={s.at}
-                      className={
-                        done
-                          ? "flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"
-                          : active
-                          ? "flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400"
-                          : "flex items-center gap-1.5 text-muted-foreground/70"
-                      }
-                    >
-                      {done ? <Check className="size-3" /> : <span className="size-1.5 rounded-full bg-current" />}
-                      <span className="truncate">{s.label.replace("…", "")}</span>
-                    </li>
-                  );
-                })}
-              </ul>
             </div>
           )}
 
@@ -282,7 +330,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
               <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
               <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
               {result.signature_phrases?.length > 0 && (
-                <DiffField label="Frases-assinatura (mescla — não sobrescreve)" old="" next={result.signature_phrases.join(" | ")} accept={accept.signature} onToggle={(v) => setAccept((s) => ({ ...s, signature: v }))} />
+                <DiffField label="Frases-assinatura (mesclagem)" old="" next={result.signature_phrases.join(" | ")} accept={accept.signature} onToggle={(v) => setAccept((s) => ({ ...s, signature: v }))} />
+              )}
+              {meta.source === "og-only" && !isDeepScan && (
+                <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-xs">
+                  <div className="flex items-center gap-2 text-primary font-bold mb-1">
+                    <Sparkles className="size-3" />
+                    Bônus: Deep Scan disponível
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Você usou o **Scan Base (Grátis)**. A versão com IA consegue extrair a paleta de cores do seu site e identificar tons de voz mais específicos através de análise semântica.
+                  </p>
+                </div>
               )}
               {(result.brand_palette || result.instagram_safe_palette) && (
                 <div className="space-y-2">
