@@ -301,18 +301,33 @@ export function MakeIntegrationForm() {
             title="Onde a Mágica Acontece"
             subtitle="Cole aqui a URL gerada pelo módulo Webhook do Make."
           />
-          <div className="space-y-3">
-            <Label htmlFor="webhook-url" className="text-xs">
-              Webhook URL
-            </Label>
-            <Input
-              id="webhook-url"
-              type="url"
-              placeholder="https://hook.eu2.make.com/abc123..."
-              value={webhookUrl}
-              onChange={(e) => persistUrl(e.target.value.trim())}
-              className="font-mono text-sm"
-            />
+          <div className="space-y-4">
+            <div className="rounded-lg bg-blue-500/5 p-4 text-sm text-blue-700 dark:text-blue-300 border border-blue-500/10">
+              <h4 className="font-bold flex items-center gap-2 mb-1">
+                <span className="size-5 rounded-full bg-blue-500 text-white grid place-items-center text-[10px]">1</span>
+                Instruções do Make.com
+              </h4>
+              <ol className="list-decimal list-inside space-y-2 text-xs opacity-90">
+                <li>No Make, adicione um módulo <strong>Custom Webhook</strong>.</li>
+                <li>Clique em "Add" e dê um nome (ex: "AutoPilot Webhook").</li>
+                <li><strong>Copie a URL</strong> gerada pelo Make e cole no campo abaixo.</li>
+                <li>Clique no botão <strong>Enviar Teste</strong> para o Make "aprender" o formato do JSON.</li>
+              </ol>
+            </div>
+
+            <div className="space-y-3">
+              <Label htmlFor="webhook-url" className="text-xs font-bold uppercase tracking-wider opacity-60">
+                URL do Webhook (do Make.com)
+              </Label>
+              <Input
+                id="webhook-url"
+                type="url"
+                placeholder="https://hook.eu2.make.com/abc123..."
+                value={webhookUrl}
+                onChange={(e) => persistUrl(e.target.value.trim())}
+                className="font-mono text-sm border-blue-500/20 focus-visible:ring-blue-500"
+              />
+            </div>
 
             {/* Linha de conexão animada */}
             <div ref={lineRef} className="relative my-4 flex items-center justify-center gap-3">
@@ -446,12 +461,12 @@ export function MakeIntegrationForm() {
         <MakeMappingTable />
 
         {/* ============== Acordeão Avançado ============== */}
-        <Card className="p-2">
+        <Card className="p-2 border-dashed bg-muted/20">
           <Accordion type="single" collapsible>
             <AccordionItem value="advanced" className="border-b-0">
               <AccordionTrigger className="px-3 hover:no-underline">
                 <span className="flex items-center gap-2 text-sm font-bold">
-                  ⚙️ Avançado — Cofre Técnico
+                  ⚙️ Instruções de Segurança & Callback (Avançado)
                 </span>
               </AccordionTrigger>
               <AccordionContent className="space-y-4 px-3">
