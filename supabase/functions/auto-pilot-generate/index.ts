@@ -298,17 +298,21 @@ Cada post deve ter:
 - caption rica
 - 3 hashtags dinâmicas SEM o # (apenas a palavra)`;
 
-    // 8. Call AI (with failover)
+    // 8. Call AI (with local fallback when AI credits/rate limit are unavailable)
     let generated: GeneratedPost[];
+    let generationMode: "ai" | "local_fallback" = "ai";
+    let generationWarning: string | null = null;
     try {
       generated = await callBatchAI({ system, user }, true);
     } catch (e) {
       const msg = (e as Error).message;
-      if (msg === "RATE_LIMIT" || msg === "CREDITS_EXHAUSTED") throw e;
-      // Safe prompt fallback: 3 posts simples
-      const safeSystem = `Você é um social media DSV. Gere 3 posts educativos curtos. Responda APENAS com JSON: {"posts":[{day_offset,time_slot,content_category,title,caption,hashtags:[3 strings]}]}.`;
-      const safeUser = `3 posts educativos sobre limpar nome (recuperação de crédito). Use day_offset=0,2,4 e time_slot=09:00:00,12:00:00,18:00:00. content_category=educational.`;
-      generated = await callBatchAI({ system: safeSystem, user: safeUser }, false);
+      generationMode = "local_fallback";
+      generationWarning = msg === "RATE_LIMIT"
+        ? "Limite temporário da IA atingido. Posts básicos foram criados sem IA."
+        : msg === "CREDITS_EXHAUSTED"
+          ? "Créditos da IA esgotados. Posts básicos foram criados sem IA."
+          : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
+      generated = buildLocalFallbackPosts({ slots, categories: cats, niche, audience, themeAnchor });
     }
 
     // 9. Insert posts
@@ -335,7 +339,7 @@ Cada post deve ter:
           content_category: g.content_category,
           scheduled_at: scheduled.toISOString(),
           timezone: tz,
-          generation_metadata: { run_id: runId, theme: themeAnchor || null, model: "google/gemini-2.5-flash" },
+          generation_metadata: { run_id: runId, theme: themeAnchor || null, model: generationMode === "ai" ? "google/gemini-2.5-flash" : "local_fallback", warning: generationWarning },
         };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -359,12 +363,12 @@ Cada post deve ter:
       posts_generated: rows.length,
       duration_ms: Date.now() - startedAt,
       completed_at: new Date().toISOString(),
-      metadata: { skipped_due_to_conflict: generated.length - rows.length },
+      metadata: { skipped_due_to_conflict: generated.length - rows.length, generation_mode: generationMode, warning: generationWarning },
     }).eq("id", runId!);
 
     await supabase.from("auto_pilot_config").update({ last_generated_at: new Date().toISOString() }).eq("user_id", user_id);
 
-    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId }), {
+    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId, generation_mode: generationMode, warning: generationWarning }), {
       headers: { ...CORS, "Content-Type": "application/json" },
     });
   } catch (e) {
