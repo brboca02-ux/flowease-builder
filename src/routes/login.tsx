@@ -87,11 +87,11 @@ function LoginPage() {
     if (tab !== search.mode) {
       void navigate({
         to: "/login",
-        search: (prev) => ({ ...prev, mode: tab }),
+        search: { ...search, mode: tab },
         replace: true,
       });
     }
-  }, [tab, search.mode]);
+  }, [tab, search.mode, search]);
 
   async function handleGoogle() {
     setBusy(true);
