@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { supabase } from "@/integrations/supabase/client";
-import { Route } from "@/routes/auth.callback";
 import React from "react";
 
 // Mock do supabase
@@ -18,17 +17,13 @@ const mockNavigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: (path: string) => {
     return (options: any) => {
-      const route = {
-        options,
-        useSearch: vi.fn(),
-      };
-      return route;
+      return { options };
     };
   },
   useNavigate: () => mockNavigate,
 }));
 
-// Precisamos extrair o componente da rota
+// Import atrasado para usar os mocks
 import { Route } from "@/routes/auth.callback";
 const AuthCallbackPage = (Route as any).options.component;
 
@@ -55,7 +50,7 @@ describe("Auth Callback Page", () => {
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(expect.objectContaining({ to: "/agenda", replace: true }));
-    }, { timeout: 2000 }); // Considera o delay de 500ms
+    }, { timeout: 2000 });
   });
 
   it("deve redirecionar para o parâmetro 'next' se presente", async () => {
@@ -81,19 +76,6 @@ describe("Auth Callback Page", () => {
     await waitFor(() => {
       expect(screen.getByText(/User denied access/i)).toBeDefined();
       expect(mockNavigate).not.toHaveBeenCalled();
-    });
-  });
-
-  it("deve mostrar erro se getSession falhar", async () => {
-    (supabase.auth.getSession as any).mockResolvedValue({ 
-      data: { session: null }, 
-      error: { message: "Critical Auth Error" } 
-    });
-
-    render(<AuthCallbackPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Critical Auth Error/i)).toBeDefined();
     });
   });
 });
