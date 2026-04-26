@@ -1370,13 +1370,27 @@ export type RegenerateHint =
   | "seller"
   | "fear_curve";
 
+/** Converte erros de invoke (402/429) em mensagens amigáveis. */
+function mapAiInvokeError(error: unknown): Error {
+  const errMsg = (error as { message?: string })?.message ?? String(error);
+  const errData = (error as { context?: { error?: string } })?.context ?? {};
+  const raw = `${errMsg} ${JSON.stringify(errData)}`;
+  if (raw.includes("402") || /cr[eé]ditos?\s*esgotad/i.test(raw)) {
+    return new Error("Créditos de IA esgotados. Adicione saldo em Configurações → Cloud & AI para continuar.");
+  }
+  if (raw.includes("429") || /RATE_LIMIT/i.test(raw)) {
+    return new Error("Limite de uso da IA atingido. Aguarde alguns instantes e tente novamente.");
+  }
+  return error instanceof Error ? error : new Error(errMsg);
+}
+
 export function useRegeneratePost() {
   return useMutation({
     mutationFn: async ({ post_id, hint, new_category }: { post_id: string; hint: RegenerateHint; new_category?: ContentCategory }) => {
       const { data, error } = await supabase.functions.invoke("regenerate-post", {
         body: { post_id, hint, new_category },
       });
-      if (error) throw error;
+      if (error) throw mapAiInvokeError(error);
       const payload = data as { ok: boolean; previous: RegenerateResult["previous"]; next: RegenerateResult["next"]; error?: string };
       if (!payload.ok) throw new Error(payload.error ?? "Falha");
       return { previous: payload.previous, next: payload.next };
@@ -1391,7 +1405,7 @@ export function useGenerateHeadlines() {
       const { data, error } = await supabase.functions.invoke("regenerate-post", {
         body: { post_id, hint: "headlines_only" },
       });
-      if (error) throw error;
+      if (error) throw mapAiInvokeError(error);
       const payload = data as { ok: boolean; headlines?: string[]; error?: string };
       if (!payload.ok) throw new Error(payload.error ?? "Falha");
       return payload.headlines ?? [];
