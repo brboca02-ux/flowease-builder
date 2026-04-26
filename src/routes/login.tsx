@@ -47,7 +47,7 @@ function LoginPage() {
     if (isAnonymous && user?.id) {
       anonUserIdRef.current = user.id;
     }
-  }, [user, isAnonymous]);
+  }, [user?.id, isAnonymous]);
 
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
