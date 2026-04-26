@@ -22,42 +22,39 @@ export interface VisitorLogPayload {
  */
 export async function logVisitorActivity(payload: VisitorLogPayload) {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    // Usamos getSession em vez de getUser para ser mais rápido e evitar chamadas de rede extras no login
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id;
     
-    // Simple fingerprinting (can be improved)
     const fingerprint = payload.fingerprint || 
       `${navigator.userAgent}-${navigator.language}-${screen.width}x${screen.height}`;
 
+    // Tentamos logar, mas não deixamos falhas de log bloquearem a UX
     const { error } = await supabase.from("visitor_activity_logs").insert({
-      session_id: user?.id,
+      session_id: userId,
       action: payload.action,
       resource_type: payload.resource_type,
       metadata: payload.metadata || {},
       fingerprint: fingerprint,
-      // IP is handled by the database or middleware if available, 
-      // but client-side we can't easily get it without an external service.
-      // Supabase captures it in some logs, but here we'll rely on session/fingerprint.
     });
 
     if (error) {
-      console.warn("Failed to log visitor activity:", error);
+      console.warn("Log skip (policy or network):", error.message);
     }
     
-    // Check for abuse if it's a critical action
     if (["create_draft", "generate_batch"].includes(payload.action)) {
       const { data: isAbusing, error: abuseError } = await supabase
         .rpc("check_visitor_abuse", { 
-          p_ip: "", // We'll let the DB handle IP if possible, or omit for now
+          p_ip: "", 
           p_fingerprint: fingerprint 
         });
       
       if (!abuseError && isAbusing) {
-        console.error("Visitor abuse detected. Throttling applied.");
-        // We could trigger a local UI block here
+        console.error("Visitor abuse detected.");
       }
     }
   } catch (err) {
-    console.error("Error in logVisitorActivity:", err);
+    // Silencioso
   }
 }
 
