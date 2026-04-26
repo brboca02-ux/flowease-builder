@@ -9,6 +9,9 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
+import { ErrorBoundary } from "react-error-boundary";
+import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import appCss from "../styles.css?url";
 
@@ -84,14 +87,50 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function ErrorFallback({ error, resetErrorBoundary }: { error: any; resetErrorBoundary: () => void }) {
+  const isAuthError = error?.message?.includes('400') || error?.status === 400 || error?.message?.includes('auth');
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md w-full text-center space-y-4 rounded-2xl border border-border bg-card p-8 shadow-sm">
+        <AlertCircle className="mx-auto size-12 text-destructive" />
+        <h2 className="text-xl font-bold text-foreground">Ocorreu um erro inesperado</h2>
+        <p className="text-sm text-muted-foreground">
+          {isAuthError 
+            ? "Houve um problema com sua sessão de acesso. Por favor, tente entrar novamente." 
+            : "Não conseguimos processar sua solicitação no momento."}
+        </p>
+        <div className="flex flex-col gap-2 pt-2">
+          <Button onClick={resetErrorBoundary} className="w-full">
+            Tentar novamente
+          </Button>
+          <Button variant="outline" onClick={() => window.location.href = '/login'} className="w-full">
+            Ir para o Login
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Outlet />
-        <Toaster position="top-right" richColors closeButton />
-      </AuthProvider>
+      <ErrorBoundary 
+        FallbackComponent={ErrorFallback}
+        onReset={() => {
+          // Limpa cache se necessário ou redireciona
+          if (window.location.pathname === '/login') {
+            window.location.reload();
+          }
+        }}
+      >
+        <AuthProvider>
+          <Outlet />
+          <Toaster position="top-right" richColors closeButton />
+        </AuthProvider>
+      </ErrorBoundary>
     </QueryClientProvider>
   );
 }
