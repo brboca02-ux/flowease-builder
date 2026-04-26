@@ -34,21 +34,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!mounted) return;
-      
-      if (!data.session && mounted) {
-        // Tenta login anônimo se não houver sessão
-        const { data: anonData, error } = await supabase.auth.signInAnonymously();
-        if (!error && mounted) {
-          setSession(anonData.session);
+    const initSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) {
+          console.error("Auth init error:", sessionError);
+          setLoading(false);
+          return;
         }
-      } else {
-        setSession(data.session);
+
+        if (!mounted) return;
+
+        if (!data.session) {
+          const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
+          if (anonError) {
+            console.error("Anonymous login failed:", anonError);
+          } else if (mounted) {
+            setSession(anonData.session);
+          }
+        } else {
+          setSession(data.session);
+        }
+      } catch (err) {
+        console.error("Critical auth error:", err);
+      } finally {
+        if (mounted) setLoading(false);
       }
-      setLoading(false);
-    })();
+    };
+
+    void initSession();
 
     return () => {
       mounted = false;

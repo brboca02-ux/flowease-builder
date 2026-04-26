@@ -31,7 +31,7 @@ export async function logVisitorActivity(payload: VisitorLogPayload) {
 
     // Tentamos logar, mas não deixamos falhas de log bloquearem a UX
     const { error } = await supabase.from("visitor_activity_logs").insert({
-      session_id: userId,
+      session_id: userId || "",
       action: payload.action,
       resource_type: payload.resource_type,
       metadata: payload.metadata || {},
@@ -39,7 +39,7 @@ export async function logVisitorActivity(payload: VisitorLogPayload) {
     });
 
     if (error) {
-      console.warn("Log skip (policy or network):", error.message);
+      console.warn("Log skip (policy or network):", error.message, error.details);
     }
     
     if (["create_draft", "generate_batch"].includes(payload.action)) {
