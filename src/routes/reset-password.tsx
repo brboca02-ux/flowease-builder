@@ -54,16 +54,23 @@ function ResetPasswordPage() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) {
-      toast.error(/pwned|leaked|weak/i.test(error.message)
-        ? "Esta senha já apareceu em vazamentos. Escolha outra."
-        : error.message);
-      return;
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        console.error("Password reset error:", error);
+        toast.error(/pwned|leaked|weak/i.test(error.message)
+          ? "Esta senha já apareceu em vazamentos. Escolha outra."
+          : error.message);
+        return;
+      }
+      toast.success("Senha redefinida! Você já está logado.");
+      void navigate({ to: "/agenda", replace: true });
+    } catch (err) {
+      console.error("Unexpected password reset error:", err);
+      toast.error("Erro inesperado ao redefinir senha.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Senha redefinida! Você já está logado.");
-    void navigate({ to: "/agenda", replace: true });
   }
 
   if (!recoveryReady) {
