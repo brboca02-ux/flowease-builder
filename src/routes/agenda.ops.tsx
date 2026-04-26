@@ -115,8 +115,8 @@ function OpsPage() {
         
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-600 rounded-full border border-emerald-200">
-            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10px] font-bold uppercase tracking-wider">Sistema Online</span>
+            <span className={`size-2 rounded-full ${data ? 'bg-emerald-500 animate-pulse' : 'bg-muted animate-pulse'}`} />
+            <span className="text-[10px] font-bold uppercase tracking-wider">{data ? 'Sistema Online' : 'Conectando...'}</span>
           </div>
           <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="h-8 gap-2">
             <RefreshCcw className="size-3" />
