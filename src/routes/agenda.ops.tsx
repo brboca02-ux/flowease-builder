@@ -152,9 +152,13 @@ function OpsPage() {
           <div className="flex-1 overflow-auto min-h-0 pr-2">
             <TabsContent value="overview" className="m-0 focus-visible:ring-0 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <StatusCard title="Backend" status="Operacional" icon={<CheckCircle2 className="text-emerald-500" />} />
+                <StatusCard 
+                  title="Backend" 
+                  status={data?.backend.jobs.failed === 0 ? "Operacional" : "Degradado"} 
+                  icon={<CheckCircle2 className={data?.backend.jobs.failed === 0 ? "text-emerald-500" : "text-amber-500"} />} 
+                />
                 <StatusCard title="Database & RLS" status="Protegido" icon={<ShieldCheck className="text-emerald-500" />} />
-                <StatusCard title="Piloto Automático" status="Ativo" icon={<Bot className="text-blue-500" />} />
+                <StatusCard title="Piloto Automático" status={data?.e2e?.protection_mode ? "Proteção" : "Ativo"} icon={<Bot className="text-blue-500" />} />
               </div>
 
               <Card className="p-6">
@@ -165,33 +169,54 @@ function OpsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="p-4 rounded-lg bg-muted/50 border border-border">
                     <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Erros (24h)</p>
-                    <p className="text-2xl font-black mt-1">0</p>
+                    <p className="text-2xl font-black mt-1">{data?.backend.errors_24h ?? 0}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 border border-border">
-                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Latência Média</p>
-                    <p className="text-2xl font-black mt-1">1.2s</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Latência IA</p>
+                    <p className="text-2xl font-black mt-1">{data?.backend.avg_latency ? `${data.backend.avg_latency.toFixed(1)}s` : "---"}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 border border-border">
                     <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Jobs em DLQ</p>
-                    <p className="text-2xl font-black mt-1">0</p>
+                    <p className="text-2xl font-black mt-1">{data?.backend.dlq_total ?? 0}</p>
                   </div>
                   <div className="p-4 rounded-lg bg-muted/50 border border-border">
-                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Uptime</p>
-                    <p className="text-2xl font-black mt-1">99.9%</p>
+                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Estabilidade</p>
+                    <p className="text-2xl font-black mt-1">{data?.e2e?.stability_score ? `${data.e2e.stability_score}%` : "---"}</p>
                   </div>
                 </div>
               </Card>
 
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" className="gap-2" onClick={() => {
-                  const data = { timestamp: new Date().toISOString(), status: "OK", version: "1.0.5-hardening" };
-                  navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-                  toast.success("Diagnóstico copiado para a área de transferência");
+                  const diagnostic = {
+                    timestamp: new Date().toISOString(),
+                    status: data?.backend.jobs.failed === 0 ? "OK" : "WARNING",
+                    metrics: {
+                      errors: data?.backend.errors_24h,
+                      latency: data?.backend.avg_latency,
+                      dlq: data?.backend.dlq_total
+                    },
+                    version: "1.0.5-hardening"
+                  };
+                  navigator.clipboard.writeText(JSON.stringify(diagnostic, null, 2));
+                  toast.success("Diagnóstico copiado!");
                 }}>
                   <Copy className="size-3" />
                   Copiar Diagnóstico
                 </Button>
-                <Button size="sm" variant="outline" className="gap-2">
+                <Button size="sm" variant="outline" className="gap-2" onClick={() => {
+                  if (!data?.backend.recent_events) return;
+                  const csv = [
+                    ["Data", "Tipo", "Mensagem", "Erro"],
+                    ...data.backend.recent_events.map(e => [e.created_at, e.event_type, e.msg || "", e.err || ""])
+                  ].map(row => row.join(",")).join("\n");
+                  const blob = new Blob([csv], { type: "text/csv" });
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `logs-ops-${format(new Date(), "yyyy-MM-dd")}.csv`;
+                  a.click();
+                }}>
                   <Download className="size-3" />
                   Exportar Logs (.csv)
                 </Button>
