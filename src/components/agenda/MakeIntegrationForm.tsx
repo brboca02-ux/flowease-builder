@@ -183,8 +183,10 @@ export function MakeIntegrationForm() {
 
   const persistUrl = (url: string) => {
     setWebhookUrl(url);
-    if (url) localStorage.setItem(STORAGE_KEY, url);
-    else localStorage.removeItem(STORAGE_KEY);
+    // Hardening: Webhook URL can contain sensitive tokens. 
+    // We only keep it in memory (React state) to prevent persistence in localStorage.
+    // If the user wants persistence, they must use "Salvar Versão" (backend).
+    localStorage.removeItem(STORAGE_KEY);
   };
 
   const fireConfetti = () => {
