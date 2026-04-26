@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,8 @@ import {
   PartyPopper,
   Activity,
   X,
+  History,
+  Save,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,15 @@ import { PublisherHealthCard } from "@/components/agenda/PublisherHealthCard";
 import { MakeMappingTable } from "@/components/agenda/MakeMappingTable";
 
 const STORAGE_KEY = "make_webhook_url";
+
+interface MakeIntegration {
+  id: string;
+  webhook_url: string | null;
+  hmac_secret: string | null;
+  mapping_config: any;
+  version: number;
+  created_at: string;
+}
 
 interface TestResult {
   ok: boolean;
@@ -99,13 +110,58 @@ function BlockHeader({
 
 export function MakeIntegrationForm() {
   const queryClient = useQueryClient();
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [hmacSecret, setHmacSecret] = useState("");
+
+  // Queries e Mutations para persistência
+  const { data: integrations, isLoading: loadingConfigs } = useQuery({
+    queryKey: ["make-configs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("make_integrations")
+        .select("*")
+        .order("version", { ascending: false });
+      if (error) throw error;
+      return data as MakeIntegration[];
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error("Não autenticado");
+
+      const latestVersion = integrations?.[0]?.version ?? 0;
+      
+      const { data, error } = await supabase
+        .from("make_integrations")
+        .insert({
+          user_id: user.user.id,
+          webhook_url: webhookUrl,
+          hmac_secret: hmacSecret,
+          version: latestVersion + 1,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["make-configs"] });
+      toast.success("Configuração salva e versionada!");
+    },
+    onError: (err: any) => {
+      toast.error(`Erro ao salvar: ${err.message}`);
+    },
+  });
+
   // ---- Bloco 1: Secret ----
   const [revealing, setRevealing] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
   const maskedSecret = "••••••••••••••••••••";
 
   // ---- Bloco 2: Webhook URL + teste ----
-  const [webhookUrl, setWebhookUrl] = useState("");
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
@@ -113,9 +169,14 @@ export function MakeIntegrationForm() {
   const lineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setWebhookUrl(saved);
-  }, []);
+    if (integrations?.[0]) {
+      setWebhookUrl(integrations[0].webhook_url || "");
+      setHmacSecret(integrations[0].hmac_secret || "");
+    } else {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setWebhookUrl(saved);
+    }
+  }, [integrations]);
 
   const persistUrl = (url: string) => {
     setWebhookUrl(url);
@@ -268,8 +329,9 @@ export function MakeIntegrationForm() {
             <div className="flex gap-2">
               <Input
                 type="text"
-                value={revealing ? "•••• (oculto por padrão — gerencie em Cloud)" : maskedSecret}
-                readOnly
+                placeholder="Insira o segredo HMAC para segurança..."
+                value={revealing ? hmacSecret : maskedSecret}
+                onChange={(e) => setHmacSecret(e.target.value)}
                 className="font-mono"
               />
               <Button
@@ -362,10 +424,25 @@ export function MakeIntegrationForm() {
                 )}
                 {testing ? "Enviando…" : syncing ? "Sincronizando…" : "Enviar Teste"}
               </Button>
+
+              <Button 
+                variant="outline" 
+                onClick={() => saveMutation.mutate()} 
+                disabled={saveMutation.isPending || !webhookUrl}
+                className="gap-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
+              >
+                {saveMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Save className="size-4" />
+                )}
+                Salvar Versão
+              </Button>
+
               {webhookUrl && (
                 <Button variant="ghost" size="sm" onClick={handleClear} disabled={syncing} className="gap-1.5 text-muted-foreground">
                   <Trash2 className="size-3.5" />
-                  Limpar Configuração
+                  Limpar
                 </Button>
               )}
             </div>
@@ -459,6 +536,56 @@ export function MakeIntegrationForm() {
 
         {/* ============== Bloco 3: MAPPING ============== */}
         <MakeMappingTable />
+
+        {/* ============== Bloco 4: HISTÓRICO DE VERSÕES ============== */}
+        {integrations && integrations.length > 0 && (
+          <Card className="p-5">
+            <BlockHeader
+              num={4}
+              icon={History}
+              iconClass="bg-gradient-to-br from-slate-500/20 to-slate-700/20 text-slate-600 dark:text-slate-400 ring-1 ring-slate-500/30"
+              title="Histórico de Versões"
+              subtitle="Restaure ajustes anteriores caso algo pare de funcionar."
+            />
+            <div className="space-y-3 mt-4">
+              {integrations.slice(0, 5).map((version) => (
+                <div 
+                  key={version.id} 
+                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30 text-sm"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-bold">Versão {version.version}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {new Date(version.created_at).toLocaleString("pt-BR")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="flex flex-col items-end text-[10px] text-muted-foreground max-w-[150px] truncate">
+                      <span className="truncate w-full">{version.webhook_url}</span>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 text-xs hover:bg-primary/10 hover:text-primary"
+                      onClick={() => {
+                        setWebhookUrl(version.webhook_url || "");
+                        setHmacSecret(version.hmac_secret || "");
+                        toast.success(`Versão ${version.version} carregada nos campos!`);
+                      }}
+                    >
+                      Carregar
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {integrations.length > 5 && (
+                <p className="text-[10px] text-center text-muted-foreground italic">
+                  Exibindo as 5 versões mais recentes.
+                </p>
+              )}
+            </div>
+          </Card>
+        )}
 
         {/* ============== Acordeão Avançado ============== */}
         <Card className="p-2 border-dashed bg-muted/20">

@@ -1418,6 +1418,42 @@ export type Database = {
           },
         ]
       }
+      make_integrations: {
+        Row: {
+          created_at: string
+          hmac_secret: string | null
+          id: string
+          is_active: boolean | null
+          mapping_config: Json | null
+          updated_at: string
+          user_id: string
+          version: number | null
+          webhook_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          hmac_secret?: string | null
+          id?: string
+          is_active?: boolean | null
+          mapping_config?: Json | null
+          updated_at?: string
+          user_id: string
+          version?: number | null
+          webhook_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          hmac_secret?: string | null
+          id?: string
+          is_active?: boolean | null
+          mapping_config?: Json | null
+          updated_at?: string
+          user_id?: string
+          version?: number | null
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
       post_events: {
         Row: {
           created_at: string
