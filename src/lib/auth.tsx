@@ -46,21 +46,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
 
         if (!data.session) {
+          console.log("No session found, signing in anonymously...");
           const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
           if (anonError) {
             console.error("Anonymous login failed:", anonError);
+            // Non-critical, but user might stay as null
           } else if (mounted) {
+            console.log("Anonymous session established:", anonData.session?.user.id);
             setSession(anonData.session);
           }
         } else {
+          console.log("Found existing session:", data.session.user.id, data.session.user.is_anonymous ? "(Anonymous)" : "(Authenticated)");
           setSession(data.session);
         }
       } catch (err) {
-        console.error("Critical auth error:", err);
+        console.error("Critical auth error during init:", err);
       } finally {
         if (mounted) setLoading(false);
       }
     };
+
 
     void initSession();
 

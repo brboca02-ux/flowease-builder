@@ -40,6 +40,7 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
   useEffect(() => {
@@ -55,6 +56,7 @@ function LoginPage() {
       const handleMigration = async () => {
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
+            console.log("Migrating from", anonUserIdRef.current, "to", user.id);
             await migrateVisitorData(anonUserIdRef.current, user.id);
             if (mounted) toast.success("Seus rascunhos foram migrados com sucesso!");
           } catch (err) {
@@ -65,9 +67,9 @@ function LoginPage() {
         }
         
         if (mounted) {
+          console.log("Redirecting to", search.redirect);
           void navigate({ to: search.redirect, replace: true }).catch(err => {
             console.error("Navigation error:", err);
-            // Fallback se o router falhar
             window.location.href = search.redirect;
           });
         }
@@ -91,32 +93,44 @@ function LoginPage() {
 
   async function handleGoogle() {
     setBusy(true);
+    setLastError(null);
     try {
+      const callbackUrl = window.location.origin + search.redirect;
+      console.log("Google Login - Callback:", callbackUrl);
+      
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + search.redirect,
+        redirect_uri: callbackUrl,
       });
 
       if (result && "error" in result && result.error) {
         console.error("Google login error:", result.error);
-        toast.error(`Falha no Google: ${result.error.message ?? "tente novamente"}`);
+        const msg = `Falha no Google: ${result.error.message ?? "tente novamente"}`;
+        setLastError(msg);
+        toast.error(msg);
         setBusy(false);
         return;
       }
 
       if (result && "redirected" in result && result.redirected) {
-        // Redirecionamento bem-sucedido iniciado pelo Lovable Auth
         return;
       }
     } catch (e) {
       console.error("Unexpected Google error:", e);
-      toast.error(`Erro Google: ${(e as Error).message}`);
+      const msg = `Erro Google: ${(e as Error).message}`;
+      setLastError(msg);
+      toast.error(msg);
       setBusy(false);
     }
   }
 
   async function handleSignIn(e: FormEvent) {
     e.preventDefault();
+    if (!email.includes("@")) {
+      toast.error("Por favor, insira um e-mail válido.");
+      return;
+    }
     setBusy(true);
+    setLastError(null);
     try {
       const { error } = await supabase.auth.signInWithPassword({ 
         email: email.trim(), 
@@ -127,21 +141,30 @@ function LoginPage() {
         console.error("Login error:", error);
         let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
         
-        if (/invalid login credentials/i.test(error.message)) {
-          msg = "E-mail ou senha incorretos.";
-        } else if (error.status === 400) {
-          msg = "Requisição inválida. Verifique o formato do e-mail.";
+        if (error.status === 400) {
+          if (/invalid login credentials/i.test(error.message)) {
+            msg = "E-mail ou senha incorretos.";
+          } else if (/email.*not found/i.test(error.message)) {
+            msg = "E-mail não cadastrado.";
+          } else {
+            msg = "Requisição inválida. Tente novamente mais tarde.";
+          }
+        } else if (error.status === 422) {
+          msg = "Dados inválidos. Verifique o formato do e-mail.";
         } else if (error.message) {
           msg = error.message;
         }
         
+        setLastError(msg);
         toast.error(msg);
       } else {
         toast.success("Bem-vindo de volta!");
       }
     } catch (err) {
       console.error("Unexpected login error:", err);
-      toast.error("Ocorreu um erro inesperado. Tente novamente.");
+      const msg = "Ocorreu um erro inesperado ao conectar com o servidor.";
+      setLastError(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -149,6 +172,12 @@ function LoginPage() {
 
   async function handleSignUp(e: FormEvent) {
     e.preventDefault();
+    if (password.length < 8) {
+      toast.error("A senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+    setBusy(true);
+    setLastError(null);
     try {
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -161,13 +190,16 @@ function LoginPage() {
       if (error) {
         console.error("Signup error:", error);
         let msg = error.message;
-        if (/already registered/i.test(error.message)) {
-          msg = "Este e-mail já tem conta. Use 'Entrar'.";
-        } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
-          msg = "Senha fraca ou já vazada. Escolha outra.";
-        } else if (error.status === 400) {
-          msg = "Dados inválidos. Verifique o e-mail e a senha.";
+        if (error.status === 400) {
+          if (/already registered/i.test(error.message)) {
+            msg = "Este e-mail já tem conta. Use 'Entrar'.";
+          } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
+            msg = "Senha fraca ou já vazada. Escolha outra.";
+          } else {
+            msg = "Falha ao criar conta. Verifique os dados.";
+          }
         }
+        setLastError(msg);
         toast.error(msg);
       } else {
         toast.success("Conta criada! Verifique seu e-mail para confirmar.");
@@ -175,11 +207,14 @@ function LoginPage() {
       }
     } catch (err) {
       console.error("Unexpected signup error:", err);
-      toast.error("Erro ao criar conta. Tente novamente.");
+      const msg = "Erro ao criar conta. Tente novamente.";
+      setLastError(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
   }
+
 
   async function handleForgot(e: FormEvent) {
     e.preventDefault();
@@ -224,6 +259,20 @@ function LoginPage() {
             </TabsList>
 
             <TabsContent value="signin" className="mt-4 space-y-4">
+              {lastError && (
+                <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2">
+                  <p>{lastError}</p>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-fit"
+                    onClick={() => setLastError(null)}
+                  >
+                    Tentar novamente
+                  </Button>
+                </div>
+              )}
+
               <Button
                 type="button"
                 variant="outline"

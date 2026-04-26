@@ -3,8 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
 function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
   const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 
@@ -14,23 +12,69 @@ function createSupabaseClient() {
     );
   }
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,
       autoRefreshToken: true,
+      detectSessionInUrl: true,
     }
   });
+
+  // Add logging interceptor for auth requests if in development or explicitly requested
+  if (typeof window !== 'undefined') {
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
+      const url = args[0].toString();
+      if (url.includes('/auth/v1/')) {
+        const method = args[1]?.method || 'GET';
+        console.group(`[Supabase Auth] ${method} ${url.split('/auth/v1/')[1]}`);
+        
+        try {
+          if (args[1]?.body && typeof args[1].body === 'string') {
+            const body = JSON.parse(args[1].body);
+            // Sanitize sensitive data
+            const sanitizedBody = { ...body };
+            if (sanitizedBody.password) sanitizedBody.password = '***';
+            if (sanitizedBody.refresh_token) sanitizedBody.refresh_token = '***';
+            if (sanitizedBody.access_token) sanitizedBody.access_token = '***';
+            console.log('Request Payload:', sanitizedBody);
+          }
+        } catch (e) {
+          // Body not JSON or not parseable
+        }
+
+        const response = await originalFetch(...args);
+        const clonedResponse = response.clone();
+        
+        console.log('Status:', response.status, response.statusText);
+        
+        if (!response.ok) {
+          try {
+            const errorBody = await clonedResponse.json();
+            console.error('Error Response:', errorBody);
+          } catch (e) {
+            console.error('Non-JSON Error Response');
+          }
+        }
+        
+        console.groupEnd();
+        return response;
+      }
+      return originalFetch(...args);
+    };
+  }
+
+  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
 
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
 export const supabase = new Proxy({} as ReturnType<typeof createSupabaseClient>, {
   get(_, prop, receiver) {
     if (!_supabase) _supabase = createSupabaseClient();
     return Reflect.get(_supabase, prop, receiver);
   },
 });
+
 
