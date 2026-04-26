@@ -16,13 +16,20 @@ vi.mock("@/integrations/supabase/client", () => ({
 // Mock do TanStack Router hooks
 const mockNavigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => () => ({
-    component: () => null,
-  }),
+  createFileRoute: (path: string) => {
+    return (options: any) => {
+      const route = {
+        options,
+        useSearch: vi.fn(),
+      };
+      return route;
+    };
+  },
   useNavigate: () => mockNavigate,
 }));
 
 // Precisamos extrair o componente da rota
+import { Route } from "@/routes/auth.callback";
 const AuthCallbackPage = (Route as any).options.component;
 
 describe("Auth Callback Page", () => {
