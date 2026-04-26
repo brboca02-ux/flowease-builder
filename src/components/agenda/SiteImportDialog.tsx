@@ -58,7 +58,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
 
   const analyze = useAnalyzeSite();
   const updateContent = useUpdateContentProfile();
-  const saveCache = useSaveSiteScan();
+  
   const cache = useSiteScanCache(url.trim());
 
   useEffect(() => {
