@@ -151,6 +151,7 @@ function LoginPage() {
         let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
         
         if (error.status === 400) {
+          await supabase.auth.signOut({ scope: "local" });
           if (/invalid login credentials/i.test(error.message)) {
             msg = "E-mail ou senha incorretos.";
           } else if (/email.*not found/i.test(error.message)) {
