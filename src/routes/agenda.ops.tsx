@@ -44,7 +44,7 @@ export const Route = createFileRoute("/agenda/ops")({
 });
 
 function OpsPage() {
-  const search = useSearch({ from: "/agenda/ops" as any });
+  const search = useSearch({ from: "/agenda/ops" });
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(search.tab);
 
@@ -55,10 +55,11 @@ function OpsPage() {
   }, [search.tab]);
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value as any);
+    const nextTab = value as any;
+    setActiveTab(nextTab);
     void navigate({
-      to: "/agenda/ops" as any,
-      search: { tab: value },
+      to: "/agenda/ops",
+      search: (prev: any) => ({ ...prev, tab: nextTab }),
       replace: true,
     });
   };
