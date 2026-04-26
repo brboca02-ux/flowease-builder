@@ -50,22 +50,27 @@ function LoginPage() {
 
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
+    let mounted = true;
     if (!authLoading && user && !isAnonymous) {
       const handleMigration = async () => {
+        // Se temos um ID anônimo antigo, tentamos migrar ANTES do redirecionamento
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
+            // Nota: logVisitorActivity e migrateVisitorData usam rpc/insert que podem falhar se RLS estiver muito estrito,
+            // mas não devem bloquear o login principal do usuário.
             await migrateVisitorData(anonUserIdRef.current, user.id);
-            toast.success("Seus rascunhos foram migrados com sucesso!");
-            anonUserIdRef.current = null; // Prevent duplicate migration
+            if (mounted) toast.success("Seus rascunhos foram migrados com sucesso!");
+            anonUserIdRef.current = null; 
           } catch (err) {
-            console.error("Erro ao migrar dados:", err);
+            console.error("Erro ao migrar dados (não crítico):", err);
           }
         }
-        void navigate({ to: search.redirect, replace: true });
+        if (mounted) void navigate({ to: search.redirect, replace: true });
       };
       
       void handleMigration();
     }
+    return () => { mounted = false; };
   }, [user, authLoading, isAnonymous, navigate, search.redirect]);
 
   // Mantém ?mode= sincronizado com a tab para deep-links amigáveis
