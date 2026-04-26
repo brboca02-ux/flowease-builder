@@ -27,7 +27,7 @@ interface Props {
  * Deep Scan narrativo (60s) — somente para análise de SITE.
  * O TrendHub (captura de notícias via Make) permanece instantâneo e independente.
  */
-const DEEP_SCAN_SECONDS = 60;
+const DEEP_SCAN_SECONDS = 30;
 
 type ScanStep = {
   at: number; // segundo em que a etapa começa
@@ -36,11 +36,10 @@ type ScanStep = {
 };
 
 const SCAN_STEPS: ScanStep[] = [
-  { at: 0,  icon: ShieldCheck, label: "Identificando protocolos de segurança do domínio…" },
-  { at: 12, icon: ScanSearch,  label: "Lendo estrutura HTML, OG tags e rotas internas…" },
-  { at: 26, icon: Radar,       label: "Mapeando palavras-chave de crédito e reabilitação bancária…" },
-  { at: 42, icon: Fingerprint, label: "Calibrando tom de autoridade técnica…" },
-  { at: 54, icon: Sparkles,    label: "Finalizando perfil de autoridade DSV…" },
+  { at: 0,  icon: ShieldCheck, label: "Acessando metadados públicos e OG tags…" },
+  { at: 8,  icon: ScanSearch,  label: "Lendo estrutura HTML e rotas internas…" },
+  { at: 18, icon: Radar,       label: "Processando classificação de nicho DSV…" },
+  { at: 26, icon: Sparkles,    label: "Finalizando perfil estratégico…" },
 ];
 
 const SIGNATURE_AUTHORITY_PHRASE = "Pagamento antes do protocolo";
