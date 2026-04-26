@@ -77,6 +77,11 @@ function OpsPage() {
   const search = useSearch({ from: "/agenda/ops" });
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(search.tab);
+  const [data, setData] = useState<HealthData | null>(null);
+
+  useEffect(() => {
+    getHealthDashboardData().then(setData).catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (search.tab !== activeTab) {
