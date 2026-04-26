@@ -171,11 +171,11 @@ function LoginPage() {
         setDebugInfo(debug);
         toast.error(msg);
         
-        // Log de atividade (falha)
+        // Log de atividade (falha) - sanitized
         void logVisitorActivity({
           action: "flood_attempt",
           resource_type: "auth",
-          metadata: { email: email.trim(), error_code: error.code }
+          metadata: { error_code: error.code }
         });
       } else {
         console.log("[Auth] Login realizado com sucesso:", data.user?.id);

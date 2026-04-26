@@ -113,6 +113,9 @@ export function MakeIntegrationForm() {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [hmacSecret, setHmacSecret] = useState("");
 
+  // Sensitive data should not be kept in local state after unmount or refresh if possible,
+  // but React state is already ephemeral. We ensure it's not leaked to localStorage.
+
   // Queries e Mutations para persistência
   const { data: integrations, isLoading: loadingConfigs } = useQuery({
     queryKey: ["make-configs"],
@@ -180,8 +183,10 @@ export function MakeIntegrationForm() {
 
   const persistUrl = (url: string) => {
     setWebhookUrl(url);
-    if (url) localStorage.setItem(STORAGE_KEY, url);
-    else localStorage.removeItem(STORAGE_KEY);
+    // Hardening: Webhook URL can contain sensitive tokens. 
+    // We only keep it in memory (React state) to prevent persistence in localStorage.
+    // If the user wants persistence, they must use "Salvar Versão" (backend).
+    localStorage.removeItem(STORAGE_KEY);
   };
 
   const fireConfetti = () => {
