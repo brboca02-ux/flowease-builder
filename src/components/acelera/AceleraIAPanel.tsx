@@ -94,6 +94,8 @@ export function AceleraIAPanel({
   const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
   const [renderConfig, setRenderConfig] = useState({ headline: "", cta: "Saiba Mais" });
 
+  const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
+
   // Setup state
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const [productInfo, setProductInfo] = useState("");
