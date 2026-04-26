@@ -76,7 +76,11 @@ describe("Auth Flow - Extended Scenarios", () => {
     it("deve reagir a SIGNED_IN em outra aba", async () => {
       render(<AuthProvider><AuthStatus /></AuthProvider>);
       
-      const onAuthCallback = (supabaseMock.auth.onAuthStateChange as any).mock.calls[0][0];
+      // Captura o callback registrado pelo Provider
+      const onAuthCallback = (supabaseMock.auth.onAuthStateChange as any).mock.calls.find(
+        (call: any) => typeof call[0] === 'function'
+      )[0];
+      
       const newSession = createRealSession("other-tab-user");
       
       await act(async () => {
