@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
-import { AuthProvider, useAuth } from "@/lib/auth";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import React from "react";
 
 // Mock do supabase client com objeto literal para evitar problemas de hoisting
@@ -18,7 +17,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-// Agora importamos o supabase mockado para usar nos testes
+// Agora importamos as dependências que usam o mock
 import { supabase } from "@/integrations/supabase/client";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { createAnonSession, createRealSession } from "./auth-test-utils";
