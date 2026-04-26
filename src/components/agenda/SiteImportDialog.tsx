@@ -192,14 +192,14 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setErrorState(null); setElapsed(0); stopTicker(); } }}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
-          <Globe className="mr-2 size-4" /> Importar do meu site (IA)
+          <Globe className="mr-2 size-4" /> Importar do meu site
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Radar className="size-5 text-amber-500" />
-            Deep Scan do site com IA
+            Análise do Site
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
@@ -213,35 +213,43 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                 onChange={(e) => setUrl(e.target.value)}
                 disabled={scanning}
               />
-              <Button
-                onClick={handleAnalyze}
-                disabled={scanning || !url.trim()}
-                className={scanning ? "min-w-[140px] bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700" : "min-w-[140px]"}
-              >
-                {scanning ? (
-                  <span className="flex items-center gap-2 tabular-nums">
-                    <Loader2 className="size-4 animate-spin" />
-                    {String(Math.floor(remaining / 60)).padStart(1, "0")}:
-                    {String(remaining % 60).padStart(2, "0")}
-                  </span>
-                ) : (
-                  "Analisar"
-                )}
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  onClick={() => handleAnalyze(false)}
+                  disabled={scanning || !url.trim()}
+                  variant="outline"
+                  className="min-w-[120px]"
+                >
+                  {scanning && !isDeepScan ? <Loader2 className="size-4 animate-spin" /> : "Scan Base"}
+                </Button>
+                <Button
+                  onClick={() => handleAnalyze(true)}
+                  disabled={scanning || !url.trim()}
+                  className={scanning && isDeepScan ? "min-w-[140px] bg-gradient-to-r from-amber-500 to-amber-600 text-white" : "min-w-[140px]"}
+                >
+                  {scanning && isDeepScan ? (
+                    <span className="flex items-center gap-2 tabular-nums">
+                      <Loader2 className="size-4 animate-spin" />
+                      {String(Math.floor(remaining / 60)).padStart(1, "0")}:
+                      {String(remaining % 60).padStart(2, "0")}
+                    </span>
+                  ) : (
+                    "Deep Scan (IA)"
+                  )}
+                </Button>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              O Deep Scan leva ~60s para sites SPA (carregamento dinâmico). Notícias do TrendHub continuam instantâneas.
+              Scan Base é instantâneo e local. Deep Scan usa IA para mapear nicho e tom de voz (~60s).
             </p>
           </div>
 
           {/* Deep Scan visual */}
-          {scanning && (
+          {scanning && isDeepScan && (
             <div className="relative space-y-3 overflow-hidden rounded-lg border border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-background to-amber-500/10 p-4">
-              {/* Linha de varredura animada */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute inset-x-0 h-[2px] animate-[scan_2.4s_linear_infinite] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
               </div>
-
               <div className="relative flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 ring-1 ring-amber-500/40">
                   <activeStep.icon className="size-5 animate-pulse text-amber-500" />
@@ -255,35 +263,12 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                   </p>
                 </div>
               </div>
-
               <div className="relative h-2 w-full overflow-hidden rounded-full bg-amber-500/10">
                 <div
                   className="h-full bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_12px_rgba(251,191,36,0.6)] transition-all duration-1000 ease-linear"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-
-              <ul className="relative grid grid-cols-1 gap-1 text-[11px] sm:grid-cols-2">
-                {SCAN_STEPS.map((s) => {
-                  const done = elapsed >= s.at + 8 || (s === SCAN_STEPS[SCAN_STEPS.length - 1] && elapsed >= DEEP_SCAN_SECONDS - 2);
-                  const active = activeStep === s;
-                  return (
-                    <li
-                      key={s.at}
-                      className={
-                        done
-                          ? "flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"
-                          : active
-                          ? "flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400"
-                          : "flex items-center gap-1.5 text-muted-foreground/70"
-                      }
-                    >
-                      {done ? <Check className="size-3" /> : <span className="size-1.5 rounded-full bg-current" />}
-                      <span className="truncate">{s.label.replace("…", "")}</span>
-                    </li>
-                  );
-                })}
-              </ul>
             </div>
           )}
 
