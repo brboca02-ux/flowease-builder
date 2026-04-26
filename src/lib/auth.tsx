@@ -52,7 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error("Auth init error:", sessionError);
           if (sessionError.status === 400 || sessionError.status === 401) {
              await supabase.auth.signOut({ scope: "local" });
-             window.localStorage.clear(); // Nuclear clean on corrupt session
+             
+             // Hardening: Selective cleanup instead of localStorage.clear()
+             // This preserves visitor drafts and local preferences.
+             const storage = window.localStorage;
+             const keysToRemove = [];
+             for (let i = 0; i < storage.length; i++) {
+               const key = storage.key(i);
+               // Remove keys starting with 'sb-' (standard Supabase prefix)
+               // or specific auth temp keys.
+               if (key && (key.startsWith('sb-') || key.includes('auth-token') || key.includes('supabase.auth'))) {
+                 keysToRemove.push(key);
+               }
+             }
+             keysToRemove.forEach(k => storage.removeItem(k));
           }
           if (mounted) setLoading(false);
           return;
