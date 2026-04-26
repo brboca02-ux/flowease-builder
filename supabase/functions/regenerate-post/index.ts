@@ -211,19 +211,20 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
       const headlines = Array.isArray(parsed.headlines)
         ? parsed.headlines.map((h: unknown) => String(h)).slice(0, 3)
         : [];
-      return new Response(
-        JSON.stringify({
+      return json(
+        {
           ok: true,
+          generation_mode: "ai",
           headlines,
           previous: { title: post.title, caption: post.caption, hashtags: post.hashtags },
-        }),
-        { headers: { ...CORS, "Content-Type": "application/json" } },
+        },
       );
     }
 
-    return new Response(
-      JSON.stringify({
+    return json(
+      {
         ok: true,
+        generation_mode: "ai",
         previous: { title: post.title, caption: post.caption, hashtags: post.hashtags },
         next: {
           title: parsed.title ?? post.title,
@@ -231,13 +232,9 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
           hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags : post.hashtags,
           content_category: targetCategory,
         },
-      }),
-      { headers: { ...CORS, "Content-Type": "application/json" } },
+      },
     );
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
-      headers: { ...CORS, "Content-Type": "application/json" },
-    });
+    return json({ error: (e as Error).message }, 500);
   }
 });
