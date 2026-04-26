@@ -1158,8 +1158,10 @@ export interface AnalyzeSiteResult {
   instagram_safe_palette: { bg: string; text: string; cta: string } | null;
 }
 
+export type AnalyzeSiteMetaSource = "home" | "fallback" | "og-only" | "ai-cache" | "base-cache";
+
 export interface AnalyzeSiteMeta {
-  source: "home" | "fallback" | "og-only";
+  source: AnalyzeSiteMetaSource;
   fetched_url: string;
   warnings: string[];
 }
