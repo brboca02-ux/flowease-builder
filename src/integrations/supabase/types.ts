@@ -1613,6 +1613,36 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_cache: {
+        Row: {
+          created_at: string
+          domain: string
+          id: string
+          last_scan_at: string
+          scan_ai: Json | null
+          scan_base: Json | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          id?: string
+          last_scan_at?: string
+          scan_ai?: Json | null
+          scan_base?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          id?: string
+          last_scan_at?: string
+          scan_ai?: Json | null
+          scan_base?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_scan_cache: {
         Row: {
           created_at: string | null

@@ -1169,6 +1169,9 @@ export interface AnalyzeSiteMeta {
 export interface AnalyzeSiteResponse {
   result: AnalyzeSiteResult;
   meta: AnalyzeSiteMeta;
+  mode?: "base" | "ai" | "fallback";
+  warning?: string;
+  cached?: boolean;
 }
 
 // =================== Site Cache ===================
@@ -1243,11 +1246,23 @@ export function useSaveSiteScan() {
 }
 
 export function useAnalyzeSite() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (url: string): Promise<AnalyzeSiteResponse> => {
-      const { data, error } = await supabase.functions.invoke("analyze-site", { body: { url } });
+    mutationFn: async ({ url, force_refresh = false, skip_ai = false }: { url: string; force_refresh?: boolean; skip_ai?: boolean }): Promise<AnalyzeSiteResponse> => {
+      const { data, error } = await supabase.functions.invoke("analyze-site", { 
+        body: { url, force_refresh, skip_ai } 
+      });
       if (error) throw error;
-      const payload = data as { ok?: boolean; result?: AnalyzeSiteResult; meta?: AnalyzeSiteMeta; error?: string; firewall?: boolean };
+      const payload = data as { 
+        ok?: boolean; 
+        result?: AnalyzeSiteResult; 
+        meta?: AnalyzeSiteMeta; 
+        error?: string; 
+        firewall?: boolean;
+        mode?: "base" | "ai" | "fallback";
+        warning?: string;
+        cached?: boolean;
+      };
       if (!payload.ok || !payload.result) {
         const err = new Error(payload.error ?? "Falha na análise");
         (err as Error & { firewall?: boolean }).firewall = payload.firewall ?? false;
@@ -1256,8 +1271,15 @@ export function useAnalyzeSite() {
       return {
         result: payload.result,
         meta: payload.meta ?? { source: "home", fetched_url: url, warnings: [] },
+        mode: payload.mode,
+        warning: payload.warning,
+        cached: payload.cached
       };
     },
+    onSuccess: (_, variables) => {
+      const domain = new URL(variables.url).hostname;
+      qc.invalidateQueries({ queryKey: ["site-scan-cache", domain] });
+    }
   });
 }
 

@@ -1,5 +1,5 @@
-// Edge function: analyze a website URL and extract content profile + brand palette
-// Native scraping with OG-tags fallback and multi-page retry. No Make dependency.
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -8,12 +8,17 @@ const CORS = {
 };
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
 const MAX_BYTES = 500_000;
 const FETCH_TIMEOUT_MS = 9000;
 const TEXT_LIMIT = 4000;
 
-// Páginas internas que tentamos quando a home está vazia (SPA sem SSR)
 const FALLBACK_PATHS = ["/sobre", "/about", "/servicos", "/services", "/empresa", "/quem-somos"];
+
+const TTL_BASE_MS = 24 * 60 * 60 * 1000; // 24h
+const TTL_AI_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 interface AnalyzeResult {
   niche: string | null;
@@ -39,6 +44,29 @@ interface PageContext {
   fetchedUrl: string;
 }
 
+// Mapeamento local simples para classificação sem IA
+const LOCAL_KEYWORDS: Record<string, { niche: string; audience: string }> = {
+  "advogado": { niche: "Jurídico", audience: "Pessoas precisando de auxílio legal" },
+  "direito": { niche: "Jurídico", audience: "Pessoas precisando de auxílio legal" },
+  "dentista": { niche: "Saúde/Odontologia", audience: "Pessoas buscando tratamento dentário" },
+  "clínica": { niche: "Saúde", audience: "Pacientes" },
+  "marketing": { niche: "Marketing Digital", audience: "Empreendedores e empresas" },
+  "agência": { niche: "Serviços B2B", audience: "Empresas" },
+  "loja": { niche: "E-commerce/Varejo", audience: "Consumidores finais" },
+  "imobiliária": { niche: "Imobiliário", audience: "Pessoas buscando comprar ou alugar imóveis" },
+  "academia": { niche: "Fitness/Saúde", audience: "Pessoas buscando bem-estar" },
+  "restaurante": { niche: "Gastronomia", audience: "Pessoas buscando alimentação fora de casa" },
+  "crédito": { niche: "Financeiro", audience: "Pessoas com dívidas ou buscando empréstimos" },
+};
+
+function inferLocalClass(text: string) {
+  const lowText = text.toLowerCase();
+  for (const [key, val] of Object.entries(LOCAL_KEYWORDS)) {
+    if (lowText.includes(key)) return val;
+  }
+  return { niche: "Geral/Serviços", audience: "Público geral" };
+}
+
 const TOOL = {
   type: "function",
   function: {
@@ -51,8 +79,8 @@ const TOOL = {
         voice_tone: { type: "string", description: "Tom de voz (ex: educativo, descontraído, autoridade)." },
         target_audience: { type: "string", description: "Público-alvo em 1 frase." },
         signature_phrases: { type: "array", items: { type: "string" }, maxItems: 3 },
-        suggested_hashtags: { type: "array", items: { type: "string" }, maxItems: 8, description: "Sem #, ex: marketing" },
-        local_market: { type: ["string", "null"], description: "Cidade/região se detectada (ex: São Paulo/SP)" },
+        suggested_hashtags: { type: "array", items: { type: "string" }, maxItems: 8 },
+        local_market: { type: ["string", "null"] },
         brand_palette: {
           type: ["object", "null"],
           properties: {
@@ -63,7 +91,6 @@ const TOOL = {
             text: { type: "string" },
           },
           required: ["primary", "secondary", "accent", "bg", "text"],
-          additionalProperties: false,
         },
         instagram_safe_palette: {
           type: ["object", "null"],
@@ -73,20 +100,9 @@ const TOOL = {
             cta: { type: "string" },
           },
           required: ["bg", "text", "cta"],
-          additionalProperties: false,
         },
       },
-      required: [
-        "niche",
-        "voice_tone",
-        "target_audience",
-        "signature_phrases",
-        "suggested_hashtags",
-        "local_market",
-        "brand_palette",
-        "instagram_safe_palette",
-      ],
-      additionalProperties: false,
+      required: ["niche", "voice_tone", "target_audience", "signature_phrases", "suggested_hashtags", "local_market", "brand_palette", "instagram_safe_palette"],
     },
   },
 } as const;
@@ -98,11 +114,8 @@ async function fetchHtml(url: string): Promise<string> {
     const res = await fetch(url, {
       signal: ctrl.signal,
       headers: {
-        // User-Agent realista para reduzir bloqueio por firewall/CDN
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
       },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -172,18 +185,13 @@ async function gatherContext(rawUrl: string): Promise<{ ctx: PageContext; warnin
     homeHtml = await fetchHtml(rawUrl);
   } catch (e) {
     const msg = (e as Error).message;
-    // Firewall / bloqueio de bot
     const blocked = /HTTP (40[13]|429|503)/.test(msg) || msg.toLowerCase().includes("abort");
-    return { error: blocked
-      ? "O site bloqueou a leitura automática (firewall ou anti-bot)."
-      : `Não consegui acessar o site (${msg}).`, firewall: blocked };
+    return { error: blocked ? "O site bloqueou a leitura automática." : `Não consegui acessar o site (${msg}).`, firewall: blocked };
   }
 
   let ctx = extractContext(homeHtml, rawUrl, "home");
 
-  // SPA sem SSR? Tenta páginas internas
   if (!ctx.visibleText || ctx.visibleText.length < 120) {
-    warnings.push("Home parece SPA sem SSR — tentando páginas internas.");
     const base = new URL(rawUrl);
     for (const path of FALLBACK_PATHS) {
       try {
@@ -191,18 +199,16 @@ async function gatherContext(rawUrl: string): Promise<{ ctx: PageContext; warnin
         const html = await fetchHtml(tryUrl);
         const c = extractContext(html, tryUrl, "fallback");
         if (c.visibleText.length >= 120) { ctx = c; break; }
-      } catch { /* tenta próxima */ }
+      } catch { /* skip */ }
     }
   }
 
-  // Ainda vazio: se temos OG tags, segue só com metadados
   if (!ctx.visibleText || ctx.visibleText.length < 120) {
     const ogText = [ctx.ogTitle, ctx.ogDescription, ctx.ogSiteName, ctx.title, ctx.meta].filter(Boolean).join(" — ");
     if (ogText.length >= 30) {
-      warnings.push("Conteúdo visível vazio — usando apenas metadados públicos (OG tags).");
       ctx = { ...ctx, source: "og-only", visibleText: ogText };
     } else {
-      return { error: "O site não retornou conteúdo legível e não tem metadados públicos suficientes. Tente colar a URL de uma página interna específica (ex.: /sobre, /servicos)." };
+      return { error: "Conteúdo insuficiente para análise." };
     }
   }
 
@@ -212,7 +218,7 @@ async function gatherContext(rawUrl: string): Promise<{ ctx: PageContext; warnin
 async function callAI(systemPrompt: string, userPrompt: string, useTools: boolean): Promise<AnalyzeResult> {
   if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY ausente");
   const body: Record<string, unknown> = {
-    model: "google/gemini-2.5-flash",
+    model: "google/gemini-2.0-flash",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -224,10 +230,7 @@ async function callAI(systemPrompt: string, userPrompt: string, useTools: boolea
   }
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
-      "Content-Type": "application/json",
-    },
+    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (res.status === 429) throw new Error("RATE_LIMIT");
@@ -237,90 +240,96 @@ async function callAI(systemPrompt: string, userPrompt: string, useTools: boolea
   const message = data.choices?.[0]?.message;
   const toolCall = message?.tool_calls?.[0];
   const argsStr = toolCall?.function?.arguments ?? message?.content ?? "{}";
-  try {
-    return JSON.parse(argsStr) as AnalyzeResult;
-  } catch {
-    throw new Error("PARSE_ERROR");
-  }
+  return JSON.parse(argsStr) as AnalyzeResult;
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  
   try {
-    const { url } = await req.json();
-    if (typeof url !== "string" || !/^https?:\/\//i.test(url) || url.length > 500) {
-      return new Response(JSON.stringify({ ok: false, error: "URL inválida" }), {
-        status: 200, headers: { ...CORS, "Content-Type": "application/json" },
-      });
-    }
+    const { url, force_refresh, skip_ai } = await req.json();
+    const domain = new URL(url).hostname;
+    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const gathered = await gatherContext(url);
-    if ("error" in gathered) {
-      return new Response(JSON.stringify({
-        ok: false,
-        error: gathered.error,
-        firewall: gathered.firewall ?? false,
-      }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-    }
-    const { ctx, warnings } = gathered;
+    // 1. Check Cache
+    if (!force_refresh) {
+      const { data: cached } = await supabaseClient
+        .from("scan_cache")
+        .select("*")
+        .eq("domain", domain)
+        .maybeSingle();
 
-    const system = `Você é um especialista em branding e marketing de conteúdo. Analise as informações abaixo e extraia o perfil de marca com precisão. Use a função fornecida.
-REGRAS:
-- Hexes em formato #RRGGBB.
-- brand_palette = cores reais detectadas no site (theme-color/CSS).
-- instagram_safe_palette = cores OTIMIZADAS para legibilidade em feed Instagram (contraste WCAG AA ≥ 4.5:1 entre bg e text).
-- Se não houver cores detectáveis, retorne null nas paletas (não invente).
-- Se identificar palavras-chave como "recuperação de crédito", "reestruturação bancária", "negociação de dívidas", classifique o nicho com precisão.
-- Voice tone deve refletir o que o texto demonstra (ex.: "Autoridade técnica e empática" para sites jurídicos/financeiros).
-- NÃO mencione cidade específica salvo se aparecer explicitamente no texto.`;
+      if (cached) {
+        const now = Date.now();
+        const lastScan = new Date(cached.last_scan_at).getTime();
+        const isBaseValid = (now - lastScan) < TTL_BASE_MS;
+        const isAiValid = (now - lastScan) < TTL_AI_MS;
 
-    const user = `URL ANALISADA: ${ctx.fetchedUrl}
-FONTE: ${ctx.source === "og-only" ? "Apenas metadados públicos (OG tags)" : ctx.source === "fallback" ? "Página interna (home era SPA)" : "Home"}
-
-OG TITLE: ${ctx.ogTitle || "(none)"}
-OG DESCRIPTION: ${ctx.ogDescription || "(none)"}
-OG SITE NAME: ${ctx.ogSiteName || "(none)"}
-TITLE: ${ctx.title}
-META DESCRIPTION: ${ctx.meta}
-THEME COLOR: ${ctx.themeColor || "(none)"}
-CORES DETECTADAS NO CSS: ${ctx.styleColors.join(", ") || "(none)"}
-
-TEXTO VISÍVEL (até ${TEXT_LIMIT} chars):
-${ctx.visibleText}`;
-
-    let result: AnalyzeResult;
-    try {
-      result = await callAI(system, user, true);
-    } catch (e) {
-      const msg = (e as Error).message;
-      if (msg === "RATE_LIMIT") return new Response(JSON.stringify({ ok: false, error: "Muitas tentativas. Aguarde alguns minutos." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-      if (msg === "CREDITS_EXHAUSTED") return new Response(JSON.stringify({ ok: false, error: "Créditos da IA esgotados. Adicione créditos em Settings > Workspace > Usage." }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
-      try {
-        const fallbackUser = `Em JSON puro (sem markdown), extraia: niche, voice_tone, target_audience (strings curtas) com base em:\n${user.slice(0, 1800)}`;
-        const fallbackSystem = `Responda APENAS com JSON válido com chaves: niche, voice_tone, target_audience, signature_phrases ([]), suggested_hashtags ([]), local_market (null), brand_palette (null), instagram_safe_palette (null).`;
-        result = await callAI(fallbackSystem, fallbackUser, false);
-      } catch (e2) {
-        return new Response(JSON.stringify({
-          ok: false,
-          error: "Não foi possível ler todos os detalhes automaticamente. Por favor, ajuste os campos manualmente.",
-          detail: (e2 as Error).message,
-        }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
+        if (skip_ai && isBaseValid && cached.scan_base) {
+          return new Response(JSON.stringify({ ok: true, result: cached.scan_base, cached: true }), { headers: { ...CORS, "Content-Type": "application/json" } });
+        }
+        if (!skip_ai && isAiValid && cached.scan_ai) {
+          return new Response(JSON.stringify({ ok: true, result: cached.scan_ai, cached: true }), { headers: { ...CORS, "Content-Type": "application/json" } });
+        }
       }
     }
 
-    return new Response(JSON.stringify({
-      ok: true,
-      result,
-      meta: {
-        source: ctx.source,
-        fetched_url: ctx.fetchedUrl,
-        warnings,
-      },
-    }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    // 2. Scan Base (Gratuito)
+    const gathered = await gatherContext(url);
+    if ("error" in gathered) {
+      return new Response(JSON.stringify({ ok: false, error: gathered.error }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    }
+    const { ctx } = gathered;
+    const classification = inferLocalClass(ctx.visibleText + " " + ctx.title + " " + ctx.meta);
+
+    const baseResult: AnalyzeResult = {
+      niche: classification.niche,
+      voice_tone: "Profissional",
+      target_audience: classification.audience,
+      signature_phrases: [],
+      suggested_hashtags: [],
+      local_market: null,
+      brand_palette: ctx.themeColor ? { primary: ctx.themeColor, secondary: "#666666", accent: ctx.themeColor, bg: "#ffffff", text: "#333333" } : null,
+      instagram_safe_palette: null,
+    };
+
+    // Save Base result immediately
+    await supabaseClient.from("scan_cache").upsert({
+      domain,
+      scan_base: baseResult,
+      last_scan_at: new Date().toISOString()
+    }, { onConflict: "domain" });
+
+    if (skip_ai) {
+      return new Response(JSON.stringify({ ok: true, result: baseResult, mode: "base" }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    }
+
+    // 3. Scan AI (Deep Scan)
+    const system = `Analise o site e extraia perfil de marca.`;
+    const user = `URL: ${ctx.fetchedUrl}\nTITLE: ${ctx.title}\nTEXTO: ${ctx.visibleText}`;
+    
+    let aiResult: AnalyzeResult;
+    try {
+      aiResult = await callAI(system, user, true);
+      // Save AI result
+      await supabaseClient.from("scan_cache").update({
+        scan_ai: aiResult,
+        last_scan_at: new Date().toISOString()
+      }).eq("domain", domain);
+
+      return new Response(JSON.stringify({ ok: true, result: aiResult, mode: "ai" }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    } catch (e) {
+      const msg = (e as Error).message;
+      return new Response(JSON.stringify({ 
+        ok: true, 
+        result: baseResult, 
+        mode: "fallback", 
+        warning: msg === "RATE_LIMIT" || msg === "CREDITS_EXHAUSTED" ? "Usando análise básica (IA indisponível)" : "Erro na análise profunda" 
+      }), { headers: { ...CORS, "Content-Type": "application/json" } });
+    }
+
   } catch (e) {
-    return new Response(JSON.stringify({ ok: false, error: (e as Error).message }), {
-      status: 200,
-      headers: { ...CORS, "Content-Type": "application/json" },
-    });
+    return new Response(JSON.stringify({ ok: false, error: (e as Error).message }), { status: 200, headers: { ...CORS, "Content-Type": "application/json" } });
   }
 });
+
