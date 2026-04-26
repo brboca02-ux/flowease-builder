@@ -1,7 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-// ... keep existing code
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ShieldCheck,
+  CloudUpload,
+  Eye,
+  EyeOff,
+  Send,
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  Trash2,
+  Copy,
+  Check,
+  PartyPopper,
+  Activity,
+  X,
+  History,
+  Save,
+} from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +47,7 @@ interface MakeIntegration {
   hmac_secret: string | null;
   mapping_config: any;
   version: number;
+  created_at: string;
 }
 
 interface TestResult {
