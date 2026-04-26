@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                  keysToRemove.push(key);
                }
              }
-             keysToRemove.forEach(k => storage.removeItem(keysk));
+             keysToRemove.forEach(k => storage.removeItem(k));
           }
           if (mounted) setLoading(false);
           return;
