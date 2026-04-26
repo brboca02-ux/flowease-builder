@@ -98,8 +98,15 @@ function LoginPage() {
       const callbackUrl = `${window.location.origin}/auth/callback`;
       console.log("Google Login - Callback:", callbackUrl);
       
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: callbackUrl,
+      const result = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            access_type: "offline",
+            prompt: "consent",
+          },
+        },
       });
 
       if (result && "error" in result && result.error) {
