@@ -64,7 +64,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   useEffect(() => {
     if (cache.data && !scanning && !result) {
       const isAI = Object.keys(cache.data.scan_ai || {}).length > 0;
-      const res = isAI ? cache.data.scan_ai : cache.data.scan_base;
+      const res = (isAI ? cache.data.scan_ai : cache.data.scan_base) as unknown as AnalyzeSiteResult;
       if (res) {
         setResult(res as AnalyzeSiteResult);
         setMeta({
