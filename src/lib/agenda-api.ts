@@ -1356,6 +1356,8 @@ export function useBulkReject() {
 export interface RegenerateResult {
   previous: { title: string | null; caption: string; hashtags: string[] };
   next: { title: string | null; caption: string; hashtags: string[]; content_category: ContentCategory };
+  generation_mode?: "ai" | "local_fallback";
+  warning?: string;
 }
 
 export type RegenerateHint =
@@ -1391,9 +1393,9 @@ export function useRegeneratePost() {
         body: { post_id, hint, new_category },
       });
       if (error) throw mapAiInvokeError(error);
-      const payload = data as { ok: boolean; previous: RegenerateResult["previous"]; next: RegenerateResult["next"]; error?: string };
+      const payload = data as { ok: boolean; previous: RegenerateResult["previous"]; next: RegenerateResult["next"]; generation_mode?: RegenerateResult["generation_mode"]; warning?: string; error?: string };
       if (!payload.ok) throw new Error(payload.error ?? "Falha");
-      return { previous: payload.previous, next: payload.next };
+      return { previous: payload.previous, next: payload.next, generation_mode: payload.generation_mode, warning: payload.warning };
     },
   });
 }
@@ -1406,7 +1408,7 @@ export function useGenerateHeadlines() {
         body: { post_id, hint: "headlines_only" },
       });
       if (error) throw mapAiInvokeError(error);
-      const payload = data as { ok: boolean; headlines?: string[]; error?: string };
+      const payload = data as { ok: boolean; headlines?: string[]; warning?: string; error?: string };
       if (!payload.ok) throw new Error(payload.error ?? "Falha");
       return payload.headlines ?? [];
     },
