@@ -41,6 +41,7 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [debugInfo, setDebugInfo] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
   useEffect(() => {
@@ -151,30 +152,23 @@ function LoginPage() {
       });
       
       if (error) {
-        console.error("[Auth] Erro retornado pelo Supabase (Status:", error.status, "):", {
-          message: error.message,
-          code: error.code,
-          name: error.name
-        });
+        console.error("[Auth] Erro retornado pelo Supabase:", error);
         
-        let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
+        let msg = "Não foi possível fazer login. Verifique os dados.";
+        let debug = `Code: ${error.code || 'N/A'}\nStatus: ${error.status || 'N/A'}\nMsg: ${error.message}`;
         
         if (error.status === 400) {
-          await supabase.auth.signOut({ scope: "local" });
           if (/invalid login credentials/i.test(error.message)) {
             msg = "E-mail ou senha incorretos.";
           } else if (/email.*not found/i.test(error.message)) {
             msg = "E-mail não cadastrado.";
-          } else {
-            msg = "Requisição inválida (400). Verifique se o e-mail está correto.";
           }
         } else if (error.status === 422) {
           msg = "Dados inválidos. Verifique o formato do e-mail.";
-        } else if (error.message) {
-          msg = error.message;
         }
         
         setLastError(msg);
+        setDebugInfo(debug);
         toast.error(msg);
         
         // Log de atividade (falha)
@@ -287,13 +281,25 @@ function LoginPage() {
 
             <TabsContent value="signin" className="mt-4 space-y-4">
               {lastError && (
-                <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2">
-                  <p>{lastError}</p>
+                <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2 border border-destructive/20">
+                  <p className="font-medium">Erro no acesso</p>
+                  <p className="text-xs opacity-90">{lastError}</p>
+                  {debugInfo && (
+                    <div className="mt-2 pt-2 border-t border-destructive/10">
+                      <p className="text-[10px] font-mono opacity-50 uppercase tracking-tighter">Debug Info</p>
+                      <pre className="text-[10px] font-mono bg-black/5 p-1.5 rounded mt-1 overflow-x-auto">
+                        {debugInfo}
+                      </pre>
+                    </div>
+                  )}
                   <Button 
-                    variant="outline" 
+                    variant="ghost" 
                     size="sm" 
-                    className="w-fit"
-                    onClick={() => setLastError(null)}
+                    className="w-fit h-7 text-[11px] mt-1"
+                    onClick={() => {
+                      setLastError(null);
+                      setDebugInfo(null);
+                    }}
                   >
                     Tentar novamente
                   </Button>
