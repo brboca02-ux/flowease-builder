@@ -47,7 +47,7 @@ function LoginPage() {
     if (isAnonymous && user?.id) {
       anonUserIdRef.current = user.id;
     }
-  }, [user, isAnonymous]);
+  }, [user?.id, isAnonymous]);
 
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
@@ -87,11 +87,11 @@ function LoginPage() {
     if (tab !== search.mode) {
       void navigate({
         to: "/login",
-        search: { redirect: search.redirect, mode: tab },
+        search: { ...search, mode: tab },
         replace: true,
       });
     }
-  }, [tab, search.mode, search.redirect, navigate]);
+  }, [tab, search.mode, search]);
 
   async function handleGoogle() {
     setBusy(true);
