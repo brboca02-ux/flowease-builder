@@ -424,10 +424,25 @@ export function MakeIntegrationForm() {
                 )}
                 {testing ? "Enviando…" : syncing ? "Sincronizando…" : "Enviar Teste"}
               </Button>
+
+              <Button 
+                variant="outline" 
+                onClick={() => saveMutation.mutate()} 
+                disabled={saveMutation.isPending || !webhookUrl}
+                className="gap-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
+              >
+                {saveMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Save className="size-4" />
+                )}
+                Salvar Versão
+              </Button>
+
               {webhookUrl && (
                 <Button variant="ghost" size="sm" onClick={handleClear} disabled={syncing} className="gap-1.5 text-muted-foreground">
                   <Trash2 className="size-3.5" />
-                  Limpar Configuração
+                  Limpar
                 </Button>
               )}
             </div>
