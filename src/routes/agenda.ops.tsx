@@ -213,7 +213,12 @@ function OpsPage() {
                   if (!data?.backend.recent_events) return;
                   const csv = [
                     ["Data", "Tipo", "Mensagem", "Erro"],
-                    ...data.backend.recent_events.map(e => [e.created_at, e.event_type, e.msg || "", e.err || ""])
+                    ...(data.backend.recent_events || []).map((e: any) => [
+                      e.created_at, 
+                      e.event_type, 
+                      (e.msg || "").replace(/,/g, ";"), 
+                      (e.err || "").replace(/,/g, ";")
+                    ])
                   ].map(row => row.join(",")).join("\n");
                   const blob = new Blob([csv], { type: "text/csv" });
                   const url = window.URL.createObjectURL(blob);
