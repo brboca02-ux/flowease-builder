@@ -33,7 +33,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/login" });
-  const { user, loading: authLoading, isAnonymous } = useAuth();
+  const { user, loading: authLoading, isAnonymous, session } = useAuth();
   const anonUserIdRef = useRef<string | null>(null);
 
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
@@ -52,8 +52,9 @@ function LoginPage() {
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
     let mounted = true;
-    if (!authLoading && user && !isAnonymous) {
-      const handleMigration = async () => {
+    const hasFullSession = session && user && !isAnonymous;
+    
+    if (!authLoading && hasFullSession) {
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
             console.log("Migrating from", anonUserIdRef.current, "to", user.id);
