@@ -612,16 +612,75 @@ export function AceleraIAPanel({
                     </div>
                   </div>
                 )}
-                <button
-                  onClick={handleOpenPreview}
-                  disabled={!validation.ok}
-                  className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                  <Eye className="size-4" />
-                  Visualizar Prompt Final
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSaveDraft}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10"
+                  >
+                    <Save className="size-4" />
+                    Salvar Rascunho
+                  </button>
+                  <button
+                    onClick={handleOpenPreview}
+                    disabled={!validation.ok}
+                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
+                    <Eye className="size-4" />
+                    Visualizar Prompt Final
+                  </button>
+                </div>
               </div>
+            </motion.div>
+          ) : activeTab === "drafts" ? (
+            <motion.div
+              key="drafts"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {localDrafts.length === 0 ? (
+                <div className="col-span-full flex flex-col items-center justify-center py-20 text-center">
+                  <FileEdit className="mb-4 size-12 text-white/10" />
+                  <h3 className="text-sm font-bold text-white/60">Nenhum rascunho</h3>
+                  <p className="mt-1 text-xs text-white/30">Salve seus setups para acessá-los mais tarde.</p>
+                </div>
+              ) : (
+                localDrafts.map((draft) => (
+                  <Card key={draft.id} className="relative overflow-hidden border-white/10 bg-slate-900/40 p-5 transition hover:border-amber-500/30">
+                    <div className="mb-4 flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="rounded-lg bg-amber-500/10 p-2 text-amber-500">
+                          <Clock className="size-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white/80">Rascunho Local</div>
+                          <div className="text-[10px] text-white/40">{new Date(draft.created_at).toLocaleString()}</div>
+                        </div>
+                      </div>
+                      <button 
+                        onClick={() => removeLocalDraft(draft.id)}
+                        className="rounded-lg p-2 text-white/20 hover:bg-red-500/10 hover:text-red-500"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                    
+                    <p className="mb-6 line-clamp-2 text-xs text-white/60">
+                      {draft.setup.productInfo || "Sem descrição do produto"}
+                    </p>
+                    
+                    <button
+                      onClick={() => handleLoadDraft(draft)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
+                    >
+                      <Sparkles className="size-3.5" />
+                      Carregar
+                    </button>
+                  </Card>
+                ))
+              )}
             </motion.div>
           ) : activeTab === "active" ? (
             <motion.div
