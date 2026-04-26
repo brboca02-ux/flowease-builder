@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { setupSupabaseMocks, supabaseMock } from "./auth-test-utils";
+import { supabaseMock } from "./auth-test-utils";
 import React from "react";
 
 // Mock Supabase
