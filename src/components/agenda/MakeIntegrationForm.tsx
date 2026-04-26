@@ -110,13 +110,58 @@ function BlockHeader({
 
 export function MakeIntegrationForm() {
   const queryClient = useQueryClient();
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [hmacSecret, setHmacSecret] = useState("");
+
+  // Queries e Mutations para persistência
+  const { data: integrations, isLoading: loadingConfigs } = useQuery({
+    queryKey: ["make-configs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("make_integrations")
+        .select("*")
+        .order("version", { ascending: false });
+      if (error) throw error;
+      return data as MakeIntegration[];
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user.user) throw new Error("Não autenticado");
+
+      const latestVersion = integrations?.[0]?.version ?? 0;
+      
+      const { data, error } = await supabase
+        .from("make_integrations")
+        .insert({
+          user_id: user.user.id,
+          webhook_url: webhookUrl,
+          hmac_secret: hmacSecret,
+          version: latestVersion + 1,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["make-configs"] });
+      toast.success("Configuração salva e versionada!");
+    },
+    onError: (err: any) => {
+      toast.error(`Erro ao salvar: ${err.message}`);
+    },
+  });
+
   // ---- Bloco 1: Secret ----
   const [revealing, setRevealing] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
   const maskedSecret = "••••••••••••••••••••";
 
   // ---- Bloco 2: Webhook URL + teste ----
-  const [webhookUrl, setWebhookUrl] = useState("");
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
@@ -124,9 +169,14 @@ export function MakeIntegrationForm() {
   const lineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setWebhookUrl(saved);
-  }, []);
+    if (integrations?.[0]) {
+      setWebhookUrl(integrations[0].webhook_url || "");
+      setHmacSecret(integrations[0].hmac_secret || "");
+    } else {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setWebhookUrl(saved);
+    }
+  }, [integrations]);
 
   const persistUrl = (url: string) => {
     setWebhookUrl(url);
