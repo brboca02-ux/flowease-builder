@@ -1120,7 +1120,21 @@ export function useGenerateNow() {
       const { data, error } = await supabase.functions.invoke("auto-pilot-generate", {
         body: { user_id: auth.user.id, triggered_by: "manual" },
       });
-      if (error) throw error;
+      
+      // Tratamento amigável para Rate Limit / Créditos esgotados
+      if (error) {
+        const errMsg = String(error.message || "");
+        const errData = (data as any) || {};
+        
+        if (errMsg.includes("429") || errData.error === "RATE_LIMIT") {
+          throw new Error("Limite de uso da IA atingido. Aguarde alguns minutos ou recarregue créditos no painel Lovable Cloud.");
+        }
+        if (errMsg.includes("402") || errData.error === "PAYMENT_REQUIRED") {
+          throw new Error("Créditos da IA esgotados. Adicione créditos em Settings > Workspace > Usage.");
+        }
+        throw new Error(errMsg || "Falha ao gerar posts. Tente novamente em instantes.");
+      }
+      
       return data as { ok: boolean; posts_generated: number };
     },
     onSuccess: () => {
