@@ -1,34 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  ShieldCheck,
-  CloudUpload,
-  Eye,
-  EyeOff,
-  Send,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  Trash2,
-  Copy,
-  Check,
-  PartyPopper,
-  Activity,
-  X,
-} from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
+// ... keep existing code
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +11,14 @@ import { PublisherHealthCard } from "@/components/agenda/PublisherHealthCard";
 import { MakeMappingTable } from "@/components/agenda/MakeMappingTable";
 
 const STORAGE_KEY = "make_webhook_url";
+
+interface MakeIntegration {
+  id: string;
+  webhook_url: string | null;
+  hmac_secret: string | null;
+  mapping_config: any;
+  version: number;
+}
 
 interface TestResult {
   ok: boolean;
