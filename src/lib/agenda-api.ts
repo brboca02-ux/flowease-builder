@@ -1169,6 +1169,77 @@ export interface AnalyzeSiteResponse {
   meta: AnalyzeSiteMeta;
 }
 
+// =================== Site Cache ===================
+
+export function useSiteScanCache(domain: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["site-scan-cache", domain, user?.id],
+    queryFn: async () => {
+      if (!domain || !user) return null;
+      const { data, error } = await supabase
+        .from("site_scan_cache")
+        .select("*")
+        .eq("domain", domain)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!domain && !!user,
+  });
+}
+
+export function useSaveSiteScan() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ 
+      domain, 
+      scan_base, 
+      scan_ai 
+    }: { 
+      domain: string; 
+      scan_base?: AnalyzeSiteResult; 
+      scan_ai?: AnalyzeSiteResult 
+    }) => {
+      if (!user) throw new Error("Não autenticado");
+      
+      const { data: existing } = await supabase
+        .from("site_scan_cache")
+        .select("id, scan_base, scan_ai")
+        .eq("domain", domain)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const payload: any = {
+        domain,
+        user_id: user.id,
+        last_scan_at: new Date().toISOString(),
+      };
+
+      if (scan_base) payload.scan_base = scan_base;
+      if (scan_ai) payload.scan_ai = scan_ai;
+
+      if (existing) {
+        const { error } = await supabase
+          .from("site_scan_cache")
+          .update(payload)
+          .eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("site_scan_cache")
+          .insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: ["site-scan-cache", variables.domain] });
+    },
+  });
+}
+
 export function useAnalyzeSite() {
   return useMutation({
     mutationFn: async (url: string): Promise<AnalyzeSiteResponse> => {
