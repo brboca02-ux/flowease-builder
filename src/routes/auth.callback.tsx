@@ -18,7 +18,7 @@ function AuthCallbackPage() {
         // O supabase processa o hash/query automaticamente se detectSessionInUrl: true (padrão)
         // Mas vamos forçar o getSession para garantir que a sessão foi estabelecida
         // Aguarda um pequeno delay para garantir que o Supabase processou os tokens da URL
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // await new Promise(resolve => setTimeout(resolve, 500));
         
         const { data, error: sessionError } = await supabase.auth.getSession();
         
