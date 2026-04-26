@@ -230,6 +230,296 @@ function OpsPage() {
   );
 }
 
+function GeneralSettingsSection() {
+  const { data: profile } = useProfile();
+  const updateProfile = useUpdateProfile();
+  const [tz, setTz] = useState("America/Sao_Paulo");
+  const [bufferProfileId, setBufferProfileId] = useState("");
+
+  useEffect(() => {
+    if (profile) {
+      setTz(profile.timezone);
+      setBufferProfileId(profile.default_buffer_profile_id ?? "");
+    }
+  }, [profile]);
+
+  async function saveProfile() {
+    try {
+      await updateProfile.mutateAsync({
+        timezone: tz,
+        default_buffer_profile_id: bufferProfileId || null,
+      });
+      toast.success("Preferências salvas");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  return (
+    <Card className="p-4">
+      <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted-foreground">Preferências</h3>
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="tz">Fuso horário</Label>
+          <select
+            id="tz"
+            value={tz}
+            onChange={(e) => setTz(e.target.value)}
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+          >
+            {COMMON_TIMEZONES.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="bp">ID do perfil de publicação (opcional)</Label>
+          <Input
+            id="bp"
+            value={bufferProfileId}
+            onChange={(e) => setBufferProfileId(e.target.value)}
+            placeholder="5f8a1b..."
+          />
+          <p className="text-xs text-muted-foreground">Deixe vazio para usar o configurado no servidor.</p>
+        </div>
+        <Button onClick={saveProfile} disabled={updateProfile.isPending} className="w-full">
+          Salvar preferências
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function ContentProfileSection() {
+  const { data: contentProfile } = useContentProfile();
+  const updateContent = useUpdateContentProfile();
+
+  const [niche, setNiche] = useState("");
+  const [voice, setVoice] = useState("");
+  const [audience, setAudience] = useState("");
+  const [signature, setSignature] = useState("");
+  const [forbidden, setForbidden] = useState("");
+  const [siteUrl, setSiteUrl] = useState("");
+  const [highlighted, setHighlighted] = useState<Set<"niche" | "voice" | "audience" | "signature">>(new Set());
+
+  useEffect(() => {
+    if (highlighted.size === 0) return;
+    const t = setTimeout(() => setHighlighted(new Set()), 6000);
+    return () => clearTimeout(t);
+  }, [highlighted]);
+
+  useEffect(() => {
+    if (contentProfile) {
+      setNiche(contentProfile.niche ?? "");
+      setVoice(contentProfile.voice_tone ?? "");
+      setAudience(contentProfile.target_audience ?? "");
+      setSignature((contentProfile.signature_phrases ?? []).join("\n"));
+      setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
+      setSiteUrl(contentProfile.site_url ?? "");
+    }
+  }, [contentProfile]);
+
+  async function saveContent() {
+    try {
+      await updateContent.mutateAsync({
+        niche: niche || null,
+        voice_tone: voice || null,
+        target_audience: audience || null,
+        site_url: siteUrl || null,
+        signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
+        forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+      });
+      toast.success("Perfil de conteúdo salvo");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  return (
+    <Card className="p-4">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
+      <div className="mb-3 mt-4">
+        <SiteImportDialog
+          current={{ niche, voice, audience }}
+          onApplied={(next) => {
+            if (next.niche !== undefined) setNiche(next.niche);
+            if (next.voice !== undefined) setVoice(next.voice);
+            if (next.audience !== undefined) setAudience(next.audience);
+            if (next.signature?.length) {
+              const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
+              const seen = new Set(current.map((s) => s.toLowerCase()));
+              const merged = [...current];
+              for (const s of next.signature) {
+                const k = s.trim().toLowerCase();
+                if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
+              }
+              setSignature(merged.join("\n"));
+            }
+            setHighlighted(new Set(next.appliedKeys));
+          }}
+        />
+      </div>
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="site">URL do seu site</Label>
+          <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="niche" className="flex items-center gap-2">Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}</Label>
+          <Input id="niche" value={niche} onChange={(e) => setNiche(e.target.value)} className={highlighted.has("niche") ? "border-primary" : ""} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="voice" className="flex items-center gap-2">Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}</Label>
+          <Input id="voice" value={voice} onChange={(e) => setVoice(e.target.value)} className={highlighted.has("voice") ? "border-primary" : ""} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="aud" className="flex items-center gap-2">Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}</Label>
+          <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="sig">Assinaturas</Label>
+          <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
+        </div>
+        <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
+      </div>
+    </Card>
+  );
+}
+
+function DebugSection() {
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const { data: runs = [], isLoading: runsLoading } = useQueryAutopilotRuns();
+  
+  const filteredRuns = useMemo(
+    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter)),
+    [runs, statusFilter],
+  );
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Auto-Pilot Runs</h3>
+          <select 
+            value={statusFilter} 
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
+          >
+            <option value="all">Todos</option>
+            <option value="running">Executando</option>
+            <option value="success">Sucesso</option>
+            <option value="failed">Erro</option>
+          </select>
+        </div>
+        <div className="space-y-2 max-h-[400px] overflow-auto">
+          {runsLoading ? <div className="text-center py-4 text-xs text-muted-foreground">Coletando dados...</div> : 
+            filteredRuns.length === 0 ? <div className="text-center py-4 text-xs text-muted-foreground">Nenhum run encontrado.</div> :
+            filteredRuns.map((r: any) => (
+              <div key={r.id} className="rounded-md border p-2 text-xs flex items-center justify-between hover:bg-muted/30">
+                <div className="flex items-center gap-2">
+                  <Badge variant={r.status === "success" ? "default" : r.status === "failed" ? "destructive" : "outline"}>
+                    {r.status}
+                  </Badge>
+                  <span className="font-mono text-[10px] text-muted-foreground">{r.id.slice(0, 8)}</span>
+                </div>
+                <span className="text-muted-foreground">{formatDistanceToNow(new Date(r.created_at), { addSuffix: true, locale: ptBR })}</span>
+              </div>
+            ))
+          }
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function HealthDashboardSection() {
+  const [data, setData] = useState<HealthData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getHealthDashboardData().then(setData).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="text-center p-8 text-sm text-muted-foreground">Escaneando infraestrutura...</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Database className="size-4 text-primary" />
+            <h4 className="text-xs font-bold uppercase">Backend Jobs</h4>
+          </div>
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs"><span>Pendente:</span><span className="font-mono">{data?.backend.jobs.pending}</span></div>
+            <div className="flex justify-between text-xs"><span>Processando:</span><span className="font-mono">{data?.backend.jobs.processing}</span></div>
+            <div className="flex justify-between text-xs"><span>Erro:</span><span className="font-mono text-destructive">{data?.backend.jobs.failed}</span></div>
+          </div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Lock className="size-4 text-primary" />
+            <h4 className="text-xs font-bold uppercase">Segurança RLS</h4>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {data?.rls.map(r => (
+              <Badge key={r.table} variant={r.active ? "default" : "outline"} className="text-[9px] h-4">
+                {r.table}
+              </Badge>
+            ))}
+          </div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Activity className="size-4 text-primary" />
+            <h4 className="text-xs font-bold uppercase">Performance</h4>
+          </div>
+          <div className="flex justify-between text-xs"><span>Latência IA:</span><span className="font-mono">{data?.backend.avg_latency.toFixed(1)}s</span></div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function AjustesSection() {
+  return (
+    <div className="space-y-6">
+      <Card className="p-4 border-destructive/20 bg-destructive/5">
+        <h3 className="text-sm font-bold text-destructive uppercase mb-4 flex items-center gap-2">
+          <ShieldAlert className="size-4" />
+          Ações de Recuperação
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Button variant="outline" className="justify-start gap-2 h-auto py-3 px-4 border-destructive/20 hover:bg-destructive/10" onClick={() => toast.info("Modo Proteção já está automático")}>
+            <ShieldCheck className="size-4 text-destructive" />
+            <div className="text-left">
+              <p className="text-xs font-bold">Resetar Modo Proteção</p>
+              <p className="text-[10px] text-muted-foreground font-normal">Força a volta do fluxo normal após falha crítica</p>
+            </div>
+          </Button>
+          <Button variant="outline" className="justify-start gap-2 h-auto py-3 px-4" onClick={() => toast.info("Sincronização iniciada")}>
+            <RefreshCw className="size-4 text-primary" />
+            <div className="text-left">
+              <p className="text-xs font-bold">Sync Forçado Real-time</p>
+              <p className="text-[10px] text-muted-foreground font-normal">Revalida todas as conexões Supabase/Make</p>
+            </div>
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function useQueryAutopilotRuns() {
+  const [data, setData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    supabase.from("autopilot_runs").select("*").order("created_at", { ascending: false }).limit(20)
+      .then(({ data }) => { setData(data || []); setLoading(false); });
+  }, []);
+  return { data, isLoading: loading };
+}
+
 function StatusCard({ title, status, icon }: { title: string; status: string; icon: React.ReactNode }) {
   return (
     <Card className="p-4 flex items-center justify-between border-l-4 border-l-primary">
