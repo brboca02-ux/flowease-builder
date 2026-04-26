@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-// Factories de Sessão
+// Fábricas de Sessão
 export const createAnonSession = (userId = "anon-123") => ({
   user: { id: userId, is_anonymous: true, email: "visitor@example.com" },
   access_token: "mock-anon-token",
@@ -24,42 +24,33 @@ export const createAdminSession = (userId = "admin-789") => ({
   access_token: "mock-admin-token",
 });
 
-// Mock Global do Supabase
-export const setupSupabaseMocks = () => {
-  const mockUnsubscribe = vi.fn();
-  const mockOnAuthStateChange = vi.fn(() => ({
-    data: { subscription: { unsubscribe: mockUnsubscribe } },
-  }));
+// Setup de Mocks sem hoisting issues
+const mockUnsubscribe = vi.fn();
+const mockOnAuthStateChange = vi.fn(() => ({
+  data: { subscription: { unsubscribe: mockUnsubscribe } },
+}));
 
-  const supabaseMock = {
-    auth: {
-      getSession: vi.fn(),
-      signInAnonymously: vi.fn(),
-      signInWithPassword: vi.fn(),
-      signInWithOAuth: vi.fn(),
-      signOut: vi.fn(),
-      onAuthStateChange: mockOnAuthStateChange,
-      updateUser: vi.fn(),
-      resetPasswordForEmail: vi.fn(),
-    },
-    from: vi.fn(() => ({
-      select: vi.fn().mockReturnThis(),
-      insert: vi.fn().mockReturnThis(),
-      update: vi.fn().mockReturnThis(),
-      delete: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockReturnThis(),
-    })),
-  };
-
-  vi.mock("@/integrations/supabase/client", () => ({
-    supabase: supabaseMock,
-  }));
-
-  return { supabaseMock, mockUnsubscribe };
+export const supabaseMock = {
+  auth: {
+    getSession: vi.fn(),
+    signInAnonymously: vi.fn(),
+    signInWithPassword: vi.fn(),
+    signInWithOAuth: vi.fn(),
+    signOut: vi.fn(),
+    onAuthStateChange: mockOnAuthStateChange,
+    updateUser: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+  },
+  from: vi.fn(() => ({
+    select: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    delete: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    single: vi.fn().mockReturnThis(),
+  })),
 };
 
-// Utilitário para simular URLs de Callback
 export const simulateCallbackUrl = (params: Record<string, string>, hash = "") => {
   const searchParams = new URLSearchParams(params).toString();
   delete (window as any).location;
