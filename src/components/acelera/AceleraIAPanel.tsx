@@ -330,6 +330,37 @@ export function AceleraIAPanel({
     }
   }, [slots]);
 
+  const handleDownloadAll = useCallback(async () => {
+    const doneSlots = slots.filter((s) => (s.status === "done" || s.status === "completed") && s.imageUrl);
+    if (doneSlots.length === 0) {
+      toast.error("Nenhum criativo pronto para baixar");
+      return;
+    }
+    toast.message(`Iniciando download de ${doneSlots.length} criativos…`);
+    let ok = 0;
+    let fail = 0;
+    for (const s of doneSlots) {
+      try {
+        const r = await fetch(s.imageUrl!);
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `acelera-criativo-${String(s.index + 1).padStart(3, "0")}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        ok++;
+        await new Promise((res) => setTimeout(res, 120));
+      } catch {
+        fail++;
+      }
+    }
+    if (fail === 0) toast.success(`${ok} criativos baixados`);
+    else toast.warning(`${ok} baixados, ${fail} falharam`);
+  }, [slots]);
+
   const handleSaveDraft = useCallback(() => {
     if (!isVisitor) {
       toast.info("Rascunhos em nuvem estarão disponíveis em breve.");
@@ -360,7 +391,6 @@ export function AceleraIAPanel({
     setPain(s.pain || "");
     setOffer(s.offer || "");
     setRenderConfig(s.renderConfig || { headline: "", cta: "Saiba Mais" });
-    // Note: Template restoring might need fetching if not in memory
     setActiveTab("setup");
     toast.success("Rascunho carregado.");
   }, []);
