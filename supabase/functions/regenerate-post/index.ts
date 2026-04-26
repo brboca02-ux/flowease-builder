@@ -131,39 +131,23 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader)
-      return new Response(JSON.stringify({ error: "unauthenticated" }), {
-        status: 401,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!authHeader) return json({ error: "unauthenticated" }, 401);
 
     const supabase = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user)
-      return new Response(JSON.stringify({ error: "unauthenticated" }), {
-        status: 401,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!userData.user) return json({ error: "unauthenticated" }, 401);
 
     const { post_id, hint = "vary", new_category } = await req.json();
-    if (!post_id)
-      return new Response(JSON.stringify({ error: "post_id obrigatório" }), {
-        status: 400,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!post_id) return json({ error: "post_id obrigatório" }, 400);
 
     const { data: post } = await supabase
       .from("instagram_posts")
       .select("*")
       .eq("id", post_id)
       .maybeSingle();
-    if (!post)
-      return new Response(JSON.stringify({ error: "post não encontrado" }), {
-        status: 404,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!post) return json({ error: "post não encontrado" }, 404);
 
     const { data: cp } = await supabase
       .from("user_content_profile")
@@ -211,16 +195,8 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
         response_format: { type: "json_object" },
       }),
     });
-    if (aiRes.status === 429)
-      return new Response(JSON.stringify({ error: "Rate limit. Aguarde alguns minutos." }), {
-        status: 429,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
-    if (aiRes.status === 402)
-      return new Response(JSON.stringify({ error: "Créditos esgotados." }), {
-        status: 402,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (aiRes.status === 429 || aiRes.status === 402)
+      return json(buildLocalFallback({ post, safeHint, targetCategory, niche }));
     if (!aiRes.ok)
       return new Response(JSON.stringify({ error: `AI ${aiRes.status}` }), {
         status: 500,
