@@ -95,17 +95,20 @@ function LoginPage() {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin + search.redirect,
       });
-      if (result.error) {
+
+      if (result && "error" in result && result.error) {
+        console.error("Google login error:", result.error);
         toast.error(`Falha no Google: ${result.error.message ?? "tente novamente"}`);
         setBusy(false);
         return;
       }
-      if (result.redirected) {
-        // Browser está navegando — não mexe mais em estado.
+
+      if (result && "redirected" in result && result.redirected) {
+        // Redirecionamento bem-sucedido iniciado pelo Lovable Auth
         return;
       }
-      // Tokens recebidos diretamente — onAuthStateChange leva ao redirect.
     } catch (e) {
+      console.error("Unexpected Google error:", e);
       toast.error(`Erro Google: ${(e as Error).message}`);
       setBusy(false);
     }
