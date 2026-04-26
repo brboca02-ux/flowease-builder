@@ -97,6 +97,10 @@ export function AutoPilotConfig() {
   async function generateNow() {
     try {
       const r = await generate.mutateAsync();
+      if (r.generation_mode === "local_fallback") {
+        toast.warning(`${r.warning ?? "Geração básica concluída sem IA."} — ${r.posts_generated} posts criados`);
+        return;
+      }
       toast.success(`Geração concluída — ${r.posts_generated} posts criados`);
     } catch (e) {
       toast.error((e as Error).message);
