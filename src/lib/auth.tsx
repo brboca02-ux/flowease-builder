@@ -61,25 +61,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (!mounted) return;
 
-        if (!data.session) {
-          // Só criamos sessão anônima se não estivermos na rota de callback ou login
-          const isAuthRoute = window.location.pathname.startsWith('/auth') || window.location.pathname === '/login';
-          
-          if (!isAuthRoute) {
-            console.log("No session found, signing in anonymously...");
-            const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
-            if (anonError) {
-              console.error("Anonymous login failed:", anonError);
-            } else if (mounted) {
-              console.log("Anonymous session established:", anonData.session?.user.id);
-              setSession(anonData.session);
-            }
-          } else {
-            console.log("On auth route, skipping anonymous login for now");
-          }
-        } else {
+        if (data.session) {
           console.log("Found existing session:", data.session.user.id, data.session.user.is_anonymous ? "(Anonymous)" : "(Authenticated)");
           setSession(data.session);
+          if (mounted) setLoading(false);
+          return;
+        }
+
+        // Se não houver sessão, decidimos se criamos anônima
+        const isAuthRoute = window.location.pathname.startsWith('/auth') || 
+                          window.location.pathname === '/login' ||
+                          window.location.hash.includes('access_token=');
+        
+        if (!isAuthRoute) {
+          console.log("No session found, signing in anonymously...");
+          const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
+          if (anonError) {
+            console.error("Anonymous login failed:", anonError);
+          } else if (mounted) {
+            console.log("Anonymous session established:", anonData.session?.user.id);
+            setSession(anonData.session);
+          }
+        } else {
+          console.log("On auth/callback route, skipping anonymous login to avoid interference");
         }
       } catch (err) {
         console.error("Critical auth error during init:", err);
