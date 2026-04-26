@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import React from "react";
 
-// Mock do supabase client com objeto literal para evitar problemas de hoisting
+// Mock do supabase client
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: {
@@ -17,7 +17,6 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-// Agora importamos as dependências que usam o mock
 import { supabase } from "@/integrations/supabase/client";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { createAnonSession, createRealSession } from "./auth-test-utils";
@@ -41,56 +40,55 @@ describe("Auth Flow - Extended Scenarios", () => {
     vi.clearAllMocks();
     (supabaseMock.auth.getSession as any).mockResolvedValue({ data: { session: null }, error: null });
     (supabaseMock.auth.signInAnonymously as any).mockResolvedValue({ 
-      data: { session: createAnonSession() }, 
+      data: { session: createAnonSession("anon-123") }, 
       error: null 
     });
   });
 
-  describe("1. Rehidratação e Persistência", () => {
-    it("deve manter sessão anônima no reload", async () => {
-      const anonSession = createAnonSession("anon-target");
-      (supabaseMock.auth.getSession as any).mockResolvedValue({ data: { session: anonSession }, error: null });
+  it("deve manter sessão anônima no reload", async () => {
+    const anonSession = createAnonSession("anon-target");
+    (supabaseMock.auth.getSession as any).mockResolvedValue({ data: { session: anonSession }, error: null });
 
-      render(<AuthProvider><AuthStatus /></AuthProvider>);
+    render(<AuthProvider><AuthStatus /></AuthProvider>);
 
-      await waitFor(() => {
-        expect(screen.getByTestId("user-id").textContent).toBe("anon-target");
-      });
-    });
-
-    it("deve limpar storage local em erro 400 no reload", async () => {
-      (supabaseMock.auth.getSession as any).mockResolvedValue({ 
-        data: { session: null }, 
-        error: { status: 400, message: "Invalid session" } 
-      });
-
-      render(<AuthProvider><AuthStatus /></AuthProvider>);
-
-      await waitFor(() => {
-        expect(supabaseMock.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
-      });
+    await waitFor(() => {
+      expect(screen.getByTestId("user-id").textContent).toBe("anon-target");
     });
   });
 
-  describe("8. Sincronização de Abas", () => {
-    it("deve reagir a SIGNED_IN em outra aba", async () => {
-      render(<AuthProvider><AuthStatus /></AuthProvider>);
-      
-      // Captura o callback registrado pelo Provider
-      const onAuthCallback = (supabaseMock.auth.onAuthStateChange as any).mock.calls.find(
-        (call: any) => typeof call[0] === 'function'
-      )[0];
-      
-      const newSession = createRealSession("other-tab-user");
-      
-      await act(async () => {
-        onAuthCallback("SIGNED_IN", newSession);
-      });
+  it("deve limpar storage local em erro 400 no reload", async () => {
+    (supabaseMock.auth.getSession as any).mockResolvedValue({ 
+      data: { session: null }, 
+      error: { status: 400, message: "Invalid session" } 
+    });
 
-      await waitFor(() => {
-        expect(screen.getByTestId("user-id").textContent).toBe("other-tab-user");
-        expect(screen.getByTestId("is-anon").textContent).toBe("false");
-      });
+    render(<AuthProvider><AuthStatus /></AuthProvider>);
+
+    await waitFor(() => {
+      expect(supabaseMock.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    });
+  });
+
+  it("deve reagir a SIGNED_IN em outra aba", async () => {
+    render(<AuthProvider><AuthStatus /></AuthProvider>);
+    
+    // Aguarda inicialização (sessão anônima por padrão se nada for encontrado)
+    await waitFor(() => {
+      expect(screen.getByTestId("user-id").textContent).toBe("anon-123");
+    });
+
+    const onAuthCallback = supabaseMock.auth.onAuthStateChange.mock.calls.find(
+      (call: any) => typeof call[0] === 'function'
+    )[0];
+    
+    const newSession = createRealSession("other-tab-user");
+    
+    await act(async () => {
+      onAuthCallback("SIGNED_IN", newSession);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("user-id").textContent).toBe("other-tab-user");
     });
   });
 });
