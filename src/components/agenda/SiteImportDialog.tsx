@@ -129,7 +129,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
 
         setResult(r.result);
         setMeta(r.meta);
-        await saveCache.mutateAsync({ domain: url.trim(), scan_ai: r.result });
+        
       } else {
         // MODO SCAN BASE (GRATUITO) - Local classification
         const scanBase = async () => {
