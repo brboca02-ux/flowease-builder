@@ -27,9 +27,9 @@ import {
   Bot,
   Send,
   RefreshCw,
-  Label as LabelIcon,
   Globe,
-  Plus
+  Plus,
+  Tag as LabelIcon
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
