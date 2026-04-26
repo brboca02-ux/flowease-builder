@@ -53,19 +53,24 @@ function LoginPage() {
     let mounted = true;
     if (!authLoading && user && !isAnonymous) {
       const handleMigration = async () => {
-        // Se temos um ID anônimo antigo, tentamos migrar ANTES do redirecionamento
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
-            // Nota: logVisitorActivity e migrateVisitorData usam rpc/insert que podem falhar se RLS estiver muito estrito,
-            // mas não devem bloquear o login principal do usuário.
             await migrateVisitorData(anonUserIdRef.current, user.id);
             if (mounted) toast.success("Seus rascunhos foram migrados com sucesso!");
-            anonUserIdRef.current = null; 
           } catch (err) {
-            console.error("Erro ao migrar dados (não crítico):", err);
+            console.warn("Migration error (non-critical):", err);
+          } finally {
+            anonUserIdRef.current = null;
           }
         }
-        if (mounted) void navigate({ to: search.redirect, replace: true });
+        
+        if (mounted) {
+          void navigate({ to: search.redirect, replace: true }).catch(err => {
+            console.error("Navigation error:", err);
+            // Fallback se o router falhar
+            window.location.href = search.redirect;
+          });
+        }
       };
       
       void handleMigration();
@@ -109,41 +114,68 @@ function LoginPage() {
   async function handleSignIn(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) {
-      const msg = /invalid login credentials/i.test(error.message)
-        ? "E-mail ou senha incorretos."
-        : error.message;
-      toast.error(msg);
-      return;
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ 
+        email: email.trim(), 
+        password 
+      });
+      
+      if (error) {
+        console.error("Login error:", error);
+        let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
+        
+        if (/invalid login credentials/i.test(error.message)) {
+          msg = "E-mail ou senha incorretos.";
+        } else if (error.status === 400) {
+          msg = "Requisição inválida. Verifique o formato do e-mail.";
+        } else if (error.message) {
+          msg = error.message;
+        }
+        
+        toast.error(msg);
+      } else {
+        toast.success("Bem-vindo de volta!");
+      }
+    } catch (err) {
+      console.error("Unexpected login error:", err);
+      toast.error("Ocorreu um erro inesperado. Tente novamente.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Bem-vindo de volta!");
-    // navegação acontece via efeito quando user atualiza
   }
 
   async function handleSignUp(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login?mode=signin`,
-      },
-    });
-    setBusy(false);
-    if (error) {
-      const msg = /already registered/i.test(error.message)
-        ? "Este e-mail já tem conta. Use 'Entrar'."
-        : /password.*weak|pwned|leaked/i.test(error.message)
-          ? "Senha fraca ou já vazada em violações de dados. Escolha outra."
-          : error.message;
-      toast.error(msg);
-      return;
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login?mode=signin`,
+        },
+      });
+
+      if (error) {
+        console.error("Signup error:", error);
+        let msg = error.message;
+        if (/already registered/i.test(error.message)) {
+          msg = "Este e-mail já tem conta. Use 'Entrar'.";
+        } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
+          msg = "Senha fraca ou já vazada. Escolha outra.";
+        } else if (error.status === 400) {
+          msg = "Dados inválidos. Verifique o e-mail e a senha.";
+        }
+        toast.error(msg);
+      } else {
+        toast.success("Conta criada! Verifique seu e-mail para confirmar.");
+        setTab("signin");
+      }
+    } catch (err) {
+      console.error("Unexpected signup error:", err);
+      toast.error("Erro ao criar conta. Tente novamente.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Conta criada! Verifique seu e-mail para confirmar.");
-    setTab("signin");
   }
 
   async function handleForgot(e: FormEvent) {
