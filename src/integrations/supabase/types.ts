@@ -763,6 +763,7 @@ export type Database = {
       }
       creative_jobs: {
         Row: {
+          batch_id: string | null
           created_at: string
           deadline_at: string | null
           done: number
@@ -773,21 +774,24 @@ export type Database = {
           failed: number
           finished_at: string | null
           id: string
-          idempotency_key: string
+          idempotency_key: string | null
           last_heartbeat_at: string | null
           layout_spec: Json
           migrated_from_anon: boolean | null
           priority: number | null
+          prompt: string | null
           prompt_version: string
+          result_content: Json | null
           slot_index: number | null
           started_at: string | null
           status: string
-          total: number
+          total: number | null
           updated_at: string
           user_id: string
           variation: string | null
         }
         Insert: {
+          batch_id?: string | null
           created_at?: string
           deadline_at?: string | null
           done?: number
@@ -798,21 +802,24 @@ export type Database = {
           failed?: number
           finished_at?: string | null
           id?: string
-          idempotency_key: string
+          idempotency_key?: string | null
           last_heartbeat_at?: string | null
           layout_spec?: Json
           migrated_from_anon?: boolean | null
           priority?: number | null
+          prompt?: string | null
           prompt_version?: string
+          result_content?: Json | null
           slot_index?: number | null
           started_at?: string | null
           status?: string
-          total: number
+          total?: number | null
           updated_at?: string
           user_id: string
           variation?: string | null
         }
         Update: {
+          batch_id?: string | null
           created_at?: string
           deadline_at?: string | null
           done?: number
@@ -823,21 +830,30 @@ export type Database = {
           failed?: number
           finished_at?: string | null
           id?: string
-          idempotency_key?: string
+          idempotency_key?: string | null
           last_heartbeat_at?: string | null
           layout_spec?: Json
           migrated_from_anon?: boolean | null
           priority?: number | null
+          prompt?: string | null
           prompt_version?: string
+          result_content?: Json | null
           slot_index?: number | null
           started_at?: string | null
           status?: string
-          total?: number
+          total?: number | null
           updated_at?: string
           user_id?: string
           variation?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "creative_jobs_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "creative_batches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "creative_jobs_draft_id_fkey"
             columns: ["draft_id"]
