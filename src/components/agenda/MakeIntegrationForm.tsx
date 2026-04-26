@@ -329,8 +329,9 @@ export function MakeIntegrationForm() {
             <div className="flex gap-2">
               <Input
                 type="text"
-                value={revealing ? "•••• (oculto por padrão — gerencie em Cloud)" : maskedSecret}
-                readOnly
+                placeholder="Insira o segredo HMAC para segurança..."
+                value={revealing ? hmacSecret : maskedSecret}
+                onChange={(e) => setHmacSecret(e.target.value)}
                 className="font-mono"
               />
               <Button
