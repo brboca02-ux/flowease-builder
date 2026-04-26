@@ -95,11 +95,18 @@ function LoginPage() {
     setBusy(true);
     setLastError(null);
     try {
-      const callbackUrl = window.location.origin + search.redirect;
+      const callbackUrl = `${window.location.origin}/auth/callback`;
       console.log("Google Login - Callback:", callbackUrl);
       
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: callbackUrl,
+      const result = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            access_type: "offline",
+            prompt: "consent",
+          },
+        },
       });
 
       if (result && "error" in result && result.error) {
@@ -151,6 +158,7 @@ function LoginPage() {
         let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
         
         if (error.status === 400) {
+          await supabase.auth.signOut({ scope: "local" });
           if (/invalid login credentials/i.test(error.message)) {
             msg = "E-mail ou senha incorretos.";
           } else if (/email.*not found/i.test(error.message)) {
@@ -200,7 +208,7 @@ function LoginPage() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login?mode=signin`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 
@@ -237,7 +245,7 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
     setBusy(false);
     if (error) {

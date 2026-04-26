@@ -28,32 +28,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!mounted) return;
+      
+      // Se a sessão foi invalidada (por logout ou expiração)
+      if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+        setSession(null);
+        return;
+      }
+
       setSession(newSession);
       setLoading(false);
     });
 
     const initSession = async () => {
       try {
+        // Usamos getSession() primeiro para verificar se já existe sessão válida
         const { data, error: sessionError } = await supabase.auth.getSession();
+        
         if (sessionError) {
           console.error("Auth init error:", sessionError);
-          setLoading(false);
+          // Se erro 400 no init, limpamos localmente
+          if (sessionError.status === 400) {
+             await supabase.auth.signOut({ scope: "local" });
+          }
+          if (mounted) setLoading(false);
           return;
         }
 
         if (!mounted) return;
 
         if (!data.session) {
-          console.log("No session found, signing in anonymously...");
-          const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
-          if (anonError) {
-            console.error("Anonymous login failed:", anonError);
-            // Non-critical, but user might stay as null
-          } else if (mounted) {
-            console.log("Anonymous session established:", anonData.session?.user.id);
-            setSession(anonData.session);
+          // Só criamos sessão anônima se não estivermos na rota de callback ou login
+          const isAuthRoute = window.location.pathname.startsWith('/auth') || window.location.pathname === '/login';
+          
+          if (!isAuthRoute) {
+            console.log("No session found, signing in anonymously...");
+            const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
+            if (anonError) {
+              console.error("Anonymous login failed:", anonError);
+            } else if (mounted) {
+              console.log("Anonymous session established:", anonData.session?.user.id);
+              setSession(anonData.session);
+            }
+          } else {
+            console.log("On auth route, skipping anonymous login for now");
           }
         } else {
           console.log("Found existing session:", data.session.user.id, data.session.user.is_anonymous ? "(Anonymous)" : "(Authenticated)");

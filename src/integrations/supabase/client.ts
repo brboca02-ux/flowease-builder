@@ -18,6 +18,7 @@ function createSupabaseClient() {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      flowType: 'pkce', // Usar PKCE para maior segurança e evitar problemas de token na URL
     }
   });
 

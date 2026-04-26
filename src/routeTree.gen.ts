@@ -15,6 +15,7 @@ import { Route as FluxosRouteImport } from './routes/fluxos'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaIndexRouteImport } from './routes/agenda.index'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AgendaTrendsRouteImport } from './routes/agenda.trends'
 import { Route as AgendaTemplatesRouteImport } from './routes/agenda.templates'
 import { Route as AgendaSetupMakeRouteImport } from './routes/agenda.setup-make'
@@ -69,6 +70,11 @@ const AgendaIndexRoute = AgendaIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AgendaRoute,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaTrendsRoute = AgendaTrendsRouteImport.update({
   id: '/trends',
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agenda/': typeof AgendaIndexRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agenda': typeof AgendaIndexRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/agenda/setup-make': typeof AgendaSetupMakeRoute
   '/agenda/templates': typeof AgendaTemplatesRoute
   '/agenda/trends': typeof AgendaTrendsRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/agenda/': typeof AgendaIndexRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
+    | '/auth/callback'
     | '/agenda/'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
+    | '/auth/callback'
     | '/agenda'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/agenda/setup-make'
     | '/agenda/templates'
     | '/agenda/trends'
+    | '/auth/callback'
     | '/agenda/'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   FluxosRoute: typeof FluxosRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   ApiAceleraGenerateBatchRoute: typeof ApiAceleraGenerateBatchRoute
   ApiAceleraRegenerateSlotRoute: typeof ApiAceleraRegenerateSlotRoute
   ApiPublicHooksAutoPilotTickRoute: typeof ApiPublicHooksAutoPilotTickRoute
@@ -460,6 +473,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/agenda/'
       preLoaderRoute: typeof AgendaIndexRouteImport
       parentRoute: typeof AgendaRoute
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/agenda/trends': {
       id: '/agenda/trends'
@@ -683,6 +703,7 @@ const rootRouteChildren: RootRouteChildren = {
   FluxosRoute: FluxosRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   ApiAceleraGenerateBatchRoute: ApiAceleraGenerateBatchRoute,
   ApiAceleraRegenerateSlotRoute: ApiAceleraRegenerateSlotRoute,
   ApiPublicHooksAutoPilotTickRoute: ApiPublicHooksAutoPilotTickRoute,
@@ -699,12 +720,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
