@@ -330,7 +330,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
               <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
               <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
               {result.signature_phrases?.length > 0 && (
-                <DiffField label="Frases-assinatura (mescla — não sobrescreve)" old="" next={result.signature_phrases.join(" | ")} accept={accept.signature} onToggle={(v) => setAccept((s) => ({ ...s, signature: v }))} />
+                <DiffField label="Frases-assinatura (mesclagem)" old="" next={result.signature_phrases.join(" | ")} accept={accept.signature} onToggle={(v) => setAccept((s) => ({ ...s, signature: v }))} />
+              )}
+              {meta.source === "og-only" && !isDeepScan && (
+                <div className="bg-primary/5 border border-primary/20 rounded-md p-3 text-xs">
+                  <div className="flex items-center gap-2 text-primary font-bold mb-1">
+                    <Sparkles className="size-3" />
+                    Bônus: Deep Scan disponível
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Você usou o **Scan Base (Grátis)**. A versão com IA consegue extrair a paleta de cores do seu site e identificar tons de voz mais específicos através de análise semântica.
+                  </p>
+                </div>
               )}
               {(result.brand_palette || result.instagram_safe_palette) && (
                 <div className="space-y-2">
