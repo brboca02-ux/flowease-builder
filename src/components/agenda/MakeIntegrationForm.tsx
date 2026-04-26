@@ -537,6 +537,56 @@ export function MakeIntegrationForm() {
         {/* ============== Bloco 3: MAPPING ============== */}
         <MakeMappingTable />
 
+        {/* ============== Bloco 4: HISTÓRICO DE VERSÕES ============== */}
+        {integrations && integrations.length > 0 && (
+          <Card className="p-5">
+            <BlockHeader
+              num={4}
+              icon={History}
+              iconClass="bg-gradient-to-br from-slate-500/20 to-slate-700/20 text-slate-600 dark:text-slate-400 ring-1 ring-slate-500/30"
+              title="Histórico de Versões"
+              subtitle="Restaure ajustes anteriores caso algo pare de funcionar."
+            />
+            <div className="space-y-3 mt-4">
+              {integrations.slice(0, 5).map((version) => (
+                <div 
+                  key={version.id} 
+                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30 text-sm"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-bold">Versão {version.version}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {new Date(version.created_at).toLocaleString("pt-BR")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="flex flex-col items-end text-[10px] text-muted-foreground max-w-[150px] truncate">
+                      <span className="truncate w-full">{version.webhook_url}</span>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 text-xs hover:bg-primary/10 hover:text-primary"
+                      onClick={() => {
+                        setWebhookUrl(version.webhook_url || "");
+                        setHmacSecret(version.hmac_secret || "");
+                        toast.success(`Versão ${version.version} carregada nos campos!`);
+                      }}
+                    >
+                      Carregar
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              {integrations.length > 5 && (
+                <p className="text-[10px] text-center text-muted-foreground italic">
+                  Exibindo as 5 versões mais recentes.
+                </p>
+              )}
+            </div>
+          </Card>
+        )}
+
         {/* ============== Acordeão Avançado ============== */}
         <Card className="p-2 border-dashed bg-muted/20">
           <Accordion type="single" collapsible>
