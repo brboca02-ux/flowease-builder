@@ -57,10 +57,7 @@ const TABS: TabDef[] = [
   { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },
   { to: "/agenda/templates", label: "Templates", icon: FileText, exact: true },
-  { to: "/agenda/health", label: "Dashboard", icon: Activity, exact: true },
-  { to: "/agenda/debug", label: "Debug", icon: Bug, exact: true },
-  { to: "/agenda/setup-make", label: "Setup Make", icon: PlugZap, exact: true },
-  { to: "/agenda/settings", label: "Ajustes", icon: Settings, exact: true },
+  { to: "/agenda/ops", label: "Operações", icon: Activity, exact: false },
 ];
 
 const WORLDS = [
