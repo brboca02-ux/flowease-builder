@@ -103,23 +103,47 @@ export function SiteImportDialog({ current, onApplied }: Props) {
       } else {
         // MODO SCAN BASE (GRATUITO) - Local classification
         const scanBase = async () => {
-          const response = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url.trim())}`);
+          const proxyUrl = `https://api.microlink.io/?url=${encodeURIComponent(url.trim())}`;
+          const response = await fetch(proxyUrl);
           const data = await response.json();
           const info = data.data;
 
-          const text = `${info.title} ${info.description} ${url}`.toLowerCase();
+          const text = `${info.title || ""} ${info.description || ""} ${url}`.toLowerCase();
           
-          // Heurística local de nichos
           let niche = "Geral";
-          if (/crédito|nome limpo|serasa|spc|dívida|bancário/.test(text)) niche = "Recuperação de Crédito";
-          else if (/marketing|digital|vendas|anúncio/.test(text)) niche = "Marketing Digital";
-          else if (/advogado|jurídico|lei|processo/.test(text)) niche = "Jurídico";
-          else if (/fitness|academia|saúde|dieta/.test(text)) niche = "Saúde e Bem-estar";
-
-          // Heurística local de público
           let audience = "Público geral";
-          if (niche === "Recuperação de Crédito") audience = "Pessoas com restrição no CPF e dívidas bancárias";
-          else if (niche === "Marketing Digital") audience = "Empreendedores e donos de pequenos negócios";
+
+          // Dicionário local de palavras-chave
+          const categories = [
+            { 
+              id: "Recuperação de Crédito", 
+              keys: /crédito|nome limpo|serasa|spc|dívida|bancário|negativado|limpa nome|acordo/,
+              audience: "Pessoas com restrição no CPF e dívidas bancárias"
+            },
+            { 
+              id: "Marketing Digital", 
+              keys: /marketing|digital|vendas|anúncio|social media|tráfego|lançamento|copywriter/,
+              audience: "Empreendedores e donos de pequenos negócios"
+            },
+            { 
+              id: "Jurídico", 
+              keys: /advogado|jurídico|lei|processo|direito|justiça|causa|liminar/,
+              audience: "Pessoas buscando auxílio legal ou justiça especializada"
+            },
+            { 
+              id: "Saúde e Bem-estar", 
+              keys: /fitness|academia|saúde|dieta|treino|corpo|nutrição|bem estar/,
+              audience: "Pessoas focadas em estilo de vida saudável e performance"
+            }
+          ];
+
+          for (const cat of categories) {
+            if (cat.keys.test(text)) {
+              niche = cat.id;
+              audience = cat.audience;
+              break;
+            }
+          }
 
           setResult({
             niche,
@@ -131,7 +155,11 @@ export function SiteImportDialog({ current, onApplied }: Props) {
             brand_palette: null,
             instagram_safe_palette: null
           });
-          setMeta({ source: "og-only", fetched_url: url, warnings: ["Análise básica concluída — versão profunda disponível"] });
+          setMeta({ 
+            source: "og-only", 
+            fetched_url: url, 
+            warnings: ["Análise básica concluída (Grátis). Para detalhes profundos, use o Deep Scan."] 
+          });
         };
         await scanBase();
       }
