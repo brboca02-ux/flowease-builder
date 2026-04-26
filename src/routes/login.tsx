@@ -55,6 +55,7 @@ function LoginPage() {
     const hasFullSession = session && user && !isAnonymous;
     
     if (!authLoading && hasFullSession) {
+      const handleMigration = async () => {
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
             console.log("Migrating from", anonUserIdRef.current, "to", user.id);
