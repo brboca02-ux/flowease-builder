@@ -1,13 +1,29 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { supabaseMock, createAnonSession, createRealSession } from "./auth-test-utils";
 import React from "react";
 
-// Mock do supabase client ANTES de importar o Provider
+// Mock do supabase client com objeto literal para evitar problemas de hoisting
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: supabaseMock,
+  supabase: {
+    auth: {
+      getSession: vi.fn(),
+      signInAnonymously: vi.fn(),
+      signInWithPassword: vi.fn(),
+      signOut: vi.fn(),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  },
 }));
+
+// Agora importamos o supabase mockado para usar nos testes
+import { supabase } from "@/integrations/supabase/client";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { createAnonSession, createRealSession } from "./auth-test-utils";
+
+const supabaseMock = supabase as any;
 
 const AuthStatus = () => {
   const { user, loading, isAnonymous, signOut } = useAuth();
