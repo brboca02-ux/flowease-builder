@@ -131,14 +131,23 @@ function LoginPage() {
     }
     setBusy(true);
     setLastError(null);
+    
+    // Log sanitizado do início da tentativa
+    console.log("[Auth] Iniciando tentativa de login:", { email: email.trim(), hasPassword: !!password });
+    
     try {
-      const { error } = await supabase.auth.signInWithPassword({ 
+      const { data, error } = await supabase.auth.signInWithPassword({ 
         email: email.trim(), 
         password 
       });
       
       if (error) {
-        console.error("Login error:", error);
+        console.error("[Auth] Erro retornado pelo Supabase (Status:", error.status, "):", {
+          message: error.message,
+          code: error.code,
+          name: error.name
+        });
+        
         let msg = "Não foi possível fazer login. Verifique os dados ou tente novamente.";
         
         if (error.status === 400) {
@@ -147,7 +156,7 @@ function LoginPage() {
           } else if (/email.*not found/i.test(error.message)) {
             msg = "E-mail não cadastrado.";
           } else {
-            msg = "Requisição inválida. Tente novamente mais tarde.";
+            msg = "Requisição inválida (400). Verifique se o e-mail está correto.";
           }
         } else if (error.status === 422) {
           msg = "Dados inválidos. Verifique o formato do e-mail.";
@@ -157,11 +166,19 @@ function LoginPage() {
         
         setLastError(msg);
         toast.error(msg);
+        
+        // Log de atividade (falha)
+        void logVisitorActivity({
+          action: "flood_attempt",
+          resource_type: "auth",
+          metadata: { email: email.trim(), error_code: error.code }
+        });
       } else {
+        console.log("[Auth] Login realizado com sucesso:", data.user?.id);
         toast.success("Bem-vindo de volta!");
       }
     } catch (err) {
-      console.error("Unexpected login error:", err);
+      console.error("[Auth] Erro crítico não capturado no login:", err);
       const msg = "Ocorreu um erro inesperado ao conectar com o servidor.";
       setLastError(msg);
       toast.error(msg);

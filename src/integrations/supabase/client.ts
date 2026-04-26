@@ -39,22 +39,27 @@ function createSupabaseClient() {
             if (sanitizedBody.refresh_token) sanitizedBody.refresh_token = '***';
             if (sanitizedBody.access_token) sanitizedBody.access_token = '***';
             console.log('Request Payload:', sanitizedBody);
+          } else if (args[1]?.body) {
+            console.log('Request Payload (Raw):', args[1].body);
           }
         } catch (e) {
-          // Body not JSON or not parseable
+          console.warn('Payload parsing failed:', e);
         }
 
         const response = await originalFetch(...args);
         const clonedResponse = response.clone();
         
         console.log('Status:', response.status, response.statusText);
+        console.log('Headers:', Object.fromEntries(response.headers.entries()));
         
         if (!response.ok) {
           try {
             const errorBody = await clonedResponse.json();
-            console.error('Error Response:', errorBody);
+            console.error('Error Body:', errorBody);
+            // Check for potential double stringify in response or issues with CORS
           } catch (e) {
-            console.error('Non-JSON Error Response');
+            const text = await clonedResponse.text();
+            console.error('Raw Error Body:', text);
           }
         }
         
