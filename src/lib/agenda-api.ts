@@ -1169,6 +1169,9 @@ export interface AnalyzeSiteMeta {
 export interface AnalyzeSiteResponse {
   result: AnalyzeSiteResult;
   meta: AnalyzeSiteMeta;
+  mode?: "base" | "ai" | "fallback";
+  warning?: string;
+  cached?: boolean;
 }
 
 // =================== Site Cache ===================
