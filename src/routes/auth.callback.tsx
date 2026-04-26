@@ -28,7 +28,9 @@ function AuthCallbackPage() {
         if (data.session) {
           console.log("[AuthCallback] Session established for user:", data.session.user.id);
           toast.success("Login realizado com sucesso!");
-          void navigate({ to: "/agenda", replace: true });
+          const params = new URLSearchParams(window.location.search);
+          const next = params.get("next") || "/agenda";
+          void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
           const params = new URLSearchParams(window.location.search);
