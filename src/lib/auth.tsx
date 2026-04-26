@@ -28,8 +28,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!mounted) return;
+      
+      // Se a sessão foi invalidada (por logout ou expiração)
+      if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+        setSession(null);
+        return;
+      }
+
       setSession(newSession);
       setLoading(false);
     });
