@@ -517,6 +517,18 @@ function HealthDashboardSection() {
 }
 
 function AjustesSection() {
+  const { user } = useAuth();
+  const isAdmin = user?.email?.endsWith("@lovable.dev") || user?.id === "admin-uuid"; // Ajustar conforme política real
+
+  if (!isAdmin) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <Lock className="size-12 mx-auto text-muted-foreground opacity-20" />
+        <p className="text-sm text-muted-foreground">Apenas administradores podem acessar esta seção.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <Card className="p-4 border-destructive/20 bg-destructive/5">
