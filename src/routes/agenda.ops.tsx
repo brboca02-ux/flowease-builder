@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { 
@@ -16,18 +16,47 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  ChevronRight
+  ChevronRight,
+  ShieldAlert,
+  ArrowRight,
+  Database,
+  Cpu,
+  AlertOctagon,
+  Lock,
+  Clock,
+  Bot,
+  Send,
+  RefreshCw,
+  Label as LabelIcon,
+  Globe
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
+import { formatDistanceToNow, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
-// Import components from existing pages or components
+import { supabase } from "@/integrations/supabase/client";
+import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
+import { 
+  useProfile, 
+  useUpdateProfile, 
+  useContentProfile, 
+  useUpdateContentProfile,
+} from "@/lib/agenda-api";
+import { useAuth } from "@/lib/auth";
+
 import { MakeIntegrationForm } from "@/components/agenda/MakeIntegrationForm";
-// Note: We'll need to extract logic from page components if they aren't already exported as components.
-// For now, I'll define the structure and then fill in the content by refactoring the pages.
+import { AutoPilotConfig } from "@/components/agenda/AutoPilotConfig";
+import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
+import { COMMON_TIMEZONES } from "@/lib/timezone";
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
