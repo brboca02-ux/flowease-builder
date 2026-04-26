@@ -43,43 +43,111 @@ const HINT_PROMPTS: Record<Hint, string> = {
     "Gere APENAS 3 títulos alternativos AGRESSIVOS para este post (cada um com no máximo 80 caracteres). Os 3 devem ser hooks de impacto: medo, urgência, ou quebra de padrão. Não escreva caption nem hashtags.",
 };
 
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+}
+
+function firstSentence(text?: string | null) {
+  const clean = String(text ?? "").replace(/\s+/g, " ").trim();
+  return clean.split(/[.!?\n]/).map((s) => s.trim()).find(Boolean) ?? "";
+}
+
+function compactTitle(text: string, fallback = "Ação rápida para recuperar seu crédito") {
+  const title = firstSentence(text) || fallback;
+  return title.length > 78 ? `${title.slice(0, 75).trim()}...` : title;
+}
+
+function localHashtags(existing: unknown, category: string) {
+  const current = Array.isArray(existing) ? existing.map((h) => String(h)).filter(Boolean).slice(0, 5) : [];
+  const defaults = ["#recuperacaodecredito", "#limpenome", "#negociacaodedivida", "#dsvsolucoes", `#${category.replace(/[^a-z0-9]/gi, "").toLowerCase()}`];
+  return Array.from(new Set([...current, ...defaults])).slice(0, 8);
+}
+
+function buildLocalFallback(params: {
+  post: Record<string, unknown>;
+  safeHint: Hint;
+  targetCategory: string;
+  niche: string;
+}) {
+  const { post, safeHint, targetCategory, niche } = params;
+  const previous = {
+    title: (post.title as string | null) ?? null,
+    caption: String(post.caption ?? ""),
+    hashtags: Array.isArray(post.hashtags) ? post.hashtags.map((h) => String(h)) : [],
+  };
+  const subject = compactTitle(previous.title || previous.caption, "Recupere seu fôlego financeiro");
+  const benefit = /cr[eé]dito|d[ií]vida|nome|banco|negocia/i.test(niche)
+    ? "limpar o nome e recuperar poder de negociação"
+    : "resolver o bloqueio principal com uma ação clara";
+  const headlines = [
+    `Pare de adiar: ${subject}`,
+    "Seu nome pode ser limpo antes da quitação",
+    "A dívida não espera — negocie hoje",
+  ].map((h) => (h.length > 80 ? `${h.slice(0, 77).trim()}...` : h));
+
+  if (safeHint === "headlines_only") {
+    return {
+      ok: true,
+      generation_mode: "local_fallback",
+      warning: "Sem créditos de IA: títulos básicos gerados localmente.",
+      headlines,
+      previous,
+    };
+  }
+
+  const current = firstSentence(previous.caption) || subject;
+  const templates: Record<Hint, string> = {
+    tone_shift: `${current}\n\nAgora com mais firmeza: você não precisa continuar refém dessa pendência. A DSV monta o caminho para ${benefit}.\n\nChame agora e veja sua possibilidade real de acordo.`,
+    compress: `${current}\n\nNão espere a dívida crescer. A DSV ajuda você a negociar com estratégia e dar o próximo passo hoje.`,
+    category_change: `Novo foco: ${targetCategory}.\n\n${current}\n\nTransforme esse problema em uma decisão objetiva: fale com a DSV e entenda o melhor caminho.`,
+    full: `Você pode estar mais perto de resolver isso do que imagina.\n\nA DSV analisa seu caso, mostra opções reais de negociação e orienta o próximo passo para ${benefit}.\n\nEnvie uma mensagem agora.`,
+    vary: `${current}\n\nA diferença está em agir antes que a situação pese mais no bolso. Com a DSV, você entende as alternativas e negocia com direção.\n\nVamos conversar?`,
+    aggressive: `A dívida não vai desaparecer sozinha.\n\nCada dia parado pode custar mais caro. A DSV entra para orientar sua negociação e acelerar o caminho para ${benefit}.\n\nChame hoje.`,
+    pain: `Essa pendência não pesa só no bolso — ela tira tranquilidade.\n\nA DSV ajuda você a sair do sufoco, negociar com estratégia e recuperar controle financeiro.\n\nFale conosco agora.`,
+    direct: `Problema: ${current}\n\nSolução DSV: análise objetiva, negociação orientada e próximo passo claro para ${benefit}.\n\nCTA: chame agora.`,
+    seller: `Se você quer resolver, o momento é agora.\n\nA DSV mostra o caminho para negociar melhor, evitar que a pendência cresça e recuperar controle.\n\nClique e fale com nossa equipe hoje.`,
+    fear_curve: `ALERTA: quanto mais você espera, menos controle tem sobre essa dívida.\n\nOs juros e cobranças podem aumentar a pressão rapidamente.\n\nA DSV ajuda você a agir com estratégia antes que piore. Chame agora.`,
+    headlines_only: previous.caption,
+  };
+
+  return {
+    ok: true,
+    generation_mode: "local_fallback",
+    warning: "Sem créditos de IA: variação básica gerada localmente.",
+    previous,
+    next: {
+      title: headlines[0],
+      caption: templates[safeHint] ?? templates.vary,
+      hashtags: localHashtags(previous.hashtags, targetCategory),
+      content_category: targetCategory,
+    },
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader)
-      return new Response(JSON.stringify({ error: "unauthenticated" }), {
-        status: 401,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!authHeader) return json({ error: "unauthenticated" }, 401);
 
     const supabase = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user)
-      return new Response(JSON.stringify({ error: "unauthenticated" }), {
-        status: 401,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!userData.user) return json({ error: "unauthenticated" }, 401);
 
     const { post_id, hint = "vary", new_category } = await req.json();
-    if (!post_id)
-      return new Response(JSON.stringify({ error: "post_id obrigatório" }), {
-        status: 400,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!post_id) return json({ error: "post_id obrigatório" }, 400);
 
     const { data: post } = await supabase
       .from("instagram_posts")
       .select("*")
       .eq("id", post_id)
       .maybeSingle();
-    if (!post)
-      return new Response(JSON.stringify({ error: "post não encontrado" }), {
-        status: 404,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (!post) return json({ error: "post não encontrado" }, 404);
 
     const { data: cp } = await supabase
       .from("user_content_profile")
@@ -127,16 +195,8 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
         response_format: { type: "json_object" },
       }),
     });
-    if (aiRes.status === 429)
-      return new Response(JSON.stringify({ error: "Rate limit. Aguarde alguns minutos." }), {
-        status: 429,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
-    if (aiRes.status === 402)
-      return new Response(JSON.stringify({ error: "Créditos esgotados." }), {
-        status: 402,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+    if (aiRes.status === 429 || aiRes.status === 402)
+      return json(buildLocalFallback({ post, safeHint, targetCategory, niche }));
     if (!aiRes.ok)
       return new Response(JSON.stringify({ error: `AI ${aiRes.status}` }), {
         status: 500,
@@ -151,19 +211,20 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
       const headlines = Array.isArray(parsed.headlines)
         ? parsed.headlines.map((h: unknown) => String(h)).slice(0, 3)
         : [];
-      return new Response(
-        JSON.stringify({
+      return json(
+        {
           ok: true,
+          generation_mode: "ai",
           headlines,
           previous: { title: post.title, caption: post.caption, hashtags: post.hashtags },
-        }),
-        { headers: { ...CORS, "Content-Type": "application/json" } },
+        },
       );
     }
 
-    return new Response(
-      JSON.stringify({
+    return json(
+      {
         ok: true,
+        generation_mode: "ai",
         previous: { title: post.title, caption: post.caption, hashtags: post.hashtags },
         next: {
           title: parsed.title ?? post.title,
@@ -171,13 +232,9 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
           hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags : post.hashtags,
           content_category: targetCategory,
         },
-      }),
-      { headers: { ...CORS, "Content-Type": "application/json" } },
+      },
     );
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
-      headers: { ...CORS, "Content-Type": "application/json" },
-    });
+    return json({ error: (e as Error).message }, 500);
   }
 });

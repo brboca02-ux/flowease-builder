@@ -375,6 +375,9 @@ function ApprovalCard({
     setActiveHint(hint);
     try {
       const r = await regen.mutateAsync({ post_id: post.id, hint, new_category });
+      if (r.generation_mode === "local_fallback") {
+        toast.warning(r.warning ?? "Sem créditos de IA — variação básica gerada localmente.");
+      }
       onRegenerated(r);
     } catch (e) {
       toast.error((e as Error).message);
