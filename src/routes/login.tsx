@@ -409,11 +409,22 @@ function LoginPage() {
           <Button
             variant="ghost"
             className="w-full text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              console.log("Entering as visitor...");
-              void navigate({ to: search.redirect, replace: true });
+            onClick={async () => {
+              console.log("Entering as visitor (Anonymous Sign-In)...");
+              setBusy(true);
+              try {
+                const { error } = await supabase.auth.signInAnonymously();
+                if (error) throw error;
+                // Redirect will be handled by the useEffect watching for user change
+              } catch (err) {
+                console.error("Anonymous sign-in failed:", err);
+                toast.error("Não foi possível entrar como visitante.");
+                setBusy(false);
+              }
             }}
+            disabled={busy}
           >
+            {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
             Entrar como visitante
           </Button>
         </div>
