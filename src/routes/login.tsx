@@ -70,17 +70,17 @@ function LoginPage() {
         
         if (mounted) {
           console.log("Redirecting to", search.redirect);
-          void navigate({ to: search.redirect, replace: true }).catch(err => {
+          void navigate({ to: search.redirect as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
             window.location.href = search.redirect;
           });
         }
       };
       
-      void handleMigration();
+      handleMigration();
     }
     return () => { mounted = false; };
-  }, [user?.id, authLoading, isAnonymous]);
+  }, [user?.id, authLoading, isAnonymous, session?.access_token]);
 
   // Mantém ?mode= sincronizado com a tab para deep-links amigáveis
   useEffect(() => {
