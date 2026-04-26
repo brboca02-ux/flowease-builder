@@ -405,6 +405,19 @@ function LoginPage() {
           </Tabs>
         </div>
 
+        <div className="mt-4">
+          <Button
+            variant="ghost"
+            className="w-full text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              console.log("Entering as visitor...");
+              void navigate({ to: search.redirect, replace: true });
+            }}
+          >
+            Entrar como visitante
+          </Button>
+        </div>
+
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Ao continuar, você concorda com a política de uso.{" "}
           <Link to="/" className="underline-offset-2 hover:underline">
