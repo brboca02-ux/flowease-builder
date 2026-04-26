@@ -95,7 +95,7 @@ function LoginPage() {
     setBusy(true);
     setLastError(null);
     try {
-      const callbackUrl = window.location.origin + search.redirect;
+      const callbackUrl = `${window.location.origin}/auth/callback`;
       console.log("Google Login - Callback:", callbackUrl);
       
       const result = await lovable.auth.signInWithOAuth("google", {
@@ -200,7 +200,7 @@ function LoginPage() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login?mode=signin`,
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 
@@ -237,7 +237,7 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
     setBusy(false);
     if (error) {
