@@ -24,9 +24,9 @@ export function BufferConnectionBanner() {
         <span className="text-yellow-800">
           Integração Make.com não conectada. Posts ficam como rascunho mas não vão para o Instagram.
         </span>
-        <Link to="/agenda/setup-make" className="ml-auto font-medium text-yellow-900 underline">
+        <span className="ml-auto font-medium text-yellow-900">
           Configurar
-        </Link>
+        </span>
       </div>
     );
   }
