@@ -258,15 +258,15 @@ function ApprovalPage() {
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted">
             <Inbox className="size-7 text-muted-foreground" />
           </div>
-          <h2 className="text-lg font-semibold">Nenhum post aguardando aprovação</h2>
+          <h2 className="text-lg font-semibold">Nenhum post pronto para publicar</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quando o Piloto Automático rodar, os posts aparecerão aqui.
+            Crie um rascunho sobre presença digital, valide-o e gere um criativo único. Então ele aparecerá aqui pronto para publicação.
           </p>
           <Link
-            to="/agenda/settings"
+            to="/agenda/acelera-ia"
             className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            Configurar piloto
+            Criar novo conteúdo
           </Link>
         </div>
       </div>
