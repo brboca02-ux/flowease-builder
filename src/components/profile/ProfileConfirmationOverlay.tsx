@@ -4,7 +4,7 @@ import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-  import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw, History, Clock } from "lucide-react";
+   import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw, History, Clock, FileDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
@@ -24,6 +24,34 @@ export function ProfileConfirmationOverlay() {
    const [confirming, setConfirming] = useState(false);
    const { data: auditLogs } = useProfileAuditLog();
    const [showAudit, setShowAudit] = useState(false);
+ 
+   const handleExportContext = () => {
+     if (!profile) return;
+     const exportData = {
+       company_name: profile.company_name,
+       niche: profile.niche,
+       core_offer: profile.core_offer,
+       site_url: profile.site_url,
+       primary_cta: profile.primary_cta,
+       communication_tone: profile.communication_tone,
+       short_description: profile.short_description,
+       fields_metadata: profile.fields_metadata,
+       confirmed_fields: profile.confirmed_fields,
+       pending_fields: profile.pending_fields,
+       profile_status: profile.profile_status,
+       is_adapted: profile.is_adapted,
+       exported_at: new Date().toISOString()
+     };
+     
+     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+     const url = URL.createObjectURL(blob);
+     const a = document.createElement("a");
+     a.href = url;
+     a.download = `perfil-contexto-${new Date().getTime()}.json`;
+     a.click();
+     URL.revokeObjectURL(url);
+     toast.success("Contexto exportado!");
+   };
 
   if (isLoading || !profile) return null;
 
@@ -158,18 +186,21 @@ export function ProfileConfirmationOverlay() {
                            className="h-5 px-1.5 text-[8px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50 w-full justify-start"
                            onClick={async () => {
                              try {
-                               await updateProfile.mutateAsync({
-                                 [f]: suggestion.suggestion,
-                                 fields_metadata: {
-                                   ...(profile.fields_metadata as any),
-                                   [f]: {
-                                     source: 'inferred',
-                                     confidence: suggestion.confidence || 'medium',
-                                     last_updated_at: new Date().toISOString()
-                                   }
-                                 }
-                               });
-                               toast.success("Sugestão aplicada!");
+                                await updateProfile.mutateAsync({
+                                  [f]: suggestion.suggestion,
+                                  fields_metadata: {
+                                    ...(profile.fields_metadata as any),
+                                    [f]: {
+                                      source: 'inferred',
+                                      confidence: suggestion.confidence || 'medium',
+                                      last_updated_at: new Date().toISOString()
+                                    }
+                                  },
+                                  // Explicitly ensure it stays unconfirmed and not adapted
+                                  confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== f),
+                                  is_adapted: false
+                                });
+                                toast.success("Sugestão aplicada! Por favor, revise e confirme.");
                              } catch (e) {
                                toast.error("Erro ao aplicar sugestão");
                              }
@@ -195,14 +226,23 @@ export function ProfileConfirmationOverlay() {
                 Ao confirmar, todos os módulos (Acelera IA, Agendamentos, Análises) usarão esse contexto como fonte primária.
               </p>
             </div>
-            <div className="flex gap-2 shrink-0">
-              <Button 
-                onClick={handleConfirm} 
-                disabled={confirming}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
-              >
-                Confirmar Tudo <ChevronRight className="size-4" />
-              </Button>
+             <div className="flex gap-2 shrink-0">
+               <Button 
+                 variant="outline" 
+                 size="sm" 
+                 onClick={handleExportContext} 
+                 className="h-9 px-3 gap-2"
+               >
+                 <FileDown className="size-4" />
+                 <span className="hidden sm:inline">Exportar</span>
+               </Button>
+               <Button 
+                 onClick={handleConfirm} 
+                 disabled={confirming}
+                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+               >
+                 Confirmar Tudo <ChevronRight className="size-4" />
+               </Button>
              </div>
            </div>
  

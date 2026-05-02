@@ -2349,6 +2349,16 @@ export type Database = {
     }
     Functions: {
       audit_consistency: { Args: never; Returns: Json }
+      calculate_field_confidence: {
+        Args: {
+          field_name: string
+          is_confirmed: boolean
+          last_updated_at: string
+          source: string
+          val: string
+        }
+        Returns: string
+      }
       can_read_admin_data: { Args: never; Returns: boolean }
       check_execution_allowed: {
         Args: { p_batch_size?: number }
