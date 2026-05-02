@@ -212,11 +212,13 @@ export function SiteImportDialog({ current, onApplied }: Props) {
        });
        if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
        
-       onApplied(nextApplied);
-       toast.success("Perfil atualizado com sucesso!");
-       setOpen(false);
-       setResult(null);
-       setMeta(null);
+      onApplied(nextApplied);
+      toast.success("Perfil atualizado com sucesso!");
+      
+      // Se for a primeira importação e não houver histórico anterior, marcar como preenchido
+      setOpen(false);
+      setResult(null);
+      setMeta(null);
      } catch (e) {
        toast.error((e as Error).message);
      }
