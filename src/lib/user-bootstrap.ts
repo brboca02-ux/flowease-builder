@@ -55,7 +55,11 @@
        profile_status: 'pending_review',
        profile_source: 'bootstrap',
        profile_completeness: 20,
-       pending_fields: ['site_url', 'description'],
+      pending_fields: ['site_url', 'description'],
+      main_goal: 'gerar presença digital',
+      short_description: 'Serviços de qualidade para o mercado local.',
+      primary_cta: 'Saiba mais',
+      communication_tone: 'Profissional',
        updated_at: new Date().toISOString()
      };
  
