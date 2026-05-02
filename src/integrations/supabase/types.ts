@@ -450,6 +450,7 @@ export type Database = {
           base_prompt: string | null
           batch_id: string | null
           brand_id: string | null
+          caption_draft: string | null
           category: string | null
           confidence_score: number | null
           consumed_at: string | null
@@ -468,8 +469,12 @@ export type Database = {
           fallback_count: number | null
           format: string | null
           growth_projection: string | null
+          headline_draft: string | null
+          hook_draft: string | null
           id: string
           idempotency_key: string | null
+          is_assisted_mode: boolean | null
+          is_human_confirmed: boolean | null
           last_ai_error: string | null
           local_opportunity_context: string | null
           market_insight_type: string | null
@@ -514,6 +519,7 @@ export type Database = {
           base_prompt?: string | null
           batch_id?: string | null
           brand_id?: string | null
+          caption_draft?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -532,8 +538,12 @@ export type Database = {
           fallback_count?: number | null
           format?: string | null
           growth_projection?: string | null
+          headline_draft?: string | null
+          hook_draft?: string | null
           id?: string
           idempotency_key?: string | null
+          is_assisted_mode?: boolean | null
+          is_human_confirmed?: boolean | null
           last_ai_error?: string | null
           local_opportunity_context?: string | null
           market_insight_type?: string | null
@@ -578,6 +588,7 @@ export type Database = {
           base_prompt?: string | null
           batch_id?: string | null
           brand_id?: string | null
+          caption_draft?: string | null
           category?: string | null
           confidence_score?: number | null
           consumed_at?: string | null
@@ -596,8 +607,12 @@ export type Database = {
           fallback_count?: number | null
           format?: string | null
           growth_projection?: string | null
+          headline_draft?: string | null
+          hook_draft?: string | null
           id?: string
           idempotency_key?: string | null
+          is_assisted_mode?: boolean | null
+          is_human_confirmed?: boolean | null
           last_ai_error?: string | null
           local_opportunity_context?: string | null
           market_insight_type?: string | null
