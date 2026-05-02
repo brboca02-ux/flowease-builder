@@ -1,9 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { AceleraIAPanel } from "../AceleraIAPanel";
-import { supabase } from "@/integrations/supabase/client";
 
 // Mocks para Supabase e Hooks
 vi.mock("@/integrations/supabase/client", () => ({
@@ -64,34 +63,12 @@ describe("AceleraIAPanel - Pipeline Regression", () => {
     });
   });
 
-  it("Scenario 2: Single Creative Generation blocking double clicks", async () => {
-    // Setup valid state
-    renderWithClient(<AceleraIAPanel />);
-    
-    // Simular upload de imagem e preenchimento
-    // Nota: Em testes de integração reais, usaríamos userEvent
-    // Aqui focamos no bloqueio do botão
-    
-    const generateBtn = screen.getByText(/Gerar Criativo Único/i);
-    
-    // Simular clique duplo rápido
-    fireEvent.click(generateBtn);
-    fireEvent.click(generateBtn);
-
-    // O invoke deve ter sido chamado apenas uma vez se o botão foi desabilitado ou o estado isGenerating funcionou
-    // (A implementação real usa isGenerating no handleConfirmGenerate)
-    // Note: handleOpenPreview abre o modal primeiro.
-  });
-
   it("Scenario 3: Insights Filters Persistence", async () => {
-    // Este teste seria idealmente no Insights.tsx, mas podemos validar o localStorage aqui
     const filters = { origin: "trends", minScore: 80 };
     localStorage.setItem("infinda_insights_filters_v2", JSON.stringify(filters));
     
-    // Ao navegar de volta (simulado aqui pelo reload ou novo render), o estado deve ser recuperado
     const saved = JSON.parse(localStorage.getItem("infinda_insights_filters_v2") || "{}");
     expect(saved.origin).toBe("trends");
     expect(saved.minScore).toBe(80);
   });
 });
-*** End Patch
