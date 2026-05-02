@@ -25,10 +25,10 @@ export type PostSeriesUpdate = Database["public"]["Tables"]["post_series"]["Upda
 export type ContentCategory = "educational" | "engagement" | "inspirational" | "sales";
 
 export const CATEGORY_META: Record<ContentCategory, { label: string; color: string; emoji: string }> = {
-  educational: { label: "Educativo", color: "#3B82F6", emoji: "📘" },
-  engagement: { label: "Engajamento", color: "#10B981", emoji: "💚" },
-  inspirational: { label: "Inspiracional", color: "#8B5CF6", emoji: "💜" },
-  sales: { label: "Venda", color: "#EF4444", emoji: "❤️" },
+  educational: { label: "Educativo (Presença Digital)", color: "#3B82F6", emoji: "📘" },
+  engagement: { label: "Oportunidade de Melhoria", color: "#10B981", emoji: "🚀" },
+  inspirational: { label: "Case / Referência", color: "#8B5CF6", emoji: "⭐" },
+  sales: { label: "CTA Serviço Infinda", color: "#EF4444", emoji: "💼" },
 };
 
 // =================== Posts ===================
