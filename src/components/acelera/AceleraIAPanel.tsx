@@ -585,8 +585,7 @@ export function AceleraIAPanel({
                             niche: contentProfile?.niche || "", 
                             voice: contentProfile?.voice_tone || "", 
                             audience: contentProfile?.target_audience || "",
-                            core_offer: contentProfile?.core_offer || "",
-                            description: contentProfile?.description || ""
+                            core_offer: contentProfile?.core_offer || ""
                           }}
                           onApplied={(next) => {
                             if (next.company_name) setProductInfo(prev => prev ? `${next.company_name} - ${prev}` : next.company_name!);
