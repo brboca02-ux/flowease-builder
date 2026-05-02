@@ -14,7 +14,6 @@ import {
   ChevronRight,
   MessageSquare,
   ArrowRight,
-  Zap,
   Info
 } from "lucide-react";
 import { toast } from "sonner";
