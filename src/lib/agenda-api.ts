@@ -1306,16 +1306,31 @@ export function useSaveSiteScan() {
       if (scan_ai) payload.scan_ai = scan_ai;
 
       if (existing) {
-        const { error } = await supabase
+        const updateQuery = supabase
           .from("site_scan_cache")
           .update(payload)
-          .eq("id", existing.id);
-        if (error) throw error;
+          .eq("id", (existing as any).id)
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(updateQuery, {
+          table: "site_scan_cache",
+          operation: "update",
+          filter: `id=${(existing as any).id}`,
+          origin: "useSaveSiteScan:update"
+        });
       } else {
-        const { error } = await supabase
+        const insertQuery = supabase
           .from("site_scan_cache")
-          .insert(payload);
-        if (error) throw error;
+          .insert(payload)
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(insertQuery, {
+          table: "site_scan_cache",
+          operation: "insert",
+          origin: "useSaveSiteScan:insert"
+        });
       }
     },
     onSuccess: (_, variables) => {
