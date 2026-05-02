@@ -65,7 +65,10 @@ export function SiteImportDialog({ current, onApplied }: Props) {
      description: true,
      signature: true, 
      hashtags: true, 
-     palette: true 
+     palette: true,
+     services_list: true,
+     suggested_cta: true,
+     keywords: true
    });
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -168,15 +171,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
      };
 
      const appliedKeys: Array<any> = [];
-     const fieldMap: Record<string, string> = {
-       company_name: 'company_name',
-       niche: 'niche',
-       voice: 'voice_tone',
-       audience: 'target_audience',
-       core_offer: 'core_offer',
-       description: 'description',
-       signature: 'signature_phrases'
-     };
+      const fieldMap: Record<string, string> = {
+        company_name: 'company_name',
+        niche: 'niche',
+        voice: 'voice_tone',
+        audience: 'target_audience',
+        core_offer: 'core_offer',
+        description: 'description',
+        signature: 'signature_phrases',
+        services_list: 'services_list',
+        suggested_cta: 'suggested_cta',
+        keywords: 'keywords'
+      };
 
      // Mapear campos simples
      Object.entries(fieldMap).forEach(([uiKey, dbKey]) => {
@@ -328,14 +334,16 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                  </div>
                </div>
 
-               <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                 <DiffField label="Empresa" old={current.company_name} next={result.company_name} accept={accept.company_name} onToggle={(v) => setAccept((s) => ({ ...s, company_name: v }))} />
-                 <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
-                 <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
-                 <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
-                 <DiffField label="Oferta Central" old={current.core_offer} next={result.core_offer} accept={accept.core_offer} onToggle={(v) => setAccept((s) => ({ ...s, core_offer: v }))} />
-                 <DiffField label="Descrição" old={current.description} next={result.description} accept={accept.description} onToggle={(v) => setAccept((s) => ({ ...s, description: v }))} />
-               </div>
+                <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                  <DiffField label="Empresa" old={current.company_name} next={result.company_name} accept={accept.company_name} onToggle={(v) => setAccept((s) => ({ ...s, company_name: v }))} />
+                  <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
+                  <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
+                  <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
+                  <DiffField label="Oferta Central" old={current.core_offer} next={result.core_offer} accept={accept.core_offer} onToggle={(v) => setAccept((s) => ({ ...s, core_offer: v }))} />
+                  <DiffField label="Descrição" old={current.description} next={result.description} accept={accept.description} onToggle={(v) => setAccept((s) => ({ ...s, description: v }))} />
+                  <DiffField label="Serviços" old={null} next={result.services_list?.join(", ")} accept={accept.services_list} onToggle={(v) => setAccept((s) => ({ ...s, services_list: v }))} />
+                  <DiffField label="Sugestão CTA" old={null} next={result.suggested_cta} accept={accept.suggested_cta} onToggle={(v) => setAccept((s) => ({ ...s, suggested_cta: v }))} />
+                </div>
                
                <Button onClick={handleApply} disabled={updateContent.isPending} className="w-full h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold uppercase tracking-widest text-xs">
                  <Check className="mr-2 size-4" /> Finalizar e Aplicar
