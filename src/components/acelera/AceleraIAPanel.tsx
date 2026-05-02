@@ -105,16 +105,17 @@ export function AceleraIAPanel({
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const { data: contentProfile } = useContentProfile();
   const [productInfo, setProductInfo] = useState("");
-  useEffect(() => {
-    if (contentProfile && !productInfo) {
-      const info = [
-        contentProfile.niche,
-        contentProfile.target_audience,
-        contentProfile.voice_tone
-      ].filter(Boolean).join(" - ");
-      if (info) setProductInfo(info);
-    }
-  }, [contentProfile]);
+   useEffect(() => {
+     if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
+       const info = [
+         contentProfile.company_name,
+         contentProfile.niche,
+         contentProfile.target_audience,
+         contentProfile.voice_tone
+       ].filter(Boolean).join(" - ");
+       if (info) setProductInfo(info);
+     }
+   }, [contentProfile]);
 
   const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
   const [variations, setVariations] = useState<string[]>([
