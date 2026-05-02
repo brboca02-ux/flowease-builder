@@ -2130,7 +2130,9 @@ export interface ViralNewsItem {
   viralLevel: "baixo" | "medio" | "alto" | "explosivo";
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
-  urgency: "baixa" | "media" | "alta" | "imediata";
+   urgency: "baixa" | "media" | "alta" | "imediata" | "instantanea";
+   urgencyScore?: number;
+   impactLevel?: "operacional" | "estrategico" | "financeiro" | "reputacional";
   contentAngle: string;
   hookSuggestions: string[];
   saturated: boolean;
