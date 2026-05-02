@@ -114,7 +114,16 @@ export class ViralNewsDetector {
     return analyzed.filter(item => item.viralScore >= 40).sort((a, b) => b.viralScore - a.viralScore).slice(0, 10);
   }
 
-   private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile, reasons?: string[]) {
+   private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile, reasons?: string[]): {
+     problem: string;
+     impact: string;
+     impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
+     solution: string;
+     reason: string;
+     action: string;
+     actionPath: string;
+     urgencyScore: number;
+   } {
      const t = news.title.toLowerCase();
      const niche = profile?.niche || "seu nicho";
      const bizName = profile?.company_name || "seu negócio";
