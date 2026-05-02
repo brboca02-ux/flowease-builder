@@ -547,12 +547,41 @@ export function AceleraIAPanel({
               className="grid gap-4 lg:grid-cols-2"
             >
               <div className="space-y-4">
-                <ReferenceUploader
-                  imageUrl={referenceImageUrl}
-                  onChange={setReferenceImageUrl}
-                />
-                
-                {/* NOVO: Biblioteca de Templates */}
+                 <div className="space-y-4">
+                   <ReferenceUploader
+                     imageUrl={referenceImageUrl}
+                     onChange={setReferenceImageUrl}
+                   />
+
+                   {/* Bloco de Onboarding / Site Import */}
+                   {!contentProfile?.site_url && !referenceImageUrl && (
+                     <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 animate-in fade-in slide-in-from-top-2">
+                       <div className="flex items-center gap-2 mb-3">
+                         <div className="p-1.5 rounded-lg bg-amber-500/20">
+                           <Globe className="size-4 text-amber-500" />
+                         </div>
+                         <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/90">
+                           Pular preenchimento manual?
+                         </h3>
+                       </div>
+                       <p className="text-[11px] text-white/50 mb-3 leading-relaxed">
+                         Importe dados do seu site para criar um perfil automaticamente.
+                       </p>
+                       <SiteImportDialog 
+                         current={{ 
+                           niche: contentProfile?.niche || "", 
+                           voice: contentProfile?.voice_tone || "", 
+                           audience: contentProfile?.target_audience || "" 
+                         }}
+                         onApplied={() => {
+                           toast.success("Perfil importado! Os campos foram preenchidos.");
+                         }}
+                       />
+                     </div>
+                   )}
+                 </div>
+
+                 {/* NOVO: Biblioteca de Templates */}
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">1. Escolha um Template</h3>
                   <CreativeTemplateLibrary 
