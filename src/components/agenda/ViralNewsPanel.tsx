@@ -13,9 +13,7 @@ import {
   Copy,
   ChevronRight,
   MessageSquare,
-  ArrowRight,
-  AlertCircle,
-  CheckCircle2
+  ArrowRight
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
