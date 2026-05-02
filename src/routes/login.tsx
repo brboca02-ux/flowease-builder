@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
+ import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
+ import { isSafePath } from "@/lib/utils";
 import { migrateVisitorData, logVisitorActivity } from "@/lib/visitor-audit";
 
   const loginSearchSchema = z.object({
