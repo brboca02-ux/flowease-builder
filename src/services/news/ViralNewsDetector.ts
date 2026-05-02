@@ -78,17 +78,19 @@ export interface ViralAnalysis {
       let matchScore = 0;
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
       
-      if (profile) {
-        const niche = (profile.niche || "").toLowerCase();
-        const offer = (profile.core_offer || "").toLowerCase();
-        
-        if (niche && fullText.includes(niche)) matchScore += 60;
-        if (offer && fullText.includes(offer)) matchScore += 30;
-        
-        if (profile.confirmed_fields?.includes('niche')) matchScore += 10;
-        
-        if (profile.is_adapted && matchScore < 25) finalScore -= 50;
-      }
+       if (profile) {
+         const niche = (profile.niche || "").toLowerCase();
+         const offer = (profile.core_offer || "").toLowerCase();
+         const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
+         const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
+         
+         if (niche && fullText.includes(niche)) matchScore += isNicheConfirmed ? 60 : 30;
+         if (offer && fullText.includes(offer)) matchScore += isOfferConfirmed ? 30 : 15;
+         
+         if (isNicheConfirmed) matchScore += 10;
+         
+         if (profile.is_adapted && matchScore < 30) finalScore -= 60;
+       }
       
        finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.6)));
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
@@ -144,7 +146,9 @@ export interface ViralAnalysis {
      const niche = profile?.niche || "seu nicho";
      const bizName = profile?.company_name || "seu negócio";
      const offer = profile?.core_offer || "sua oferta";
-     const isConfirmed = profile?.confirmed_fields?.includes('niche');
+      const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
+      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+      const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
  
      let currentProblem = "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.";
      let currentImpact = "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.";
@@ -155,10 +159,12 @@ export interface ViralAnalysis {
      let currentActionPath = "/acelera-ia/noticia";
      let currentUrgencyScore = 40;
  
-     if (matchScore > 45) {
-       currentReason = `Esta notícia é um match direto com sua expertise em ${niche}.`;
-       currentUrgencyScore = 70;
-     }
+      if (matchScore > 45) {
+        currentReason = isProfileStrong
+          ? `Esta notícia é um match direto com sua expertise em ${niche}.`
+          : `Notícia identificada como relevante para ${niche}. Confirme sua oferta para diagnósticos mais precisos.`;
+        currentUrgencyScore = isProfileStrong ? 70 : 55;
+      }
  
      if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
        currentProblem = "Mudança súbita na jurisprudência das cortes superiores sobre contratos bancários.";
@@ -186,10 +192,19 @@ export interface ViralAnalysis {
        currentUrgencyScore = 75;
      }
  
-       if (!isConfirmed && profile?.is_adapted === false) {
-         currentProblem = "[Genérico] " + currentProblem;
-         currentReason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
-       }
+        if (!isProfileStrong) {
+          if (profile?.is_adapted === false) {
+            currentProblem = "[Genérico] " + currentProblem;
+            currentReason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
+            currentAction = "Ajustar Perfil";
+            currentActionPath = "/perfil";
+          } else if (!isOfferConfirmed) {
+            currentProblem = "[Alerta de Mercado] " + currentProblem;
+            currentReason = "Match por nicho detectado. Confirme sua oferta principal para ação personalizada.";
+            currentAction = "Confirmar Oferta";
+            currentActionPath = "/perfil";
+          }
+        }
  
        if (coverage && coverage.status === "weak") {
          currentReason += " (Cobertura semântica baixa para este nicho)";
