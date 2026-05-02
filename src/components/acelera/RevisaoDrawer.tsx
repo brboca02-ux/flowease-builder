@@ -81,7 +81,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<any[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+   const [submitting, setSubmitting] = useState(false);
+   const [assistedHeadline, setAssistedHeadline] = useState("");
+   const [assistedHook, setAssistedHook] = useState("");
+   const [assistedCaption, setAssistedCaption] = useState("");
+   const confirmAssistedBlocks = useRevisaoHumanaStore((s) => s.confirmAssistedBlocks);
   const [countdown, setCountdown] = useState(0);
   const [localInstruction, setLocalInstruction] = useState("");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -136,7 +140,10 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       setPromptOpen(false);
       setHistoryOpen(false);
       setVersions([]);
-      setSubmitting(false);
+       setSubmitting(false);
+       setAssistedHeadline(item.headlineDraft || "");
+       setAssistedHook(item.hookDraft || "");
+       setAssistedCaption(item.captionDraft || "");
     }
   }, [item?.id, item?.copy]);
 
@@ -267,6 +274,23 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setHistoryOpen(false);
   }
 
+   async function handleConfirmAssisted() {
+     if (!item || submitting) return;
+     setSubmitting(true);
+     try {
+       await confirmAssistedBlocks(item.id, {
+         headline: assistedHeadline,
+         hook: assistedHook,
+         caption: assistedCaption
+       });
+       toast.success("Conteúdo assistido confirmado!");
+     } catch (err) {
+       toast.error("Erro ao confirmar conteúdo.");
+     } finally {
+       setSubmitting(false);
+     }
+   }
+ 
   function handleReject() {
     if (submitting || isFrozen) return;
     setSubmitting(true);
