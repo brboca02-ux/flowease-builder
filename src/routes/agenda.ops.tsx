@@ -390,9 +390,10 @@ function ContentProfileSection() {
   const [audience, setAudience] = useState("");
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
-  const [siteUrl, setSiteUrl] = useState("");
-   const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
-   const [isNewProfile, setIsNewProfile] = useState(false);
+   const [siteUrl, setSiteUrl] = useState("");
+   const [brandPalette, setBrandPalette] = useState({ primary: "", secondary: "", accent: "" });
+    const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
+    const [isNewProfile, setIsNewProfile] = useState(false);
 
   useEffect(() => {
     if (highlighted.size === 0) return;
@@ -411,9 +412,17 @@ function ContentProfileSection() {
        setAudience(contentProfile.target_audience ?? "");
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
        setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
-       setSiteUrl(contentProfile.site_url ?? "");
-       
-       // Detecta se é um perfil recém auto-provisionado
+        setSiteUrl(contentProfile.site_url ?? "");
+        if (contentProfile.brand_palette) {
+          const p = contentProfile.brand_palette as any;
+          setBrandPalette({
+            primary: p.primary || "",
+            secondary: p.secondary || "",
+            accent: p.accent || ""
+          });
+        }
+        
+        // Detecta se é um perfil recém auto-provisionado
        const isFresh = !contentProfile.site_url && 
                       contentProfile.niche === "Negócio Local" && 
                       contentProfile.voice_tone === "Profissional";
@@ -432,10 +441,11 @@ function ContentProfileSection() {
          voice_tone: voice || null,
          communication_tone: voice || null,
          target_audience: audience || null,
-         site_url: siteUrl || null,
-         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
-         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
-       };
+          site_url: siteUrl || null,
+          brand_palette: brandPalette.primary ? brandPalette : null,
+          signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
+          forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+        };
  
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
        const criticalKeys = ["company_name", "core_offer", "primary_cta", "short_description", "niche", "voice_tone", "site_url"];
@@ -557,8 +567,8 @@ function ContentProfileSection() {
            />
          </div>
        )}
-       <div className="space-y-3">
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
            <div className="space-y-1.5 group">
              <Label htmlFor="company" className="flex items-center gap-2">
                Nome do Negócio / Produto
@@ -639,6 +649,76 @@ function ContentProfileSection() {
           </Label>
           <Input id="cta" value={primaryCta} onChange={(e) => setPrimaryCta(e.target.value)} placeholder="Ex: Agende uma demonstração gratuita" />
         </div>
+        <Separator className="my-2" />
+        
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" />
+            <h4 className="text-xs font-bold uppercase text-muted-foreground">Identidade da Marca</h4>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="color-primary" className="text-[11px]">Cor Principal</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="color-primary" 
+                  type="color" 
+                  className="w-10 h-9 p-1 shrink-0 cursor-pointer" 
+                  value={brandPalette.primary || "#3B82F6"} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, primary: e.target.value }))}
+                />
+                <Input 
+                  value={brandPalette.primary} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, primary: e.target.value }))}
+                  placeholder="#HEX"
+                  className="font-mono text-xs uppercase"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="color-secondary" className="text-[11px]">Cor Secundária</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="color-secondary" 
+                  type="color" 
+                  className="w-10 h-9 p-1 shrink-0 cursor-pointer" 
+                  value={brandPalette.secondary || "#10B981"} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, secondary: e.target.value }))}
+                />
+                <Input 
+                  value={brandPalette.secondary} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, secondary: e.target.value }))}
+                  placeholder="#HEX"
+                  className="font-mono text-xs uppercase"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="color-accent" className="text-[11px]">Destaque</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="color-accent" 
+                  type="color" 
+                  className="w-10 h-9 p-1 shrink-0 cursor-pointer" 
+                  value={brandPalette.accent || "#F59E0B"} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, accent: e.target.value }))}
+                />
+                <Input 
+                  value={brandPalette.accent} 
+                  onChange={(e) => setBrandPalette(prev => ({ ...prev, accent: e.target.value }))}
+                  placeholder="#HEX"
+                  className="font-mono text-xs uppercase"
+                />
+              </div>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground italic">
+            Informe as cores principais da sua marca para melhorar a personalização visual dos conteúdos e materiais. (Opcional, mas recomendado)
+          </p>
+        </div>
+
+        <Separator className="my-2" />
+
         <div className="space-y-1.5">
           <Label htmlFor="sig">Assinaturas</Label>
           <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
