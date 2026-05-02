@@ -46,6 +46,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -329,6 +330,7 @@ function GeneralSettingsSection() {
 function ContentProfileSection() {
   const { data: contentProfile } = useContentProfile();
   const updateContent = useUpdateContentProfile();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [niche, setNiche] = useState("");
   const [voice, setVoice] = useState("");
@@ -379,7 +381,10 @@ function ContentProfileSection() {
   }
 
    return (
-     <Card className="p-4">
+     <div className="space-y-6">
+       <ProfileStatusCard key={refreshKey} />
+       
+       <Card className="p-4">
        <div className="flex items-center justify-between mb-4">
          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
          {isNewProfile && (
