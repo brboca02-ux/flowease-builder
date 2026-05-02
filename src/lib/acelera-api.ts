@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { handleSingleQuery } from "./supabase-utils";
 import { toast } from "sonner";
 import { logVisitorActivity } from "./visitor-audit";
 
@@ -148,15 +149,21 @@ export function useAceleraBatch() {
 
     const interval = setInterval(async () => {
       // Usar a tabela creative_batches do Supabase (ignorar acelera_creatives antiga)
-      const { data: batchData, error: bErr } = await (supabase as any)
+      const promise = (supabase as any)
         .from("creative_batches")
         .select("*")
         .eq("id", state.batchId)
-        .limit(1);
-      
-      const batch = batchData?.[0];
+        .limit(1)
+        .maybeSingle();
 
-      if (bErr || !batch) return;
+      const batch = await handleSingleQuery(promise, {
+        table: "creative_batches",
+        operation: "select",
+        filter: `id=${state.batchId}`,
+        origin: "useAceleraBatch:polling"
+      }, { required: false });
+
+      if (!batch) return;
 
       const { data: jobs, error: jErr } = await (supabase as any)
         .from("creative_jobs")
