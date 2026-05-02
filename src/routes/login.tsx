@@ -320,10 +320,14 @@ function LoginPage() {
                   required
                   autoComplete="current-password"
                 />
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Entrar
-                </Button>
+                 <Button type="submit" className="w-full" disabled={busy}>
+                   {busy ? (
+                     <>
+                       <Loader2 className="mr-2 size-4 animate-spin" />
+                       Entrando...
+                     </>
+                   ) : "Entrar"}
+                 </Button>
               </form>
             </TabsContent>
 
@@ -361,10 +365,14 @@ function LoginPage() {
                   minLength={8}
                   autoComplete="new-password"
                 />
-                <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
-                  {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Criar conta
-                </Button>
+                 <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
+                   {busy ? (
+                     <>
+                       <Loader2 className="mr-2 size-4 animate-spin" />
+                       Criando conta...
+                     </>
+                   ) : "Criar conta"}
+                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
                   Você receberá um e-mail para confirmar antes de poder entrar.
                 </p>
