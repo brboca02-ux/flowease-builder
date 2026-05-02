@@ -140,7 +140,7 @@ export function TrendHub() {
             </p>
           </div>
           <Button asChild size="sm" variant="outline">
-            <Link to="/agenda/setup-make">Configurar</Link>
+            <button type="button">Configurar</button>
           </Button>
         </div>
       )}
@@ -200,7 +200,7 @@ export function TrendHub() {
           </div>
           {trends?.length === 0 && (
             <Button asChild variant="outline" size="sm">
-              <Link to="/agenda/setup-make">Configurar Cérebro de Captura</Link>
+              <button type="button">Configurar Captura de Sinais</button>
             </Button>
           )}
         </Card>
