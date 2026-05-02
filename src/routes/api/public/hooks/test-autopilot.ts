@@ -60,7 +60,7 @@ export const Route = createFileRoute("/api/public/hooks/test-autopilot")({
         const startedAt = Date.now();
 
         // Registra run de teste manual
-        const { data: runRow, error: runErr } = await admin
+        const runQuery = admin
           .from("autopilot_runs")
           .insert({
             user_id: userId,
@@ -71,9 +71,13 @@ export const Route = createFileRoute("/api/public/hooks/test-autopilot")({
           .select("id")
           .maybeSingle();
 
-        if (runErr) {
-          console.error("[test-autopilot] Erro ao criar run:", runErr);
-        }
+        const runRow = await runQuery.then(({ data, error }) => {
+          if (error) {
+            console.error("[test-autopilot] Erro ao criar run:", error);
+            return null;
+          }
+          return data;
+        });
 
         // Dispara o tick (mesmo endpoint que o cron chama)
         let tickResult: TickResponse | null = null;

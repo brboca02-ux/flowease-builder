@@ -1761,13 +1761,20 @@ export function useUpsertWebhook() {
       if (!auth.user) throw new Error("Não autenticado");
       if (!url.startsWith("https://")) throw new Error("URL precisa ser HTTPS");
 
-      const { data: existing } = await supabase
+      const lookupQuery = supabase
         .from("user_credentials")
         .select("id")
         .eq("user_id", auth.user.id)
         .eq("provider", "webhook")
         .eq("label", slot)
         .maybeSingle();
+
+      const existing = await handleSingleQuery<any>(lookupQuery, {
+        table: "user_credentials",
+        operation: "select",
+        filter: `user_id=${auth.user.id},label=${slot}`,
+        origin: "useUpdateWebhookUrl"
+      }, { required: false });
 
       if (existing) {
         const { error } = await supabase
@@ -2000,23 +2007,21 @@ export function useAssignPostToSeries() {
     }) => {
       let day: number | null = series_day ?? null;
       if (series_id && day === null) {
-        const { data: s, error: se } = await supabase
+        const lookupQuery = supabase
           .from("post_series")
           .select("current_day,total_days")
           .eq("id", series_id)
           .limit(1)
           .maybeSingle();
-        
-        if (se) {
-          console.error("[useAssignPostToSeries] Erro ao buscar série:", se);
-          throw se;
-        }
 
-        if (!s) {
-          throw new Error("Série não encontrada ao vincular post.");
-        }
+        const s = await handleSingleQuery<any>(lookupQuery, {
+          table: "post_series",
+          operation: "select",
+          filter: `id=${series_id}`,
+          origin: "useAssignPostToSeries"
+        });
 
-        const next = Math.min((s?.current_day ?? 0) + 1, s?.total_days ?? 30);
+        const next = Math.min((s.current_day ?? 0) + 1, s.total_days ?? 30);
         day = next;
       }
       const patch = series_id

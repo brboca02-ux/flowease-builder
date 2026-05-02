@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { executeWorkflow } from "./executor";
 import { ExecutionError } from "./errorCodes";
+import { handleSingleQuery } from "../supabase-utils";
 
 const ExecuteInput = z.object({
   workflowId: z.string().uuid(),
@@ -66,7 +67,7 @@ export const saveWorkflow = createServerFn({ method: "POST" })
       if (error) return { ok: false as const, error: error.message };
       return { ok: true as const, workflowId: data.workflowId };
     }
-    const { data: created, error } = await supabase
+    const query = supabase
       .from("workflows")
       .insert({
         user_id: userId,
@@ -76,14 +77,15 @@ export const saveWorkflow = createServerFn({ method: "POST" })
       .select("id")
       .maybeSingle();
 
-    if (error) {
-      console.error("[saveWorkflow] Erro ao criar workflow:", error);
-      return { ok: false as const, error: error.message };
+    try {
+      const created = await handleSingleQuery<any>(query, {
+        table: "workflows",
+        operation: "insert",
+        origin: "saveWorkflow"
+      });
+      if (!created) throw new Error("Falha ao criar rascunho de workflow");
+      return { ok: true as const, workflowId: created.id };
+    } catch (err: any) {
+      return { ok: false as const, error: err.message };
     }
-
-    if (!created) {
-      console.error("[saveWorkflow] Inserção não retornou dados.");
-      return { ok: false as const, error: "Falha ao criar workflow: nenhum dado retornado." };
-    }
-    return { ok: true as const, workflowId: created.id };
   });
