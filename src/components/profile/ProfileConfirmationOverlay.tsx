@@ -31,6 +31,7 @@ export function ProfileConfirmationOverlay() {
   if (isAdapted || unconfirmedFields.length === 0) return null;
 
   async function handleConfirm() {
+    if (!profile) return;
     setConfirming(true);
     try {
       const now = new Date().toISOString();
