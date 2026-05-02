@@ -421,11 +421,11 @@ export function AceleraIAPanel({
         )}
         <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
           {[
-            { id: "setup", label: "Gerar Criativos", icon: Sparkles },
-            { id: "drafts", label: "Rascunhos", icon: FileEdit },
-            { id: "active", label: "Em Produção", icon: Loader2 },
-            { id: "review", label: "Revisão", icon: Eye },
-            { id: "history", label: "Histórico", icon: History },
+            { id: "setup", label: "Gerar Criativo", icon: Sparkles },
+            { id: "drafts", label: "Rascunhos Validados", icon: FileEdit },
+            { id: "active", label: "Gerando...", icon: Loader2 },
+            { id: "review", label: "Publicar Post", icon: Eye },
+            { id: "history", label: "Conteúdo Publicado", icon: History },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -616,7 +616,7 @@ export function AceleraIAPanel({
                 <div className="flex gap-2">
                   <button
                     onClick={handleSaveDraft}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10 disabled:opacity-50"
                   >
                     <Save className="size-4" />
                     Salvar Rascunho
@@ -624,11 +624,11 @@ export function AceleraIAPanel({
                   <button
                     onClick={handleOpenPreview}
                     disabled={!validation.ok}
-                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
                   >
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
                     <Eye className="size-4" />
-                    Visualizar Prompt Final
+                    Gerar Criativo Único
                   </button>
                 </div>
               </div>
