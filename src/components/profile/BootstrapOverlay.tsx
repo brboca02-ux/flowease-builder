@@ -122,10 +122,10 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                   </div>
                   
                   <div className="space-y-2">
-                    <h3 className="text-xl font-bold tracking-tight">Falha no Bootstrap</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      Houve um problema ao preparar seu ambiente. O diagnóstico foi registrado e nossa equipe será notificada.
-                    </p>
+                     <h3 className="text-xl font-bold tracking-tight text-destructive">Falha de Autenticação</h3>
+                     <p className="text-sm text-muted-foreground leading-relaxed">
+                       Não conseguimos validar seu acesso no momento. Isso pode ser um erro temporário ou sua sessão expirou.
+                     </p>
                     {bootstrapError && (
                       <div className="mt-4 overflow-hidden rounded-xl bg-muted/50 p-3 text-left">
                         <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Trace Error</p>
@@ -154,14 +154,14 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
               )}
 
                   <div className="flex w-full flex-col gap-2 pt-2">
-                    <Button 
-                      onClick={() => retryBootstrap()} 
-                      className="w-full gap-2 py-6 text-base font-semibold shadow-lg shadow-primary/20"
-                      variant="default"
-                    >
-                      <RefreshCcw className="h-4 w-4" />
-                      Tentar Novamente
-                    </Button>
+                     <Button 
+                       onClick={() => window.location.href = '/login'} 
+                       className="w-full gap-2 py-6 text-base font-semibold shadow-lg shadow-primary/20"
+                       variant="default"
+                     >
+                       <RefreshCcw className="h-4 w-4" />
+                       Voltar ao Login
+                     </Button>
                     {!showLogs && (
                       <Button 
                         onClick={fetchDiagnosticLogs} 
