@@ -327,34 +327,39 @@ export function useContentProfile() {
   });
 }
 
-export function useUpdateContentProfile() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (patch: Partial<ContentProfile>) => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Não autenticado");
-      const query = supabase
-        .from("user_content_profile")
-        .update(patch)
-        .eq("user_id", auth.user.id)
-        .select("*")
-        .limit(1)
-        .maybeSingle();
-
-      const data = await handleSingleQuery<ContentProfile>(query, {
-        table: "user_content_profile",
-        operation: "update",
-        filter: `user_id=${auth.user.id}`,
-        origin: "useUpdateContentProfile"
-      });
-
-      return data as ContentProfile;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["content-profile"] });
-    },
-  });
-}
+ export function useUpsertContentProfile() {
+   const qc = useQueryClient();
+   return useMutation({
+     mutationFn: async (patch: Partial<ContentProfile>) => {
+       const { data: { user } } = await supabase.auth.getUser();
+       if (!user) throw new Error("Não autenticado");
+       
+       const upsertData = { 
+         ...patch, 
+         user_id: user.id,
+         updated_at: new Date().toISOString()
+       };
+ 
+       const query = supabase
+         .from("user_content_profile")
+         .upsert(upsertData, { onConflict: 'user_id' })
+         .select("*")
+         .maybeSingle();
+ 
+       const data = await handleSingleQuery<ContentProfile>(query, {
+         table: "user_content_profile",
+         operation: "upsert",
+         filter: `user_id=${user.id}`,
+         origin: "useUpsertContentProfile"
+       });
+ 
+       return data as ContentProfile;
+     },
+     onSuccess: () => {
+       qc.invalidateQueries({ queryKey: ["content-profile"] });
+     },
+   });
+ }
 
 // =================== Templates ===================
 
