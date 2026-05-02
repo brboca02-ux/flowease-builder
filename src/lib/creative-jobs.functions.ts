@@ -85,7 +85,7 @@ export const createCreativeDraft = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: row, error } = await supabase
+    const query = supabase
       .from("creative_drafts")
       .insert({
         user_id: String(userId),
@@ -101,15 +101,11 @@ export const createCreativeDraft = createServerFn({ method: "POST" })
       .select("id, created_at")
       .maybeSingle();
 
-    if (error) {
-      console.error("[createCreativeDraft] Erro ao inserir rascunho:", error);
-      throw new Error(`Falha ao criar base: ${error.message}`);
-    }
-
-    if (!row) {
-      console.error("[createCreativeDraft] Inserção retornou vazio.");
-      throw new Error("Falha ao criar rascunho: nenhum registro retornado.");
-    }
+    const row = await handleSingleQuery<any>(query, {
+      table: "creative_drafts",
+      operation: "insert",
+      origin: "createCreativeDraft"
+    });
 
     // log de auditoria
     await supabase.from("creative_job_logs").insert({
@@ -464,14 +460,21 @@ export const retryCreativeJobItem = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // valida posse via RLS-safe check
-    const { data: job, error: jobErr } = await admin
+    const query = admin
       .from("creative_jobs")
       .select("id, user_id, status")
       .eq("id", data.jobId)
       .limit(1)
       .maybeSingle();
-    if (jobErr) throw new Error(jobErr.message);
-    if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
+    
+    const job = await handleSingleQuery<any>(query, {
+      table: "creative_jobs",
+      operation: "select",
+      filter: `id=${data.jobId}`,
+      origin: "retryCreativeJobItem"
+    });
+
+    if (job.user_id !== userId) throw new Error("Job não encontrado");
 
     const { error: updErr } = await admin
       .from("creative_job_items")
