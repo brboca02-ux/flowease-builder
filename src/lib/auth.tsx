@@ -12,7 +12,8 @@ interface AuthContextValue {
    signOut: () => Promise<void>;
    bootstrapStage: BootstrapStage;
    bootstrapError: string | null;
-   retryBootstrap: () => Promise<void>;
+    retryBootstrap: () => Promise<void>;
+    authStatus: 'loading' | 'authenticated' | 'unauthenticated';
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -23,9 +24,10 @@ const AuthContext = createContext<AuthContextValue>({
   signInAnonymously: async () => {},
    signOut: async () => {},
    bootstrapStage: 'ready',
-   bootstrapError: null,
-   retryBootstrap: async () => {},
-});
+    bootstrapError: null,
+    retryBootstrap: async () => {},
+    authStatus: 'loading',
+ });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -67,26 +69,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (!mounted) return;
-      
-      // Sanitized log for production hardening
-      console.log(`[Auth] Event: ${event}`, newSession?.user?.id ? `User detected` : 'No user');
-
-      if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
-        setSession(null);
-        setLoading(false);
-        return;
-      }
-
-       setSession(newSession);
-       if (newSession?.user) {
-         void runBootstrap(newSession.user);
-       } else {
-         setBootstrapStage("authenticating");
+     const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
+       if (!mounted) return;
+       
+       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+         setSession(null);
+         setLoading(false);
+         // If we were on a protected route and signed out, redirect to login
+         const protectedPaths = ['/agenda', '/fluxos'];
+         if (protectedPaths.some(p => window.location.pathname.startsWith(p))) {
+           window.location.href = `/login?expired=true&redirect=${encodeURIComponent(window.location.pathname)}`;
+         }
+         return;
        }
-       setLoading(false);
-    });
+ 
+        setSession(newSession);
+        if (newSession?.user) {
+          void runBootstrap(newSession.user);
+        } else {
+          setBootstrapStage("authenticating");
+        }
+        setLoading(false);
+     });
 
     const initSession = async () => {
       try {
@@ -157,34 +161,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const user = session?.user ?? null;
-  const isAnonymous = user?.is_anonymous ?? false;
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        loading,
-        isAnonymous,
-        signInAnonymously: async () => {
-          await supabase.auth.signInAnonymously();
+   const user = session?.user ?? null;
+   const isAnonymous = user?.is_anonymous ?? false;
+   const authStatus = loading ? 'loading' : (session ? 'authenticated' : 'unauthenticated');
+ 
+   return (
+     <AuthContext.Provider
+       value={{
+         user,
+         session,
+         loading,
+         isAnonymous,
+         authStatus,
+         signInAnonymously: async () => {
+           await supabase.auth.signInAnonymously();
+         },
+        signOut: async () => {
+          resetBootstrapCache();
+          lastBootstrappedUser.current = null;
+          await supabase.auth.signOut();
         },
-       signOut: async () => {
-         resetBootstrapCache();
-         lastBootstrappedUser.current = null;
-         await supabase.auth.signOut();
-       },
-       bootstrapStage,
-       bootstrapError,
-       retryBootstrap: async () => {
-         if (user) void runBootstrap(user);
-       },
-     }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+        bootstrapStage,
+        bootstrapError,
+        retryBootstrap: async () => {
+          if (user) void runBootstrap(user);
+        },
+      }}
+     >
+       {children}
+     </AuthContext.Provider>
+   );
 }
 
 export function useAuth() {

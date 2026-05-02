@@ -39,8 +39,16 @@ function LoginPage() {
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [lastError, setLastError] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+   const [sessionExpired, setSessionExpired] = useState(false);
+   const [lastError, setLastError] = useState<string | null>(null);
+ 
+   useEffect(() => {
+     const params = new URLSearchParams(window.location.search);
+     if (params.get('expired') === 'true') {
+       setSessionExpired(true);
+     }
+   }, []);
   const [debugInfo, setDebugInfo] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
@@ -133,108 +141,87 @@ function LoginPage() {
     }
   }
 
-  async function handleSignIn(e: FormEvent) {
-    e.preventDefault();
-    if (!email.includes("@")) {
-      toast.error("Por favor, insira um e-mail válido.");
-      return;
-    }
-    setBusy(true);
-    setLastError(null);
-    
-    // Log sanitizado do início da tentativa
-    console.log("[Auth] Iniciando tentativa de login:", { email: email.trim(), hasPassword: !!password });
-    
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ 
-        email: email.trim(), 
-        password 
-      });
-      
-      if (error) {
-        console.error("[Auth] Erro retornado pelo Supabase:", error);
-        
-        let msg = "Não foi possível fazer login. Verifique os dados.";
-        let debug = `Code: ${error.code || 'N/A'}\nStatus: ${error.status || 'N/A'}\nMsg: ${error.message}`;
-        
-        if (error.status === 400) {
-          if (/invalid login credentials/i.test(error.message)) {
-            msg = "E-mail ou senha incorretos.";
-          } else if (/email.*not found/i.test(error.message)) {
-            msg = "E-mail não cadastrado.";
-          }
-        } else if (error.status === 422) {
-          msg = "Dados inválidos. Verifique o formato do e-mail.";
-        }
-        
-        setLastError(msg);
-        setDebugInfo(debug);
-        toast.error(msg);
-        
-        // Log de atividade (falha) - sanitized
-        void logVisitorActivity({
-          action: "flood_attempt",
-          resource_type: "auth",
-          metadata: { error_code: error.code }
-        });
-      } else {
-        console.log("[Auth] Login realizado com sucesso:", data.user?.id);
-        toast.success("Bem-vindo de volta!");
-      }
-    } catch (err) {
-      console.error("[Auth] Erro crítico não capturado no login:", err);
-      const msg = "Ocorreu um erro inesperado ao conectar com o servidor.";
-      setLastError(msg);
-      toast.error(msg);
-    } finally {
-      setBusy(false);
-    }
-  }
+   async function handleSignIn(e: FormEvent) {
+     e.preventDefault();
+     if (busy) return;
+     if (!email.includes("@")) {
+       toast.error("Por favor, insira um e-mail válido.");
+       return;
+     }
+     setBusy(true);
+     setLastError(null);
+     
+     try {
+       const { data, error } = await supabase.auth.signInWithPassword({ 
+         email: email.trim(), 
+         password 
+       });
+       
+       if (error) {
+         let msg = "Não foi possível fazer login. Verifique os dados.";
+         if (error.status === 400) {
+           if (/invalid login credentials/i.test(error.message)) {
+             msg = "E-mail ou senha incorretos.";
+           } else if (/email.*not found/i.test(error.message)) {
+             msg = "E-mail não cadastrado.";
+           }
+         } else if (error.status === 422 || error.status === 429) {
+           msg = error.status === 429 ? "Muitas tentativas. Tente novamente em instantes." : "Dados inválidos.";
+         }
+         
+         setLastError(msg);
+         toast.error(msg);
+       } else {
+         toast.success("Bem-vindo de volta!");
+       }
+     } catch (err) {
+       toast.error("Erro temporário ao conectar. Tente novamente.");
+     } finally {
+       setBusy(false);
+     }
+   }
 
-  async function handleSignUp(e: FormEvent) {
-    e.preventDefault();
-    if (password.length < 8) {
-      toast.error("A senha deve ter pelo menos 8 caracteres.");
-      return;
-    }
-    setBusy(true);
-    setLastError(null);
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
-
-      if (error) {
-        console.error("Signup error:", error);
-        let msg = error.message;
-        if (error.status === 400) {
-          if (/already registered/i.test(error.message)) {
-            msg = "Este e-mail já tem conta. Use 'Entrar'.";
-          } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
-            msg = "Senha fraca ou já vazada. Escolha outra.";
-          } else {
-            msg = "Falha ao criar conta. Verifique os dados.";
-          }
-        }
-        setLastError(msg);
-        toast.error(msg);
-      } else {
-        toast.success("Conta criada! Verifique seu e-mail para confirmar.");
-        setTab("signin");
-      }
-    } catch (err) {
-      console.error("Unexpected signup error:", err);
-      const msg = "Erro ao criar conta. Tente novamente.";
-      setLastError(msg);
-      toast.error(msg);
-    } finally {
-      setBusy(false);
-    }
-  }
+   async function handleSignUp(e: FormEvent) {
+     e.preventDefault();
+     if (busy) return;
+     if (password.length < 8) {
+       toast.error("A senha deve ter pelo menos 8 caracteres.");
+       return;
+     }
+     setBusy(true);
+     setLastError(null);
+     try {
+       const { error } = await supabase.auth.signUp({
+         email: email.trim(),
+         password,
+         options: {
+           emailRedirectTo: `${window.location.origin}/auth/callback`,
+         },
+       });
+ 
+       if (error) {
+         let msg = error.message;
+         if (error.status === 400) {
+           if (/already registered/i.test(error.message)) {
+             msg = "Este e-mail já tem conta. Use 'Entrar'.";
+           } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
+             msg = "Senha fraca ou já vazada. Escolha outra.";
+           } else {
+             msg = "Falha ao criar conta. Verifique os dados.";
+           }
+         }
+         setLastError(msg);
+         toast.error(msg);
+       } else {
+         toast.success("Conta criada! Verifique seu e-mail para confirmar.");
+         setTab("signin");
+       }
+     } catch (err) {
+       toast.error("Erro ao criar conta. Tente novamente.");
+     } finally {
+       setBusy(false);
+     }
+   }
 
 
   async function handleForgot(e: FormEvent) {
@@ -279,7 +266,12 @@ function LoginPage() {
               <TabsTrigger value="forgot">Esqueci</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="signin" className="mt-4 space-y-4">
+             <TabsContent value="signin" className="mt-4 space-y-4">
+               {sessionExpired && (
+                 <div className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 border border-amber-500/20">
+                   Sua sessão expirou por segurança. Faça login novamente.
+                 </div>
+               )}
               {lastError && (
                 <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2 border border-destructive/20">
                   <p className="font-medium">Erro no acesso</p>
@@ -338,10 +330,14 @@ function LoginPage() {
                   required
                   autoComplete="current-password"
                 />
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Entrar
-                </Button>
+                 <Button type="submit" className="w-full" disabled={busy}>
+                   {busy ? (
+                     <>
+                       <Loader2 className="mr-2 size-4 animate-spin" />
+                       Entrando...
+                     </>
+                   ) : "Entrar"}
+                 </Button>
               </form>
             </TabsContent>
 
@@ -379,10 +375,14 @@ function LoginPage() {
                   minLength={8}
                   autoComplete="new-password"
                 />
-                <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
-                  {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Criar conta
-                </Button>
+                 <Button type="submit" className="w-full" disabled={busy || password.length < 8}>
+                   {busy ? (
+                     <>
+                       <Loader2 className="mr-2 size-4 animate-spin" />
+                       Criando conta...
+                     </>
+                   ) : "Criar conta"}
+                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
                   Você receberá um e-mail para confirmar antes de poder entrar.
                 </p>
@@ -417,19 +417,17 @@ function LoginPage() {
           <Button
             variant="ghost"
             className="w-full text-muted-foreground hover:text-foreground"
-            onClick={async () => {
-              console.log("Entering as visitor (Anonymous Sign-In)...");
-              setBusy(true);
-              try {
-                const { error } = await supabase.auth.signInAnonymously();
-                if (error) throw error;
-                // Redirect will be handled by the useEffect watching for user change
-              } catch (err) {
-                console.error("Anonymous sign-in failed:", err);
-                toast.error("Não foi possível entrar como visitante.");
-                setBusy(false);
-              }
-            }}
+             onClick={async () => {
+               if (busy) return;
+               setBusy(true);
+               try {
+                 const { error } = await supabase.auth.signInAnonymously();
+                 if (error) throw error;
+               } catch (err) {
+                 toast.error("Não foi possível entrar como visitante.");
+                 setBusy(false);
+               }
+             }}
             disabled={busy}
           >
             {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
