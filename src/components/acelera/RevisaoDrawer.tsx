@@ -404,7 +404,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 <span className="text-white/40 block">Por que este criativo?</span>
                 <p className="text-white/70 leading-relaxed mt-1">
                   Usando a fórmula <span className="text-violet-300 font-bold">PAS</span> (Problema, Agitação, Solução). 
-                  A dor de <span className="text-rose-300 font-medium">{current.creativeOptions?.pain || "nome negativado"}</span> tem alta resposta emocional neste nicho.
+                  A dor de <span className="text-rose-300 font-medium">{current.creativeOptions?.pain || "identidade visual fraca"}</span> tem alta resposta emocional neste nicho.
                 </p>
               </div>
             </div>
@@ -584,9 +584,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
 
           {/* Extração automática */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <ExtractCard label="Oferta" value={current.offer} />
-            <ExtractCard label="CTA" value={current.cta} />
-            <ExtractCard label="Tipo" value={current.creativeType} />
+            <ExtractCard label="Oferta" value={current.offer || "Não detectada"} />
+            <ExtractCard label="CTA" value={current.cta || "Ausente"} />
+            <ExtractCard label="Tipo" value={current.creativeType || "Geral"} />
           </div>
 
           {/* Alertas */}
