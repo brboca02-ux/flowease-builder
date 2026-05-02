@@ -2130,7 +2130,34 @@ export interface ViralNewsItem {
   viralLevel: "baixo" | "medio" | "alto" | "explosivo";
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
-  urgency: "baixa" | "media" | "alta";
+  urgency: "baixa" | "media" | "alta" | "imediata";
+export function useLogSignalInteraction() {
+  return useMutation({
+    mutationFn: async (input: {
+      signal_id: string;
+      signal_type: 'trend' | 'news';
+      match_score: number;
+      match_level: 'low' | 'medium' | 'high';
+      problem: string;
+      impact: string;
+      solution: string;
+      action: string;
+      action_path: string;
+      clicked?: boolean;
+    }) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+
+      const { error } = await supabase.from('signal_diagnosis_logs').insert({
+        user_id: auth.user.id,
+        ...input,
+        clicked_at: input.clicked ? new Date().toISOString() : null
+      });
+      if (error) console.error("Error logging signal interaction:", error);
+    }
+  });
+}
+
   contentAngle: string;
   hookSuggestions: string[];
   saturated: boolean;
