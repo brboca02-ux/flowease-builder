@@ -1,5 +1,5 @@
- import { bootstrapUserProfile, resetBootstrapCache, type BootstrapStage } from "./user-bootstrap";
- import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
+import { bootstrapUserProfile, resetBootstrapCache, type BootstrapStage } from "./user-bootstrap";
+import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -38,16 +38,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    const bootstrapInProgress = useRef<string | null>(null);
  
    const runBootstrap = async (u: User) => {
+     console.log("[Auth:runBootstrap] User:", u.id, "Stage:", bootstrapStage);
      // Evita chamadas duplicadas para o mesmo usuário (concorrência)
-     if (lastBootstrappedUser.current === u.id && bootstrapStage === 'ready') return;
-     if (bootstrapInProgress.current === u.id) return;
+     if (lastBootstrappedUser.current === u.id && bootstrapStage === 'ready') {
+       console.log("[Auth:runBootstrap] User already bootstrapped and ready. Skipping.");
+       return;
+     }
+     if (bootstrapInProgress.current === u.id) {
+       console.log("[Auth:runBootstrap] Bootstrap already in progress for this user. Skipping.");
+       return;
+     }
  
      bootstrapInProgress.current = u.id;
      setBootstrapStage("creating_profile");
      setBootstrapError(null);
      
      try {
+       console.log("[Auth:runBootstrap] Calling bootstrapUserProfile for:", u.id);
        const result = await bootstrapUserProfile(u);
+       console.log("[Auth:runBootstrap] Result for", u.id, ":", result.success ? "Success" : "Failed", result.error || "");
+       
        if (result.success) {
          lastBootstrappedUser.current = u.id;
          setBootstrapStage("ready");
@@ -57,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          setBootstrapError(result.error || "Erro ao preparar perfil");
        }
      } catch (err) {
+       console.error("[Auth:runBootstrap] Critical failure:", err);
        setBootstrapStage("failed");
        setBootstrapError(err instanceof Error ? err.message : "Falha crítica no bootstrap");
      } finally {
@@ -71,8 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
      const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
        if (!mounted) return;
+       console.log("[Auth:onAuthStateChange] Event:", event, "Session exists:", !!newSession);
        
         if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+          console.log("[Auth:onAuthStateChange] User signed out or update with no session.");
           setSession(null);
           setLoading(false);
           
@@ -81,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           if (protectedPaths.some(p => currentPath.startsWith(p))) {
             const redirectParam = encodeURIComponent(currentPath + window.location.search);
+            console.log("[Auth:onAuthStateChange] Redirecting to login (protected path detected)");
             window.location.href = `/login?expired=true&redirect=${redirectParam}`;
           }
           return;
@@ -88,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  
         setSession(newSession);
         if (newSession?.user) {
+          console.log("[Auth:onAuthStateChange] Authenticated user detected, triggering bootstrap");
           void runBootstrap(newSession.user);
         } else {
           setBootstrapStage("authenticating");
@@ -96,22 +111,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      });
 
     const initSession = async () => {
+      console.log("[Auth:initSession] Initializing...");
       try {
         const { data, error: sessionError } = await supabase.auth.getSession();
+        console.log("[Auth:initSession] getSession result - Session:", !!data.session, "Error:", sessionError?.message);
         
         if (sessionError) {
           console.error("Auth init error:", sessionError);
           if (sessionError.status === 400 || sessionError.status === 401) {
+             console.log("[Auth:initSession] Invalid session, clearing local auth storage.");
              await supabase.auth.signOut({ scope: "local" });
              
-             // Hardening: Selective cleanup instead of localStorage.clear()
-             // This preserves visitor drafts and local preferences.
              const storage = window.localStorage;
              const keysToRemove = [];
              for (let i = 0; i < storage.length; i++) {
                const key = storage.key(i);
-               // Remove keys starting with 'sb-' (standard Supabase prefix)
-               // or specific auth temp keys.
                if (key && (key.startsWith('sb-') || key.includes('auth-token') || key.includes('supabase.auth'))) {
                  keysToRemove.push(key);
                }
@@ -125,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
 
          if (data.session) {
+           console.log("[Auth:initSession] Found existing session, setting state.");
            setSession(data.session);
            if (data.session.user) {
              void runBootstrap(data.session.user);
@@ -137,11 +152,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                           window.location.pathname === '/login' ||
                           window.location.hash.includes('access_token=');
         
+        console.log("[Auth:initSession] No session. isAuthRoute:", isAuthRoute);
+        
         if (!isAuthRoute) {
+          console.log("[Auth:initSession] Not an auth route, attempting anonymous login.");
           const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
           if (anonError) {
             console.error("Anonymous login failed:", anonError);
            } else if (mounted && anonData.session) {
+             console.log("[Auth:initSession] Anonymous login success.");
              setSession(anonData.session);
              if (anonData.session.user) {
                void runBootstrap(anonData.session.user);
@@ -151,7 +170,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         console.error("Critical auth error:", err);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          console.log("[Auth:initSession] Initialization complete.");
+          setLoading(false);
+        }
       }
     };
 
@@ -177,9 +199,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          isAnonymous,
          authStatus,
          signInAnonymously: async () => {
+           console.log("[Auth:signInAnonymously] Explicit call");
            await supabase.auth.signInAnonymously();
          },
           signOut: async () => {
+            console.log("[Auth:signOut] Explicit call");
             resetBootstrapCache();
             lastBootstrappedUser.current = null;
             
@@ -197,6 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         bootstrapStage,
         bootstrapError,
         retryBootstrap: async () => {
+          console.log("[Auth:retryBootstrap] Explicit call");
           if (user) void runBootstrap(user);
         },
       }}
