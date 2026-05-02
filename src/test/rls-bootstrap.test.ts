@@ -20,7 +20,7 @@ function mockChain(responses: Array<{ data: any; error: any }>) {
   const upsert = vi.fn().mockReturnValue({ select });
   const insert = vi.fn().mockReturnValue({ select });
   (supabase.from as any).mockReturnValue({ upsert, select, eq, maybeSingle, insert });
-  return { upsert, select, maybeSingle, insert };
+  return { upsert, select, maybeSingle, insert, eq };
 }
 
 /**
