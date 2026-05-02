@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { Textarea } from "@/components/ui/textarea";
 import { useProfile, useUpdateProfile } from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
-import { StickyNote, Save } from "lucide-react";
+import { StickyNote, Save, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 
 interface Stats {
   drafts: number;
@@ -39,6 +40,9 @@ export function SidebarNotes({ stats }: { stats: Stats }) {
 
   return (
     <aside className="flex h-full w-[300px] shrink-0 flex-col gap-4 border-r border-border bg-card/50 p-4">
+      {/* Card de Progresso do Perfil */}
+      <ProfileProgressCard compact className="mb-2" />
+
       <div>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="flex items-center gap-1.5 text-sm font-bold">

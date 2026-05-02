@@ -5,6 +5,7 @@ import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
 import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
 import { TrendSignalGrid } from "@/components/agenda/TrendSignalGrid";
+import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { cn } from "@/lib/utils";
 
 type Tab = "scraper" | "vitrine" | "viral";
@@ -14,7 +15,8 @@ function TrendsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
-      <header className="space-y-1">
+      <header className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <TrendingUp className="size-6 text-primary" />
           Sinais de Presença Digital
@@ -22,6 +24,8 @@ function TrendsPage() {
         <p className="text-sm text-muted-foreground">
           Detecte oportunidades de presença digital: sites frágeis, redes desorganizadas, identidade fraca. Cole uma URL ou explore sinais capturados automaticamente.
         </p>
+        </div>
+        <ProfileProgressCard compact className="md:max-w-xs shrink-0" />
       </header>
 
       <TrendSignalGrid />

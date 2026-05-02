@@ -42,6 +42,7 @@ import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
  import { TemplateConfigEditor } from "./TemplateConfigEditor";
  import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
+ import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 
 // Code splitting: modais só baixam quando o usuário decide abrir.
 const PromptPreviewModal = lazy(() =>
@@ -517,7 +518,10 @@ export function AceleraIAPanel({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
+          <div className="flex flex-wrap items-center gap-4 self-start sm:self-end">
+            {activeTab === 'setup' && (
+              <ProfileProgressCard compact className="hidden md:flex min-w-[280px]" />
+            )}
             {activeTab === 'active' && state.isRunning && (
               <button
                 onClick={() => {
