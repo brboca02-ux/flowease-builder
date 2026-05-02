@@ -19,7 +19,47 @@ const WorkflowCanvas = lazy(() =>
   import("@/components/workflow/WorkflowCanvas").then((m) => ({ default: m.WorkflowCanvas })),
 );
 
-export const Route = createFileRoute("/fluxos")({
+ import { redirect } from "@tanstack/react-router";
+ import { calculateCompleteness } from "@/lib/profile-utils";
+ import { supabase } from "@/integrations/supabase/client";
+ 
+ export const Route = createFileRoute("/fluxos")({
+   beforeLoad: async ({ location, context }) => {
+     const { queryClient } = context as any;
+     const { data: { session } } = await supabase.auth.getSession();
+     
+     if (!session) {
+       throw redirect({
+         to: "/login",
+         search: { redirect: location.href },
+       });
+     }
+ 
+     const user = session.user;
+     if (!user.is_anonymous) {
+       const profile = await queryClient.ensureQueryData({
+         queryKey: ["content-profile", user.id],
+         queryFn: async () => {
+           const { data } = await supabase
+             .from("user_content_profile")
+             .select("*")
+             .eq("user_id", user.id)
+             .maybeSingle();
+           return data;
+         },
+       });
+ 
+       if (profile) {
+         const { isAdapted } = calculateCompleteness(profile);
+         if (!isAdapted) {
+           throw redirect({
+             to: "/agenda/ops",
+             search: { tab: "setup" },
+           });
+         }
+       }
+     }
+   },
   head: () => ({
     meta: [
       { title: "Fluxos — Editor Visual de Automação" },
