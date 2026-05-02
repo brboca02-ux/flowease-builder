@@ -29,7 +29,8 @@ import {
   RefreshCw,
   Globe,
   Plus,
-  Tag as LabelIcon
+   Tag as LabelIcon,
+   Sparkles
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
