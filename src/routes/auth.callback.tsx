@@ -37,14 +37,14 @@ function AuthCallbackPage() {
           const params = new URLSearchParams(window.location.search);
           const hashParams = new URLSearchParams(window.location.hash.substring(1));
           
-            let next = params.get("next") || hashParams.get("next") || "/";
+            let next = (params.get("next") || hashParams.get("next") || "/") as string;
             
             if (!isSafePath(next)) {
               console.warn("[Security] Safe redirect failed in callback, falling back to home:", next);
               next = "/";
             }
             
-            void navigate({ to: next as any, replace: true });
+            console.log("[DEBUG:AuthCallback] Navigating to next:", typeof next, next); void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
           const params = new URLSearchParams(window.location.search);

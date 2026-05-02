@@ -33,7 +33,7 @@ const WorkflowCanvas = lazy(() =>
       if (!user) {
         throw redirect({
           to: "/login",
-          search: { redirect: location.pathname + location.search + location.hash },
+          search: { redirect: String(location.pathname + location.search + location.hash) },
         });
       }
  
@@ -58,7 +58,7 @@ const WorkflowCanvas = lazy(() =>
               to: "/agenda/ops",
               search: { 
                 tab: "setup",
-                redirect: location.pathname + location.search + location.hash
+                redirect: String(location.pathname + location.search + location.hash)
               } as any,
             });
           }

@@ -47,7 +47,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
        throw redirect({
          to: "/login",
          search: {
-           redirect: location.pathname + location.search + location.hash,
+           redirect: String(location.pathname + location.search + location.hash),
          },
        });
      }
@@ -80,7 +80,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
              to: "/agenda/ops",
              search: {
                tab: "setup",
-               redirect: location.pathname + location.search + location.hash,
+               redirect: String(location.pathname + location.search + location.hash),
                expired: "false"
              } as any,
            });

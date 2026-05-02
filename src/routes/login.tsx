@@ -87,16 +87,16 @@ function LoginPage() {
         }
         
         if (mounted) {
-          let target = search.redirect || '/';
+          let target = typeof search.redirect === "string" ? search.redirect : "/";
           if (!isValidRedirect(target)) {
             console.warn("[Security] External redirect blocked during login success:", target);
             target = '/';
           }
 
           console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
-          void navigate({ to: target as any, replace: true }).catch(err => {
+          console.log("[DEBUG:Login] Navigating to target:", typeof target, target); void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
-            window.location.href = target;
+            console.log("[DEBUG:Login] window.location.href =", typeof target, target); window.location.href = String(target);
           });
         }
       };
