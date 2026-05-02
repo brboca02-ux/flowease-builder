@@ -13,6 +13,7 @@ import { DataStoreSheet } from "@/components/data-store/DataStoreSheet";
 import { DebugPopover } from "@/components/workflow/DebugPopover";
 import { AICopilotPanel } from "@/components/workflow/AICopilotPanel";
 import { Monitor } from "lucide-react";
+import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
 
 const WorkflowCanvas = lazy(() =>
   import("@/components/workflow/WorkflowCanvas").then((m) => ({ default: m.WorkflowCanvas })),
@@ -91,6 +92,9 @@ export const Route = createFileRoute("/fluxos")({
       </div>
 
       <div className="hidden h-screen w-screen flex-col overflow-hidden bg-background lg:flex">
+        {/* Chamada inteligente para completar perfil (Banner + Modal) */}
+        <ProfileCompletionCall />
+
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4">
           <Link to="/" className="flex items-center gap-2">
             <div
