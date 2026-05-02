@@ -176,11 +176,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          signInAnonymously: async () => {
            await supabase.auth.signInAnonymously();
          },
-        signOut: async () => {
-          resetBootstrapCache();
-          lastBootstrappedUser.current = null;
-          await supabase.auth.signOut();
-        },
+         signOut: async () => {
+           resetBootstrapCache();
+           lastBootstrappedUser.current = null;
+           await supabase.auth.signOut();
+           // Force immediate clean slate for restricted routes
+           const protectedPaths = ['/agenda', '/fluxos'];
+           if (protectedPaths.some(p => window.location.pathname.startsWith(p))) {
+             window.location.href = '/login';
+           }
+         },
         bootstrapStage,
         bootstrapError,
         retryBootstrap: async () => {
