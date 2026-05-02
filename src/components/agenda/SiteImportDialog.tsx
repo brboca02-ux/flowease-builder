@@ -309,12 +309,35 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                   </Button>
                 )}
               </div>
-              <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
-              <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
-              <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
-              <Button onClick={handleApply} disabled={updateContent.isPending} className="w-full">
-                <Check className="mr-2 size-4" /> Aplicar selecionados
-              </Button>
+               <div className="rounded-lg border bg-muted/30 p-2 space-y-2">
+                 <Label className="text-[10px] font-bold uppercase text-muted-foreground">Modo de Importação</Label>
+                 <div className="flex gap-2">
+                   {(["merge", "overwrite", "empty_only"] as const).map((mode) => (
+                     <Button 
+                       key={mode}
+                       variant={importMode === mode ? "default" : "outline"}
+                       size="xs"
+                       onClick={() => setImportMode(mode)}
+                       className="flex-1 text-[9px] uppercase font-bold h-7"
+                     >
+                       {mode === "merge" ? "Mesclar" : mode === "overwrite" ? "Substituir" : "Só Vazios"}
+                     </Button>
+                   ))}
+                 </div>
+               </div>
+
+               <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                 <DiffField label="Empresa" old={current.company_name} next={result.company_name} accept={accept.company_name} onToggle={(v) => setAccept((s) => ({ ...s, company_name: v }))} />
+                 <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
+                 <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
+                 <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
+                 <DiffField label="Oferta Central" old={current.core_offer} next={result.core_offer} accept={accept.core_offer} onToggle={(v) => setAccept((s) => ({ ...s, core_offer: v }))} />
+                 <DiffField label="Descrição" old={current.description} next={result.description} accept={accept.description} onToggle={(v) => setAccept((s) => ({ ...s, description: v }))} />
+               </div>
+               
+               <Button onClick={handleApply} disabled={updateContent.isPending} className="w-full h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold uppercase tracking-widest text-xs">
+                 <Check className="mr-2 size-4" /> Finalizar e Aplicar
+               </Button>
             </div>
           )}
         </div>
