@@ -7,21 +7,27 @@ import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles, Radar, Sca
 import { toast } from "sonner";
  import { useAnalyzeSite, useUpsertContentProfile, useSiteScanCache, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
 
-interface Props {
-  current: {
-    niche: string;
-    voice: string;
-    audience: string;
-  };
-  onApplied: (next: {
-    niche?: string;
-    voice?: string;
-    audience?: string;
-    signature?: string[];
-    hashtags?: string[];
-    appliedKeys: Array<"niche" | "voice" | "audience" | "signature">;
-  }) => void;
-}
+ interface Props {
+   current: {
+     company_name?: string;
+     niche: string;
+     voice: string;
+     audience: string;
+     core_offer?: string;
+     description?: string;
+   };
+   onApplied: (next: {
+     company_name?: string;
+     niche?: string;
+     voice?: string;
+     audience?: string;
+     core_offer?: string;
+     description?: string;
+     signature?: string[];
+     hashtags?: string[];
+     appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description">;
+   }) => void;
+ }
 
 const DEEP_SCAN_SECONDS = 30;
 
@@ -49,7 +55,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   const [isDeepScan, setIsDeepScan] = useState(false);
   const [elapsed, setElapsed] = useState(0); 
   const [errorState, setErrorState] = useState<{ message: string; firewall: boolean } | null>(null);
-  const [accept, setAccept] = useState({ niche: true, voice: true, audience: true, signature: true, hashtags: true, palette: true });
+   const [importMode, setImportMode] = useState<"merge" | "overwrite" | "empty_only">("merge");
+   const [accept, setAccept] = useState({ 
+     company_name: true,
+     niche: true, 
+     voice: true, 
+     audience: true, 
+     core_offer: true,
+     description: true,
+     signature: true, 
+     hashtags: true, 
+     palette: true 
+   });
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const analyze = useAnalyzeSite();
@@ -131,41 +148,79 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     }
   }
 
-  async function handleApply() {
-    if (!result) return;
-    const patch: Record<string, unknown> = { site_url: url, site_analyzed_at: new Date().toISOString() };
-    const appliedKeys: Array<"niche" | "voice" | "audience" | "signature"> = [];
-    if (accept.niche && result.niche) { patch.niche = result.niche; appliedKeys.push("niche"); }
-    if (accept.voice && result.voice_tone) { patch.voice_tone = result.voice_tone; appliedKeys.push("voice"); }
-    if (accept.audience && result.target_audience) { patch.target_audience = result.target_audience; appliedKeys.push("audience"); }
-    if (accept.signature && result.signature_phrases?.length) {
-      patch.signature_phrases = result.signature_phrases;
-      appliedKeys.push("signature");
-    }
-    if (accept.palette) {
-      if (result.brand_palette) patch.brand_palette = result.brand_palette;
-      if (result.instagram_safe_palette) patch.instagram_safe_palette = result.instagram_safe_palette;
-    }
+   async function handleApply() {
+     if (!result) return;
+     const now = new Date().toISOString();
+     
+     // Helper para decidir se aplica o valor com base no modo
+     const shouldApply = (currentVal: any, newVal: any, key: keyof typeof accept) => {
+       if (!accept[key] || !newVal) return false;
+       if (importMode === "overwrite") return true;
+       if (importMode === "empty_only") return !currentVal;
+       if (importMode === "merge") return true; // Merge no sentido de UI é aplicar o que foi selecionado
+       return false;
+     };
 
-    try {
-      await updateContent.mutateAsync(patch);
-      onApplied({
-        niche: accept.niche ? result.niche ?? undefined : undefined,
-        voice: accept.voice ? result.voice_tone ?? undefined : undefined,
-        audience: accept.audience ? result.target_audience ?? undefined : undefined,
-        signature: accept.signature ? result.signature_phrases : undefined,
-        hashtags: accept.hashtags ? result.suggested_hashtags : undefined,
-        appliedKeys,
-      });
-      toast.success("Perfil atualizado a partir do site");
-      setOpen(false);
-      setResult(null);
-      setMeta(null);
-      setElapsed(0);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
+     const patch: Record<string, any> = { 
+       site_url: url, 
+       site_analyzed_at: now,
+       site_import_status: 'completed'
+     };
+
+     const appliedKeys: Array<any> = [];
+     const fieldMap: Record<string, string> = {
+       company_name: 'company_name',
+       niche: 'niche',
+       voice: 'voice_tone',
+       audience: 'target_audience',
+       core_offer: 'core_offer',
+       description: 'description',
+       signature: 'signature_phrases'
+     };
+
+     // Mapear campos simples
+     Object.entries(fieldMap).forEach(([uiKey, dbKey]) => {
+       const newVal = (result as any)[dbKey] || (result as any)[uiKey];
+       const currentVal = (current as any)[uiKey];
+       if (shouldApply(currentVal, newVal, uiKey as any)) {
+         patch[dbKey] = newVal;
+         appliedKeys.push(uiKey);
+       }
+     });
+
+     if (accept.palette) {
+       if (result.brand_palette) patch.brand_palette = result.brand_palette;
+       if (result.instagram_safe_palette) patch.instagram_safe_palette = result.instagram_safe_palette;
+     }
+
+     // Atualizar histórico
+     const historyItem = {
+       url,
+       timestamp: now,
+       status: 'completed',
+       mode: importMode,
+       fields_updated: appliedKeys
+     };
+
+     try {
+       await updateContent.mutateAsync(patch);
+       
+       // Chamar callback com os dados aplicados
+       const nextApplied: any = { appliedKeys };
+       appliedKeys.forEach(k => {
+         nextApplied[k] = patch[fieldMap[k]];
+       });
+       if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
+       
+       onApplied(nextApplied);
+       toast.success("Perfil atualizado com sucesso!");
+       setOpen(false);
+       setResult(null);
+       setMeta(null);
+     } catch (e) {
+       toast.error((e as Error).message);
+     }
+   }
 
   const remaining = Math.max(0, DEEP_SCAN_SECONDS - elapsed);
   const pct = Math.min(100, Math.round((elapsed / DEEP_SCAN_SECONDS) * 100));
