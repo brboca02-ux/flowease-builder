@@ -20,7 +20,7 @@ const MIN_ACTIVE = 3;
 const MAX_TAGS = 30;
 const MAX_TAG_LEN = 32;
 
-type Group = "Dor jurídica" | "Score / Cadastro" | "Reabilitação";
+ type Group = "Presença Digital" | "Mercado & Oportunidade" | "Estratégia Local";
 
 interface DefaultTag {
   slug: string;
@@ -28,25 +28,23 @@ interface DefaultTag {
   group: Group;
 }
 
-export const DEFAULT_TAGS: DefaultTag[] = [
-  // Dor jurídica
-  { slug: "bloqueio judicial", label: "Bloqueio judicial", group: "Dor jurídica" },
-  { slug: "penhora", label: "Penhora", group: "Dor jurídica" },
-  { slug: "juros abusivos", label: "Juros abusivos", group: "Dor jurídica" },
-  { slug: "lei do superendividamento", label: "Lei do superendividamento", group: "Dor jurídica" },
-  { slug: "negativacao", label: "Negativação", group: "Dor jurídica" },
-  // Score / cadastro
-  { slug: "score", label: "Score", group: "Score / Cadastro" },
-  { slug: "spc", label: "SPC", group: "Score / Cadastro" },
-  { slug: "serasa", label: "Serasa", group: "Score / Cadastro" },
-  { slug: "consulta cpf", label: "Consulta CPF", group: "Score / Cadastro" },
-  // Reabilitação
-  { slug: "renegociacao", label: "Renegociação", group: "Reabilitação" },
-  { slug: "limpeza de nome", label: "Limpeza de nome", group: "Reabilitação" },
-  { slug: "regularizacao", label: "Regularização", group: "Reabilitação" },
-  { slug: "acordo", label: "Acordo", group: "Reabilitação" },
-  { slug: "recuperacao financeira", label: "Recuperação financeira", group: "Reabilitação" },
-];
+ export const DEFAULT_TAGS: DefaultTag[] = [
+   { slug: "site profissional", label: "Site Profissional", group: "Presença Digital" },
+   { slug: "autoridade online", label: "Autoridade Online", group: "Presença Digital" },
+   { slug: "identidade visual", label: "Identidade Visual", group: "Presença Digital" },
+   { slug: "redes sociais", label: "Gestão de Redes", group: "Presença Digital" },
+   { slug: "trafego pago", label: "Tráfego Pago", group: "Presença Digital" },
+   { slug: "validação de nicho", label: "Validação de Nicho", group: "Mercado & Oportunidade" },
+   { slug: "TAM SAM SOM", label: "TAM / SAM / SOM", group: "Mercado & Oportunidade" },
+   { slug: "score de oportunidade", label: "Score de Oportunidade", group: "Mercado & Oportunidade" },
+   { slug: "projecao de crescimento", label: "Projeção de Crescimento", group: "Mercado & Oportunidade" },
+   { slug: "potencial de receita", label: "Potencial de Receita", group: "Mercado & Oportunidade" },
+   { slug: "demanda local", label: "Demanda Local", group: "Estratégia Local" },
+   { slug: "negocio local", label: "Negócio Local", group: "Estratégia Local" },
+   { slug: "prospecção digital", label: "Prospecção Digital", group: "Estratégia Local" },
+   { slug: "baixa concorrencia", label: "Baixa Concorrência", group: "Estratégia Local" },
+   { slug: "presença google", label: "Presença no Google", group: "Estratégia Local" },
+ ];
 
 const DEFAULT_SLUGS = new Set(DEFAULT_TAGS.map((t) => t.slug));
 const DEFAULT_ACTIVE = DEFAULT_TAGS.map((t) => t.slug);
@@ -167,11 +165,11 @@ export function MonitoringTagsPanel({ value, onChange, disabled }: MonitoringTag
   }
 
   const grouped = useMemo(() => {
-    const map: Record<Group, DefaultTag[]> = {
-      "Dor jurídica": [],
-      "Score / Cadastro": [],
-      Reabilitação: [],
-    };
+     const map: Record<Group, DefaultTag[]> = {
+       "Presença Digital": [],
+       "Mercado & Oportunidade": [],
+       "Estratégia Local": [],
+     };
     for (const t of DEFAULT_TAGS) map[t.group].push(t);
     return map;
   }, []);
@@ -208,8 +206,8 @@ export function MonitoringTagsPanel({ value, onChange, disabled }: MonitoringTag
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Selecione as dores que a IA deve priorizar ao raspar a URL. As tags
-        ativas guiam a extração, os 10 insights e os títulos sugeridos.
+       Selecione os sinais e insights estratégicos que a IA deve priorizar. 
+       As tags guiam a análise de mercado e a geração de conteúdo para Infinda Digital.
       </p>
 
       <div className="space-y-2.5">
