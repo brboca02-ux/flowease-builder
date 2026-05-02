@@ -95,6 +95,7 @@ export function AceleraIAPanel({
    const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
    const [renderConfig, setRenderConfig] = useState({ headline: "", cta: "Saiba Mais" });
    const [assistedMode, setAssistedMode] = useState(false);
+   const [isGenerating, setIsGenerating] = useState(false);
 
   const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
 
