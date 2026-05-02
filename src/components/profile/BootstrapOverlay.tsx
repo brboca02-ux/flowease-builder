@@ -1,20 +1,32 @@
 import { useAuth } from "@/lib/auth";
-import { Loader2, AlertCircle, RefreshCcw } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCcw, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
   const { bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
   const [showLongWaitMessage, setShowLongWaitMessage] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     let timer: any;
+    let progressInterval: any;
+
     if (bootstrapStage === "creating_profile") {
-      timer = setTimeout(() => setShowLongWaitMessage(true), 5000);
+      timer = setTimeout(() => setShowLongWaitMessage(true), 6000);
+      progressInterval = setInterval(() => {
+        setProgress(prev => (prev < 90 ? prev + (90 - prev) * 0.1 : prev));
+      }, 400);
     } else {
       setShowLongWaitMessage(false);
+      setProgress(0);
     }
-    return () => clearTimeout(timer);
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(progressInterval);
+    };
   }, [bootstrapStage]);
 
   if (bootstrapStage === "ready" || bootstrapStage === "authenticating") {
@@ -22,62 +34,115 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-      <div className="w-full max-w-sm px-4">
-        <div className="rounded-2xl border border-border bg-card p-8 shadow-xl">
-          {bootstrapStage === "creating_profile" && (
-            <div className="flex flex-col items-center text-center space-y-4">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold">Preparando seu ambiente</h3>
-                <p className="text-sm text-muted-foreground">
-                  Garantindo que tudo esteja pronto para você.
-                </p>
+    <AnimatePresence mode="wait">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 backdrop-blur-md"
+      >
+        <motion.div 
+          initial={{ scale: 0.95, opacity: 0, y: 10 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          className="w-full max-w-sm px-4"
+        >
+          <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
+            {/* Barra de Progresso Superior */}
+            {bootstrapStage === "creating_profile" && (
+              <div className="h-1.5 w-full bg-muted">
+                <motion.div 
+                  initial={{ width: "0%" }}
+                  animate={{ width: `${progress}%` }}
+                  className="h-full bg-primary transition-all duration-300 ease-out"
+                />
               </div>
-              {showLongWaitMessage && (
-                <p className="text-xs text-amber-600 animate-pulse">
-                  Isso está demorando um pouco mais que o esperado...
-                </p>
+            )}
+
+            <div className="p-8">
+              {bootstrapStage === "creating_profile" && (
+                <div className="flex flex-col items-center text-center space-y-6">
+                  <div className="relative">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <ShieldCheck className="h-6 w-6 text-primary animate-pulse" />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold tracking-tight">Configurando seu Acesso</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Estamos blindando seu ambiente e garantindo que seu perfil técnico esteja 100% pronto.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                    <Zap className="h-3 w-3" />
+                    Segurança Máxima Ativa
+                  </div>
+
+                  {showLongWaitMessage && (
+                    <motion.p 
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="text-xs font-medium text-amber-600/80"
+                    >
+                      Quase lá... finalizando as últimas permissões.
+                    </motion.p>
+                  )}
+                </div>
+              )}
+
+              {bootstrapStage === "failed" && (
+                <div className="flex flex-col items-center text-center space-y-6">
+                  <div className="relative">
+                    <div className="absolute inset-0 animate-ping rounded-full bg-destructive/20" />
+                    <div className="relative rounded-full bg-destructive/10 p-4">
+                      <AlertCircle className="h-10 w-10 text-destructive" />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold tracking-tight">Falha no Bootstrap</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Houve um problema ao preparar seu ambiente. O diagnóstico foi registrado e nossa equipe será notificada.
+                    </p>
+                    {bootstrapError && (
+                      <div className="mt-4 overflow-hidden rounded-xl bg-muted/50 p-3 text-left">
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Trace Error</p>
+                        <code className="block text-[10px] font-mono text-destructive/80 break-all leading-tight">
+                          {bootstrapError}
+                        </code>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex w-full flex-col gap-2 pt-2">
+                    <Button 
+                      onClick={() => retryBootstrap()} 
+                      className="w-full gap-2 py-6 text-base font-semibold shadow-lg shadow-primary/20"
+                      variant="default"
+                    >
+                      <RefreshCcw className="h-4 w-4" />
+                      Tentar Novamente
+                    </Button>
+                    <Button 
+                      onClick={() => window.location.reload()} 
+                      variant="ghost" 
+                      className="text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
+                    >
+                      Recarregar Aplicação
+                    </Button>
+                  </div>
+                </div>
               )}
             </div>
-          )}
-
-          {bootstrapStage === "failed" && (
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="rounded-full bg-destructive/10 p-3">
-                <AlertCircle className="h-8 w-8 text-destructive" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-lg font-bold">Ops! Algo deu errado</h3>
-                <p className="text-sm text-muted-foreground">
-                  Não conseguimos preparar seu perfil técnico.
-                </p>
-                {bootstrapError && (
-                  <div className="mt-2 rounded-md bg-muted p-2 text-[10px] font-mono text-muted-foreground break-all">
-                    {bootstrapError}
-                  </div>
-                )}
-              </div>
-              <Button 
-                onClick={() => retryBootstrap()} 
-                className="w-full gap-2"
-                variant="default"
-              >
-                <RefreshCcw className="h-4 w-4" />
-                Tentar novamente
-              </Button>
-              <Button 
-                onClick={() => window.location.reload()} 
-                variant="ghost" 
-                size="sm"
-                className="text-xs text-muted-foreground"
-              >
-                Recarregar página
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </div>
+          
+          <p className="mt-6 text-center text-[10px] font-medium uppercase tracking-widest text-muted-foreground/50">
+            DSV Soluções · Ambiente Blindado v1.0
+          </p>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
