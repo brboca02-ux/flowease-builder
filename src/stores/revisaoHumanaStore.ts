@@ -76,9 +76,14 @@ export type ReviewItem = {
   schedulePayload?: SchedulePayload;
   scheduledFor?: number;
   creativeVariation?: CreativeVariation;
-  creativeOptions?: CreativeOptions;
-  batchId?: string;
-  confidenceScore?: number;
+   creativeOptions?: CreativeOptions;
+   batchId?: string;
+   confidenceScore?: number;
+   isAssistedMode?: boolean;
+   isHumanConfirmed?: boolean;
+   headlineDraft?: string;
+   hookDraft?: string;
+   captionDraft?: string;
 };
 
 
@@ -163,8 +168,9 @@ type Actions = {
   resetCooldown: () => void;
   reconcileOrphans: () => Promise<void>;
   logAiError: (log: any) => Promise<void>;
-  reset: () => void;
-  tickSync: () => void;
+   reset: () => void;
+   tickSync: () => void;
+   confirmAssistedBlocks: (id: string, blocks: { headline?: string, hook?: string, caption?: string }) => Promise<void>;
 };
 
 /* ------------------------------------------------------------------ */
@@ -284,10 +290,15 @@ function fromDbRow(row: any): ReviewItem {
     copyHistory: row.copy_history || [],
     schedulePayload: row.schedule_payload,
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
-    creativeVariation: row.creative_variation?.blocks ? row.creative_variation : null,
-    creativeOptions: row.creative_options?.pain ? row.creative_options : null,
-    batchId: row.batch_id,
-    confidenceScore: row.confidence_score,
+     creativeVariation: row.creative_variation?.blocks ? row.creative_variation : null,
+     creativeOptions: row.creative_options?.pain ? row.creative_options : null,
+     batchId: row.batch_id,
+     confidenceScore: row.confidence_score,
+     isAssistedMode: row.is_assisted_mode,
+     isHumanConfirmed: row.is_human_confirmed,
+     headlineDraft: row.headline_draft,
+     hookDraft: row.hook_draft,
+     captionDraft: row.caption_draft,
   };
 }
 
