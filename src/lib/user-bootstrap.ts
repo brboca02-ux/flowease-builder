@@ -1,5 +1,6 @@
  import { supabase } from "@/integrations/supabase/client";
  import { handleSingleQuery } from "./supabase-utils";
+ import { CRITICAL_FIELDS } from "./profile-utils";
  import type { Database } from "@/integrations/supabase/types";
  import type { User } from "@supabase/supabase-js";
  
