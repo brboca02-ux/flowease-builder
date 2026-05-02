@@ -90,7 +90,7 @@ const FIELD_LABELS: Record<string, string> = {
        });
  
         if (isNowAdapted && search.redirect) {
-          const target = isSafePath(search.redirect) ? search.redirect : '/';
+          const target = (isSafePath(search.redirect) ? String(search.redirect) : "/") as any;
           void navigate({ to: target, replace: true });
         }
     } catch (e) {
