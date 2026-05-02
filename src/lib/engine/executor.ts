@@ -145,7 +145,7 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
             }, {});
 
       // Insert step as running
-      const { data: stepRow, error: stepErr } = await supabase
+      const stepQuery = supabase
         .from("execution_steps")
         .insert({
           execution_id: executionId!,
@@ -160,12 +160,17 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
         .select("id")
         .maybeSingle();
 
-      if (stepErr || !stepRow) {
-        console.error(`[executeWorkflow] Erro ao registrar step ${i} (${node.id}):`, stepErr);
+      const stepRow = await handleSingleQuery<any>(stepQuery, {
+        table: "execution_steps",
+        operation: "insert",
+        origin: "executeWorkflow:step"
+      }).catch(err => {
         hasError = true;
-        firstErrorMsg ??= `Falha ao registrar step: ${stepErr?.message || "sem dados retornados"}`;
-        break;
-      }
+        firstErrorMsg ??= `Falha ao registrar step: ${err.message}`;
+        return null;
+      });
+
+      if (hasError || !stepRow) break;
 
       let output: Record<string, unknown> = {};
       let status: "success" | "error" | "empty_result" = "success";
