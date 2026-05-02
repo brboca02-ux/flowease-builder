@@ -477,7 +477,8 @@ function ContentProfileSection() {
         </div>
         <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
       </div>
-    </Card>
+      </Card>
+     </div>
   );
 }
 
