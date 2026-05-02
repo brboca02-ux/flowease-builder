@@ -54,7 +54,10 @@ const WorkflowCanvas = lazy(() =>
          if (!isAdapted) {
            throw redirect({
              to: "/agenda/ops",
-             search: { tab: "setup" },
+             search: { 
+               tab: "setup",
+               redirect: location.href
+             } as any,
            });
          }
        }
