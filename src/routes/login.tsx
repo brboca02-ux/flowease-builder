@@ -76,7 +76,7 @@ function LoginPage() {
       const handleMigration = async () => {
         if (anonUserIdRef.current && anonUserIdRef.current !== user.id) {
           try {
-            console.log("Migrating from", anonUserIdRef.current, "to", user.id);
+            console.log("[Login:Migration] Migrating from", anonUserIdRef.current, "to", user.id);
             await migrateVisitorData(anonUserIdRef.current, user.id);
             if (mounted) toast.success("Seus rascunhos foram migrados com sucesso!");
           } catch (err) {
@@ -93,7 +93,7 @@ function LoginPage() {
             target = '/';
           }
 
-          console.log("Redirecting to", target);
+          console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
           void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
             window.location.href = target;
@@ -122,7 +122,7 @@ function LoginPage() {
     setLastError(null);
     try {
       const callbackUrl = `${window.location.origin}/auth/callback`;
-      console.log("Google Login - Callback:", callbackUrl);
+      console.log("[Login:Google] Callback:", callbackUrl);
       
       const result = await supabase.auth.signInWithOAuth({
         provider: "google",
