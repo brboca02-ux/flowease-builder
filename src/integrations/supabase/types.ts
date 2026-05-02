@@ -1779,6 +1779,57 @@ export type Database = {
         }
         Relationships: []
       }
+      signal_diagnosis_logs: {
+        Row: {
+          action: string | null
+          action_path: string | null
+          clicked: boolean | null
+          clicked_at: string | null
+          created_at: string
+          id: string
+          impact: string | null
+          match_level: string | null
+          match_score: number
+          problem: string | null
+          signal_id: string
+          signal_type: string
+          solution: string | null
+          user_id: string
+        }
+        Insert: {
+          action?: string | null
+          action_path?: string | null
+          clicked?: boolean | null
+          clicked_at?: string | null
+          created_at?: string
+          id?: string
+          impact?: string | null
+          match_level?: string | null
+          match_score?: number
+          problem?: string | null
+          signal_id: string
+          signal_type: string
+          solution?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string | null
+          action_path?: string | null
+          clicked?: boolean | null
+          clicked_at?: string | null
+          created_at?: string
+          id?: string
+          impact?: string | null
+          match_level?: string | null
+          match_score?: number
+          problem?: string | null
+          signal_id?: string
+          signal_type?: string
+          solution?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       site_scan_cache: {
         Row: {
           created_at: string | null
