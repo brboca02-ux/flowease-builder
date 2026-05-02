@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
+import { handleSingleQuery } from "@/lib/supabase-utils";
 import { MakeStatusCard } from "@/components/agenda/MakeStatusCard";
 import { MakeHealthLED } from "@/components/agenda/MakeHealthLED";
 import { PublisherHealthCard } from "@/components/agenda/PublisherHealthCard";
@@ -136,7 +137,7 @@ export function MakeIntegrationForm() {
 
       const latestVersion = integrations?.[0]?.version ?? 0;
       
-      const { data, error } = await supabase
+      const query = supabase
         .from("make_integrations")
         .insert({
           user_id: user.user.id,
@@ -147,16 +148,11 @@ export function MakeIntegrationForm() {
         .select()
         .maybeSingle();
 
-      if (error) {
-        console.error("[MakeIntegrationForm] Erro ao salvar integração:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao salvar configuração: nenhum dado retornado.");
-      }
-
-      return data;
+      return await handleSingleQuery<any>(query, {
+        table: "make_integrations",
+        operation: "insert",
+        origin: "MakeIntegrationForm"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["make-configs"] });
