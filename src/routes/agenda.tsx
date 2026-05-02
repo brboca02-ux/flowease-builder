@@ -37,11 +37,12 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
      const { queryClient } = context as any;
      
      // 1. Get user session
-     const { data: { session } } = await supabase.auth.getSession();
+     const { data: { user } } = await supabase.auth.getUser();
+     const session = !!user;
      
      // 2. Redirect to login if NO session AND not an anonymous user
      // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
-     if (!session) {
+     if (!user) {
        console.log("[Route:Agenda:beforeLoad] No session found, redirecting to login");
        throw redirect({
          to: "/login",
@@ -52,16 +53,16 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
      }
  
      // 3. If session exists and NOT anonymous, check if profile is validated
-     const user = session.user;
-     if (!user.is_anonymous) {
+     const userObj = user;
+     if (userObj && !userObj.is_anonymous) {
        // Fetch profile from cache or DB
        const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", user.id],
+         queryKey: ["content-profile", userObj.id],
          queryFn: async () => {
            const { data } = await supabase
              .from("user_content_profile")
              .select("*")
-             .eq("user_id", user.id)
+             .eq("user_id", userObj.id)
              .maybeSingle();
            return data;
          },

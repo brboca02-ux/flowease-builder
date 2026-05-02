@@ -27,24 +27,25 @@ const WorkflowCanvas = lazy(() =>
  export const Route = createFileRoute("/fluxos")({
    beforeLoad: async ({ location, context }) => {
      const { queryClient } = context as any;
-     const { data: { session } } = await supabase.auth.getSession();
+     const { data: { user } } = await supabase.auth.getUser();
+     const session = !!user;
      
-      if (!session) {
+      if (!user) {
         throw redirect({
           to: "/login",
           search: { redirect: location.pathname + location.search + location.hash },
         });
       }
  
-     const user = session.user;
-     if (!user.is_anonymous) {
+     const userObj = user;
+     if (userObj && !userObj.is_anonymous) {
        const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", user.id],
+         queryKey: ["content-profile", userObj.id],
          queryFn: async () => {
            const { data } = await supabase
              .from("user_content_profile")
              .select("*")
-             .eq("user_id", user.id)
+             .eq("user_id", userObj.id)
              .maybeSingle();
            return data;
          },
