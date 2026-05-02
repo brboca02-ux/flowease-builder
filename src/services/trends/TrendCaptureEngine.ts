@@ -14,6 +14,7 @@ export interface RankedTrend {
   score: number;
   fontes: string[];
   prioridade: "baixa" | "media" | "alta" | "urgente";
+  urgency: "baixa" | "media" | "alta" | "imediata";
   problem?: string;
   solution?: string;
   impact?: string;
@@ -112,20 +113,25 @@ export class TrendCaptureEngine {
         const offer = (profile.core_offer || "").toLowerCase();
         const audience = (profile.target_audience || "").toLowerCase();
         
-        if (niche && textToMatch.includes(niche)) matchScore += 40;
-        if (offer && textToMatch.includes(offer)) matchScore += 30;
-        if (audience && textToMatch.includes(audience)) matchScore += 30;
+        if (niche && textToMatch.includes(niche)) matchScore += 45;
+        if (offer && textToMatch.includes(offer)) matchScore += 35;
+        if (audience && textToMatch.includes(audience)) matchScore += 20;
         
-        if (profile.is_adapted && matchScore < 20) score -= 20;
+        // Match Score bonus for confirmed fields
+        if (profile.confirmed_fields?.includes('niche')) matchScore += 10;
+        
+        if (profile.is_adapted && matchScore < 25) score -= 30; // Reduce generic signals if adapted
       }
 
-      const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
-      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.5)));
+      const isGeneric = !profile || !profile.is_adapted || matchScore < 40;
+      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.6)));
       
       let prioridade: RankedTrend["prioridade"] = "baixa";
-      if (finalScore >= 80) prioridade = "urgente";
-      else if (finalScore >= 60) prioridade = "alta";
-      else if (finalScore >= 40) prioridade = "media";
+      let urgency: RankedTrend["urgency"] = "baixa";
+      
+      if (finalScore >= 85) { prioridade = "urgente"; urgency = "imediata"; }
+      else if (finalScore >= 65) { prioridade = "alta"; urgency = "alta"; }
+      else if (finalScore >= 45) { prioridade = "media"; urgency = "media"; }
 
       const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile);
 
@@ -134,9 +140,10 @@ export class TrendCaptureEngine {
         score: finalScore,
         fontes: sources,
         prioridade,
+        urgency,
         ...diagnosis,
         matchScore,
-        matchLevel: matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low",
+        matchLevel: matchScore > 75 ? "high" : matchScore > 40 ? "medium" : "low",
         isGeneric
       });
     });
@@ -148,45 +155,55 @@ export class TrendCaptureEngine {
     const t = termo.toLowerCase();
     const bizName = profile?.company_name || "seu negócio";
     const niche = profile?.niche || "seu nicho";
+    const offer = profile?.core_offer || "sua oferta principal";
     
     let diagnosis = {
-      problem: "Oportunidade de mercado detectada.",
-      impact: "Possível aumento na demanda por informações sobre este tema.",
-      solution: "Criar conteúdo informativo para atrair novos leads.",
-      reason: "Sinal de mercado genérico.",
+      problem: "Oportunidade de mercado detectada com base em tendências de busca.",
+      impact: "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.",
+      solution: "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.",
+      reason: "Sinal de mercado com volume crescente nas últimas 24 horas.",
       action: "Explorar sinal",
       actionPath: "/acelera-ia"
     };
 
-    if (matchScore > 30) {
-      diagnosis.reason = `Este sinal combina com seu nicho (${niche}) e oferta atual.`;
+    if (matchScore > 40) {
+      diagnosis.reason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
     }
 
     if (t.includes("bloqueio") || t.includes("sisbajud")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Risco de bloqueio judicial via SisbaJud em ascensão.",
-        impact: `Pode afetar diretamente a liquidez dos seus clientes de ${niche}.`,
-        solution: "Gerar alerta de proteção patrimonial preventivo.",
-        action: "Gerar alerta",
+        problem: "Detecção de nova onda de bloqueios via SisbaJud impactando CPFs no seu nicho.",
+        impact: `Pode reduzir drasticamente a conversão de clientes que temem bloqueios imediatos.`,
+        solution: "Lançar um guia de 'Proteção de Conta' ou ofertar consultoria preventiva.",
+        action: "Gerar Alerta",
         actionPath: "/acelera-ia"
       };
     } else if (t.includes("serasa") || t.includes("score")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Mudança crítica no cálculo do Score 2.0.",
-        impact: "Dificulta o acesso ao crédito para sua audiência alvo.",
-        solution: "Oferecer consultoria de recuperação de crédito imediata.",
-        action: "Oferecer solução",
+        problem: "Instabilidade reportada no Score 2.0 prejudicando aprovações de crédito.",
+        impact: "Sua audiência pode estar perdendo poder de compra ou acesso a financiamentos agora.",
+        solution: "Oferecer uma análise de crédito gratuita ou e-book de recuperação de score.",
+        action: "Lançar Isca Digital",
         actionPath: "/acelera-ia"
       };
     } else if (t.includes("juros") || t.includes("abusivo")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Detecção de abusividade sistemática em contratos bancários recentes.",
-        impact: `Oportunidade de alta conversão para sua oferta de ${profile?.core_offer || "revisional"}.`,
-        solution: "Publicar comparativo de taxas para atrair interessados.",
-        action: "Ver detalhes",
+        problem: "Decisões judiciais recentes facilitando a revisão de juros em contratos antigos.",
+        impact: `Match direto com sua oferta de ${offer}. O custo de aquisição (CAC) deve cair.`,
+        solution: "Focar anúncios e posts na 'Brecha dos Juros' para maximizar leads.",
+        action: "Ver Estratégia",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("penhora")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Mudança nas regras de penhora de bem de família ou conta salário.",
+        impact: "Gera medo na audiência, o que aumenta a busca por advogados e consultores.",
+        solution: "Fazer um Reels explicativo sobre 'O que não pode ser penhorado'.",
+        action: "Criar Rascunho",
         actionPath: "/acelera-ia"
       };
     }
