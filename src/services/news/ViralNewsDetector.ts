@@ -275,7 +275,7 @@ export class ViralNewsDetector {
       const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
       const diagnosis = this.generateDiagnosis(news, profile);
 
-      return {
+      const item: ViralAnalysis = {
         id: news.id,
         title: news.title,
         url: news.url,
@@ -291,9 +291,10 @@ export class ViralNewsDetector {
         saturationReason,
         ...diagnosis,
         matchScore,
-        matchLevel: matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low",
+        matchLevel: (matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low") as ViralAnalysis["matchLevel"],
         isGeneric
       };
+      return item;
     });
 
     return analyzed
