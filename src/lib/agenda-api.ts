@@ -158,8 +158,18 @@ export function useUpdatePost() {
         .update(patch)
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+      
+      if (error) {
+        console.error("[useUpdatePost] Erro ao atualizar post:", error);
+        throw error;
+      }
+      
+      if (!data) {
+        console.warn(`[useUpdatePost] Nenhum post encontrado para o ID: ${id}`);
+        throw new Error("Post não encontrado para atualização.");
+      }
+      
       return data as Post;
     },
     onSuccess: () => {
@@ -204,8 +214,17 @@ export function useDuplicatePost() {
         .from("instagram_posts")
         .insert(insert)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useDuplicatePost] Erro ao inserir cópia:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.error("[useDuplicatePost] Falha na inserção: nenhum dado retornado.");
+        throw new Error("Falha ao duplicar post.");
+      }
 
       if (data) {
         await supabase.from("post_events").insert({
@@ -264,8 +283,18 @@ export function useUpdateProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateProfile] Erro ao atualizar perfil:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useUpdateProfile] Perfil não encontrado para o usuário: ${auth.user.id}`);
+        throw new Error("Perfil não encontrado.");
+      }
+
       return data as Profile;
     },
     onSuccess: () => {
