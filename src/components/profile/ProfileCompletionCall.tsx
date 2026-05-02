@@ -76,24 +76,25 @@ export function ProfileCompletionCall() {
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden border-b border-amber-500/20 bg-amber-500/5"
           >
-            <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-xs">
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2.5 text-xs">
               <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400">
-                <AlertCircle className="size-3.5 shrink-0" />
+                <div className="rounded-full bg-amber-500/20 p-1">
+                  <Sparkles className="size-3 text-amber-600 dark:text-amber-400" />
+                </div>
                 <p>
-                  Falta pouco para você usar a ferramenta completa.{" "}
+                  <span className="font-bold uppercase tracking-wider text-[10px] mr-2">Otimização IA:</span>
+                  Falta pouco para liberar todo o potencial.{" "}
                   <span className="hidden sm:inline">
-                    Complete seu perfil para ter resultados mais precisos.
+                    Aperfeiçoe seu perfil para resultados mais assertivos.
                   </span>
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <Link
-                  to="/agenda/ops"
-                  search={{ tab: "setup" }}
-                  className="font-bold text-amber-700 underline underline-offset-2 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100"
-                >
-                  Completar perfil
-                </Link>
+                <Button asChild variant="link" className="h-auto p-0 font-bold text-amber-700 dark:text-amber-400">
+                  <Link to="/agenda/ops" search={{ tab: "setup" }}>
+                    Configurar agora
+                  </Link>
+                </Button>
                 <button
                   onClick={dismissBanner}
                   className="rounded-full p-1 text-amber-600/50 hover:bg-amber-500/10 hover:text-amber-600"
