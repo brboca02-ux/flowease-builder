@@ -49,6 +49,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { calculateCompleteness } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
+import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -282,6 +283,8 @@ function OpsPage() {
             </TabsContent>
 
             <TabsContent value="setup" className="m-0 focus-visible:ring-0">
+              <ProfileConfirmationOverlay />
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   <GeneralSettingsSection />
