@@ -46,6 +46,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { calculateCompleteness } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
@@ -235,6 +236,8 @@ function OpsPage() {
                   </div>
                 </div>
               </Card>
+
+              <ProfileProgressCard className="max-w-4xl" />
 
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" className="gap-2" onClick={() => {
