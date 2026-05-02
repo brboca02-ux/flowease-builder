@@ -1386,8 +1386,18 @@ export function useApprovePost() {
         .update({ pending_approval: false, status: "scheduled" })
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useApprovePost] Erro ao aprovar post:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useApprovePost] Post não encontrado para ID: ${id}`);
+        throw new Error("Post não encontrado para aprovação.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
@@ -1523,8 +1533,17 @@ export function useDuplicateAsDraft() {
           timezone: source.timezone,
         })
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+      
+      if (error) {
+        console.error("[useCreatePostManual] Erro ao criar post manual:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar post manual.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
@@ -1549,8 +1568,17 @@ export function useApplyRegenerate() {
         })
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useApplyRegenerate] Erro ao aplicar regeneração:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Post não encontrado para aplicar regeneração.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
