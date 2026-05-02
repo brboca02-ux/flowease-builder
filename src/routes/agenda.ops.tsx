@@ -81,15 +81,8 @@ function OpsPage() {
   const [activeTab, setActiveTab] = useState(search.tab);
   const [data, setData] = useState<HealthData | null>(null);
 
-  const [rlsPolicies, setRlsPolicies] = useState<any[]>([]);
-
   useEffect(() => {
     getHealthDashboardData().then(setData).catch(console.error);
-    
-    // Busca políticas RLS para transparência (apenas leitura de metadados públicos)
-    supabase.rpc('get_rls_info').then(({ data, error }) => {
-      if (!error && data) setRlsPolicies(data as any[]);
-    });
   }, []);
             <TabsContent value="health" className="m-0 focus-visible:ring-0">
                <div className="space-y-6">
