@@ -1,3 +1,24 @@
+   it("should handle retries after failure", async () => {
+     const mockMaybeSingle = vi.fn()
+       .mockResolvedValueOnce({ data: null, error: { message: "Network Error" } }) // failure 1
+       .mockResolvedValueOnce({ data: { display_name: "Test" }, error: null }) // success 1 (profiles)
+       .mockResolvedValueOnce({ data: { user_id: "user-123" }, error: null }); // success 2 (content)
+ 
+     (supabase.from as any).mockReturnValue({
+       upsert: vi.fn().mockReturnThis(),
+       select: vi.fn().mockReturnThis(),
+       eq: vi.fn().mockReturnThis(),
+       maybeSingle: mockMaybeSingle
+     });
+ 
+     // First attempt
+     const result1 = await bootstrapUserProfile(mockUser as any);
+     expect(result1.success).toBe(false);
+ 
+     // Second attempt (retry)
+     const result2 = await bootstrapUserProfile(mockUser as any);
+     expect(result2.success).toBe(true);
+   });
  import { describe, it, expect, vi, beforeEach } from "vitest";
  import { bootstrapUserProfile } from "../user-bootstrap";
  import { supabase } from "@/integrations/supabase/client";
