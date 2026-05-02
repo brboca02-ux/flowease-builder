@@ -145,9 +145,17 @@ export function MakeIntegrationForm() {
           version: latestVersion + 1,
         })
         .select()
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error("[MakeIntegrationForm] Erro ao salvar integração:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao salvar configuração: nenhum dado retornado.");
+      }
+
       return data;
     },
     onSuccess: () => {

@@ -71,9 +71,17 @@ export const Route = createFileRoute("/api/public/hooks/make-callback")({
           .from("instagram_posts")
           .select("user_id, status")
           .eq("id", parsed.post_id)
-          .single();
+          .maybeSingle();
 
-        if (pErr || !post) {
+        if (pErr) {
+          console.error("[make-callback] Erro ao buscar post:", pErr);
+          return new Response(
+            JSON.stringify({ error: "Database error" }),
+            { status: 500, headers: { "Content-Type": "application/json" } },
+          );
+        }
+
+        if (!post) {
           return new Response(
             JSON.stringify({ error: "Post not found" }),
             { status: 404, headers: { "Content-Type": "application/json" } },
