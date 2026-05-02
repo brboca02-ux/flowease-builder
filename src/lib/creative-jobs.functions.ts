@@ -25,6 +25,7 @@ import {
   validateDraft,
   type LayoutSpec,
 } from "@/lib/creative-prompt-builder";
+import { handleSingleQuery } from "./supabase-utils";
 
 // ====================================================================
 // Schemas
