@@ -99,12 +99,17 @@ export function ProfileProgressCard({
                         ) : (
                           <Circle className="size-3.5 text-muted-foreground/30 shrink-0" />
                         )}
-                        <span className={cn(
-                          "line-clamp-1",
-                          m.done ? "text-muted-foreground/60 line-through" : m.partiallyDone ? "text-foreground font-medium italic" : "font-medium text-foreground"
-                        )}>
-                          {m.label}
-                        </span>
+                       <Link 
+                         to="/agenda/ops" 
+                         search={{ tab: "setup" }} 
+                         hash={m.id === "brand_palette" ? "brand-identity" : undefined}
+                         className={cn(
+                           "line-clamp-1 hover:underline cursor-pointer decoration-primary/30",
+                           m.done ? "text-muted-foreground/60 line-through" : m.partiallyDone ? "text-foreground font-medium italic" : "font-medium text-foreground"
+                         )}
+                       >
+                         {m.label}
+                       </Link>
                         {m.partiallyDone && (
                           <Badge variant="outline" className="h-4 px-1 text-[8px] uppercase tracking-tighter border-amber-200 text-amber-600 bg-amber-50">Confirmar</Badge>
                         )}
