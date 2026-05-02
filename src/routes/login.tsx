@@ -181,50 +181,47 @@ function LoginPage() {
      }
    }
 
-  async function handleSignUp(e: FormEvent) {
-    e.preventDefault();
-    if (password.length < 8) {
-      toast.error("A senha deve ter pelo menos 8 caracteres.");
-      return;
-    }
-    setBusy(true);
-    setLastError(null);
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
-
-      if (error) {
-        console.error("Signup error:", error);
-        let msg = error.message;
-        if (error.status === 400) {
-          if (/already registered/i.test(error.message)) {
-            msg = "Este e-mail já tem conta. Use 'Entrar'.";
-          } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
-            msg = "Senha fraca ou já vazada. Escolha outra.";
-          } else {
-            msg = "Falha ao criar conta. Verifique os dados.";
-          }
-        }
-        setLastError(msg);
-        toast.error(msg);
-      } else {
-        toast.success("Conta criada! Verifique seu e-mail para confirmar.");
-        setTab("signin");
-      }
-    } catch (err) {
-      console.error("Unexpected signup error:", err);
-      const msg = "Erro ao criar conta. Tente novamente.";
-      setLastError(msg);
-      toast.error(msg);
-    } finally {
-      setBusy(false);
-    }
-  }
+   async function handleSignUp(e: FormEvent) {
+     e.preventDefault();
+     if (busy) return;
+     if (password.length < 8) {
+       toast.error("A senha deve ter pelo menos 8 caracteres.");
+       return;
+     }
+     setBusy(true);
+     setLastError(null);
+     try {
+       const { error } = await supabase.auth.signUp({
+         email: email.trim(),
+         password,
+         options: {
+           emailRedirectTo: `${window.location.origin}/auth/callback`,
+         },
+       });
+ 
+       if (error) {
+         let msg = error.message;
+         if (error.status === 400) {
+           if (/already registered/i.test(error.message)) {
+             msg = "Este e-mail já tem conta. Use 'Entrar'.";
+           } else if (/password.*weak|pwned|leaked/i.test(error.message)) {
+             msg = "Senha fraca ou já vazada. Escolha outra.";
+           } else {
+             msg = "Falha ao criar conta. Verifique os dados.";
+           }
+         }
+         setLastError(msg);
+         toast.error(msg);
+       } else {
+         toast.success("Conta criada! Verifique seu e-mail para confirmar.");
+         setTab("signin");
+       }
+     } catch (err) {
+       toast.error("Erro ao criar conta. Tente novamente.");
+     } finally {
+       setBusy(false);
+     }
+   }
 
 
   async function handleForgot(e: FormEvent) {
