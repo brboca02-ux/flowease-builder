@@ -1573,7 +1573,7 @@ export function useApplyRegenerate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, previous, next }: { id: string; previous: RegenerateResult["previous"]; next: RegenerateResult["next"] }) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update({
           previous_caption: previous.caption,
@@ -1586,14 +1586,12 @@ export function useApplyRegenerate() {
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useApplyRegenerate] Erro ao aplicar regeneração:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Post não encontrado para aplicar regeneração.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useApplyRegenerate"
+      });
 
       return data as Post;
     },
@@ -1877,13 +1875,18 @@ export function useSeriesById(id: string | null | undefined) {
     queryKey: ["series", "by-id", id],
     queryFn: async () => {
       if (!id) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .select("*")
         .eq("id", id)
         .maybeSingle();
-      if (error) throw error;
-      return (data as PostSeries | null) ?? null;
+      
+      return await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "select",
+        filter: `id=${id}`,
+        origin: "useSeriesById"
+      }, { required: false });
     },
     enabled: !!id,
   });
@@ -1909,20 +1912,17 @@ export function useCreateSeries() {
         emoji: input.emoji ?? "🔥",
         color: input.color ?? "#C9A227",
       };
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .insert(insert)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useCreateSeries] Erro ao criar série:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao criar série de posts.");
-      }
+      const data = await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "insert",
+        origin: "useCreateSeries"
+      });
 
       return data as PostSeries;
     },
