@@ -11,83 +11,156 @@
    profile?: Database["public"]["Tables"]["profiles"]["Row"];
    contentProfile?: Database["public"]["Tables"]["user_content_profile"]["Row"];
  }
+
+ // Dedupe em-flight: garante que múltiplos triggers (refresh, callback, re-render,
+ // múltiplos eventos auth) não disparem bootstraps concorrentes para o mesmo user.
+ const inFlight = new Map<string, Promise<BootstrapResult>>();
+ const succeeded = new Set<string>();
+
+ async function runBootstrapInternal(user: User): Promise<BootstrapResult> {
+   const traceId = Math.random().toString(36).substring(7);
+   console.log(`[Bootstrap:${traceId}] Starting for user ${user.id} (${user.email || 'anon'})`);
+
+   // 1. Ensure primary 'profiles' row exists
+   const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
+     user_id: user.id,
+     display_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "Usuário",
+     updated_at: new Date().toISOString()
+   };
+
+   const profileQuery = supabase
+     .from("profiles")
+     .upsert(profileData as any, { onConflict: 'user_id' })
+     .select("*")
+     .maybeSingle();
+
+   const profileRow = await handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profileQuery, {
+     table: "profiles",
+     operation: "upsert",
+     filter: `user_id=${user.id}`,
+     origin: "bootstrapUserProfile:profiles"
+   });
+
+   // 2. Ensure 'user_content_profile' exists with safe defaults (idempotente via PK user_id)
+   const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
+     user_id: user.id,
+     company_name: profileRow?.display_name || "Meu Negócio",
+     niche: "Negócio Local",
+     voice_tone: "Profissional",
+     target_audience: "Público Geral",
+     core_offer: "Serviço Principal",
+     suggested_cta: "Saiba mais",
+     profile_status: 'pending_review',
+     profile_source: 'bootstrap',
+     profile_completeness: 20,
+     pending_fields: ['site_url', 'description'],
+     main_goal: 'gerar presença digital',
+     short_description: 'Serviços de qualidade para o mercado local.',
+     primary_cta: 'Saiba mais',
+     communication_tone: 'Profissional',
+     updated_at: new Date().toISOString()
+   };
+
+   // ignoreDuplicates evita sobrescrever campos já enriquecidos pelo usuário
+   const contentQuery = supabase
+     .from("user_content_profile")
+     .upsert(contentDefaults as any, { onConflict: 'user_id', ignoreDuplicates: true })
+     .select("*")
+     .maybeSingle();
+
+   let contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
+     table: "user_content_profile",
+     operation: "upsert",
+     filter: `user_id=${user.id}`,
+     origin: "bootstrapUserProfile:content_profile"
+   }, { required: false });
+
+   // Se já existia (ignoreDuplicates não retorna), busca
+   if (!contentRow) {
+     const fetchQuery = supabase
+       .from("user_content_profile")
+       .select("*")
+       .eq("user_id", user.id)
+       .maybeSingle();
+     contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(fetchQuery, {
+       table: "user_content_profile",
+       operation: "select",
+       filter: `user_id=${user.id}`,
+       origin: "bootstrapUserProfile:content_profile_refetch"
+     }, { required: false });
+   }
+
+   console.log(`[Bootstrap:${traceId}] Success for user ${user.id}`);
+   return {
+     success: true,
+     profile: profileRow || undefined,
+     contentProfile: contentRow || undefined
+   };
+ }
  
  /**
   * Central bootstrap routine for user onboarding and session re-entry.
   * Ensures 'profiles' and 'user_content_profile' exist with safe defaults.
+  *
+  * Garantias:
+  * - Idempotente (upsert por PK user_id; sucesso é cacheado por sessão).
+  * - Dedupe em-flight: chamadas concorrentes para o mesmo user reusam a mesma Promise.
+  * - Retry com backoff exponencial limitado (3 tentativas: 0ms, 400ms, 1200ms).
+  * - Sem loop infinito (maxAttempts hardcoded), sem falso sucesso (erro propaga).
   */
  export async function bootstrapUserProfile(user: User): Promise<BootstrapResult> {
    if (!user) return { success: false, error: "Usuário não fornecido" };
-   
-   try {
-     const traceId = Math.random().toString(36).substring(7);
-     console.log(`[Bootstrap:${traceId}] Starting for user ${user.id} (${user.email || 'anon'})`);
- 
-     // 1. Ensure primary 'profiles' row exists
-     const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
-       user_id: user.id,
-       display_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "Usuário",
-       updated_at: new Date().toISOString()
-     };
- 
-     const profileQuery = supabase
-       .from("profiles")
-       .upsert(profileData as any, { onConflict: 'user_id' })
-       .select("*")
-       .maybeSingle();
- 
-     const profileRow = await handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profileQuery, {
-       table: "profiles",
-       operation: "upsert",
-       filter: `user_id=${user.id}`,
-       origin: "bootstrapUserProfile:profiles"
-     });
- 
-     // 2. Ensure 'user_content_profile' exists with safe defaults
-     // This prevents "required record not found" errors in standard queries.
-     const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
-       user_id: user.id,
-       company_name: profileRow?.display_name || "Meu Negócio",
-       niche: "Negócio Local",
-       voice_tone: "Profissional",
-       target_audience: "Público Geral",
-       core_offer: "Serviço Principal",
-       suggested_cta: "Saiba mais",
-       profile_status: 'pending_review',
-       profile_source: 'bootstrap',
-       profile_completeness: 20,
-      pending_fields: ['site_url', 'description'],
-      main_goal: 'gerar presença digital',
-      short_description: 'Serviços de qualidade para o mercado local.',
-      primary_cta: 'Saiba mais',
-      communication_tone: 'Profissional',
-       updated_at: new Date().toISOString()
-     };
- 
-     const contentQuery = supabase
-       .from("user_content_profile")
-       .upsert(contentDefaults as any, { onConflict: 'user_id' })
-       .select("*")
-       .maybeSingle();
- 
-     const contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
-       table: "user_content_profile",
-       operation: "upsert",
-       filter: `user_id=${user.id}`,
-       origin: "bootstrapUserProfile:content_profile"
-     });
- 
-     console.log(`[Bootstrap:${traceId}] Success for user ${user.id}`);
+
+   // Já bootstrapado nesta sessão? Retorna sucesso imediato (idempotência).
+   if (succeeded.has(user.id)) {
+     return { success: true };
+   }
+
+   // Dedupe em-flight: múltiplos triggers reusam a mesma Promise.
+   const existing = inFlight.get(user.id);
+   if (existing) return existing;
+
+   const promise = (async (): Promise<BootstrapResult> => {
+     const maxAttempts = 3;
+     let lastErr: any = null;
+
+     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+       try {
+         const result = await runBootstrapInternal(user);
+         succeeded.add(user.id);
+         return result;
+       } catch (err: any) {
+         lastErr = err;
+         console.warn(`[Bootstrap] Attempt ${attempt}/${maxAttempts} failed for ${user.id}:`, err?.message);
+         if (attempt < maxAttempts) {
+           const delay = 400 * Math.pow(2, attempt - 1); // 400ms, 800ms
+           await new Promise(r => setTimeout(r, delay));
+         }
+       }
+     }
+
+     console.error(`[Bootstrap] All ${maxAttempts} attempts failed for ${user.id}:`, lastErr);
      return {
-       success: true,
-       profile: profileRow || undefined,
-       contentProfile: contentRow || undefined
+       success: false,
+       error: lastErr?.message || lastErr?.details || "Erro desconhecido no bootstrap"
      };
-    } catch (err: any) {
-      console.error(`[Bootstrap] Critical failure for user ${user.id}:`, err);
-      return {
-        success: false,
-        error: err.message || err.details || "Erro desconhecido no bootstrap"
-      };
-    }
+   })();
+
+   inFlight.set(user.id, promise);
+   try {
+     return await promise;
+   } finally {
+     inFlight.delete(user.id);
+   }
+ }
+
+ /** Reseta cache de sucesso (para testes ou logout). */
+ export function resetBootstrapCache(userId?: string) {
+   if (userId) {
+     succeeded.delete(userId);
+     inFlight.delete(userId);
+   } else {
+     succeeded.clear();
+     inFlight.clear();
+   }
  }
