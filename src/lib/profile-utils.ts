@@ -6,6 +6,7 @@ export const CRITICAL_FIELDS = [
   "company_name",
   "niche",
   "core_offer",
+  "short_description",
   "site_url",
   "primary_cta",
   "communication_tone",
@@ -14,32 +15,45 @@ export const CRITICAL_FIELDS = [
 export function calculateCompleteness(profile: Partial<ContentProfile>) {
   let score = 0;
   const pendingFields: string[] = [];
+  const unconfirmedFields: string[] = [];
+  const confirmedFields = profile.confirmed_fields || [];
 
-  // Critical fields: 12 points each (Total 72)
+   // Critical fields: 10 points each (Total 70)
+   // Filled = 5pts, Confirmed = 10pts
   CRITICAL_FIELDS.forEach((field) => {
-    const value = profile[field as keyof ContentProfile];
-    if (value && String(value).trim().length > 0) {
-      score += 12;
-    } else {
-      pendingFields.push(field);
-    }
-  });
+     const value = profile[field as keyof ContentProfile];
+     const isFilled = value && String(value).trim().length > 0;
+     const isConfirmed = confirmedFields.includes(field);
 
-  // Other fields: 7 points each (Total 28)
-  if (profile.target_audience && profile.target_audience.trim().length > 0) score += 7;
-  else pendingFields.push("target_audience");
+     if (isFilled && isConfirmed) {
+       score += 10;
+     } else if (isFilled) {
+       score += 5;
+       unconfirmedFields.push(field);
+     } else {
+       pendingFields.push(field);
+     }
+   });
 
-  if (profile.short_description && profile.short_description.trim().length > 0) score += 7;
-  else pendingFields.push("short_description");
+   // Other fields: 7.5 points each (Total 30)
+   const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette"];
+   otherFields.forEach(field => {
+     const value = profile[field as keyof ContentProfile];
+     const isFilled = Array.isArray(value) ? value.length > 0 : !!value;
+     
+     if (isFilled) {
+       score += 7.5;
+     } else {
+       pendingFields.push(field);
+     }
+   });
 
-  if (profile.signature_phrases && profile.signature_phrases.length > 0) score += 7;
-  else pendingFields.push("signature_phrases");
+   const isAdapted = CRITICAL_FIELDS.every(f => confirmedFields.includes(f));
 
-  if (profile.main_goal && profile.main_goal.trim().length > 0) score += 7;
-  else pendingFields.push("main_goal");
-
-  return {
-    completeness: Math.min(score, 100),
-    pendingFields,
-  };
-}
+   return {
+     completeness: Math.floor(Math.min(score, 100)),
+     pendingFields,
+     unconfirmedFields,
+     isAdapted
+   };
+ }
