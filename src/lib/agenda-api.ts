@@ -1546,7 +1546,7 @@ export function useDuplicateAsDraft() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
       const { source, overrides } = input;
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .insert({
           user_id: auth.user.id,
@@ -1566,14 +1566,11 @@ export function useDuplicateAsDraft() {
         .select("*")
         .maybeSingle();
       
-      if (error) {
-        console.error("[useCreatePostManual] Erro ao criar post manual:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao criar post manual.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "insert",
+        origin: "useDuplicateAsDraft"
+      });
 
       return data as Post;
     },
