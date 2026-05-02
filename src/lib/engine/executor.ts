@@ -116,7 +116,7 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
     })) as any;
 
     if (!exec) throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
-    executionId = exec.id;
+    executionId = (exec as any).id as string;
 
     // 5. topological sort + run
     const ordered = topologicalSort(snap.nodes, snap.edges);
@@ -233,10 +233,10 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
         duration_ms: durationMs,
         error_summary: firstErrorMsg ?? null,
       })
-      .eq("id", executionId);
+      .eq("id", executionId!);
 
     return {
-      executionId,
+      executionId: executionId!,
       status: finalStatus,
       durationMs,
       stepCount: ordered.length,
