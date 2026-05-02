@@ -33,7 +33,7 @@ const WorkflowCanvas = lazy(() =>
       if (!user) {
         throw redirect({
           to: "/login",
-          search: { redirect: String(location.pathname + location.search + location.hash) },
+          search: { redirect: `${location.pathname}${location.search}${location.hash}` },
         });
       }
  
@@ -58,7 +58,7 @@ const WorkflowCanvas = lazy(() =>
               to: "/agenda/ops",
               search: { 
                 tab: "setup",
-                redirect: String(location.pathname + location.search + location.hash)
+                redirect: `${location.pathname}${location.search}${location.hash}`
               } as any,
             });
           }
@@ -94,7 +94,7 @@ const WorkflowCanvas = lazy(() =>
       if (!user || user.is_anonymous || isProfileLoading || !profile) return;
       const { isAdapted } = calculateCompleteness(profile);
       if (!isAdapted) {
-        const currentPath = String(window.location.pathname + window.location.search + window.location.hash);
+        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
       }
     }, [profile, isProfileLoading, user]);
