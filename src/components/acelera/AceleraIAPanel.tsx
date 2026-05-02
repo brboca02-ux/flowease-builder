@@ -631,7 +631,11 @@ export function AceleraIAPanel({
                     </div>
                   </div>
                 </div>
-                <ProductInfoCard value={productInfo} onChange={setProductInfo} />
+                 <ProductInfoCard 
+                   value={productInfo} 
+                   onChange={setProductInfo} 
+                   isLoading={!productInfo && !!contentProfile?.site_url}
+                 />
               </div>
               
               <div className="space-y-4">
