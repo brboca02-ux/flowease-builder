@@ -1,5 +1,5 @@
- import { supabase } from "@/integrations/supabase/client";
- import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { Loader2, AlertCircle, RefreshCcw, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
-  const { bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+  const { bootstrapStage, bootstrapError, retryBootstrap, authStatus } = useAuth();
   const [showLongWaitMessage, setShowLongWaitMessage] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -49,17 +49,18 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
     }
   };
 
-   const { authStatus } = useAuth();
- 
-   if (bootstrapStage === "ready" || (bootstrapStage === "authenticating" && authStatus === "loading")) {
-     return <>{children}</>;
-   }
- 
-   // If unauthenticated and on a public route, don't show overlay
-   const isPublicRoute = ['/login', '/cadastro', '/reset-password', '/auth/callback'].includes(window.location.pathname);
-   if (authStatus === "unauthenticated" && isPublicRoute) {
-     return <>{children}</>;
-   }
+  // 1. Never show overlay if bootstrap is READY
+  // 2. Never show overlay if we are still authenticating AND auth is loading (initial boot)
+  if (bootstrapStage === "ready" || (bootstrapStage === "authenticating" && authStatus === "loading")) {
+    return <>{children}</>;
+  }
+
+  // 3. Never show overlay on public/auth routes (allows user to see login form or reset password even if bootstrap is stuck)
+  const publicRoutes = ['/login', '/cadastro', '/reset-password', '/auth/callback'];
+  const isPublicRoute = publicRoutes.includes(window.location.pathname);
+  if (isPublicRoute) {
+    return <>{children}</>;
+  }
 
   return (
     <AnimatePresence mode="wait">
@@ -75,7 +76,7 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
           className="w-full max-w-sm px-4"
         >
           <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
-            {/* Barra de Progresso Superior */}
+            {/* Progress Bar */}
             {bootstrapStage === "creating_profile" && (
               <div className="h-1.5 w-full bg-muted">
                 <motion.div 
@@ -144,22 +145,22 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
 
-              {showLogs && logs.length > 0 && (
-                <div className="mt-4 w-full text-left space-y-2 border-t pt-4">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Histórico de Falhas</p>
-                  <div className="max-h-32 overflow-auto space-y-1 pr-1">
-                    {logs.map((log, i) => (
-                      <div key={log.id} className="text-[9px] font-mono p-1.5 rounded bg-muted/30 border border-border/50">
-                        <div className="flex justify-between font-bold mb-0.5">
-                          <span className="text-primary">{log.stage}</span>
-                          <span className="text-muted-foreground">Attempt {log.attempt}</span>
-                        </div>
-                        <p className="line-clamp-2 text-destructive/70">{log.error_message}</p>
+                  {showLogs && logs.length > 0 && (
+                    <div className="mt-4 w-full text-left space-y-2 border-t pt-4">
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Histórico de Falhas</p>
+                      <div className="max-h-32 overflow-auto space-y-1 pr-1">
+                        {logs.map((log) => (
+                          <div key={log.id} className="text-[9px] font-mono p-1.5 rounded bg-muted/30 border border-border/50">
+                            <div className="flex justify-between font-bold mb-0.5">
+                              <span className="text-primary">{log.stage}</span>
+                              <span className="text-muted-foreground">Attempt {log.attempt}</span>
+                            </div>
+                            <p className="line-clamp-2 text-destructive/70">{log.error_message}</p>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  )}
 
                   <div className="flex w-full flex-col gap-2 pt-2">
                      <Button 

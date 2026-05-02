@@ -21,7 +21,8 @@ function AuthCallbackPage() {
         // Aguarda um pequeno delay para garantir que o Supabase processou os tokens da URL
         // await new Promise(resolve => setTimeout(resolve, 500));
         
-        const { data, error: sessionError } = await supabase.auth.getSession();
+        const { data: { user }, error: sessionError } = await supabase.auth.getUser();
+        const session = !!user;
         
         if (sessionError) {
           console.error("[AuthCallback] Session error:", sessionError);
@@ -29,8 +30,8 @@ function AuthCallbackPage() {
           return;
         }
 
-        if (data.session) {
-          console.log("[AuthCallback] Session established for user:", data.session.user.id);
+        if (user) {
+          console.log("[AuthCallback] Session established for user:", user.id);
           toast.success("Login realizado com sucesso!");
           
           const params = new URLSearchParams(window.location.search);

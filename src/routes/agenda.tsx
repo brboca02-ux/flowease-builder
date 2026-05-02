@@ -33,14 +33,17 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
  
  export const Route = createFileRoute("/agenda")({
    beforeLoad: async ({ location, context }) => {
+     console.log("[Route:Agenda:beforeLoad] Path:", location.pathname);
      const { queryClient } = context as any;
      
      // 1. Get user session
-     const { data: { session } } = await supabase.auth.getSession();
+     const { data: { user } } = await supabase.auth.getUser();
+     const session = !!user;
      
      // 2. Redirect to login if NO session AND not an anonymous user
      // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
-     if (!session) {
+     if (!user) {
+       console.log("[Route:Agenda:beforeLoad] No session found, redirecting to login");
        throw redirect({
          to: "/login",
          search: {
@@ -50,16 +53,16 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
      }
  
      // 3. If session exists and NOT anonymous, check if profile is validated
-     const user = session.user;
-     if (!user.is_anonymous) {
+     const userObj = user;
+     if (userObj && !userObj.is_anonymous) {
        // Fetch profile from cache or DB
        const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", user.id],
+         queryKey: ["content-profile", userObj.id],
          queryFn: async () => {
            const { data } = await supabase
              .from("user_content_profile")
              .select("*")
-             .eq("user_id", user.id)
+             .eq("user_id", userObj.id)
              .maybeSingle();
            return data;
          },
@@ -71,6 +74,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
          // Rule: Only "adapted" profiles (confirmed critical fields) can access /agenda
          // Skip redirect if already on setup/ops to avoid infinite loop
          if (!isAdapted && !location.pathname.startsWith("/agenda/ops")) {
+           console.log("[Route:Agenda:beforeLoad] Profile not adapted, redirecting to ops setup");
            // Cast to any since search schema is dynamic in TanStack Router
            throw redirect({
              to: "/agenda/ops",
