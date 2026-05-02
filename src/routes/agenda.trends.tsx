@@ -17,11 +17,10 @@ function TrendsPage() {
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <TrendingUp className="size-6 text-primary" />
-          Tendências
+          Sinais de Presença Digital
         </h1>
         <p className="text-sm text-muted-foreground">
-          Cole uma URL e deixe a IA transformar em rascunho — ou explore as tendências
-          capturadas automaticamente pelo seu cérebro Make.com.
+          Detecte oportunidades de presença digital: sites frágeis, redes desorganizadas, identidade fraca. Cole uma URL ou explore sinais capturados automaticamente.
         </p>
       </header>
 
@@ -38,7 +37,7 @@ function TrendsPage() {
               : "text-muted-foreground hover:bg-muted",
           )}
         >
-          <LinkIcon className="size-3.5" /> Raspar URL
+          <LinkIcon className="size-3.5" /> Analisar Site / URL
         </button>
         <button
           type="button"
@@ -50,7 +49,7 @@ function TrendsPage() {
               : "text-muted-foreground hover:bg-muted",
           )}
         >
-          <Zap className={cn("size-3.5", tab === "viral" ? "fill-primary-foreground" : "fill-none")} /> Viral Detector
+          <Zap className={cn("size-3.5", tab === "viral" ? "fill-primary-foreground" : "fill-none")} /> Oportunidades Rápidas
         </button>
         <button
           type="button"
@@ -62,7 +61,7 @@ function TrendsPage() {
               : "text-muted-foreground hover:bg-muted",
           )}
         >
-          <Radio className="size-3.5" /> Vitrine Make.com
+          <Radio className="size-3.5" /> Sinais Automáticos
         </button>
       </div>
 
@@ -76,11 +75,11 @@ function TrendsPage() {
 export const Route = createFileRoute("/agenda/trends")({
   head: () => ({
     meta: [
-      { title: "Tendências — Raspar URL ou explorar hype capturado" },
+      { title: "Sinais de Presença Digital — Infinda Digital" },
       {
         name: "description",
         content:
-          "Cole uma URL e a IA transforma em rascunho pronto. Ou explore tendências de portais top capturadas automaticamente pelo cérebro Make.com.",
+          "Detecte oportunidades de presença digital para seus clientes. Analise sites, explore sinais automáticos e transforme em conteúdo estratégico.",
       },
     ],
   }),
