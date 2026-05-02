@@ -4,7 +4,7 @@ import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight } from "lucide-react";
+ import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
@@ -15,13 +15,8 @@ const FIELD_LABELS: Record<string, string> = {
   short_description: "Descrição Curta",
   site_url: "Link do Site",
   primary_cta: "Chamada de Ação (CTA)",
-  communication_tone: "Tom de Comunicação",
-};
-
-const FIELD_META: Record<string, { icon?: React.ReactNode }> = {
-  company_name: { icon: <ShieldCheck className="size-3" /> },
-  niche: { icon: <Sparkles className="size-3" /> },
-};
+   communication_tone: "Tom de Voz",
+ };
 
 export function ProfileConfirmationOverlay() {
   const { data: profile, isLoading } = useContentProfile();
@@ -94,39 +89,97 @@ export function ProfileConfirmationOverlay() {
               if (!val) return null;
               const confirmed = (profile.confirmed_fields || []).includes(f);
 
-              return (
-                <div 
-                  key={f} 
-                  className={cn(
-                    "group rounded-xl border p-3 transition-all",
-                    confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm"
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      {FIELD_LABELS[f] || f}
-                    </span>
-                    {confirmed ? (
-                      <CheckCircle2 className="size-3 text-emerald-500" />
-                    ) : (
-                      <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200">Revisar</Badge>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-bold line-clamp-2 text-foreground">
-                      {String(val)}
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="secondary" className="h-4 px-1.5 text-[7px] uppercase font-bold tracking-tighter opacity-70">
-                        Fonte: {profile.profile_source || "inferred"}
-                      </Badge>
-                      <Badge variant="outline" className="h-4 px-1.5 text-[7px] uppercase font-bold tracking-tighter border-emerald-200 text-emerald-700 bg-emerald-50/30">
-                        Confiança: Alta
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-              );
+               const metadata = (profile.fields_metadata as any)?.[f] || {};
+               const suggestion = (profile.field_suggestions as any)?.[f];
+               const source = metadata.source || profile.profile_source || "inferred";
+               const confidence = metadata.confidence || "medium";
+ 
+               return (
+                 <div 
+                   key={f} 
+                   className={cn(
+                     "group rounded-xl border p-3 transition-all relative overflow-hidden",
+                     confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm ring-2 ring-amber-500/10"
+                   )}
+                 >
+                   {!confirmed && (
+                     <div className="absolute top-0 left-0 w-1 h-full bg-amber-500" />
+                   )}
+                   
+                   <div className="flex items-center justify-between mb-2">
+                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                       {FIELD_LABELS[f] || f}
+                     </span>
+                     {confirmed ? (
+                       <CheckCircle2 className="size-3 text-emerald-500" />
+                     ) : (
+                       <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200 animate-pulse">
+                         Pendente
+                       </Badge>
+                     )}
+                   </div>
+ 
+                   <div className="space-y-2">
+                     <p className="text-sm font-bold line-clamp-3 text-foreground leading-tight">
+                       {String(val)}
+                     </p>
+ 
+                     <div className="flex flex-wrap items-center gap-1.5">
+                       <Badge variant="secondary" className="h-4 px-1.5 text-[7px] uppercase font-black tracking-tighter opacity-80">
+                         {source === 'user_input' ? 'Usuário' : source === 'site_import' ? 'Site' : 'IA'}
+                       </Badge>
+                       
+                       <Badge 
+                         variant="outline" 
+                         className={cn(
+                           "h-4 px-1.5 text-[7px] uppercase font-black tracking-tighter",
+                           confidence === 'high' ? "border-emerald-200 text-emerald-700 bg-emerald-50" :
+                           confidence === 'medium' ? "border-amber-200 text-amber-700 bg-amber-50" :
+                           "border-rose-200 text-rose-700 bg-rose-50"
+                         )}
+                       >
+                         {confidence === 'high' ? 'Alta Confiança' : confidence === 'medium' ? 'Confiança Média' : 'Baixa Confiança'}
+                       </Badge>
+                     </div>
+ 
+                     {suggestion && !confirmed && (
+                       <div className="mt-2 p-2 rounded bg-blue-50 border border-blue-100 space-y-1">
+                         <div className="flex items-center gap-1 text-[8px] font-bold text-blue-700 uppercase">
+                           <Sparkles className="size-2.5" /> Sugestão da IA
+                         </div>
+                         <p className="text-[10px] text-blue-900 leading-tight italic">
+                           "{suggestion.suggestion}"
+                         </p>
+                         <Button 
+                           variant="ghost" 
+                           size="sm" 
+                           className="h-5 px-1.5 text-[8px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50 w-full justify-start"
+                           onClick={async () => {
+                             try {
+                               await updateProfile.mutateAsync({
+                                 [f]: suggestion.suggestion,
+                                 fields_metadata: {
+                                   ...(profile.fields_metadata as any),
+                                   [f]: {
+                                     source: 'inferred',
+                                     confidence: suggestion.confidence || 'medium',
+                                     last_updated_at: new Date().toISOString()
+                                   }
+                                 }
+                               });
+                               toast.success("Sugestão aplicada!");
+                             } catch (e) {
+                               toast.error("Erro ao aplicar sugestão");
+                             }
+                           }}
+                         >
+                           Aplicar melhoria
+                         </Button>
+                       </div>
+                     )}
+                   </div>
+                 </div>
+               );
             })}
           </div>
 
