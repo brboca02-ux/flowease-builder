@@ -188,7 +188,9 @@ export interface RankedTrend {
      const t = termo.toLowerCase();
      const niche = profile?.niche || "seu nicho";
      const offer = profile?.core_offer || "sua oferta principal";
-     const isConfirmed = profile?.confirmed_fields?.includes('niche');
+      const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
+      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+      const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
      
       let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";
       let currentImpact = "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.";
@@ -199,10 +201,12 @@ export interface RankedTrend {
       let currentActionPath = "/acelera-ia";
       let currentUrgencyScore = 30;
  
-     if (matchScore > 45) {
-       currentReason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
-       currentUrgencyScore = 60;
-     }
+      if (matchScore > 45) {
+        currentReason = isProfileStrong 
+          ? `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`
+          : `Sinal identificado como relevante para seu nicho de ${niche}, mas a precisão total depende da confirmação da sua oferta.`;
+        currentUrgencyScore = isProfileStrong ? 60 : 45;
+      }
  
      if (t.includes("bloqueio") || t.includes("sisbajud")) {
        currentProblem = `Nova onda de bloqueios judiciais via SisbaJud detectada no nicho de ${niche}.`;
@@ -246,10 +250,19 @@ export interface RankedTrend {
        currentUrgencyScore = 90;
      }
  
-       if (!isConfirmed && profile?.is_adapted === false) {
-         currentProblem = "[Genérico] " + currentProblem;
-         currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
-       }
+        if (!isProfileStrong) {
+          if (profile?.is_adapted === false) {
+            currentProblem = "[Genérico] " + currentProblem;
+            currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+            currentAction = "Confirmar Perfil";
+            currentActionPath = "/perfil";
+          } else if (!isOfferConfirmed) {
+            currentProblem = "[Precisão Parcial] " + currentProblem;
+            currentReason = "Sinal relevante para o nicho, mas sua oferta principal ainda não foi confirmada.";
+            currentAction = "Refinar Oferta";
+            currentActionPath = "/perfil";
+          }
+        }
  
        if (coverage && coverage.status === "weak") {
          currentReason += " (Contexto semântico reduzido para este nicho)";
