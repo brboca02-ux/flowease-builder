@@ -123,37 +123,37 @@ const WORLDS = [
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
- function AgendaLayout() {
-   const { user, loading, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
-   const navigate = useNavigate();
-   const location = useLocation();
-   const { data: profile } = useProfile();
- 
-   // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
-   useGlobalRealtimeSync();
- 
-   if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
-     return (
-       <div className="grid min-h-screen place-items-center bg-background">
-         <div className="flex flex-col items-center gap-4 text-center">
-           <div className="relative">
-             <div className="size-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
-             <div className="absolute inset-0 flex items-center justify-center">
-               <Sparkles className="size-5 text-primary animate-pulse" />
-             </div>
-           </div>
-           <div className="space-y-1">
-             <p className="text-sm font-bold uppercase tracking-widest text-foreground">
-               {bootstrapStage === "creating_profile" ? "Preparando seu ambiente" : "Autenticando"}
-             </p>
-             <p className="text-xs text-muted-foreground">
-               {bootstrapStage === "creating_profile" ? "Garantindo que tudo esteja pronto para você..." : "Validando acesso..."}
-             </p>
-           </div>
-         </div>
-       </div>
-     );
-   }
+  function AgendaLayout() {
+    const { user, loading, authStatus, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { data: profile } = useProfile();
+  
+    // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
+    useGlobalRealtimeSync();
+  
+    if (authStatus === "loading" || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+      return (
+        <div className="grid min-h-screen place-items-center bg-background">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="relative">
+              <div className="size-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Sparkles className="size-5 text-primary animate-pulse" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold uppercase tracking-widest text-foreground">
+                {bootstrapStage === "creating_profile" ? "Preparando seu ambiente" : "Autenticando"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {bootstrapStage === "creating_profile" ? "Garantindo que tudo esteja pronto para você..." : "Validando acesso..."}
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
    if (bootstrapStage === "failed") {
      return (
