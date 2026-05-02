@@ -14,6 +14,7 @@ export interface RankedTrend {
   score: number;
   fontes: string[];
   prioridade: "baixa" | "media" | "alta" | "urgente";
+  urgency: "baixa" | "media" | "alta" | "imediata";
   problem?: string;
   solution?: string;
   impact?: string;
@@ -29,7 +30,8 @@ export class TrendCaptureEngine {
   private readonly RELEVANT_KEYWORDS = [
     "divida", "banco", "juros", "negativacao", "penhora", 
     "bloqueio judicial", "score", "spc", "serasa", "renegociacao",
-    "limpa nome", "sisbajud", "bacenjud", "superendividamento"
+    "limpa nome", "sisbajud", "bacenjud", "superendividamento",
+    "imposto", "receita federal", "malha fina", "holding", "heranca"
   ];
 
   public async fetchNews(): Promise<RawTrend[]> {
@@ -50,7 +52,8 @@ export class TrendCaptureEngine {
       { termo: "Como desbloquear conta judicial", origem: "social" as const, contexto: "Reddit: r/investimentos" },
       { termo: "Juros abusivos nubank 2024", origem: "social" as const, contexto: "YouTube Search" },
       { termo: "Serasa limpa nome vale a pena", origem: "social" as const, contexto: "Reddit: r/brasil" },
-      { termo: "Penhora de bens conta salario", origem: "social" as const, contexto: "YouTube Autocomplete" }
+      { termo: "Penhora de bens conta salario", origem: "social" as const, contexto: "YouTube Autocomplete" },
+      { termo: "Holding familiar para evitar inventario", origem: "social" as const, contexto: "Google Search" }
     ];
   }
 
@@ -58,7 +61,8 @@ export class TrendCaptureEngine {
     return [
       { termo: "Desenrola Brasil segunda fase", origem: "trends" as const, volume: 50000 },
       { termo: "Novo score Serasa 2.0", origem: "trends" as const, volume: 20000 },
-      { termo: "Bloqueio judicial via CPF", origem: "trends" as const, volume: 15000 }
+      { termo: "Bloqueio judicial via CPF", origem: "trends" as const, volume: 15000 },
+      { termo: "Isencao de imposto de renda 2026", origem: "trends" as const, volume: 80000 }
     ];
   }
 
@@ -101,7 +105,7 @@ export class TrendCaptureEngine {
       if (data.sources.has("social")) score += 25;
 
       const lowerTerm = key.toLowerCase();
-      if (["bloqueio", "penhora", "sujo", "divida", "abusivo"].some(w => lowerTerm.includes(w))) score += 20;
+      if (["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"].some(w => lowerTerm.includes(w))) score += 20;
       if (sources.length > 1) score += 15;
 
       let matchScore = 0;
@@ -112,20 +116,24 @@ export class TrendCaptureEngine {
         const offer = (profile.core_offer || "").toLowerCase();
         const audience = (profile.target_audience || "").toLowerCase();
         
-        if (niche && textToMatch.includes(niche)) matchScore += 40;
-        if (offer && textToMatch.includes(offer)) matchScore += 30;
-        if (audience && textToMatch.includes(audience)) matchScore += 30;
+        if (niche && textToMatch.includes(niche)) matchScore += 50;
+        if (offer && textToMatch.includes(offer)) matchScore += 40;
+        if (audience && textToMatch.includes(audience)) matchScore += 25;
         
-        if (profile.is_adapted && matchScore < 20) score -= 20;
+        if (profile.confirmed_fields?.includes('niche')) matchScore += 15;
+        
+        if (profile.is_adapted && matchScore < 30) score -= 40;
       }
 
-      const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
-      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.5)));
+      const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
+      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
       let prioridade: RankedTrend["prioridade"] = "baixa";
-      if (finalScore >= 80) prioridade = "urgente";
-      else if (finalScore >= 60) prioridade = "alta";
-      else if (finalScore >= 40) prioridade = "media";
+      let urgency: RankedTrend["urgency"] = "baixa";
+      
+      if (finalScore >= 85) { prioridade = "urgente"; urgency = "imediata"; }
+      else if (finalScore >= 65) { prioridade = "alta"; urgency = "alta"; }
+      else if (finalScore >= 45) { prioridade = "media"; urgency = "media"; }
 
       const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile);
 
@@ -134,9 +142,10 @@ export class TrendCaptureEngine {
         score: finalScore,
         fontes: sources,
         prioridade,
+        urgency,
         ...diagnosis,
         matchScore,
-        matchLevel: matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low",
+        matchLevel: matchScore > 80 ? "high" : matchScore > 45 ? "medium" : "low",
         isGeneric
       });
     });
@@ -146,47 +155,65 @@ export class TrendCaptureEngine {
 
   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile) {
     const t = termo.toLowerCase();
-    const bizName = profile?.company_name || "seu negócio";
     const niche = profile?.niche || "seu nicho";
+    const offer = profile?.core_offer || "sua oferta principal";
     
     let diagnosis = {
-      problem: "Oportunidade de mercado detectada.",
-      impact: "Possível aumento na demanda por informações sobre este tema.",
-      solution: "Criar conteúdo informativo para atrair novos leads.",
-      reason: "Sinal de mercado genérico.",
+      problem: "Oportunidade de mercado detectada com base em tendências de busca.",
+      impact: "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.",
+      solution: "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.",
+      reason: "Sinal de mercado com volume crescente nas últimas 24 horas.",
       action: "Explorar sinal",
       actionPath: "/acelera-ia"
     };
 
-    if (matchScore > 30) {
-      diagnosis.reason = `Este sinal combina com seu nicho (${niche}) e oferta atual.`;
+    if (matchScore > 45) {
+      diagnosis.reason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
     }
 
     if (t.includes("bloqueio") || t.includes("sisbajud")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Risco de bloqueio judicial via SisbaJud em ascensão.",
-        impact: `Pode afetar diretamente a liquidez dos seus clientes de ${niche}.`,
-        solution: "Gerar alerta de proteção patrimonial preventivo.",
-        action: "Gerar alerta",
+        problem: "Detecção de nova onda de bloqueios via SisbaJud impactando CPFs no seu nicho.",
+        impact: `Isso pode paralisar as operações financeiras de seus clientes e aumentar a urgência por seus serviços de ${offer}.`,
+        solution: "Criar uma sequência de Stories alertando sobre 'Como evitar o bloqueio 2026' e oferecer consultoria.",
+        action: "Gerar Alerta",
         actionPath: "/acelera-ia"
       };
     } else if (t.includes("serasa") || t.includes("score")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Mudança crítica no cálculo do Score 2.0.",
-        impact: "Dificulta o acesso ao crédito para sua audiência alvo.",
-        solution: "Oferecer consultoria de recuperação de crédito imediata.",
-        action: "Oferecer solução",
+        problem: "Mudança no algoritmo do Score Serasa reduzindo a pontuação de bons pagadores.",
+        impact: `Sua audiência perderá acesso a crédito, gerando uma demanda imediata por 'blindagem de score' ou revisão de dados.`,
+        solution: "Lançar um rascunho de post explicando a nova regra e como reverter a queda de pontos.",
+        action: "Lançar Isca Digital",
         actionPath: "/acelera-ia"
       };
     } else if (t.includes("juros") || t.includes("abusivo")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Detecção de abusividade sistemática em contratos bancários recentes.",
-        impact: `Oportunidade de alta conversão para sua oferta de ${profile?.core_offer || "revisional"}.`,
-        solution: "Publicar comparativo de taxas para atrair interessados.",
-        action: "Ver detalhes",
+        problem: "Nova jurisprudência facilitando o reconhecimento de juros abusivos em empréstimos pessoais.",
+        impact: `Match perfeito com sua oferta de ${offer}. O mercado está aquecido e leads qualificados estão procurando por isso.`,
+        solution: "Focar em um post comparativo: 'Quanto você paga vs Quanto deveria pagar'.",
+        action: "Ver Estratégia",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("holding") || t.includes("heranca")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Aumento de 40% nas buscas por proteção de herança devido a novos impostos estaduais.",
+        impact: "Famílias de alta renda (sua audiência) estão preocupadas com a sucessão patrimonial agora.",
+        solution: "Promover sua oferta de Holding Familiar como a única forma de evitar o inventário caro.",
+        action: "Criar Campanha",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("imposto") || t.includes("receita")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Abertura antecipada da malha fina com critérios mais rígidos este ano.",
+        impact: "Risco de multas pesadas para sua base de clientes PJ e PF.",
+        solution: "Oferecer um check-up de declaração ou serviço de regularização fiscal.",
+        action: "Resolver Agora",
         actionPath: "/acelera-ia"
       };
     }

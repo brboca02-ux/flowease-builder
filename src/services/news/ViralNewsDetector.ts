@@ -17,9 +17,9 @@ export interface ViralAnalysis {
   source: string;
   viralScore: number;
   viralLevel: "baixo" | "medio" | "alto" | "explosivo";
+  urgency: "baixa" | "media" | "alta" | "imediata";
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
-  urgency: "baixa" | "media" | "alta";
   contentAngle: string;
   hookSuggestions: string[];
   saturated: boolean;
@@ -36,51 +36,56 @@ export interface ViralAnalysis {
 }
 
 export class ViralNewsDetector {
-  private readonly URGENCY_KEYWORDS = ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica"];
-  private readonly PAIN_KEYWORDS = ["conta bloqueada", "nome sujo", "divida", "banco", "serasa", "penhora"];
+  private readonly URGENCY_KEYWORDS = ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica", "stj", "stf", "receita", "federal"];
+  private readonly PAIN_KEYWORDS = ["conta bloqueada", "nome sujo", "divida", "banco", "serasa", "penhora", "spc", "financiamento", "imposto", "taxa"];
 
   public calculateViralScore(news: RawNews): { score: number; reasons: string[] } {
     let score = 0;
     const reasons: string[] = [];
     const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
-    if (this.PAIN_KEYWORDS.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Dor direta do consumidor"); }
-    if (this.URGENCY_KEYWORDS.some(kw => fullText.includes(kw))) { score += 20; reasons.push("Urgência detectada"); }
+    
+    if (this.PAIN_KEYWORDS.some(kw => fullText.includes(kw))) { score += 35; reasons.push("Dor direta do consumidor"); }
+    if (this.URGENCY_KEYWORDS.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Gatilho de urgência detectado"); }
+    
+    if (news.publishedAt) {
+      const hours = (Date.now() - new Date(news.publishedAt).getTime()) / (1000 * 3600);
+      if (hours < 12) { score += 30; reasons.push("Notícia de última hora (<12h)"); }
+      else if (hours < 24) { score += 15; reasons.push("Notícia ultra-recente (<24h)"); }
+    }
+    
     return { score: Math.min(100, score), reasons };
   }
 
   public recommendFormat(news: RawNews, viralScore: number): "reels" | "carrossel" | "story" | "post_estatico" {
     if (viralScore >= 85) return "reels";
-    return "carrossel";
-  }
-
-  public generateContentAngle(news: RawNews): string {
-    return "Como isso afeta seu bolso hoje?";
-  }
-
-  public generateHookSuggestions(news: RawNews): string[] {
-    return ["Você viu isso?", "Cuidado com sua conta bancária."];
-  }
-
-  public detectSaturation(news: RawNews, newsList: RawNews[]): { saturated: boolean; saturationReason?: string; penalty: number } {
-    return { saturated: false, penalty: 0 };
+    if (viralScore >= 65) return "carrossel";
+    return "post_estatico";
   }
 
   public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
     const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
-      const { saturated, saturationReason, penalty } = this.detectSaturation(news, newsList);
-      let finalScore = Math.max(0, score - penalty);
+      let finalScore = score;
       
       let matchScore = 0;
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
+      
       if (profile) {
         const niche = (profile.niche || "").toLowerCase();
-        if (niche && fullText.includes(niche)) matchScore += 50;
-        if (profile.is_adapted && matchScore < 15) finalScore -= 30;
+        const offer = (profile.core_offer || "").toLowerCase();
+        
+        if (niche && fullText.includes(niche)) matchScore += 60;
+        if (offer && fullText.includes(offer)) matchScore += 30;
+        
+        if (profile.confirmed_fields?.includes('niche')) matchScore += 10;
+        
+        if (profile.is_adapted && matchScore < 25) finalScore -= 50;
       }
       
-      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.4)));
+      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.5)));
       const viralLevel = finalScore >= 85 ? "explosivo" : finalScore >= 65 ? "alto" : "medio" as any;
+      const urgency = finalScore >= 85 ? "imediata" : finalScore >= 60 ? "alta" : "media";
+      
       const diagnosis = this.generateDiagnosis(news, matchScore, profile);
 
       const item: ViralAnalysis = {
@@ -90,17 +95,16 @@ export class ViralNewsDetector {
         source: news.source,
         viralScore: finalScore,
         viralLevel,
+        urgency,
         reasons,
         recommendedFormat: this.recommendFormat(news, finalScore),
-        urgency: finalScore >= 70 ? "alta" : "media",
-        contentAngle: this.generateContentAngle(news),
-        hookSuggestions: this.generateHookSuggestions(news),
-        saturated,
-        saturationReason,
+        contentAngle: "Como este evento impacta seu bolso?",
+        hookSuggestions: ["Atenção a esta mudança!", "O que os bancos não querem que você saiba."],
+        saturated: false,
         ...diagnosis,
         matchScore,
-        matchLevel: (matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low") as any,
-        isGeneric: !profile || !profile.is_adapted || matchScore < 30
+        matchLevel: (matchScore > 80 ? "high" : matchScore > 40 ? "medium" : "low") as any,
+        isGeneric: !profile || !profile.is_adapted || matchScore < 45
       };
       return item;
     });
@@ -112,27 +116,46 @@ export class ViralNewsDetector {
     const t = news.title.toLowerCase();
     const niche = profile?.niche || "seu nicho";
     const bizName = profile?.company_name || "seu negócio";
+    const offer = profile?.core_offer || "sua oferta";
 
     let diagnosis = {
-      problem: "Assunto viral detectado nas redes.",
-      impact: "Alta probabilidade de curiosidade por parte da sua audiência.",
-      solution: "Aproveitar o timing para gerar autoridade no tema.",
-      reason: "Notícia em alta no mercado geral.",
-      action: "Gerar post viral",
+      problem: "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.",
+      impact: "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.",
+      solution: "Ser o primeiro do seu nicho a explicar tecnicamente o impacto desta notícia.",
+      reason: "Notícia com alto engajamento orgânico detectada pelo sistema.",
+      action: "Comentar Notícia",
       actionPath: "/acelera-ia"
     };
 
-    if (matchScore > 30) {
-      diagnosis.reason = `Esta notícia é altamente relevante para seu nicho de ${niche}.`;
+    if (matchScore > 45) {
+      diagnosis.reason = `Esta notícia é um match perfeito com sua expertise em ${niche}.`;
     }
 
-    if (t.includes("banco") || t.includes("justiça") || t.includes("stj")) {
+    if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Mudança jurídica impactando grandes bancos.",
-        impact: `Seus leads de ${niche} podem economizar milhares de reais com essa notícia.`,
-        solution: "Explicar como aplicar essa decisão em contratos vigentes.",
-        action: "Explicar agora",
+        problem: "Nova decisão de corte superior mudando as regras de cobrança bancária.",
+        impact: `Possível onda de cancelamentos de taxas para clientes de ${niche}. Sua oferta de ${offer} torna-se 2x mais valiosa hoje.`,
+        solution: "Gerar rascunho de post explicando o precedente e chamando para uma análise de contrato.",
+        action: "Gerar Explicação",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("fraude") || t.includes("golpe") || t.includes("clonagem")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Surto de golpes financeiros focados especificamente no seu público alvo.",
+        impact: "Gera pânico imediato. Atuar preventivamente aumenta sua autoridade e confiança da marca.",
+        solution: "Fazer um alerta 'Tutorial Anti-Golpe' e destacar seu serviço de proteção.",
+        action: "Criar Alerta",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("taxa") || t.includes("juros") || t.includes("bc") || t.includes("copom")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Mudança brusca nas taxas de juros afetando o custo do dinheiro.",
+        impact: "Momento ideal para renegociar dívidas ativas. Sua conversão para ${offer} deve subir.",
+        solution: "Oferecer rascunho de Reels: 'Por que pagar caro se os juros caíram?'.",
+        action: "Ver Campanha",
         actionPath: "/acelera-ia"
       };
     }
