@@ -186,18 +186,21 @@ export function ProfileConfirmationOverlay() {
                            className="h-5 px-1.5 text-[8px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50 w-full justify-start"
                            onClick={async () => {
                              try {
-                               await updateProfile.mutateAsync({
-                                 [f]: suggestion.suggestion,
-                                 fields_metadata: {
-                                   ...(profile.fields_metadata as any),
-                                   [f]: {
-                                     source: 'inferred',
-                                     confidence: suggestion.confidence || 'medium',
-                                     last_updated_at: new Date().toISOString()
-                                   }
-                                 }
-                               });
-                               toast.success("Sugestão aplicada!");
+                                await updateProfile.mutateAsync({
+                                  [f]: suggestion.suggestion,
+                                  fields_metadata: {
+                                    ...(profile.fields_metadata as any),
+                                    [f]: {
+                                      source: 'inferred',
+                                      confidence: suggestion.confidence || 'medium',
+                                      last_updated_at: new Date().toISOString()
+                                    }
+                                  },
+                                  // Explicitly ensure it stays unconfirmed and not adapted
+                                  confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== f),
+                                  is_adapted: false
+                                });
+                                toast.success("Sugestão aplicada! Por favor, revise e confirme.");
                              } catch (e) {
                                toast.error("Erro ao aplicar sugestão");
                              }
