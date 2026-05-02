@@ -9,7 +9,8 @@ import { twMerge } from "tailwind-merge";
   * Validates if a string is a safe internal application path.
   * Prevents Open Redirect vulnerabilities by blocking external URLs and protocol-relative URLs.
   */
- export function isSafePath(path: string | null | undefined): boolean {
+ export function isSafePath(path: any): boolean {
+  if (typeof path !== "string") return false;
    if (!path) return true;
    // Protocol-relative URLs like "//evil.com" are dangerous
    if (path.startsWith('//')) return false;
