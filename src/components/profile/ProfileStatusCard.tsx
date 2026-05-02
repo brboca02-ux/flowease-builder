@@ -1,0 +1,141 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+
+interface ContentProfileRow {
+  user_id: string;
+  profile_completeness: number | null;
+  pending_fields: string[] | null;
+  profile_status: string | null;
+  profile_source: string | null;
+  site_url: string | null;
+  company_name: string | null;
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  site_url: "URL do site",
+  description: "Descrição",
+  company_name: "Nome da empresa",
+  niche: "Nicho",
+  target_audience: "Público-alvo",
+  voice_tone: "Tom de voz",
+  core_offer: "Oferta principal",
+};
+
+export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
+  const { user, bootstrapStage } = useAuth();
+  const [profile, setProfile] = useState<ContentProfileRow | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      if (!user) return;
+      setLoading(true);
+      const { data } = await supabase
+        .from("user_content_profile")
+        .select("user_id, profile_completeness, pending_fields, profile_status, profile_source, site_url, company_name")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!cancelled) {
+        setProfile(data as ContentProfileRow | null);
+        setLoading(false);
+      }
+    }
+    if (bootstrapStage === "ready") void load();
+    return () => { cancelled = true; };
+  }, [user, bootstrapStage]);
+
+  if (loading || bootstrapStage !== "ready") {
+    return (
+      <Card>
+        <CardContent className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando seu perfil...
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <Card>
+        <CardContent className="flex items-center gap-2 py-6 text-sm">
+          <AlertCircle className="h-4 w-4 text-amber-500" />
+          Perfil ainda não configurado.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const completeness = profile.profile_completeness ?? 0;
+  const pending = profile.pending_fields ?? [];
+  const isComplete = completeness >= 80;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              {isComplete ? (
+                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              ) : (
+                <AlertCircle className="h-5 w-5 text-amber-500" />
+              )}
+              Status do Perfil
+            </CardTitle>
+            <CardDescription>
+              {profile.company_name || "Meu Negócio"} ·{" "}
+              <Badge variant="outline" className="ml-1">
+                {profile.profile_source || "manual"}
+              </Badge>
+            </CardDescription>
+          </div>
+          {onEdit && (
+            <Button size="sm" variant="outline" onClick={onEdit}>
+              {isComplete ? "Revisar" : "Completar"}
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+            <span>Completude</span>
+            <span className="font-medium">{completeness}%</span>
+          </div>
+          <Progress value={completeness} />
+        </div>
+
+        {pending.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
+              Campos pendentes ({pending.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {pending.map((f) => (
+                <Badge key={f} variant="secondary" className="text-xs">
+                  {FIELD_LABELS[f] || f}
+                </Badge>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Você pode usar o app normalmente — complete depois quando quiser.
+            </p>
+          </div>
+        )}
+
+        {pending.length === 0 && isComplete && (
+          <p className="text-xs text-muted-foreground">
+            Perfil completo. Você pode revisar ou enriquecer importando seu site.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
