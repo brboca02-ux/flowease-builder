@@ -1,14 +1,27 @@
- import { useState } from "react";
+  import { useState, useEffect } from "react";
  import { TrendingUp, Radio, Zap, ArrowRight, Brain, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
- import { Card } from "@/components/ui/card";
+  import { Card, CardContent } from "@/components/ui/card";
  import { Button } from "@/components/ui/button";
  import { Badge } from "@/components/ui/badge";
- import { useTrendingTermSignals, useViralNews, useTrendItems } from "@/lib/agenda-api";
+  import { useTrendingTermSignals, useViralNews, useTrendItems, CATEGORY_META } from "@/lib/agenda-api";
  import { cn } from "@/lib/utils";
  import { toast } from "sonner";
  import { useNavigate } from "@tanstack/react-router";
+  import { Input } from "@/components/ui/input";
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  import { X, Filter } from "lucide-react";
  
  type InsightType = "educational" | "strategic" | "opportunity" | "authority";
+
+  interface InsightFilters {
+    origin: string;
+    category: string;
+    service: string;
+    minScore: number;
+    type: string;
+  }
+
+  const PERSISTENCE_KEY = "infinda_insights_filters_v2";
  
  export default function Insights() {
    const navigate = useNavigate();
@@ -16,10 +29,44 @@
    const { data: viralNews, isLoading: loadingViral } = useViralNews();
    const { data: trendItems, isLoading: loadingTrends } = useTrendItems();
  
-   const [filterType, setFilterType] = useState<InsightType | "all">("all");
+    const [filters, setFilters] = useState<InsightFilters>(() => {
+      const saved = localStorage.getItem(PERSISTENCE_KEY);
+      return saved ? JSON.parse(saved) : {
+        origin: "all",
+        category: "all",
+        service: "all",
+        minScore: 0,
+        type: "all"
+      };
+    });
+
+    useEffect(() => {
+      localStorage.setItem(PERSISTENCE_KEY, JSON.stringify(filters));
+    }, [filters]);
+
+    const clearFilters = () => {
+      setFilters({
+        origin: "all",
+        category: "all",
+        service: "all",
+        minScore: 0,
+        type: "all"
+      });
+    };
+
+    const filterItems = (items: any[] | undefined, origin: string) => {
+      if (!items) return [];
+      return items.filter(item => {
+        const matchesOrigin = filters.origin === "all" || origin === filters.origin;
+        const score = item.score || item.viralScore || item.dopamine_score || 0;
+        const matchesScore = score >= filters.minScore;
+        // Adicionar outros critérios conforme necessário
+        return matchesOrigin && matchesScore;
+      });
+    };
  
    const handleSendToDraft = (item: any) => {
-     const title = item.termo || item.title || "Insight de Presença Digital";
+      const title = item.termo || item.title || "Insight de Presença Digital";
      const context = item.contexto || item.summary || item.contentAngle || "";
      const source = item.origem || item.source || "TrendHub";
      
@@ -32,12 +79,20 @@
        title,
        context,
        source,
-       type: filterType === "all" ? "strategic" : filterType
+        type: filters.type === "all" ? "strategic" : filters.type,
+        metadata: {
+          filters_at_capture: filters,
+          score: item.score || item.viralScore || item.dopamine_score || 0
+        }
      }));
      
      toast.success("Insight enviado para o Motor de Conteúdo!");
    };
  
+    const filteredRanked = filterItems(rankedTrends, "trends");
+    const filteredViral = filterItems(viralNews, "viral");
+    const filteredMarket = filterItems(trendItems, "market");
+
    return (
      <div className="mx-auto w-full max-w-7xl space-y-8 p-6">
        <header className="flex flex-col gap-2">
@@ -50,6 +105,66 @@
          <p className="text-muted-foreground">Sinais estratégicos capturados para guiar sua produção de conteúdo.</p>
        </header>
  
+        {/* Seção de Filtros */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
+                <Filter className="size-4" /> Filtros de Inteligência
+              </div>
+              {(filters.origin !== "all" || filters.minScore > 0) && (
+                <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs gap-1">
+                  <X className="size-3" /> Limpar Filtros
+                </Button>
+              )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground">Origem</label>
+                <Select value={filters.origin} onValueChange={(v) => setFilters(f => ({ ...f, origin: v }))}>
+                  <SelectTrigger className="h-9 bg-background">
+                    <SelectValue placeholder="Todas as origens" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas as origens</SelectItem>
+                    <SelectItem value="trends">Google Trends</SelectItem>
+                    <SelectItem value="viral">Oportunidades Virais</SelectItem>
+                    <SelectItem value="market">Análise de Mercado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground">Categoria Editorial</label>
+                <Select value={filters.category} onValueChange={(v) => setFilters(f => ({ ...f, category: v }))}>
+                  <SelectTrigger className="h-9 bg-background">
+                    <SelectValue placeholder="Todas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas</SelectItem>
+                    {Object.entries(CATEGORY_META).map(([key, meta]) => (
+                      <SelectItem key={key} value={key}>{meta.emoji} {meta.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground">Score Mínimo</label>
+                <Input 
+                  type="number" 
+                  value={filters.minScore} 
+                  onChange={e => setFilters(f => ({ ...f, minScore: Number(e.target.value) }))}
+                  className="h-9 bg-background"
+                />
+              </div>
+              <div className="flex items-end">
+                <div className="text-[10px] font-medium text-muted-foreground bg-background px-3 py-2 rounded-md border w-full text-center">
+                  {filteredRanked.length + filteredViral.length + filteredMarket.length} resultados encontrados
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
        <div className="grid gap-8 lg:grid-cols-3">
          <section className="space-y-4">
            <div className="flex items-center gap-2">
@@ -57,14 +172,19 @@
              <h2 className="text-lg font-bold">Termos em Alta</h2>
            </div>
            <div className="space-y-3">
-             {loadingRanked ? [1,2,3].map(i => <Card key={i} className="h-24 animate-pulse bg-muted/50" />) : 
-               rankedTrends?.map((item, idx) => (
+              {loadingRanked ? [1,2,3].map(i => <Card key={i} className="h-24 animate-pulse bg-muted/50" />) :
+               filteredRanked.length === 0 ? (
+                 <div className="py-10 text-center border rounded-xl border-dashed">
+                   <p className="text-xs text-muted-foreground">Nenhum termo encontrado.</p>
+                 </div>
+               ) :
+                filteredRanked.map((item, idx) => (
                  <Card key={idx} className="group relative overflow-hidden p-4 transition-all hover:border-primary/50">
                    <div className="flex flex-col gap-2">
                      <div className="flex items-center justify-between">
                        <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score} pts</Badge>
                        <div className="flex gap-1">
-                         {item.fontes.map(f => (
+                          {item.fontes.map((f: string) => (
                            f === "trends" ? <Globe key={f} className="size-3 text-blue-500" /> :
                            f === "news" ? <TrendingUp key={f} className="size-3 text-emerald-500" /> :
                            <Users key={f} className="size-3 text-pink-500" />
@@ -88,8 +208,13 @@
              <h2 className="text-lg font-bold">Oportunidades Virais</h2>
            </div>
            <div className="space-y-4">
-             {loadingViral ? [1,2].map(i => <Card key={i} className="h-40 animate-pulse bg-muted/50" />) : 
-               viralNews?.map((item) => (
+              {loadingViral ? [1,2].map(i => <Card key={i} className="h-40 animate-pulse bg-muted/50" />) :
+               filteredViral.length === 0 ? (
+                 <div className="py-10 text-center border rounded-xl border-dashed">
+                   <p className="text-xs text-muted-foreground">Nenhuma oportunidade viral.</p>
+                 </div>
+               ) :
+                filteredViral.map((item) => (
                  <Card key={item.id} className="flex flex-col border-amber-500/20 bg-gradient-to-br from-background to-amber-500/5 p-4 transition-all hover:border-amber-500/50">
                    <div className="mb-2 flex items-start justify-between gap-2">
                      <Badge className="bg-amber-500 text-[10px] font-black uppercase tracking-wider">Score {item.viralScore}</Badge>
@@ -116,8 +241,13 @@
              <h2 className="text-lg font-bold">Mercado</h2>
            </div>
            <div className="space-y-3">
-             {loadingTrends ? [1,2,3].map(i => <Card key={i} className="h-28 animate-pulse bg-muted/50" />) : 
-               trendItems?.map((item) => (
+              {loadingTrends ? [1,2,3].map(i => <Card key={i} className="h-28 animate-pulse bg-muted/50" />) :
+               filteredMarket.length === 0 ? (
+                 <div className="py-10 text-center border rounded-xl border-dashed">
+                   <p className="text-xs text-muted-foreground">Nenhuma análise de mercado.</p>
+                 </div>
+               ) :
+                filteredMarket.map((item) => (
                  <Card key={item.id} className="p-4 transition-all hover:border-primary/50">
                    <div className="flex flex-col gap-2">
                      <div className="flex items-center justify-between">
