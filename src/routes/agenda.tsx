@@ -24,6 +24,7 @@ import {
    RefreshCw,
 } from "lucide-react";
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
+import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
 
 export const Route = createFileRoute("/agenda")({
   head: () => ({
@@ -133,6 +134,9 @@ const WORLDS = [
 
   return (
     <div className="flex h-screen flex-col bg-background">
+      {/* Chamada inteligente para completar perfil (Banner + Modal) */}
+      <ProfileCompletionCall />
+
       {isAnonymous && (
         <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20">
           ✨ Modo visitante ativo — alterações salvas neste dispositivo. 

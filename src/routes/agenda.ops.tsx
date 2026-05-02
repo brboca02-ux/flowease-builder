@@ -46,6 +46,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { calculateCompleteness } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
@@ -80,6 +81,7 @@ function OpsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(search.tab);
   const [data, setData] = useState<HealthData | null>(null);
+  const { data: contentProfile } = useContentProfile();
 
   useEffect(() => {
     getHealthDashboardData().then(setData).catch(console.error);
@@ -373,6 +375,9 @@ function ContentProfileSection() {
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const [companyName, setCompanyName] = useState("");
+  const [coreOffer, setCoreOffer] = useState("");
+  const [primaryCta, setPrimaryCta] = useState("");
   const [niche, setNiche] = useState("");
   const [voice, setVoice] = useState("");
   const [audience, setAudience] = useState("");
@@ -390,6 +395,9 @@ function ContentProfileSection() {
 
    useEffect(() => {
      if (contentProfile) {
+        setCompanyName(contentProfile.company_name ?? "");
+        setCoreOffer(contentProfile.core_offer ?? "");
+        setPrimaryCta(contentProfile.primary_cta ?? "");
        setNiche(contentProfile.niche ?? "");
        setVoice(contentProfile.voice_tone ?? "");
        setAudience(contentProfile.target_audience ?? "");
@@ -407,15 +415,33 @@ function ContentProfileSection() {
 
   async function saveContent() {
     try {
-      await updateContent.mutateAsync({
+      const updatedData = {
+        company_name: companyName || null,
+        core_offer: coreOffer || null,
+        primary_cta: primaryCta || null,
         niche: niche || null,
         voice_tone: voice || null,
+        communication_tone: voice || null, // Sync voice/communication tone
         target_audience: audience || null,
         site_url: siteUrl || null,
         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+      };
+
+      const { completeness, pendingFields } = calculateCompleteness({
+        ...contentProfile,
+        ...updatedData,
+      } as any);
+
+      await updateContent.mutateAsync({
+        ...updatedData,
+        profile_completeness: completeness,
+        pending_fields: pendingFields,
+        profile_status: completeness >= 80 ? 'active' : 'pending_review',
       });
+
       toast.success("Perfil de conteúdo salvo");
+      setRefreshKey(prev => prev + 1);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -497,6 +523,10 @@ function ContentProfileSection() {
        )}
       <div className="space-y-3">
         <div className="space-y-1.5">
+          <Label htmlFor="company">Nome do Negócio / Produto</Label>
+          <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: DSV Soluções" />
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="site">URL do seu site</Label>
           <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
         </div>
@@ -511,6 +541,14 @@ function ContentProfileSection() {
         <div className="space-y-1.5">
           <Label htmlFor="aud" className="flex items-center gap-2">Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}</Label>
           <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="offer">Oferta Principal (O que você vende?)</Label>
+          <Textarea id="offer" rows={2} value={coreOffer} onChange={(e) => setCoreOffer(e.target.value)} placeholder="Ex: Consultoria em automação de processos..." />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cta">CTA Primário (Ação desejada)</Label>
+          <Input id="cta" value={primaryCta} onChange={(e) => setPrimaryCta(e.target.value)} placeholder="Ex: Agende uma demonstração gratuita" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="sig">Assinaturas</Label>
