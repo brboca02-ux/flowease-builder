@@ -1,3 +1,4 @@
+import { handleSingleQuery } from "@/lib/supabase-utils";
 // Webhook callback do Make.com após publicar no Instagram.
 // Payload esperado: { post_id, status: 'posted'|'error', instagram_url?, error? }
 // Verifica HMAC SHA-256 do body com MAKE_WEBHOOK_SECRET.
@@ -67,32 +68,25 @@ export const Route = createFileRoute("/api/public/hooks/make-callback")({
         });
 
         // Lê post p/ obter user_id (necessário p/ post_events)
-        const { data: posts, error: pErr } = await admin
+        const lookupQuery = admin
           .from("instagram_posts")
           .select("user_id, status")
-          .eq("id", parsed.post_id);
+          .eq("id", parsed.post_id)
+          .maybeSingle();
 
-        if (pErr) {
-          console.error("[make-callback] Erro ao buscar post:", pErr);
-          return new Response(
-            JSON.stringify({ error: "Database error" }),
-            { status: 500, headers: { "Content-Type": "application/json" } },
-          );
-        }
+        const post = await handleSingleQuery<any>(lookupQuery, {
+          table: "instagram_posts",
+          operation: "select",
+          filter: `id=${parsed.post_id}`,
+          origin: "make-callback"
+        }).catch(() => null);
 
-        if (!posts || posts.length === 0) {
+        if (!post) {
           return new Response(
-            JSON.stringify({ error: "Post not found" }),
+            JSON.stringify({ error: "Post not found or internal error" }),
             { status: 404, headers: { "Content-Type": "application/json" } },
           );
         }
-
-        if (posts.length > 1) {
-          console.error(`[make-callback] Múltiplos posts encontrados para ID: ${parsed.post_id}`);
-          // Continuamos com o primeiro por segurança, mas logamos o erro de integridade
-        }
-
-        const post = posts[0];
 
         if (!post) {
           return new Response(
