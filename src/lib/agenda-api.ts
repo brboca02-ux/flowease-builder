@@ -311,13 +311,18 @@ export function useContentProfile() {
     queryFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("user_content_profile")
         .select("*")
         .eq("user_id", auth.user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data as ContentProfile | null;
+      
+      return await handleSingleQuery<ContentProfile>(query, {
+        table: "user_content_profile",
+        operation: "select",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useContentProfile"
+      }, { required: false });
     },
   });
 }
@@ -328,7 +333,7 @@ export function useUpdateContentProfile() {
     mutationFn: async (patch: Partial<ContentProfile>) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("user_content_profile")
         .update(patch)
         .eq("user_id", auth.user.id)
@@ -336,15 +341,12 @@ export function useUpdateContentProfile() {
         .limit(1)
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateContentProfile] Erro ao atualizar perfil de conteúdo:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.warn(`[useUpdateContentProfile] Perfil de conteúdo não encontrado para: ${auth.user.id}`);
-        throw new Error("Perfil de conteúdo não encontrado.");
-      }
+      const data = await handleSingleQuery<ContentProfile>(query, {
+        table: "user_content_profile",
+        operation: "update",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useUpdateContentProfile"
+      });
 
       return data as ContentProfile;
     },
@@ -376,20 +378,18 @@ export function useCreateTemplate() {
     mutationFn: async (input: { name: string; caption_template: string; hashtags: string[]; post_type: PostType }) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_templates")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useCreateTemplate] Erro ao criar template:", error);
-        throw error;
-      }
+      const data = await handleSingleQuery<Template>(query, {
+        table: "post_templates",
+        operation: "insert",
+        origin: "useCreateTemplate"
+      });
 
-      if (!data) {
-        throw new Error("Falha ao criar template: nenhum dado retornado.");
-      }
       return data as Template;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["templates"] }),
