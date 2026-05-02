@@ -3,84 +3,38 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
 function createSupabaseClient() {
+  // Use import.meta.env for client-side (Vite build-time replacement)
+  // Fall back to process.env for SSR (server-side rendering)
   const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    throw new Error(
-      'Missing Supabase environment variables. Ensure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or VITE_ prefixed versions) are set in your .env file.'
-    );
+    const missing = [
+      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
+      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
+    ];
+    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Connect Supabase in Lovable Cloud.`;
+    console.error(`[Supabase] ${message}`);
+    throw new Error(message);
   }
 
-  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
-      flowType: 'pkce', // Usar PKCE para maior segurança e evitar problemas de token na URL
     }
   });
-
-  // Add logging interceptor for auth requests if in development or explicitly requested
-  if (typeof window !== 'undefined') {
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-      const url = args[0].toString();
-      if (url.includes('/auth/v1/')) {
-        const method = args[1]?.method || 'GET';
-        console.group(`[Supabase Auth] ${method} ${url.split('/auth/v1/')[1]}`);
-        
-        try {
-          if (args[1]?.body && typeof args[1].body === 'string') {
-            const body = JSON.parse(args[1].body);
-            // Sanitize sensitive data
-            const sanitizedBody = { ...body };
-            if (sanitizedBody.password) sanitizedBody.password = '***';
-            if (sanitizedBody.refresh_token) sanitizedBody.refresh_token = '***';
-            if (sanitizedBody.access_token) sanitizedBody.access_token = '***';
-            console.log('Request Payload:', sanitizedBody);
-          } else if (args[1]?.body) {
-            console.log('Request Payload (Raw):', args[1].body);
-          }
-        } catch (e) {
-          console.warn('Payload parsing failed:', e);
-        }
-
-        const response = await originalFetch(...args);
-        const clonedResponse = response.clone();
-        
-        console.log('Status:', response.status, response.statusText);
-        console.log('Headers:', Object.fromEntries(response.headers.entries()));
-        
-        if (!response.ok) {
-          try {
-            const errorBody = await clonedResponse.json();
-            console.error('Error Body:', errorBody);
-            // Check for potential double stringify in response or issues with CORS
-          } catch (e) {
-            const text = await clonedResponse.text();
-            console.error('Raw Error Body:', text);
-          }
-        }
-        
-        console.groupEnd();
-        return response;
-      }
-      return originalFetch(...args);
-    };
-  }
-
-  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
 
+// Import the supabase client like this:
+// import { supabase } from "@/integrations/supabase/client";
 export const supabase = new Proxy({} as ReturnType<typeof createSupabaseClient>, {
   get(_, prop, receiver) {
     if (!_supabase) _supabase = createSupabaseClient();
     return Reflect.get(_supabase, prop, receiver);
   },
 });
-
 
