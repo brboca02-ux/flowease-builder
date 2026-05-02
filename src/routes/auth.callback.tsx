@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertCircle } from "lucide-react";
+ import { Loader2, AlertCircle } from "lucide-react";
+ import { isSafePath } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth/callback")({
@@ -37,10 +38,7 @@ function AuthCallbackPage() {
           
             let next = params.get("next") || hashParams.get("next") || "/";
             
-            // Validation helper for callback
-            const isSafe = (url: string) => url && url.startsWith('/') && !url.startsWith('//');
-            
-            if (!isSafe(next)) {
+            if (!isSafePath(next)) {
               console.warn("[Security] Safe redirect failed in callback, falling back to home:", next);
               next = "/";
             }
