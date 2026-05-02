@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles, Radar, ScanSearch, Fingerprint, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useAnalyzeSite, useUpdateContentProfile, useSiteScanCache, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
+ import { useAnalyzeSite, useUpsertContentProfile, useSiteScanCache, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
 
 interface Props {
   current: {
@@ -53,7 +53,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const analyze = useAnalyzeSite();
-  const updateContent = useUpdateContentProfile();
+   const updateContent = useUpsertContentProfile();
   const cache = useSiteScanCache(url.trim());
 
   useEffect(() => {

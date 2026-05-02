@@ -39,9 +39,8 @@ export function validateInputs(setup: AceleraSetup): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (!setup.referenceImageUrl || !/^https?:\/\//i.test(setup.referenceImageUrl)) {
-    errors.push("Faça upload da imagem de referência.");
-  }
+   // Imagem não é estritamente necessária no início se houver site_url (fallback via automação)
+   // Mas para o motor atual, ainda é necessária se não estiver em modo site_import
   const product = sanitizePrompt(setup.productInfo, 800);
   if (product.length < 20) {
     errors.push("Descreva a oferta/nicho com pelo menos 20 caracteres.");

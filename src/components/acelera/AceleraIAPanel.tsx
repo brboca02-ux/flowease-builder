@@ -23,7 +23,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
- import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2 } from "lucide-react";
+  import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -40,7 +40,8 @@ import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
-import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
 
 // Code splitting: modais só baixam quando o usuário decide abrir.
 const PromptPreviewModal = lazy(() =>
@@ -51,10 +52,11 @@ const CreativePreviewModal = lazy(() =>
 );
 
 import {
-  useAceleraBatch,
-  type BatchSlotEvent,
-  type LayoutSpec,
-} from "@/lib/acelera-api";
+   useAceleraBatch,
+   type BatchSlotEvent,
+   type LayoutSpec,
+ } from "@/lib/acelera-api";
+ import { useContentProfile } from "@/lib/agenda-api";
 import {
   buildFinalPromptPreview,
   validateInputs,
@@ -101,7 +103,19 @@ export function AceleraIAPanel({
 
   // Setup state
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
+  const { data: contentProfile } = useContentProfile();
   const [productInfo, setProductInfo] = useState("");
+  useEffect(() => {
+    if (contentProfile && !productInfo) {
+      const info = [
+        contentProfile.niche,
+        contentProfile.target_audience,
+        contentProfile.voice_tone
+      ].filter(Boolean).join(" - ");
+      if (info) setProductInfo(info);
+    }
+  }, [contentProfile]);
+
   const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
   const [variations, setVariations] = useState<string[]>([
     "Minimalista e elegante",
@@ -134,27 +148,38 @@ export function AceleraIAPanel({
     [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer],
   );
 
-  const validation = useMemo(() => {
-    const res = validateInputs(setup);
-    
-    if (!selectedTemplate) {
-      res.errors.push("Selecione um template de design para o lote.");
-      res.ok = false;
-    }
+   const validation = useMemo(() => {
+     const res = validateInputs(setup);
+     
+     // Permitir continuar se houver productInfo mesmo que curto, se for originário de site
+     const hasSiteData = !!contentProfile?.site_url;
+     if (hasSiteData && res.errors.some(e => e.includes("20 caracteres"))) {
+       res.errors = res.errors.filter(e => !e.includes("20 caracteres"));
+       if (setup.productInfo.length < 5) {
+         res.errors.push("Aguarde a importação do site ou descreva seu produto.");
+       }
+     }
 
-    if (!renderConfig.headline) {
-      res.errors.push("Defina a Headline que será aplicada ao layout.");
-      res.ok = false;
-    }
+     if (!selectedTemplate) {
+       res.errors.push("Selecione um template de design para o lote.");
+       res.ok = false;
+     }
+ 
+     if (!renderConfig.headline) {
+       res.errors.push("Defina a Headline que será aplicada ao layout.");
+       res.ok = false;
+     }
+ 
+     // Se não usar IA, pain e offer são obrigatórios
+     if (!useAI) {
+       if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
+       if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
+       if (res.errors.length > 0) res.ok = false;
+     }
 
-    // Se não usar IA, pain e offer são obrigatórios
-    if (!useAI) {
-      if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
-      if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
-      if (res.errors.length > 0) res.ok = false;
-    }
-    return res;
-  }, [setup, useAI, selectedTemplate, renderConfig]);
+     res.ok = res.errors.length === 0;
+     return res;
+   }, [setup, useAI, selectedTemplate, renderConfig, contentProfile]);
   
   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
@@ -534,12 +559,41 @@ export function AceleraIAPanel({
               className="grid gap-4 lg:grid-cols-2"
             >
               <div className="space-y-4">
-                <ReferenceUploader
-                  imageUrl={referenceImageUrl}
-                  onChange={setReferenceImageUrl}
-                />
-                
-                {/* NOVO: Biblioteca de Templates */}
+                 <div className="space-y-4">
+                   <ReferenceUploader
+                     imageUrl={referenceImageUrl}
+                     onChange={setReferenceImageUrl}
+                   />
+
+                   {/* Bloco de Onboarding / Site Import */}
+                   {!contentProfile?.site_url && !referenceImageUrl && (
+                     <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 animate-in fade-in slide-in-from-top-2">
+                       <div className="flex items-center gap-2 mb-3">
+                         <div className="p-1.5 rounded-lg bg-amber-500/20">
+                           <Globe className="size-4 text-amber-500" />
+                         </div>
+                         <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/90">
+                           Pular preenchimento manual?
+                         </h3>
+                       </div>
+                       <p className="text-[11px] text-white/50 mb-3 leading-relaxed">
+                         Importe dados do seu site para criar um perfil automaticamente.
+                       </p>
+                       <SiteImportDialog 
+                         current={{ 
+                           niche: contentProfile?.niche || "", 
+                           voice: contentProfile?.voice_tone || "", 
+                           audience: contentProfile?.target_audience || "" 
+                         }}
+                         onApplied={() => {
+                           toast.success("Perfil importado! Os campos foram preenchidos.");
+                         }}
+                       />
+                     </div>
+                   )}
+                 </div>
+
+                 {/* NOVO: Biblioteca de Templates */}
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">1. Escolha um Template</h3>
                   <CreativeTemplateLibrary 
@@ -588,7 +642,11 @@ export function AceleraIAPanel({
                     </div>
                   </div>
                 </div>
-                <ProductInfoCard value={productInfo} onChange={setProductInfo} />
+                 <ProductInfoCard 
+                   value={productInfo} 
+                   onChange={setProductInfo} 
+                   isLoading={!productInfo && !!contentProfile?.site_url}
+                 />
               </div>
               
               <div className="space-y-4">
