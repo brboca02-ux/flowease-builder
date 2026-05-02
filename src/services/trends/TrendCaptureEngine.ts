@@ -13,8 +13,10 @@ export interface RankedTrend {
   termo: string;
   score: number;
   fontes: string[];
-  prioridade: "baixa" | "media" | "alta" | "urgente";
-  urgency: "baixa" | "media" | "alta" | "imediata";
+   prioridade: "baixa" | "media" | "alta" | "urgente" | "critica";
+   urgency: "baixa" | "media" | "alta" | "imediata" | "instantanea";
+   urgencyScore?: number;
+   impactLevel?: "operacional" | "estrategico" | "financeiro" | "reputacional";
   problem?: string;
   solution?: string;
   impact?: string;
@@ -135,7 +137,17 @@ export class TrendCaptureEngine {
       else if (finalScore >= 65) { prioridade = "alta"; urgency = "alta"; }
       else if (finalScore >= 45) { prioridade = "media"; urgency = "media"; }
 
-      const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile);
+       const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources);
+       
+       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
+       
+       let prioridade: RankedTrend["prioridade"] = "baixa";
+       let urgency: RankedTrend["urgency"] = "baixa";
+       
+       if (finalScore >= 90) { prioridade = "critica"; urgency = "instantanea"; }
+       else if (finalScore >= 75) { prioridade = "urgente"; urgency = "imediata"; }
+       else if (finalScore >= 60) { prioridade = "alta"; urgency = "alta"; }
+       else if (finalScore >= 40) { prioridade = "media"; urgency = "media"; }
 
       ranked.push({
         termo: data.trend.termo,
@@ -153,7 +165,92 @@ export class TrendCaptureEngine {
     return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
   }
 
-  private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile) {
+   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile, sources?: string[]) {
+     const t = termo.toLowerCase();
+     const niche = profile?.niche || "seu nicho";
+     const offer = profile?.core_offer || "sua oferta principal";
+     const isConfirmed = profile?.confirmed_fields?.includes('niche');
+     
+     let diagnosis = {
+       problem: "Oportunidade de mercado detectada com base em tendências de busca.",
+       impact: "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.",
+       impactLevel: "operacional" as const,
+       solution: "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.",
+       reason: "Sinal de mercado com volume crescente nas últimas 24 horas.",
+       action: "Explorar sinal",
+       actionPath: "/acelera-ia",
+       urgencyScore: 30
+     };
+ 
+     if (matchScore > 45) {
+       diagnosis.reason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
+       diagnosis.urgencyScore = 60;
+     }
+ 
+     if (t.includes("bloqueio") || t.includes("sisbajud")) {
+       diagnosis = {
+         ...diagnosis,
+         problem: `Nova onda de bloqueios judiciais via SisbaJud detectada no nicho de ${niche}.`,
+         impact: `Risco iminente de paralisação financeira para seus clientes. Impacto direto na sua conversão de ${offer}.`,
+         impactLevel: "financeiro",
+         solution: "Lançar imediatamente um alerta de 'Blindagem de Conta' e oferecer sua consultoria técnica.",
+         action: "Gerar Alerta Urgente",
+         actionPath: "/acelera-ia/gerar?template=alerta-bloqueio",
+         urgencyScore: 95
+       };
+     } else if (t.includes("serasa") || t.includes("score")) {
+       diagnosis = {
+         ...diagnosis,
+         problem: "Atualização crítica no Score Serasa 2.0 mudando critérios de aprovação de crédito.",
+         impact: `Sua audiência perderá poder de compra. Isso aumenta a dor por 'Recuperação de Crédito' vinculada a ${offer}.`,
+         impactLevel: "estrategico",
+         solution: "Criar um guia prático: 'Como o Novo Score afeta quem busca ${offer}' para capturar leads.",
+         action: "Criar Isca Digital",
+         actionPath: "/acelera-ia/gerar?template=isca-score",
+         urgencyScore: 80
+       };
+     } else if (t.includes("juros") || t.includes("abusivo")) {
+       diagnosis = {
+         ...diagnosis,
+         problem: "Precedente jurídico favorável à revisão de juros em contratos de ${niche}.",
+         impact: `Oportunidade de ouro para escalar ${offer}. O mercado está buscando exatamente essa solução agora.`,
+         impactLevel: "financeiro",
+         solution: "Publicar vídeo comparativo mostrando a economia real que o cliente terá com sua ajuda.",
+         action: "Ver Estratégia VSL",
+         actionPath: "/acelera-ia/estrategia?focus=juros-abusivos",
+         urgencyScore: 85
+       };
+     } else if (t.includes("holding") || t.includes("heranca")) {
+        diagnosis = {
+         ...diagnosis,
+         problem: "Mudança na tributação de sucessão patrimonial gerando corrida por Holdings.",
+         impact: "Famílias de alto padrão estão em busca de proteção imediata para evitar inventários caros.",
+         impactLevel: "reputacional",
+         solution: "Promover um Webinar fechado sobre 'Holding Familiar 2026' para sua base qualificada.",
+         action: "Lançar Campanha",
+         actionPath: "/acelera-ia/campanha?type=holding",
+         urgencyScore: 75
+       };
+     } else if (t.includes("imposto") || t.includes("receita")) {
+        diagnosis = {
+         ...diagnosis,
+         problem: "Intensificação da malha fina via IA da Receita Federal este mês.",
+         impact: "Risco de notificações automáticas para clientes que utilizam ${offer} de forma irregular.",
+         impactLevel: "financeiro",
+         solution: "Oferecer um 'Check-up de Conformidade' gratuito como porta de entrada para seu serviço premium.",
+         action: "Resolver Agora",
+         actionPath: "/agenda/regularizacao",
+         urgencyScore: 90
+       };
+     }
+ 
+     if (!isConfirmed && profile?.is_adapted === false) {
+       diagnosis.problem = "[Genérico] " + diagnosis.problem;
+       diagnosis.reason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+     }
+ 
+     return diagnosis;
+   }
     const t = termo.toLowerCase();
     const niche = profile?.niche || "seu nicho";
     const offer = profile?.core_offer || "sua oferta principal";
