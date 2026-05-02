@@ -12,16 +12,36 @@
    contentProfile?: Database["public"]["Tables"]["user_content_profile"]["Row"];
  }
 
+ /**
+  * Logs a bootstrap attempt failure to the database for diagnostics.
+  */
+ async function logBootstrapError(user: User, stage: string, attempt: number, error: any, traceId: string) {
+   try {
+     await supabase.from("bootstrap_logs").insert({
+       user_id: user.id,
+       stage,
+       attempt,
+       error_message: error?.message || String(error),
+       error_details: error?.details || error || {},
+       origin: "user-bootstrap.ts",
+       trace_id: traceId
+     });
+   } catch (logErr) {
+     console.error("[Bootstrap:Logger] Failed to persist log:", logErr);
+   }
+ }
+
  // Dedupe em-flight: garante que múltiplos triggers (refresh, callback, re-render,
  // múltiplos eventos auth) não disparem bootstraps concorrentes para o mesmo user.
  const inFlight = new Map<string, Promise<BootstrapResult>>();
  const succeeded = new Set<string>();
 
- async function runBootstrapInternal(user: User): Promise<BootstrapResult> {
-   const traceId = Math.random().toString(36).substring(7);
+ async function runBootstrapInternal(user: User, traceId: string, attempt: number): Promise<BootstrapResult> {
    console.log(`[Bootstrap:${traceId}] Starting for user ${user.id} (${user.email || 'anon'})`);
 
    // 1. Ensure primary 'profiles' row exists
+   let profileRow;
+   try {
    const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
      user_id: user.id,
      display_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "Usuário",
@@ -34,14 +54,20 @@
      .select("*")
      .maybeSingle();
 
-   const profileRow = await handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profileQuery, {
+   profileRow = await handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profileQuery, {
      table: "profiles",
      operation: "upsert",
      filter: `user_id=${user.id}`,
      origin: "bootstrapUserProfile:profiles"
    });
+   } catch (err) {
+     await logBootstrapError(user, "profiles_upsert", attempt, err, traceId);
+     throw err;
+   }
 
    // 2. Ensure 'user_content_profile' exists with safe defaults (idempotente via PK user_id)
+   let contentRow;
+   try {
    const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
      user_id: user.id,
      company_name: profileRow?.display_name || "Meu Negócio",
@@ -68,7 +94,7 @@
      .select("*")
      .maybeSingle();
 
-   let contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
+   contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
      table: "user_content_profile",
      operation: "upsert",
      filter: `user_id=${user.id}`,
@@ -88,6 +114,10 @@
        filter: `user_id=${user.id}`,
        origin: "bootstrapUserProfile:content_profile_refetch"
      }, { required: false });
+   }
+   } catch (err) {
+     await logBootstrapError(user, "content_profile_upsert", attempt, err, traceId);
+     throw err;
    }
 
    console.log(`[Bootstrap:${traceId}] Success for user ${user.id}`);
@@ -121,12 +151,13 @@
    if (existing) return existing;
 
    const promise = (async (): Promise<BootstrapResult> => {
+     const traceId = Math.random().toString(36).substring(7);
      const maxAttempts = 3;
      let lastErr: any = null;
 
      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
        try {
-         const result = await runBootstrapInternal(user);
+         const result = await runBootstrapInternal(user, traceId, attempt);
          succeeded.add(user.id);
          return result;
        } catch (err: any) {
