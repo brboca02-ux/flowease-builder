@@ -9,10 +9,10 @@
      expect(report.matchedThemes).toContain('judicial_defense');
    });
  
-   it('should calculate weak coverage for unknown niche', () => {
+   it('should calculate missing coverage for unknown niche', () => {
      const report = SemanticGovernance.calculateCoverage('medicina nuclear', 'venda de aparelhos');
-     expect(report.status).toBe('weak'); // weak because matchedThemes is empty but it returns 0 score which status missing if score is 0?
-     // Wait, let's check the status logic in SemanticGovernance.ts
+     expect(report.status).toBe('missing');
+     expect(report.score).toBe(0);
    });
  
    it('should find explainable terms in text', () => {
