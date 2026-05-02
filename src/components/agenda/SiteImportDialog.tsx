@@ -316,7 +316,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                      <Button 
                        key={mode}
                        variant={importMode === mode ? "default" : "outline"}
-                       size="xs"
+                        size="sm"
                        onClick={() => setImportMode(mode)}
                        className="flex-1 text-[9px] uppercase font-bold h-7"
                      >
@@ -346,7 +346,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   );
 }
 
-function DiffField({ label, old, next, accept, onToggle }: { label: string; old: string; next: string | null; accept: boolean; onToggle: (v: boolean) => void }) {
+ function DiffField({ label, old, next, accept, onToggle }: { label: string; old: string | null | undefined; next: string | null | undefined; accept: boolean; onToggle: (v: boolean) => void }) {
   if (!next) return null;
   return (
     <div className="space-y-1">
