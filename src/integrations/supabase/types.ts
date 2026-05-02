@@ -304,6 +304,42 @@ export type Database = {
         }
         Relationships: []
       }
+      bootstrap_logs: {
+        Row: {
+          attempt: number
+          created_at: string | null
+          error_details: Json | null
+          error_message: string | null
+          id: string
+          origin: string | null
+          stage: string
+          trace_id: string | null
+          user_id: string
+        }
+        Insert: {
+          attempt: number
+          created_at?: string | null
+          error_details?: Json | null
+          error_message?: string | null
+          id?: string
+          origin?: string | null
+          stage: string
+          trace_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempt?: number
+          created_at?: string | null
+          error_details?: Json | null
+          error_message?: string | null
+          id?: string
+          origin?: string | null
+          stage?: string
+          trace_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       creative_batches: {
         Row: {
           completed_jobs: number
