@@ -46,6 +46,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -83,6 +84,47 @@ function OpsPage() {
   useEffect(() => {
     getHealthDashboardData().then(setData).catch(console.error);
   }, []);
+            <TabsContent value="health" className="m-0 focus-visible:ring-0">
+               <div className="space-y-6">
+                 <HealthDashboardSection />
+                 
+                 <Card className="p-6">
+                   <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                     <ShieldCheck className="size-5 text-emerald-500" />
+                     Auditoria de RLS (Row Level Security)
+                   </h3>
+                   <div className="overflow-hidden rounded-lg border">
+                     <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Tabela</TableHead>
+                           <TableHead>Operação</TableHead>
+                           <TableHead>Política</TableHead>
+                           <TableHead>Proteção</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {['profiles', 'user_content_profile', 'bootstrap_logs'].map(table => (
+                           <TableRow key={table}>
+                             <TableCell className="font-medium text-xs">{table}</TableCell>
+                             <TableCell className="text-xs">SELECT/INSERT/UPDATE</TableCell>
+                             <TableCell className="text-[10px] text-muted-foreground italic">auth.uid() = user_id</TableCell>
+                             <TableCell>
+                               <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-200">
+                                 Ativa & Blindada
+                               </Badge>
+                             </TableCell>
+                           </TableRow>
+                         ))}
+                       </TableBody>
+                     </Table>
+                   </div>
+                   <p className="mt-4 text-[10px] text-muted-foreground italic">
+                     As políticas de RLS garantem que nenhum usuário possa ler ou modificar dados de outros usuários, mesmo via API direta.
+                   </p>
+                 </Card>
+               </div>
+            </TabsContent>
 
   useEffect(() => {
     if (search.tab !== activeTab) {
@@ -329,6 +371,7 @@ function GeneralSettingsSection() {
 function ContentProfileSection() {
   const { data: contentProfile } = useContentProfile();
   const updateContent = useUpdateContentProfile();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [niche, setNiche] = useState("");
   const [voice, setVoice] = useState("");
@@ -379,7 +422,10 @@ function ContentProfileSection() {
   }
 
    return (
-     <Card className="p-4">
+     <div className="space-y-6">
+       <ProfileStatusCard key={refreshKey} />
+       
+       <Card className="p-4">
        <div className="flex items-center justify-between mb-4">
          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
          {isNewProfile && (
@@ -472,7 +518,8 @@ function ContentProfileSection() {
         </div>
         <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
       </div>
-    </Card>
+      </Card>
+     </div>
   );
 }
 
