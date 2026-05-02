@@ -154,12 +154,12 @@ export function useUpdatePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: PostUpdate }) => {
-      const promise = supabase
+      const promise = (supabase
         .from("instagram_posts")
         .update(patch)
         .eq("id", id)
         .select("*")
-        .maybeSingle();
+        .maybeSingle()) as Promise<any>;
 
       const data = await handleSingleQuery(promise, {
         table: "instagram_posts",
@@ -276,13 +276,13 @@ export function useUpdateProfile() {
     mutationFn: async (patch: Partial<Profile>) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const promise = supabase
+      const promise = (supabase
         .from("profiles")
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
         .limit(1)
-        .maybeSingle();
+        .maybeSingle()) as Promise<any>;
 
       const data = await handleSingleQuery(promise, {
         table: "profiles",
@@ -1128,12 +1128,12 @@ export function useUpdateAutoPilotConfig() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
       // upsert by user_id
-      const promise = supabase
+      const promise = (supabase
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
         .limit(1)
-        .maybeSingle();
+        .maybeSingle()) as Promise<any>;
 
       const data = await handleSingleQuery(promise, {
         table: "auto_pilot_config",
