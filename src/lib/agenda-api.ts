@@ -129,7 +129,7 @@ export function useCreatePost() {
         .from("instagram_posts")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
-        .single();
+        .maybeSingle();
       if (error) throw error;
 
       await supabase.from("post_events").insert({
