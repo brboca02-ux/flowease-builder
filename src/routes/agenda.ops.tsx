@@ -46,6 +46,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { calculateCompleteness } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
@@ -407,15 +408,30 @@ function ContentProfileSection() {
 
   async function saveContent() {
     try {
-      await updateContent.mutateAsync({
+      const updatedData = {
         niche: niche || null,
         voice_tone: voice || null,
+        communication_tone: voice || null, // Sync voice/communication tone
         target_audience: audience || null,
         site_url: siteUrl || null,
         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+      };
+
+      const { completeness, pendingFields } = calculateCompleteness({
+        ...contentProfile,
+        ...updatedData,
+      } as any);
+
+      await updateContent.mutateAsync({
+        ...updatedData,
+        profile_completeness: completeness,
+        pending_fields: pendingFields,
+        profile_status: completeness >= 80 ? 'active' : 'pending_review',
       });
+
       toast.success("Perfil de conteúdo salvo");
+      setRefreshKey(prev => prev + 1);
     } catch (e) {
       toast.error((e as Error).message);
     }
