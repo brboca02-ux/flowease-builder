@@ -32,13 +32,16 @@ export function TrendSignalGrid() {
             signal_id: signal.termo,
             signal_type: 'trend',
             match_score: signal.matchScore || 0,
-            match_level: signal.matchLevel as any || 'low',
-            problem: signal.problem || '',
-            impact: signal.impact || '',
-            solution: signal.solution || '',
-            action: signal.action || '',
-            action_path: signal.actionPath || '',
-            clicked: false
+             match_level: signal.matchLevel as any || 'low',
+             problem: signal.problem || '',
+             impact: signal.impact || '',
+             solution: signal.solution || '',
+             action: signal.action || '',
+             action_path: signal.actionPath || '',
+             clicked: false,
+             matched_terms: signal.matchedTerms,
+             semantic_score: signal.semanticCoverage?.score,
+             context_reliability: signal.contextReliability
           });
           loggedSignals.current.add(signal.termo);
         }
@@ -229,13 +232,16 @@ export function TrendSignalGrid() {
                     signal_id: signal.termo,
                     signal_type: 'trend',
                     match_score: signal.matchScore || 0,
-                    match_level: signal.matchLevel as any || 'low',
-                    problem: signal.problem || '',
-                    impact: signal.impact || '',
-                    solution: signal.solution || '',
-                    action: signal.action || '',
-                    action_path: signal.actionPath || '',
-                    clicked: true
+                     match_level: signal.matchLevel as any || 'low',
+                     problem: signal.problem || '',
+                     impact: signal.impact || '',
+                     solution: signal.solution || '',
+                     action: signal.action || '',
+                     action_path: signal.actionPath || '',
+                     clicked: true,
+                     matched_terms: signal.matchedTerms,
+                     semantic_score: signal.semanticCoverage?.score,
+                     context_reliability: signal.contextReliability
                   });
                   navigate({ to: (signal.actionPath || "/agenda") as any });
                 }}
