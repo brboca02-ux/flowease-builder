@@ -1897,8 +1897,17 @@ export function useCreateSeries() {
         .from("post_series")
         .insert(insert)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useCreateSeries] Erro ao criar série:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar série de posts.");
+      }
+
       return data as PostSeries;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
@@ -1914,8 +1923,17 @@ export function useUpdateSeries() {
         .update(patch)
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateSeries] Erro ao atualizar série:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Série não encontrada para atualização.");
+      }
+
       return data as PostSeries;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
@@ -1960,8 +1978,17 @@ export function useAssignPostToSeries() {
           .from("post_series")
           .select("current_day,total_days")
           .eq("id", series_id)
-          .single();
-        if (se) throw se;
+          .maybeSingle();
+        
+        if (se) {
+          console.error("[useAssignPostToSeries] Erro ao buscar série:", se);
+          throw se;
+        }
+
+        if (!s) {
+          throw new Error("Série não encontrada ao vincular post.");
+        }
+
         const next = Math.min((s?.current_day ?? 0) + 1, s?.total_days ?? 30);
         day = next;
       }
@@ -1973,8 +2000,17 @@ export function useAssignPostToSeries() {
         .update(patch)
         .eq("id", post_id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useAssignPostToSeries] Erro ao atualizar post:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Post não encontrado ao vincular série.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
