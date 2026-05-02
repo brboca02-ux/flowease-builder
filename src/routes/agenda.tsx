@@ -19,7 +19,9 @@ import {
   FileEdit,
   TrendingUp,
   ListOrdered,
-  Sparkles,
+   Sparkles,
+   AlertCircle,
+   RefreshCw,
 } from "lucide-react";
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 
@@ -65,22 +67,69 @@ const WORLDS = [
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
-function AgendaLayout() {
-  const { user, loading, signOut, isAnonymous } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { data: profile } = useProfile();
+ function AgendaLayout() {
+   const { user, loading, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+   const navigate = useNavigate();
+   const location = useLocation();
+   const { data: profile } = useProfile();
+ 
+   // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
+   useGlobalRealtimeSync();
+ 
+   if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+     return (
+       <div className="grid min-h-screen place-items-center bg-background">
+         <div className="flex flex-col items-center gap-4 text-center">
+           <div className="relative">
+             <div className="size-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+             <div className="absolute inset-0 flex items-center justify-center">
+               <Sparkles className="size-5 text-primary animate-pulse" />
+             </div>
+           </div>
+           <div className="space-y-1">
+             <p className="text-sm font-bold uppercase tracking-widest text-foreground">
+               {bootstrapStage === "creating_profile" ? "Preparando seu ambiente" : "Autenticando"}
+             </p>
+             <p className="text-xs text-muted-foreground">
+               {bootstrapStage === "creating_profile" ? "Garantindo que tudo esteja pronto para você..." : "Validando acesso..."}
+             </p>
+           </div>
+         </div>
+       </div>
+     );
+   }
 
-  // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
-  useGlobalRealtimeSync();
-
-  if (loading) {
-    return (
-      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
-        Carregando...
-      </div>
-    );
-  }
+   if (bootstrapStage === "failed") {
+     return (
+       <div className="grid min-h-screen place-items-center bg-background px-4">
+         <div className="max-w-md w-full space-y-6 text-center">
+           <div className="mx-auto size-16 rounded-full bg-destructive/10 flex items-center justify-center">
+             <AlertCircle className="size-8 text-destructive" />
+           </div>
+           <div className="space-y-2">
+             <h1 className="text-xl font-bold">Não conseguimos preparar seu perfil</h1>
+             <p className="text-sm text-muted-foreground leading-relaxed">
+               Ocorreu uma falha técnica ao configurar seu ambiente inicial. 
+               Isso pode ser um problema temporário de conexão.
+             </p>
+             {bootstrapError && (
+               <pre className="mt-4 p-3 bg-muted rounded-lg text-[10px] font-mono text-destructive text-left overflow-auto max-h-32">
+                 {bootstrapError}
+               </pre>
+             )}
+           </div>
+           <div className="flex flex-col gap-2">
+             <Button onClick={() => void retryBootstrap()} className="w-full gap-2">
+               <RefreshCw className="size-4" /> Tentar novamente
+             </Button>
+             <Button variant="ghost" onClick={() => void signOut()} className="w-full">
+               Sair e entrar de novo
+             </Button>
+           </div>
+         </div>
+       </div>
+     );
+   }
 
   return (
     <div className="flex h-screen flex-col bg-background">

@@ -1,3 +1,4 @@
+ import { bootstrapUserProfile, type BootstrapStage } from "./user-bootstrap";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +9,10 @@ interface AuthContextValue {
   loading: boolean;
   isAnonymous: boolean;
   signInAnonymously: () => Promise<void>;
-  signOut: () => Promise<void>;
+   signOut: () => Promise<void>;
+   bootstrapStage: BootstrapStage;
+   bootstrapError: string | null;
+   retryBootstrap: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -17,12 +21,29 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   isAnonymous: false,
   signInAnonymously: async () => {},
-  signOut: async () => {},
+   signOut: async () => {},
+   bootstrapStage: 'ready',
+   bootstrapError: null,
+   retryBootstrap: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+   const [loading, setLoading] = useState(true);
+   const [bootstrapStage, setBootstrapStage] = useState<BootstrapStage>("authenticating");
+   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+   const runBootstrap = async (u: User) => {
+     setBootstrapStage("creating_profile");
+     const result = await bootstrapUserProfile(u);
+     if (result.success) {
+       setBootstrapStage("ready");
+       setBootstrapError(null);
+     } else {
+       setBootstrapStage("failed");
+       setBootstrapError(result.error || "Erro ao preparar perfil");
+     }
+   };
+
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -40,8 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setSession(newSession);
-      setLoading(false);
+       setSession(newSession);
+       if (newSession?.user) {
+         void runBootstrap(newSession.user);
+       } else {
+         setBootstrapStage("authenticating");
+       }
+       setLoading(false);
     });
 
     const initSession = async () => {
@@ -73,11 +99,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (!mounted) return;
 
-        if (data.session) {
-          setSession(data.session);
-          if (mounted) setLoading(false);
-          return;
-        }
+         if (data.session) {
+           setSession(data.session);
+           if (data.session.user) {
+             void runBootstrap(data.session.user);
+           }
+           if (mounted) setLoading(false);
+           return;
+         }
 
         const isAuthRoute = window.location.pathname.startsWith('/auth') || 
                           window.location.pathname === '/login' ||
@@ -87,9 +116,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
           if (anonError) {
             console.error("Anonymous login failed:", anonError);
-          } else if (mounted) {
-            setSession(anonData.session);
-          }
+           } else if (mounted && anonData.session) {
+             setSession(anonData.session);
+             if (anonData.session.user) {
+               void runBootstrap(anonData.session.user);
+             }
+           }
         }
       } catch (err) {
         console.error("Critical auth error:", err);
@@ -120,10 +152,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInAnonymously: async () => {
           await supabase.auth.signInAnonymously();
         },
-        signOut: async () => {
-          await supabase.auth.signOut();
-        },
-      }}
+       signOut: async () => {
+         await supabase.auth.signOut();
+       },
+       bootstrapStage,
+       bootstrapError,
+       retryBootstrap: async () => {
+         if (user) void runBootstrap(user);
+       },
+     }}
     >
       {children}
     </AuthContext.Provider>
