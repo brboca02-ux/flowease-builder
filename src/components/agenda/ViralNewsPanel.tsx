@@ -1,4 +1,4 @@
-import { useViralNews, useScrapeTrend, useContentProfile } from "@/lib/agenda-api";
+import { useViralNews, useScrapeTrend, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,18 +13,45 @@ import {
   Copy,
   ChevronRight,
   MessageSquare,
-  ArrowRight
+  ArrowRight,
+  Zap,
+  Info
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useEffect, useRef } from "react";
 
 export function ViralNewsPanel() {
   const { data: news, isLoading, error, refetch } = useViralNews();
   const { start: startScrape } = useScrapeTrend();
   const { data: profile } = useContentProfile();
+  const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
+  const loggedNews = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (news) {
+      news.forEach(item => {
+        if (!loggedNews.current.has(item.id)) {
+          logInteraction({
+            signal_id: item.id,
+            signal_type: 'news',
+            match_score: item.matchScore || 0,
+            match_level: item.matchLevel as any || 'low',
+            problem: item.problem || '',
+            impact: item.impact || '',
+            solution: item.solution || '',
+            action: item.action || '',
+            action_path: item.actionPath || '',
+            clicked: false
+          });
+          loggedNews.current.add(item.id);
+        }
+      });
+    }
+  }, [news, logInteraction]);
 
   const handleGeneratePost = (item: any) => {
     toast.info("Iniciando geração de post para: " + item.title);
@@ -124,7 +151,14 @@ export function ViralNewsPanel() {
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
-                  <Clock className="size-3" /> {item.urgency === "alta" ? "Urgente" : "Recente"}
+                  <Clock className="size-3" /> 
+                  <span className={cn(
+                    "uppercase font-black",
+                    item.urgency === 'imediata' ? "text-rose-500" :
+                    item.urgency === 'alta' ? "text-orange-500" : ""
+                  )}>
+                    {item.urgency}
+                  </span>
                 </div>
               </div>
 
@@ -141,32 +175,43 @@ export function ViralNewsPanel() {
               </h4>
 
               {/* Novo Bloco de Diagnóstico */}
-              <div className="space-y-3 py-2">
+              <div className="space-y-4 py-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <p className="text-[10px] font-bold text-rose-600 uppercase flex items-center gap-1">
                       <AlertCircle className="size-3" /> Problema
                     </p>
                     <div className="space-y-0.5">
-                      <p className="text-[11px] leading-tight text-muted-foreground font-medium">
+                      <p className="text-[11px] leading-tight text-foreground font-bold">
                         {item.problem}
                       </p>
-                      <p className="text-[10px] text-slate-500 leading-tight italic">
-                        Impacto: {item.impact}
-                      </p>
+                      <div className="flex items-center gap-1">
+                        <Zap className="size-2.5 text-amber-500" />
+                        <p className="text-[10px] text-slate-500 leading-tight italic">
+                          Impacto: {item.impact}
+                        </p>
+                      </div>
                     </div>
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1">
                       <CheckCircle2 className="size-3" /> Como Resolver
                     </p>
-                    <p className="text-[11px] leading-tight text-muted-foreground italic">
+                    <p className="text-[11px] leading-tight text-slate-600 font-medium">
                       {item.solution}
                     </p>
                   </div>
                 </div>
                 {item.reason && (
-                  <p className="text-[9px] text-amber-600 font-medium uppercase tracking-tighter">
+                  <p className="text-[9px] text-indigo-500 font-bold uppercase tracking-tighter flex items-center gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger><Info className="size-2.5" /></TooltipTrigger>
+                        <TooltipContent side="bottom" className="text-[10px] max-w-[200px]">
+                           Por que esse sinal apareceu?
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                     {item.reason}
                   </p>
                 )}
@@ -219,7 +264,21 @@ export function ViralNewsPanel() {
                   variant="outline"
                   size="sm" 
                   className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
-                  onClick={() => navigate({ to: (item.actionPath || "/acelera-ia") as any })}
+                  onClick={() => {
+                    logInteraction({
+                      signal_id: item.id,
+                      signal_type: 'news',
+                      match_score: item.matchScore || 0,
+                      match_level: item.matchLevel as any || 'low',
+                      problem: item.problem || '',
+                      impact: item.impact || '',
+                      solution: item.solution || '',
+                      action: item.action || '',
+                      action_path: item.actionPath || '',
+                      clicked: true
+                    });
+                    navigate({ to: (item.actionPath || "/acelera-ia") as any });
+                  }}
                 >
                   {item.action} <ArrowRight className="size-3" />
                 </Button>
