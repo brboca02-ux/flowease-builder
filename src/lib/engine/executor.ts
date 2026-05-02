@@ -66,6 +66,7 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
       .from("workflows")
       .select("snapshot")
       .eq("id", workflowId)
+      .limit(1)
       .maybeSingle();
 
     if (wfErr) {

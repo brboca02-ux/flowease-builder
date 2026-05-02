@@ -1981,6 +1981,7 @@ export function useAssignPostToSeries() {
           .from("post_series")
           .select("current_day,total_days")
           .eq("id", series_id)
+          .limit(1)
           .maybeSingle();
         
         if (se) {

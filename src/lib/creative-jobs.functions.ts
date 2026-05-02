@@ -227,6 +227,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
         .select("id, status, created_at")
         .eq("user_id", userId)
         .eq("idempotency_key", idempotencyKey)
+        .limit(1)
         .maybeSingle();
       if (existing) {
         await supabase.from("creative_job_logs").insert({
@@ -426,6 +427,7 @@ export const retryCreativeJobItem = createServerFn({ method: "POST" })
       .from("creative_jobs")
       .select("id, user_id, status")
       .eq("id", data.jobId)
+      .limit(1)
       .maybeSingle();
     if (jobErr) throw new Error(jobErr.message);
     if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
