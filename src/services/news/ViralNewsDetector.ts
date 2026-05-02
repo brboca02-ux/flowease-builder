@@ -17,7 +17,9 @@ export interface ViralAnalysis {
   source: string;
   viralScore: number;
   viralLevel: "baixo" | "medio" | "alto" | "explosivo";
-  urgency: "baixa" | "media" | "alta" | "imediata";
+   urgency: "baixa" | "media" | "alta" | "imediata" | "instantanea";
+   urgencyScore?: number;
+   impactLevel?: "operacional" | "estrategico" | "financeiro" | "reputacional";
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
   contentAngle: string;
@@ -82,11 +84,11 @@ export class ViralNewsDetector {
         if (profile.is_adapted && matchScore < 25) finalScore -= 50;
       }
       
-      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.5)));
-      const viralLevel = finalScore >= 85 ? "explosivo" : finalScore >= 65 ? "alto" : "medio" as any;
-      const urgency = finalScore >= 85 ? "imediata" : finalScore >= 60 ? "alta" : "media";
-      
-      const diagnosis = this.generateDiagnosis(news, matchScore, profile);
+       finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.6)));
+       const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
+       const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
+       
+       const diagnosis = this.generateDiagnosis(news, matchScore, profile, reasons);
 
       const item: ViralAnalysis = {
         id: news.id,
@@ -112,56 +114,71 @@ export class ViralNewsDetector {
     return analyzed.filter(item => item.viralScore >= 40).sort((a, b) => b.viralScore - a.viralScore).slice(0, 10);
   }
 
-  private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile) {
-    const t = news.title.toLowerCase();
-    const niche = profile?.niche || "seu nicho";
-    const bizName = profile?.company_name || "seu negócio";
-    const offer = profile?.core_offer || "sua oferta";
-
-    let diagnosis = {
-      problem: "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.",
-      impact: "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.",
-      solution: "Ser o primeiro do seu nicho a explicar tecnicamente o impacto desta notícia.",
-      reason: "Notícia com alto engajamento orgânico detectada pelo sistema.",
-      action: "Comentar Notícia",
-      actionPath: "/acelera-ia"
-    };
-
-    if (matchScore > 45) {
-      diagnosis.reason = `Esta notícia é um match perfeito com sua expertise em ${niche}.`;
-    }
-
-    if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Nova decisão de corte superior mudando as regras de cobrança bancária.",
-        impact: `Possível onda de cancelamentos de taxas para clientes de ${niche}. Sua oferta de ${offer} torna-se 2x mais valiosa hoje.`,
-        solution: "Gerar rascunho de post explicando o precedente e chamando para uma análise de contrato.",
-        action: "Gerar Explicação",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("fraude") || t.includes("golpe") || t.includes("clonagem")) {
+   private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile, reasons?: string[]) {
+     const t = news.title.toLowerCase();
+     const niche = profile?.niche || "seu nicho";
+     const bizName = profile?.company_name || "seu negócio";
+     const offer = profile?.core_offer || "sua oferta";
+     const isConfirmed = profile?.confirmed_fields?.includes('niche');
+ 
+     let diagnosis = {
+       problem: "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.",
+       impact: "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.",
+       impactLevel: "estrategico" as const,
+       solution: "Ser o primeiro do seu nicho a explicar tecnicamente o impacto desta notícia.",
+       reason: "Notícia com alto engajamento orgânico detectada pelo sistema.",
+       action: "Comentar Notícia",
+       actionPath: "/acelera-ia/noticia",
+       urgencyScore: 40
+     };
+ 
+     if (matchScore > 45) {
+       diagnosis.reason = `Esta notícia é um match direto com sua expertise em ${niche}.`;
+       diagnosis.urgencyScore = 70;
+     }
+ 
+     if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
        diagnosis = {
-        ...diagnosis,
-        problem: "Surto de golpes financeiros focados especificamente no seu público alvo.",
-        impact: "Gera pânico imediato. Atuar preventivamente aumenta sua autoridade e confiança da marca.",
-        solution: "Fazer um alerta 'Tutorial Anti-Golpe' e destacar seu serviço de proteção.",
-        action: "Criar Alerta",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("taxa") || t.includes("juros") || t.includes("bc") || t.includes("copom")) {
-       diagnosis = {
-        ...diagnosis,
-        problem: "Mudança brusca nas taxas de juros afetando o custo do dinheiro.",
-        impact: "Momento ideal para renegociar dívidas ativas. Sua conversão para ${offer} deve subir.",
-        solution: "Oferecer rascunho de Reels: 'Por que pagar caro se os juros caíram?'.",
-        action: "Ver Campanha",
-        actionPath: "/acelera-ia"
-      };
-    }
-
-    return diagnosis;
-  }
+         ...diagnosis,
+         problem: "Mudança súbita na jurisprudência das cortes superiores sobre contratos bancários.",
+         impact: `Risco de perda de autoridade se você não se posicionar. Sua oferta de ${offer} resolve exatamente a dor gerada por essa decisão.`,
+         impactLevel: "reputacional",
+         solution: "Gerar um carrossel de 'Análise de Especialista' desmistificando a decisão para seus seguidores.",
+         action: "Gerar Análise IA",
+         actionPath: `/acelera-ia/gerar?type=analise&ref=${news.id}`,
+         urgencyScore: 85
+       };
+     } else if (t.includes("fraude") || t.includes("golpe") || t.includes("clonagem")) {
+        diagnosis = {
+         ...diagnosis,
+         problem: "Novo método de fraude financeira escalando contra clientes de ${niche}.",
+         impact: "Aumento iminente de prejuízos financeiros para sua audiência alvo.",
+         impactLevel: "financeiro",
+         solution: "Publicar Story de Alerta com 'Tutorial de Segurança' e CTA para sua consultoria preventiva.",
+         action: "Lançar Alerta de Segurança",
+         actionPath: "/acelera-ia/gerar?template=alerta-fraude",
+         urgencyScore: 95
+       };
+     } else if (t.includes("taxa") || t.includes("juros") || t.includes("bc") || t.includes("copom")) {
+        diagnosis = {
+         ...diagnosis,
+         problem: "Ajuste na taxa básica de juros reaquecendo o mercado de crédito imobiliário/veicular.",
+         impact: "Janela de oportunidade para renegociações de alto ticket vinculadas a ${offer}.",
+         impactLevel: "financeiro",
+         solution: "Criar rascunho de Reels: 'Por que renegociar HOJE é 20% mais barato'.",
+         action: "Ver Roteiro de Reels",
+         actionPath: "/acelera-ia/roteiro?focus=taxa-juros",
+         urgencyScore: 75
+       };
+     }
+ 
+     if (!isConfirmed && profile?.is_adapted === false) {
+       diagnosis.problem = "[Genérico] " + diagnosis.problem;
+       diagnosis.reason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
+     }
+ 
+     return diagnosis;
+   }
 }
 
 export const viralNewsDetector = new ViralNewsDetector();

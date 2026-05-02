@@ -139,8 +139,6 @@ export class TrendCaptureEngine {
 
        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources);
        
-       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
-       
        let prioridade: RankedTrend["prioridade"] = "baixa";
        let urgency: RankedTrend["urgency"] = "baixa";
        
@@ -251,72 +249,6 @@ export class TrendCaptureEngine {
  
      return diagnosis;
    }
-    const t = termo.toLowerCase();
-    const niche = profile?.niche || "seu nicho";
-    const offer = profile?.core_offer || "sua oferta principal";
-    
-    let diagnosis = {
-      problem: "Oportunidade de mercado detectada com base em tendências de busca.",
-      impact: "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.",
-      solution: "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.",
-      reason: "Sinal de mercado com volume crescente nas últimas 24 horas.",
-      action: "Explorar sinal",
-      actionPath: "/acelera-ia"
-    };
-
-    if (matchScore > 45) {
-      diagnosis.reason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
-    }
-
-    if (t.includes("bloqueio") || t.includes("sisbajud")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Detecção de nova onda de bloqueios via SisbaJud impactando CPFs no seu nicho.",
-        impact: `Isso pode paralisar as operações financeiras de seus clientes e aumentar a urgência por seus serviços de ${offer}.`,
-        solution: "Criar uma sequência de Stories alertando sobre 'Como evitar o bloqueio 2026' e oferecer consultoria.",
-        action: "Gerar Alerta",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("serasa") || t.includes("score")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Mudança no algoritmo do Score Serasa reduzindo a pontuação de bons pagadores.",
-        impact: `Sua audiência perderá acesso a crédito, gerando uma demanda imediata por 'blindagem de score' ou revisão de dados.`,
-        solution: "Lançar um rascunho de post explicando a nova regra e como reverter a queda de pontos.",
-        action: "Lançar Isca Digital",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("juros") || t.includes("abusivo")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Nova jurisprudência facilitando o reconhecimento de juros abusivos em empréstimos pessoais.",
-        impact: `Match perfeito com sua oferta de ${offer}. O mercado está aquecido e leads qualificados estão procurando por isso.`,
-        solution: "Focar em um post comparativo: 'Quanto você paga vs Quanto deveria pagar'.",
-        action: "Ver Estratégia",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("holding") || t.includes("heranca")) {
-       diagnosis = {
-        ...diagnosis,
-        problem: "Aumento de 40% nas buscas por proteção de herança devido a novos impostos estaduais.",
-        impact: "Famílias de alta renda (sua audiência) estão preocupadas com a sucessão patrimonial agora.",
-        solution: "Promover sua oferta de Holding Familiar como a única forma de evitar o inventário caro.",
-        action: "Criar Campanha",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("imposto") || t.includes("receita")) {
-       diagnosis = {
-        ...diagnosis,
-        problem: "Abertura antecipada da malha fina com critérios mais rígidos este ano.",
-        impact: "Risco de multas pesadas para sua base de clientes PJ e PF.",
-        solution: "Oferecer um check-up de declaração ou serviço de regularização fiscal.",
-        action: "Resolver Agora",
-        actionPath: "/acelera-ia"
-      };
-    }
-
-    return diagnosis;
-  }
 }
 
 export const trendCaptureEngine = new TrendCaptureEngine();
