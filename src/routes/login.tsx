@@ -42,13 +42,19 @@ function LoginPage() {
    const [busy, setBusy] = useState(false);
    const [sessionExpired, setSessionExpired] = useState(false);
    const [lastError, setLastError] = useState<string | null>(null);
+   const [redirectError, setRedirectError] = useState<string | null>(null);
  
-   useEffect(() => {
-     const params = new URLSearchParams(window.location.search);
-     if (params.get('expired') === 'true') {
-       setSessionExpired(true);
-     }
-   }, []);
+    useEffect(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('expired') === 'true') {
+        setSessionExpired(true);
+      }
+      
+      const redirect = params.get('redirect');
+      if (redirect && (redirect.startsWith('http') || redirect.startsWith('//'))) {
+        setRedirectError("Redirecionamento externo bloqueado por segurança.");
+      }
+    }, []);
   const [debugInfo, setDebugInfo] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
@@ -78,10 +84,16 @@ function LoginPage() {
         }
         
         if (mounted) {
-          console.log("Redirecting to", search.redirect);
-          void navigate({ to: search.redirect as any, replace: true }).catch(err => {
+          let target = search.redirect || '/';
+          if (target.startsWith('http') || target.startsWith('//')) {
+            console.warn("[Security] External redirect blocked:", target);
+            target = '/';
+          }
+
+          console.log("Redirecting to", target);
+          void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
-            window.location.href = search.redirect;
+            window.location.href = target;
           });
         }
       };
@@ -267,11 +279,16 @@ function LoginPage() {
             </TabsList>
 
              <TabsContent value="signin" className="mt-4 space-y-4">
-               {sessionExpired && (
-                 <div className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 border border-amber-500/20">
-                   Sua sessão expirou por segurança. Faça login novamente.
-                 </div>
-               )}
+              {sessionExpired && (
+                <div className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 border border-amber-500/20">
+                  Sua sessão expirou por segurança. Faça login novamente.
+                </div>
+              )}
+              {redirectError && (
+                <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive border border-destructive/20">
+                  {redirectError}
+                </div>
+              )}
               {lastError && (
                 <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2 border border-destructive/20">
                   <p className="font-medium">Erro no acesso</p>
