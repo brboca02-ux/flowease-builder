@@ -14,15 +14,28 @@
 
  /**
   * Logs a bootstrap attempt failure to the database for diagnostics.
+  * Diferencia tipos de erro (Permissão, Banco, Rede, Fluxo).
   */
  async function logBootstrapError(user: User, stage: string, attempt: number, error: any, traceId: string) {
    try {
+     const errorType = 
+       error?.code === '42501' || error?.message?.includes('RLS') ? 'PERMISSION_ERROR' :
+       error?.code?.startsWith('23') ? 'INTEGRITY_ERROR' :
+       error?.status >= 500 ? 'SERVER_ERROR' :
+       error?.message === 'Failed to fetch' ? 'NETWORK_ERROR' : 'FLOW_ERROR';
+
      await supabase.from("bootstrap_logs").insert({
        user_id: user.id,
        stage,
        attempt,
-       error_message: error?.message || String(error),
-       error_details: error?.details || error || {},
+       error_message: `${errorType}: ${error?.message || String(error)}`,
+       error_details: {
+         type: errorType,
+         code: error?.code,
+         details: error?.details,
+         hint: error?.hint,
+         status: error?.status
+       },
        origin: "user-bootstrap.ts",
        trace_id: traceId
      });
