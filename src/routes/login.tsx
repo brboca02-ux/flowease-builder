@@ -54,7 +54,7 @@ function LoginPage() {
     };
  
     useEffect(() => {
-    console.log("[AUTH-DEBUG] LoginPage Search Redirect:", typeof search.redirect, search.redirect);
+    
       if (search.redirect && !isValidRedirect(search.redirect)) {
         setSecurityError("O endereço de redirecionamento fornecido é inválido ou externo.");
       }
@@ -63,7 +63,7 @@ function LoginPage() {
 
   // Capture current anonymous ID if present
   useEffect(() => {
-    console.log("[AUTH-DEBUG] LoginPage Search Redirect:", typeof search.redirect, search.redirect);
+    
     if (isAnonymous && user?.id) {
       anonUserIdRef.current = user.id;
     }
@@ -71,7 +71,7 @@ function LoginPage() {
 
   // Já logado (não anônimo)? Redireciona automaticamente.
   useEffect(() => {
-    console.log("[AUTH-DEBUG] LoginPage Search Redirect:", typeof search.redirect, search.redirect);
+    
     let mounted = true;
     const hasFullSession = session && user && !isAnonymous;
     
@@ -97,7 +97,7 @@ function LoginPage() {
           }
 
           console.log("[AUTH-DEBUG] target typeof:", typeof target, target); console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
-          console.log("[DEBUG:Login] Navigating to target:", typeof target, target); void navigate({ to: target as any, replace: true }).catch(err => {
+           void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
             console.log("[DEBUG:Login] window.location.href =", typeof target, target); window.location.href = String(target);
           });
@@ -111,7 +111,7 @@ function LoginPage() {
 
   // Mantém ?mode= sincronizado com a tab para deep-links amigáveis
   useEffect(() => {
-    console.log("[AUTH-DEBUG] LoginPage Search Redirect:", typeof search.redirect, search.redirect);
+    
     if (tab !== search.mode) {
       void navigate({
         to: "/login",
