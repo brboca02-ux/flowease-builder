@@ -2154,8 +2154,16 @@ export interface ViralNewsItem {
   actionPath?: string;
   matchScore?: number;
   matchLevel?: "low" | "medium" | "high";
-  isGeneric?: boolean;
-}
+   isGeneric?: boolean;
+   semanticCoverage?: {
+     score: number;
+     matchedThemes: string[];
+     status: "strong" | "weak" | "missing";
+     missingContext?: string;
+   };
+   matchedTerms?: string[];
+   contextReliability?: "high" | "low";
+ }
 
 export function useLogSignalInteraction() {
   return useMutation({
