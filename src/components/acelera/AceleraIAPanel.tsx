@@ -256,12 +256,21 @@ export function AceleraIAPanel({
     setPreviewOpen(true);
   }
 
-  async function handleConfirmGenerate() {
-    if (!referenceImageUrl || isGenerating || state.isRunning) return;
+  const handleConfirmGenerate = useCallback(async () => {
+    if (!referenceImageUrl || isGenerating || state.isRunning) {
+      if (isGenerating || state.isRunning) {
+        console.warn("[AceleraIAPanel] Bloqueio de reentrada: Geração já em curso.");
+        toast.info("Uma geração já está em andamento. Aguarde a conclusão.");
+      }
+      return;
+    }
+    
     setIsGenerating(true);
     setPreviewOpen(false);
     setStage("active");
+    
     try {
+      console.log("[AceleraIAPanel] Iniciando lote de criativos...");
       await start({
         referenceImageUrl: referenceImageUrl || "",
         basePrompt,
@@ -274,15 +283,19 @@ export function AceleraIAPanel({
           pain, 
           offer,
           template_id: selectedTemplate?.id,
-           render_config: renderConfig,
-           is_assisted_mode: assistedMode
-         }
-       });
+          render_config: renderConfig,
+          is_assisted_mode: assistedMode
+        }
+      });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao iniciar geração");
+      console.error("[AceleraIAPanel] Erro fatal no fluxo de geração:", e);
+      toast.error("Erro na Geração", { 
+        description: e instanceof Error ? e.message : "Não foi possível iniciar o lote. Tente novamente." 
+      });
       setIsGenerating(false);
+      setStage("setup");
     }
-  }
+  }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, count, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode]);
 
   function handleBackToSetup() {
     if (state.isRunning) {
