@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useContentProfile } from "@/lib/agenda-api";
+import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, X, Sparkles, ArrowRight } from "lucide-react";
@@ -25,21 +26,11 @@ export function ProfileCompletionCall() {
   useEffect(() => {
     if (isLoading || !contentProfile) return;
 
-    const completeness = contentProfile.profile_completeness ?? 0;
-    const criticalFields = [
-      "company_name",
-      "niche",
-      "core_offer",
-      "site_url",
-      "primary_cta",
-      "communication_tone",
-    ];
-    
-    const hasCriticalPending = criticalFields.some(
-      (f) => !contentProfile[f as keyof typeof contentProfile]
-    );
+    const { completeness, pendingFields } = calculateCompleteness(contentProfile);
+    const hasCriticalPending = pendingFields.some((f) => CRITICAL_FIELDS.includes(f));
 
-    const needsAttention = completeness < 70 || hasCriticalPending;
+    // Condition: completeness < 70 OR critical fields pending
+    const needsAttention = (contentProfile.profile_completeness ?? completeness) < 70 || hasCriticalPending;
 
     if (!needsAttention) {
       setShowBanner(false);
