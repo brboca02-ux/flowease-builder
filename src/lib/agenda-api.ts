@@ -2109,14 +2109,23 @@ export function useAssignPostToSeries() {
 export function useTrendingTermSignals() {
   const { data: profile } = useContentProfile();
   
-  return useQuery({
-    queryKey: ["trend-capture-signals", profile?.user_id, profile?.updated_at],
-    queryFn: async () => {
-      const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-      return trendCaptureEngine.getRankedTrends(profile || undefined);
-    },
-    staleTime: 10 * 60_000,
-  });
+   const query = useQuery({
+     queryKey: ["trend-capture-signals", profile?.user_id, profile?.updated_at, profile?.niche],
+     queryFn: async () => {
+       console.log("[QA-Trends] Invalidação detectada. Fingerprint:", {
+         user: profile?.user_id,
+         niche: profile?.niche,
+         updated_at: profile?.updated_at,
+         is_adapted: profile?.is_adapted
+       });
+       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+       const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
+       console.log("[QA-Trends] Reranking concluído. Top 1 match:", results[0]?.matchScore);
+       return results;
+     },
+     staleTime: 10 * 60_000,
+   });
+   return query;
 }
 
 // =================== Viral News Detector ===================
@@ -2178,20 +2187,24 @@ export function useLogSignalInteraction() {
 export function useViralNews() {
   const { data: profile } = useContentProfile();
   
-  return useQuery({
-    queryKey: ["viral-news", profile?.user_id, profile?.updated_at],
-    queryFn: async (): Promise<ViralNewsItem[]> => {
-      const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
-      if (collectError) throw collectError;
-      
-      const newsList = rawData as any[];
-      if (!newsList || newsList.length === 0) return [];
-
-      const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
-      return viralNewsDetector.rankViralNews(newsList, profile || undefined);
-    },
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-  });
+   const query = useQuery({
+     queryKey: ["viral-news", profile?.user_id, profile?.updated_at, profile?.niche],
+     queryFn: async (): Promise<ViralNewsItem[]> => {
+       console.log("[QA-News] Invalidação detectada. Nicho atual:", profile?.niche);
+       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+       if (collectError) throw collectError;
+       
+       const newsList = rawData as any[];
+       if (!newsList || newsList.length === 0) return [];
+ 
+       const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
+       const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
+       console.log("[QA-News] Feed atualizado com nicho:", profile?.niche);
+       return results;
+     },
+     staleTime: 5 * 60_000,
+     refetchOnWindowFocus: false,
+   });
+   return query;
 }
 
