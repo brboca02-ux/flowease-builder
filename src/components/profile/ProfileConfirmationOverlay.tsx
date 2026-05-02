@@ -21,7 +21,9 @@ const FIELD_LABELS: Record<string, string> = {
 export function ProfileConfirmationOverlay() {
   const { data: profile, isLoading } = useContentProfile();
   const updateProfile = useUpsertContentProfile();
-  const [confirming, setConfirming] = useState(false);
+   const [confirming, setConfirming] = useState(false);
+   const { data: auditLogs } = useProfileAuditLog();
+   const [showAudit, setShowAudit] = useState(false);
 
   if (isLoading || !profile) return null;
 
@@ -201,11 +203,62 @@ export function ProfileConfirmationOverlay() {
               >
                 Confirmar Tudo <ChevronRight className="size-4" />
               </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
+             </div>
+           </div>
+ 
+           {auditLogs && auditLogs.length > 0 && (
+             <div className="border-t border-emerald-100 pt-4">
+               <Button 
+                 variant="ghost" 
+                 size="sm" 
+                 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground gap-2 h-7 hover:bg-emerald-50"
+                 onClick={() => setShowAudit(!showAudit)}
+               >
+                 <History className="size-3" /> 
+                 {showAudit ? "Ocultar Histórico" : "Ver Histórico de Auditoria"}
+               </Button>
+               
+               <AnimatePresence>
+                 {showAudit && (
+                   <motion.div 
+                     initial={{ height: 0, opacity: 0 }}
+                     animate={{ height: "auto", opacity: 1 }}
+                     exit={{ height: 0, opacity: 0 }}
+                     className="overflow-hidden mt-2 space-y-2"
+                   >
+                     {auditLogs.slice(0, 5).map((log) => (
+                       <div key={log.id} className="text-[10px] flex items-start gap-2 p-2 rounded bg-white/50 border border-emerald-50">
+                         <Clock className="size-3 mt-0.5 text-muted-foreground" />
+                         <div className="flex-1">
+                           <div className="flex items-center gap-1.5 mb-1">
+                             <span className="font-bold text-emerald-700">{FIELD_LABELS[log.field_name] || log.field_name}</span>
+                             <span className="text-muted-foreground">alterado</span>
+                           </div>
+                           <div className="grid grid-cols-2 gap-2 text-[9px]">
+                             <div>
+                               <span className="text-muted-foreground uppercase font-bold block mb-0.5 opacity-50 text-[7px]">Anterior</span>
+                               <span className="line-clamp-1 italic text-muted-foreground">{log.old_value || "(vazio)"}</span>
+                             </div>
+                             <div>
+                               <span className="text-emerald-600 uppercase font-bold block mb-0.5 text-[7px]">Novo</span>
+                               <span className="line-clamp-1 font-medium">{log.new_value}</span>
+                             </div>
+                           </div>
+                           <div className="mt-1 flex items-center justify-between text-[8px] text-muted-foreground/60">
+                             <span>Fonte: {log.new_source || "inferred"}</span>
+                             <span>{new Date(log.created_at!).toLocaleString('pt-BR')}</span>
+                           </div>
+                         </div>
+                       </div>
+                     ))}
+                   </motion.div>
+                 )}
+               </AnimatePresence>
+             </div>
+           )}
+         </CardContent>
+       </Card>
+     </motion.div>
   );
 }
 
