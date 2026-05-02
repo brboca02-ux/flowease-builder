@@ -1785,12 +1785,15 @@ export type Database = {
           action_path: string | null
           clicked: boolean | null
           clicked_at: string | null
+          context_reliability: string | null
           created_at: string
           id: string
           impact: string | null
           match_level: string | null
           match_score: number
+          matched_terms: string[] | null
           problem: string | null
+          semantic_score: number | null
           signal_id: string
           signal_type: string
           solution: string | null
@@ -1801,12 +1804,15 @@ export type Database = {
           action_path?: string | null
           clicked?: boolean | null
           clicked_at?: string | null
+          context_reliability?: string | null
           created_at?: string
           id?: string
           impact?: string | null
           match_level?: string | null
           match_score?: number
+          matched_terms?: string[] | null
           problem?: string | null
+          semantic_score?: number | null
           signal_id: string
           signal_type: string
           solution?: string | null
@@ -1817,12 +1823,15 @@ export type Database = {
           action_path?: string | null
           clicked?: boolean | null
           clicked_at?: string | null
+          context_reliability?: string | null
           created_at?: string
           id?: string
           impact?: string | null
           match_level?: string | null
           match_score?: number
+          matched_terms?: string[] | null
           problem?: string | null
+          semantic_score?: number | null
           signal_id?: string
           signal_type?: string
           solution?: string | null
