@@ -2110,7 +2110,7 @@ export function useTrendingTermSignals() {
   const { data: profile } = useContentProfile();
   
   return useQuery({
-    queryKey: ["trend-capture-signals", profile?.id, profile?.updated_at],
+    queryKey: ["trend-capture-signals", profile?.user_id, profile?.updated_at],
     queryFn: async () => {
       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
       return trendCaptureEngine.getRankedTrends(profile || undefined);
@@ -2141,7 +2141,7 @@ export function useViralNews() {
   const { data: profile } = useContentProfile();
   
   return useQuery({
-    queryKey: ["viral-news", profile?.id, profile?.updated_at],
+    queryKey: ["viral-news", profile?.user_id, profile?.updated_at],
     queryFn: async (): Promise<ViralNewsItem[]> => {
       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
       if (collectError) throw collectError;
