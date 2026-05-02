@@ -1249,14 +1249,19 @@ export function useSiteScanCache(domain: string) {
     queryKey: ["site-scan-cache", domain, user?.id],
     queryFn: async () => {
       if (!domain || !user) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("site_scan_cache")
         .select("*")
         .eq("domain", domain)
         .eq("user_id", user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data;
+      
+      return await handleSingleQuery<any>(query, {
+        table: "site_scan_cache",
+        operation: "select",
+        filter: `domain=${domain}`,
+        origin: "useSiteScanCache"
+      }, { required: false });
     },
     enabled: !!domain && !!user,
   });
@@ -1277,12 +1282,19 @@ export function useSaveSiteScan() {
     }) => {
       if (!user) throw new Error("Não autenticado");
       
-      const { data: existing } = await supabase
+      const lookupQuery = supabase
         .from("site_scan_cache")
         .select("id, scan_base, scan_ai")
         .eq("domain", domain)
         .eq("user_id", user.id)
         .maybeSingle();
+      
+      const existing = await handleSingleQuery<any>(lookupQuery, {
+        table: "site_scan_cache",
+        operation: "select",
+        filter: `domain=${domain}`,
+        origin: "useSaveSiteScan:lookup"
+      }, { required: false });
 
       const payload: any = {
         domain,
@@ -1388,22 +1400,19 @@ export function useApprovePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update({ pending_approval: false, status: "scheduled" })
         .eq("id", id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useApprovePost] Erro ao aprovar post:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.warn(`[useApprovePost] Post não encontrado para ID: ${id}`);
-        throw new Error("Post não encontrado para aprovação.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useApprovePost"
+      });
 
       return data as Post;
     },
