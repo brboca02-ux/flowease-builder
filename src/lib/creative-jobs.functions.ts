@@ -98,9 +98,17 @@ export const createCreativeDraft = createServerFn({ method: "POST" })
         status: "ready",
       })
       .select("id, created_at")
-      .single();
+      .maybeSingle();
 
-    if (error) throw new Error(`Falha ao criar base: ${error.message}`);
+    if (error) {
+      console.error("[createCreativeDraft] Erro ao inserir rascunho:", error);
+      throw new Error(`Falha ao criar base: ${error.message}`);
+    }
+
+    if (!row) {
+      console.error("[createCreativeDraft] Inserção retornou vazio.");
+      throw new Error("Falha ao criar rascunho: nenhum registro retornado.");
+    }
 
     // log de auditoria
     await supabase.from("creative_job_logs").insert({
@@ -210,7 +218,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       .from("creative_jobs")
       .insert(newJob)
       .select("id, status, created_at")
-      .single();
+      .maybeSingle();
 
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
