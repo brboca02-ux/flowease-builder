@@ -280,6 +280,7 @@ export function AceleraIAPanel({
        });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao iniciar geração");
+      setIsGenerating(false);
     }
   }
 
@@ -627,12 +628,12 @@ export function AceleraIAPanel({
                   </button>
                   <button
                     onClick={handleOpenPreview}
-                    disabled={!validation.ok}
+                    disabled={!validation.ok || isGenerating || state.isRunning}
                     className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
                   >
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                    <Eye className="size-4" />
-                    Gerar Criativo Único
+                    {isGenerating || state.isRunning ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
+                    {isGenerating || state.isRunning ? "Gerando..." : "Gerar Criativo Único"}
                   </button>
                 </div>
 
