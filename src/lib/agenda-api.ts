@@ -2131,6 +2131,21 @@ export interface ViralNewsItem {
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
   urgency: "baixa" | "media" | "alta" | "imediata";
+  contentAngle: string;
+  hookSuggestions: string[];
+  saturated: boolean;
+  saturationReason?: string;
+  problem?: string;
+  solution?: string;
+  impact?: string;
+  reason?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
+}
+
 export function useLogSignalInteraction() {
   return useMutation({
     mutationFn: async (input: {
@@ -2156,21 +2171,6 @@ export function useLogSignalInteraction() {
       if (error) console.error("Error logging signal interaction:", error);
     }
   });
-}
-
-  contentAngle: string;
-  hookSuggestions: string[];
-  saturated: boolean;
-  saturationReason?: string;
-  problem?: string;
-  solution?: string;
-  impact?: string;
-  reason?: string;
-  action?: string;
-  actionPath?: string;
-  matchScore?: number;
-  matchLevel?: "low" | "medium" | "high";
-  isGeneric?: boolean;
 }
 
 export function useViralNews() {
