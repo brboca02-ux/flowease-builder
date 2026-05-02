@@ -81,7 +81,11 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<any[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+   const [submitting, setSubmitting] = useState(false);
+   const [assistedHeadline, setAssistedHeadline] = useState("");
+   const [assistedHook, setAssistedHook] = useState("");
+   const [assistedCaption, setAssistedCaption] = useState("");
+   const confirmAssistedBlocks = useRevisaoHumanaStore((s) => s.confirmAssistedBlocks);
   const [countdown, setCountdown] = useState(0);
   const [localInstruction, setLocalInstruction] = useState("");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -136,7 +140,10 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       setPromptOpen(false);
       setHistoryOpen(false);
       setVersions([]);
-      setSubmitting(false);
+       setSubmitting(false);
+       setAssistedHeadline(item.headlineDraft || "");
+       setAssistedHook(item.hookDraft || "");
+       setAssistedCaption(item.captionDraft || "");
     }
   }, [item?.id, item?.copy]);
 
@@ -267,6 +274,23 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setHistoryOpen(false);
   }
 
+   async function handleConfirmAssisted() {
+     if (!item || submitting) return;
+     setSubmitting(true);
+     try {
+       await confirmAssistedBlocks(item.id, {
+         headline: assistedHeadline,
+         hook: assistedHook,
+         caption: assistedCaption
+       });
+       toast.success("Conteúdo assistido confirmado!");
+     } catch (err) {
+       toast.error("Erro ao confirmar conteúdo.");
+     } finally {
+       setSubmitting(false);
+     }
+   }
+ 
   function handleReject() {
     if (submitting || isFrozen) return;
     setSubmitting(true);
@@ -347,9 +371,14 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             <SheetHeader className="space-y-1 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-violet-200">
               <Sparkles className="size-4 text-violet-300" />
-              {isScheduled ? "Painel de Decisão de Campanha" : "Estratégia & Revisão"}
-            </SheetTitle>
-            <SheetDescription className="text-xs text-white/50">
+               {isScheduled ? "Painel de Decisão de Campanha" : "Estratégia & Revisão"}
+             </SheetTitle>
+             {current.isAssistedMode && !current.isHumanConfirmed && (
+               <Badge variant="outline" className="animate-pulse border-amber-500/50 bg-amber-500/20 text-amber-200 mt-2">
+                 Geração Assistida: Confirmação Pendente
+               </Badge>
+             )}
+             <SheetDescription className="text-xs text-white/50 mt-1">
               {isScheduled
                 ? "Item agendado com estratégia definida e validação técnica."
                 : "Motor determinístico (Fórmulas de Copy) + Validação Avançada."}
@@ -461,10 +490,64 @@ export function RevisaoDrawer({ item, onClose }: Props) {
 
           </div>
 
-          {/* Score */}
-          <div
-            className={`flex items-center gap-4 rounded-xl border border-white/10 bg-slate-900/60 p-4 ring-1 ${tone.ring}`}
-          >
+           {/* Modo Assistido - Edição de Headline, Hook e Legenda */}
+           {current.isAssistedMode && !current.isHumanConfirmed && (
+             <div className="space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 shadow-lg shadow-amber-950/20">
+               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200 mb-2">
+                 <Wand2 className="size-4" />
+                 Geração Assistida: Revisão de Blocos
+               </div>
+               
+               <div className="space-y-3">
+                 <div className="space-y-1.5">
+                   <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Headline Sugerida</label>
+                   <Textarea 
+                     value={assistedHeadline} 
+                     onChange={(e) => setAssistedHeadline(e.target.value)}
+                     className="bg-slate-900/60 border-white/10 text-sm focus:border-amber-500/50"
+                     rows={2}
+                   />
+                 </div>
+                 
+                 <div className="space-y-1.5">
+                   <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Hook Sugerido</label>
+                   <Textarea 
+                     value={assistedHook} 
+                     onChange={(e) => setAssistedHook(e.target.value)}
+                     className="bg-slate-900/60 border-white/10 text-sm focus:border-amber-500/50"
+                     rows={3}
+                   />
+                 </div>
+                 
+                 <div className="space-y-1.5">
+                   <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Legenda Final</label>
+                   <Textarea 
+                     value={assistedCaption} 
+                     onChange={(e) => setAssistedCaption(e.target.value)}
+                     className="bg-slate-900/60 border-white/10 text-sm focus:border-amber-500/50"
+                     rows={6}
+                   />
+                 </div>
+               </div>
+
+               <Button 
+                 onClick={handleConfirmAssisted}
+                 disabled={submitting}
+                 className="w-full mt-4 bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 shadow-[0_0_15px_-3px_rgba(245,158,11,0.5)]"
+               >
+                 {submitting ? <RefreshCw className="size-4 animate-spin mr-2" /> : <CheckCircle2 className="size-4 mr-2" />}
+                 Confirmar e Liberar para Geração
+               </Button>
+               <p className="text-[9px] text-center text-white/30 italic mt-2">
+                 A confirmação humana é obrigatória antes da conclusão do post.
+               </p>
+             </div>
+           )}
+
+           {/* Score */}
+           <div
+             className={`flex items-center gap-4 rounded-xl border border-white/10 bg-slate-900/60 p-4 ring-1 ${tone.ring}`}
+           >
             <div className={`text-3xl font-black tabular-nums ${tone.text}`}>
               {current.score}
               <span className="text-base text-white/40">/100</span>

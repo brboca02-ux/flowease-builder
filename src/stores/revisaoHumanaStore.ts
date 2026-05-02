@@ -76,9 +76,14 @@ export type ReviewItem = {
   schedulePayload?: SchedulePayload;
   scheduledFor?: number;
   creativeVariation?: CreativeVariation;
-  creativeOptions?: CreativeOptions;
-  batchId?: string;
-  confidenceScore?: number;
+   creativeOptions?: CreativeOptions;
+   batchId?: string;
+   confidenceScore?: number;
+   isAssistedMode?: boolean;
+   isHumanConfirmed?: boolean;
+   headlineDraft?: string;
+   hookDraft?: string;
+   captionDraft?: string;
 };
 
 
@@ -163,8 +168,9 @@ type Actions = {
   resetCooldown: () => void;
   reconcileOrphans: () => Promise<void>;
   logAiError: (log: any) => Promise<void>;
-  reset: () => void;
-  tickSync: () => void;
+   reset: () => void;
+   tickSync: () => void;
+   confirmAssistedBlocks: (id: string, blocks: { headline?: string, hook?: string, caption?: string }) => Promise<void>;
 };
 
 /* ------------------------------------------------------------------ */
@@ -284,10 +290,15 @@ function fromDbRow(row: any): ReviewItem {
     copyHistory: row.copy_history || [],
     schedulePayload: row.schedule_payload,
     scheduledFor: row.scheduled_for ? new Date(row.scheduled_for).getTime() : undefined,
-    creativeVariation: row.creative_variation?.blocks ? row.creative_variation : null,
-    creativeOptions: row.creative_options?.pain ? row.creative_options : null,
-    batchId: row.batch_id,
-    confidenceScore: row.confidence_score,
+     creativeVariation: row.creative_variation?.blocks ? row.creative_variation : null,
+     creativeOptions: row.creative_options?.pain ? row.creative_options : null,
+     batchId: row.batch_id,
+     confidenceScore: row.confidence_score,
+     isAssistedMode: row.is_assisted_mode,
+     isHumanConfirmed: row.is_human_confirmed,
+     headlineDraft: row.headline_draft,
+     hookDraft: row.hook_draft,
+     captionDraft: row.caption_draft,
   };
 }
 
@@ -488,6 +499,39 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     if (user) await supabase.from("ai_error_logs").insert({ ...log, user_id: user.id });
   },
 
-  reset: () => set({ items: {}, inflight: {}, lastAiError: null, aiAttempts: 0, aiCooldownUntil: null }),
-  tickSync: () => set(s => ({ syncTick: s.syncTick + 1 }))
-}));
+   reset: () => set({ items: {}, inflight: {}, lastAiError: null, aiAttempts: 0, aiCooldownUntil: null }),
+   tickSync: () => set(s => ({ syncTick: s.syncTick + 1 })),
+ 
+   confirmAssistedBlocks: async (id, blocks) => {
+     const cur = get().items[id];
+     if (!cur) return;
+     const { data: { user } } = await supabase.auth.getUser();
+     if (!user) return;
+     
+     const updatedRow = {
+       headline_draft: blocks.headline || cur.headlineDraft,
+       hook_draft: blocks.hook || cur.hookDraft,
+       caption_draft: blocks.caption || cur.captionDraft,
+       is_human_confirmed: true,
+       pipeline_stage: 'ready_for_generation'
+     };
+ 
+     await supabase.from("creative_drafts").update(updatedRow).eq("id", id);
+     
+     set(s => ({ 
+       items: { 
+         ...s.items, 
+         [id]: { 
+           ...s.items[id], 
+           headlineDraft: updatedRow.headline_draft,
+           hookDraft: updatedRow.hook_draft,
+           captionDraft: updatedRow.caption_draft,
+           isHumanConfirmed: true,
+           lifecycle: 'ready_for_generation',
+           status: 'ready_for_generation'
+         } 
+       } 
+     }));
+     toast.success("Conteúdo confirmado com sucesso!");
+   },
+ }));
