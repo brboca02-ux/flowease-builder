@@ -65,43 +65,48 @@ export interface CreativeAnalysis {
 /* Análise                                                             */
 /* ------------------------------------------------------------------ */
 
-export function analyzeCreative(copy: string, category?: string): CreativeAnalysis {
-  const text = (copy ?? "").trim();
-  const lower = text.toLowerCase();
-  const len = text.length;
-
-  // --- Extração ---
-  const ctaMatch = text.match(CTA_REGEX);
-  const cta = ctaMatch ? ctaMatch[0] : null;
-
-  const offerHit = OFFER_TYPES.find((o) => o.rx.test(lower));
-  const priceHit = PRICE_REGEX.test(lower);
-  const offer = offerHit?.label ?? (priceHit ? "Preço / Condição" : null);
-
-  const hasUrgency = URGENCY_REGEX.test(lower);
-  const hasBenefit = BENEFIT_REGEX.test(lower);
-
-  // --- Sub-scores (cada um 0..máx) ---
-  // CTA: 25
-  const ctaScore = cta ? 25 : 0;
-  // Length: 25 — ideal 120..600 chars
-  let lengthScore = 0;
-  if (len >= 120 && len <= 600) lengthScore = 25;
-  else if (len >= 80 && len < 120) lengthScore = 15;
-  else if (len > 600 && len <= 900) lengthScore = 18;
-  else if (len > 900) lengthScore = 10;
-  else if (len >= 40) lengthScore = 8;
-  // Benefit: 20
-  const benefitScore = hasBenefit ? 20 : 0;
-  // Urgency: 15
-  const urgencyScore = hasUrgency ? 15 : 0;
-  // Offer / preço: 15
-  const offerScore = offer ? 15 : 0;
-
-  const score = Math.min(
-    100,
-    ctaScore + lengthScore + benefitScore + urgencyScore + offerScore,
-  );
+ export function analyzeCreative(copy: string, category?: string): CreativeAnalysis {
+   const text = (copy ?? "").trim();
+   const lower = text.toLowerCase();
+   const len = text.length;
+ 
+   // Heurística extra para Infinda Digital
+   const isMarketContent = /\b(nicho|mercado|tam|sam|som|oportunidade|demanda|crescimento|concorrência|concorrencia|local)\b/i.test(lower);
+   const isPresenceContent = /\b(site|presença digital|autoridade|redes sociais|tráfego pago|identidade visual|logo|crm)\b/i.test(lower);
+ 
+   // --- Extração ---
+   const ctaMatch = text.match(CTA_REGEX);
+   const cta = ctaMatch ? ctaMatch[0] : null;
+ 
+   const offerHit = OFFER_TYPES.find((o) => o.rx.test(lower));
+   const priceHit = PRICE_REGEX.test(lower);
+   const offer = offerHit?.label ?? (priceHit ? "Preço / Condição" : null);
+ 
+   const hasUrgency = URGENCY_REGEX.test(lower);
+   const hasBenefit = BENEFIT_REGEX.test(lower);
+ 
+   // --- Sub-scores (cada um 0..máx) ---
+   // CTA: 25
+   const ctaScore = cta ? 25 : 0;
+   // Length: 20
+   let lengthScore = 0;
+   if (len >= 120 && len <= 600) lengthScore = 20;
+   else if (len >= 80) lengthScore = 10;
+   
+   // Benefit: 20
+   const benefitScore = hasBenefit ? 20 : 0;
+   // Urgency: 10
+   const urgencyScore = hasUrgency ? 10 : 0;
+   // Offer / preço: 10
+   const offerScore = offer ? 10 : 0;
+   
+   // Infinda Strategy Score: 15 (Sinais de mercado ou presença digital)
+   const strategyScore = (isMarketContent || isPresenceContent) ? 15 : 0;
+ 
+   const score = Math.min(
+     100,
+     ctaScore + lengthScore + benefitScore + urgencyScore + offerScore + strategyScore,
+   );
 
   const scoreTone: CreativeAnalysis["scoreTone"] =
     score < 50 ? "low" : score < 75 ? "medium" : "high";

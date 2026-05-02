@@ -455,6 +455,7 @@ export type Database = {
           consumed_at: string | null
           consumed_by_job: string | null
           content_hash: string | null
+          content_source: string | null
           copy: string | null
           copy_history: string[] | null
           count: number
@@ -466,11 +467,16 @@ export type Database = {
           expires_at: string | null
           fallback_count: number | null
           format: string | null
+          growth_projection: string | null
           id: string
           idempotency_key: string | null
           last_ai_error: string | null
+          local_opportunity_context: string | null
+          market_insight_type: string | null
+          market_score: number | null
           metadata: Json | null
           migrated_from_anon: boolean | null
+          niche_name: string | null
           offer: string | null
           origin_screen: string | null
           pipeline_stage: string | null
@@ -480,14 +486,19 @@ export type Database = {
           reference_image_url: string | null
           regen_count: number | null
           render_config: Json | null
+          revenue_potential: string | null
+          sam_value: string | null
           schedule_payload: Json | null
           scheduled_for: string | null
           score: number | null
           score_tone: string | null
           selected_variant: string | null
+          som_value: string | null
           source_post_id: string | null
           status: string
+          subniche_detected: string | null
           suggestions: string[] | null
+          tam_value: string | null
           template_id: string | null
           thumbnail: string | null
           title: string | null
@@ -508,6 +519,7 @@ export type Database = {
           consumed_at?: string | null
           consumed_by_job?: string | null
           content_hash?: string | null
+          content_source?: string | null
           copy?: string | null
           copy_history?: string[] | null
           count?: number
@@ -519,11 +531,16 @@ export type Database = {
           expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
+          growth_projection?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
+          local_opportunity_context?: string | null
+          market_insight_type?: string | null
+          market_score?: number | null
           metadata?: Json | null
           migrated_from_anon?: boolean | null
+          niche_name?: string | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -533,14 +550,19 @@ export type Database = {
           reference_image_url?: string | null
           regen_count?: number | null
           render_config?: Json | null
+          revenue_potential?: string | null
+          sam_value?: string | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
           score_tone?: string | null
           selected_variant?: string | null
+          som_value?: string | null
           source_post_id?: string | null
           status?: string
+          subniche_detected?: string | null
           suggestions?: string[] | null
+          tam_value?: string | null
           template_id?: string | null
           thumbnail?: string | null
           title?: string | null
@@ -561,6 +583,7 @@ export type Database = {
           consumed_at?: string | null
           consumed_by_job?: string | null
           content_hash?: string | null
+          content_source?: string | null
           copy?: string | null
           copy_history?: string[] | null
           count?: number
@@ -572,11 +595,16 @@ export type Database = {
           expires_at?: string | null
           fallback_count?: number | null
           format?: string | null
+          growth_projection?: string | null
           id?: string
           idempotency_key?: string | null
           last_ai_error?: string | null
+          local_opportunity_context?: string | null
+          market_insight_type?: string | null
+          market_score?: number | null
           metadata?: Json | null
           migrated_from_anon?: boolean | null
+          niche_name?: string | null
           offer?: string | null
           origin_screen?: string | null
           pipeline_stage?: string | null
@@ -586,14 +614,19 @@ export type Database = {
           reference_image_url?: string | null
           regen_count?: number | null
           render_config?: Json | null
+          revenue_potential?: string | null
+          sam_value?: string | null
           schedule_payload?: Json | null
           scheduled_for?: string | null
           score?: number | null
           score_tone?: string | null
           selected_variant?: string | null
+          som_value?: string | null
           source_post_id?: string | null
           status?: string
+          subniche_detected?: string | null
           suggestions?: string[] | null
+          tam_value?: string | null
           template_id?: string | null
           thumbnail?: string | null
           title?: string | null
