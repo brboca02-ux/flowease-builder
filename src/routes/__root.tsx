@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
+import { BootstrapOverlay } from "@/components/profile/BootstrapOverlay";
 import { ErrorBoundary } from "react-error-boundary";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -127,7 +128,9 @@ function RootComponent() {
         }}
       >
         <AuthProvider>
-          <Outlet />
+          <BootstrapOverlay>
+            <Outlet />
+          </BootstrapOverlay>
           <Toaster position="top-right" richColors closeButton />
         </AuthProvider>
       </ErrorBoundary>
