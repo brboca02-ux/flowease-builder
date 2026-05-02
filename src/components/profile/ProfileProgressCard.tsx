@@ -10,15 +10,15 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 
-const MISSION_LABELS: Record<string, string> = {
-  company_name: "Definir nome do negócio",
-  niche: "Definir nicho de mercado",
-  core_offer: "Definir oferta principal",
-  site_url: "Adicionar seu site",
-  primary_cta: "Revisar chamada de ação (CTA)",
-  communication_tone: "Confirmar tom de voz",
-  target_audience: "Mapear público-alvo",
-  short_description: "Criar biografia/descrição",
+const MISSION_LABELS: Record<string, { fill: string; confirm: string }> = {
+  company_name: { fill: "Definir nome do negócio", confirm: "Confirmar nome do negócio" },
+  niche: { fill: "Definir nicho de mercado", confirm: "Confirmar nicho de mercado" },
+  core_offer: { fill: "Definir oferta principal", confirm: "Confirmar oferta principal" },
+  site_url: { fill: "Adicionar seu site", confirm: "Confirmar link do site" },
+  primary_cta: { fill: "Revisar chamada de ação (CTA)", confirm: "Confirmar CTA" },
+  communication_tone: { fill: "Confirmar tom de voz", confirm: "Validar tom de voz" },
+  target_audience: { fill: "Mapear público-alvo", confirm: "Confirmar público-alvo" },
+  short_description: { fill: "Criar biografia/descrição", confirm: "Validar biografia" },
 };
 
 export function ProfileProgressCard({ 
@@ -38,12 +38,25 @@ export function ProfileProgressCard({
   // Somente desaparece ou reduz se estiver muito alto (> 90%)
   if (completeness >= 90) return null;
 
-  const missions = CRITICAL_FIELDS.map(field => ({
-    id: field,
-    label: MISSION_LABELS[field] || field,
-    done: !!profile[field as keyof typeof profile],
-    critical: true
-  })).sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1)).slice(0, compact ? 2 : 5);
+  const confirmedFields = profile.confirmed_fields || [];
+  
+  const missions = CRITICAL_FIELDS.map(field => {
+    const value = profile[field as keyof typeof profile];
+    const isFilled = value && String(value).trim().length > 0;
+    const isConfirmed = confirmedFields.includes(field);
+    
+    return {
+      id: field,
+      label: isConfirmed 
+        ? MISSION_LABELS[field]?.confirm || field 
+        : isFilled 
+          ? MISSION_LABELS[field]?.confirm || field 
+          : MISSION_LABELS[field]?.fill || field,
+      done: isConfirmed,
+      partiallyDone: isFilled && !isConfirmed,
+      critical: true
+    };
+  }).sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1)).slice(0, compact ? 2 : 5);
 
   return (
     <motion.div
@@ -76,17 +89,22 @@ export function ProfileProgressCard({
                       <div key={m.id} className="flex items-center gap-2 text-[11px]">
                         {m.done ? (
                           <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
+                        ) : m.partiallyDone ? (
+                          <CheckCircle2 className="size-3.5 text-amber-400 shrink-0 opacity-50" />
                         ) : (
                           <Circle className="size-3.5 text-muted-foreground/30 shrink-0" />
                         )}
                         <span className={cn(
                           "line-clamp-1",
-                          m.done ? "text-muted-foreground/60 line-through" : "font-medium text-foreground"
+                          m.done ? "text-muted-foreground/60 line-through" : m.partiallyDone ? "text-foreground font-medium italic" : "font-medium text-foreground"
                         )}>
                           {m.label}
                         </span>
-                        {!m.done && m.critical && (
-                          <Badge variant="outline" className="h-4 px-1 text-[8px] uppercase tracking-tighter border-amber-200 text-amber-600 bg-amber-50">Crítico</Badge>
+                        {m.partiallyDone && (
+                          <Badge variant="outline" className="h-4 px-1 text-[8px] uppercase tracking-tighter border-amber-200 text-amber-600 bg-amber-50">Confirmar</Badge>
+                        )}
+                        {!m.done && !m.partiallyDone && m.critical && (
+                          <Badge variant="outline" className="h-4 px-1 text-[8px] uppercase tracking-tighter border-primary/20 text-primary bg-primary/5">Pendente</Badge>
                         )}
                       </div>
                     ))}
