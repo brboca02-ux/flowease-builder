@@ -12,7 +12,8 @@ interface AuthContextValue {
    signOut: () => Promise<void>;
    bootstrapStage: BootstrapStage;
    bootstrapError: string | null;
-   retryBootstrap: () => Promise<void>;
+    retryBootstrap: () => Promise<void>;
+    authStatus: 'loading' | 'authenticated' | 'unauthenticated';
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -23,9 +24,10 @@ const AuthContext = createContext<AuthContextValue>({
   signInAnonymously: async () => {},
    signOut: async () => {},
    bootstrapStage: 'ready',
-   bootstrapError: null,
-   retryBootstrap: async () => {},
-});
+    bootstrapError: null,
+    retryBootstrap: async () => {},
+    authStatus: 'loading',
+ });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -157,34 +159,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const user = session?.user ?? null;
-  const isAnonymous = user?.is_anonymous ?? false;
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        loading,
-        isAnonymous,
-        signInAnonymously: async () => {
-          await supabase.auth.signInAnonymously();
+   const user = session?.user ?? null;
+   const isAnonymous = user?.is_anonymous ?? false;
+   const authStatus = loading ? 'loading' : (session ? 'authenticated' : 'unauthenticated');
+ 
+   return (
+     <AuthContext.Provider
+       value={{
+         user,
+         session,
+         loading,
+         isAnonymous,
+         authStatus,
+         signInAnonymously: async () => {
+           await supabase.auth.signInAnonymously();
+         },
+        signOut: async () => {
+          resetBootstrapCache();
+          lastBootstrappedUser.current = null;
+          await supabase.auth.signOut();
         },
-       signOut: async () => {
-         resetBootstrapCache();
-         lastBootstrappedUser.current = null;
-         await supabase.auth.signOut();
-       },
-       bootstrapStage,
-       bootstrapError,
-       retryBootstrap: async () => {
-         if (user) void runBootstrap(user);
-       },
-     }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+        bootstrapStage,
+        bootstrapError,
+        retryBootstrap: async () => {
+          if (user) void runBootstrap(user);
+        },
+      }}
+     >
+       {children}
+     </AuthContext.Provider>
+   );
 }
 
 export function useAuth() {
