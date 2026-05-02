@@ -377,30 +377,77 @@ function ContentProfileSection() {
     }
   }
 
-  return (
-    <Card className="p-4">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
-      <div className="mb-3 mt-4">
-        <SiteImportDialog
-           current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
-          onApplied={(next) => {
-            if (next.niche !== undefined) setNiche(next.niche);
-            if (next.voice !== undefined) setVoice(next.voice);
-            if (next.audience !== undefined) setAudience(next.audience);
-            if (next.signature?.length) {
-              const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
-              const seen = new Set(current.map((s) => s.toLowerCase()));
-              const merged = [...current];
-              for (const s of next.signature) {
-                const k = s.trim().toLowerCase();
-                if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
-              }
-              setSignature(merged.join("\n"));
-            }
-            setHighlighted(new Set(next.appliedKeys));
-          }}
-        />
-      </div>
+   return (
+     <Card className="p-4">
+       <div className="flex items-center justify-between mb-4">
+         <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
+         {isNewProfile && (
+           <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-200 animate-pulse">
+             Ajustes Sugeridos
+           </Badge>
+         )}
+       </div>
+
+       {isNewProfile && (
+         <div className="mb-6 p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-3">
+           <div className="flex items-center gap-2">
+             <Sparkles className="size-4 text-amber-500" />
+             <h4 className="text-xs font-bold text-amber-700 uppercase">Como deseja começar?</h4>
+           </div>
+           <p className="text-xs text-muted-foreground leading-relaxed">
+             Criamos um perfil base para você. Você pode editar os campos abaixo manualmente ou importar tudo automaticamente do seu site.
+           </p>
+           <div className="flex gap-2 pt-1">
+             <SiteImportDialog
+                current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
+               onApplied={(next) => {
+                 if (next.niche !== undefined) setNiche(next.niche);
+                 if (next.voice !== undefined) setVoice(next.voice);
+                 if (next.audience !== undefined) setAudience(next.audience);
+                 if (next.signature?.length) {
+                   const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
+                   const seen = new Set(current.map((s) => s.toLowerCase()));
+                   const merged = [...current];
+                   for (const s of next.signature) {
+                     const k = s.trim().toLowerCase();
+                     if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
+                   }
+                   setSignature(merged.join("\n"));
+                 }
+                 setHighlighted(new Set(next.appliedKeys));
+                 setIsNewProfile(false);
+               }}
+             />
+             <Button variant="ghost" size="sm" className="text-[10px] uppercase font-bold" onClick={() => setIsNewProfile(false)}>
+               Manter Base
+             </Button>
+           </div>
+         </div>
+       )}
+
+       {!isNewProfile && (
+         <div className="mb-4">
+           <SiteImportDialog
+              current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
+             onApplied={(next) => {
+               if (next.niche !== undefined) setNiche(next.niche);
+               if (next.voice !== undefined) setVoice(next.voice);
+               if (next.audience !== undefined) setAudience(next.audience);
+               if (next.signature?.length) {
+                 const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
+                 const seen = new Set(current.map((s) => s.toLowerCase()));
+                 const merged = [...current];
+                 for (const s of next.signature) {
+                   const k = s.trim().toLowerCase();
+                   if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
+                 }
+                 setSignature(merged.join("\n"));
+               }
+               setHighlighted(new Set(next.appliedKeys));
+             }}
+           />
+         </div>
+       )}
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="site">URL do seu site</Label>
