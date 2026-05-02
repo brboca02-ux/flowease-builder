@@ -130,13 +130,6 @@ export class TrendCaptureEngine {
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
-      let prioridade: RankedTrend["prioridade"] = "baixa";
-      let urgency: RankedTrend["urgency"] = "baixa";
-      
-      if (finalScore >= 85) { prioridade = "urgente"; urgency = "imediata"; }
-      else if (finalScore >= 65) { prioridade = "alta"; urgency = "alta"; }
-      else if (finalScore >= 45) { prioridade = "media"; urgency = "media"; }
-
        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources);
        
        let prioridade: RankedTrend["prioridade"] = "baixa";
