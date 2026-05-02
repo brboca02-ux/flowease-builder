@@ -18,8 +18,9 @@ const MISSION_LABELS: Record<string, { fill: string; confirm: string }> = {
   primary_cta: { fill: "Revisar chamada de ação (CTA)", confirm: "Confirmar CTA" },
   communication_tone: { fill: "Confirmar tom de voz", confirm: "Validar tom de voz" },
   target_audience: { fill: "Mapear público-alvo", confirm: "Confirmar público-alvo" },
-  short_description: { fill: "Criar biografia/descrição", confirm: "Validar biografia" },
-};
+   short_description: { fill: "Criar biografia/descrição", confirm: "Validar biografia" },
+   brand_palette: { fill: "Definir paleta da marca", confirm: "Revisar paleta da marca" },
+ };
 
 export function ProfileProgressCard({ 
   className, 
@@ -40,23 +41,27 @@ export function ProfileProgressCard({
 
   const confirmedFields = profile.confirmed_fields || [];
   
-  const missions = CRITICAL_FIELDS.map(field => {
-    const value = profile[field as keyof typeof profile];
-    const isFilled = value && String(value).trim().length > 0;
-    const isConfirmed = confirmedFields.includes(field);
-    
-    return {
-      id: field,
-      label: isConfirmed 
-        ? MISSION_LABELS[field]?.confirm || field 
-        : isFilled 
-          ? MISSION_LABELS[field]?.confirm || field 
-          : MISSION_LABELS[field]?.fill || field,
-      done: isConfirmed,
-      partiallyDone: isFilled && !isConfirmed,
-      critical: true
-    };
-  }).sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1)).slice(0, compact ? 2 : 5);
+   const allFields = [...CRITICAL_FIELDS, "brand_palette"];
+   const missions = allFields.map(field => {
+     const value = profile[field as keyof typeof profile];
+     const isFilled = field === "brand_palette" 
+       ? !!(value as any)?.primary 
+       : value && String(value).trim().length > 0;
+     const isConfirmed = confirmedFields.includes(field);
+     const isCritical = CRITICAL_FIELDS.includes(field);
+     
+     return {
+       id: field,
+       label: isConfirmed 
+         ? MISSION_LABELS[field]?.confirm || field 
+         : isFilled 
+           ? MISSION_LABELS[field]?.confirm || field 
+           : MISSION_LABELS[field]?.fill || field,
+       done: isConfirmed,
+       partiallyDone: isFilled && !isConfirmed,
+       critical: isCritical
+     };
+   }).sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1)).slice(0, compact ? 2 : 5);
 
   return (
     <motion.div
@@ -94,12 +99,17 @@ export function ProfileProgressCard({
                         ) : (
                           <Circle className="size-3.5 text-muted-foreground/30 shrink-0" />
                         )}
-                        <span className={cn(
-                          "line-clamp-1",
-                          m.done ? "text-muted-foreground/60 line-through" : m.partiallyDone ? "text-foreground font-medium italic" : "font-medium text-foreground"
-                        )}>
-                          {m.label}
-                        </span>
+                       <Link 
+                         to="/agenda/ops" 
+                         search={{ tab: "setup" }} 
+                         hash={m.id === "brand_palette" ? "brand-identity" : undefined}
+                         className={cn(
+                           "line-clamp-1 hover:underline cursor-pointer decoration-primary/30",
+                           m.done ? "text-muted-foreground/60 line-through" : m.partiallyDone ? "text-foreground font-medium italic" : "font-medium text-foreground"
+                         )}
+                       >
+                         {m.label}
+                       </Link>
                         {m.partiallyDone && (
                           <Badge variant="outline" className="h-4 px-1 text-[8px] uppercase tracking-tighter border-amber-200 text-amber-600 bg-amber-50">Confirmar</Badge>
                         )}

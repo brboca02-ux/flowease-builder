@@ -25,7 +25,8 @@ import { toast } from "sonner";
      description?: string;
      signature?: string[];
      hashtags?: string[];
-     appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description">;
+     brand_palette?: { primary: string; secondary: string; accent: string };
+       appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description" | "palette" | "brand_palette">;
    }) => void;
  }
 
@@ -170,19 +171,20 @@ export function SiteImportDialog({ current, onApplied }: Props) {
        site_import_status: 'completed'
      };
 
-     const appliedKeys: Array<any> = [];
-      const fieldMap: Record<string, string> = {
-        company_name: 'company_name',
-        niche: 'niche',
-        voice: 'voice_tone',
-        audience: 'target_audience',
-        core_offer: 'core_offer',
-        description: 'description',
-        signature: 'signature_phrases',
-        services_list: 'services_list',
-        suggested_cta: 'suggested_cta',
-        keywords: 'keywords'
-      };
+      const appliedKeys: Array<any> = [];
+       const fieldMap: Record<string, string> = {
+         company_name: 'company_name',
+         niche: 'niche',
+         voice: 'voice_tone',
+         audience: 'target_audience',
+         core_offer: 'core_offer',
+         description: 'description',
+         signature: 'signature_phrases',
+         services_list: 'services_list',
+         suggested_cta: 'suggested_cta',
+         keywords: 'keywords',
+         palette: 'brand_palette'
+       };
 
      // Mapear campos simples
      Object.entries(fieldMap).forEach(([uiKey, dbKey]) => {
@@ -210,8 +212,13 @@ export function SiteImportDialog({ current, onApplied }: Props) {
 
       const nextApplied: any = { appliedKeys };
       appliedKeys.forEach(k => {
-        nextApplied[k] = patch[fieldMap[k]];
-      });
+         const dbKey = fieldMap[k];
+         if (k === 'palette') {
+           nextApplied.brand_palette = patch[dbKey];
+         } else {
+           nextApplied[k] = patch[dbKey];
+         }
+       });
       if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
       
       onApplied(nextApplied);
