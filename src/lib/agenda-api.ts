@@ -11,7 +11,27 @@ export type PostUpdate = Database["public"]["Tables"]["instagram_posts"]["Update
 export type PostStatus = Database["public"]["Enums"]["post_status"];
 export type PostType = Database["public"]["Enums"]["post_type"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
-export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
+ export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
+ export type ProfileAuditLog = Database["public"]["Tables"]["profile_audit_log"]["Row"];
+ export function useProfileAuditLog() {
+   const { user } = useAuth();
+   return useQuery({
+     queryKey: ["profile-audit-log", user?.id],
+     queryFn: async () => {
+       if (!user?.id) return [];
+       const { data, error } = await supabase
+         .from("profile_audit_log")
+         .select("*")
+         .eq("user_id", user.id)
+         .order("created_at", { ascending: false })
+         .limit(50);
+       if (error) throw error;
+       return data as ProfileAuditLog[];
+     },
+     enabled: !!user?.id,
+   });
+ }
+ 
 export type Template = Database["public"]["Tables"]["post_templates"]["Row"];
 export type PostEvent = Database["public"]["Tables"]["post_events"]["Row"];
 export type HashtagPerf = Database["public"]["Tables"]["hashtag_performance"]["Row"];
