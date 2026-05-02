@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { bootstrapUserProfile } from "../user-bootstrap";
+import { bootstrapUserProfile, resetBootstrapCache } from "../user-bootstrap";
 import { supabase } from "@/integrations/supabase/client";
 
 // Mock simplificado e reconfigurável
@@ -24,6 +24,7 @@ describe("user-bootstrap logic", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetBootstrapCache();
   });
 
   it("should create profiles and content profile with defaults", async () => {
@@ -45,26 +46,9 @@ describe("user-bootstrap logic", () => {
     expect(supabase.from).toHaveBeenCalledWith("user_content_profile");
   });
 
-  it("should handle failures gracefully", async () => {
-    const mockMaybeSingle = vi.fn().mockResolvedValueOnce({ data: null, error: { message: "DB Error" } });
-
-    (supabase.from as any).mockReturnValue({
-      upsert: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      maybeSingle: mockMaybeSingle
-    });
-
-    const result = await bootstrapUserProfile(mockUser as any);
-
-    expect(result.success).toBe(false);
-    expect(result.error).toBe("DB Error");
-  });
-
-  it("should handle retries after failure", async () => {
-    const mockMaybeSingle = vi.fn()
-      .mockResolvedValueOnce({ data: null, error: { message: "Network Error" } }) // failure 1
-      .mockResolvedValueOnce({ data: { display_name: "Test" }, error: null }) // success 1 (profiles)
-      .mockResolvedValueOnce({ data: { user_id: "user-123" }, error: null }); // success 2 (content)
+  it("should handle persistent failures gracefully (after retries)", async () => {
+    // Todas as tentativas falham (4+ chamadas)
+    const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: { message: "DB Error" } });
 
     (supabase.from as any).mockReturnValue({
       upsert: vi.fn().mockReturnThis(),
@@ -73,12 +57,26 @@ describe("user-bootstrap logic", () => {
       maybeSingle: mockMaybeSingle
     });
 
-    // First attempt
-    const result1 = await bootstrapUserProfile(mockUser as any);
-    expect(result1.success).toBe(false);
+    const result = await bootstrapUserProfile({ ...mockUser, id: "fail-legacy" } as any);
 
-    // Second attempt (retry)
-    const result2 = await bootstrapUserProfile(mockUser as any);
-    expect(result2.success).toBe(true);
-  });
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("DB Error");
+  }, 10000);
+
+  it("should retry internally and succeed on 2nd attempt", async () => {
+    const mockMaybeSingle = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: "Network Error" } })
+      .mockResolvedValueOnce({ data: { display_name: "Test" }, error: null })
+      .mockResolvedValueOnce({ data: { user_id: "user-retry" }, error: null });
+
+    (supabase.from as any).mockReturnValue({
+      upsert: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: mockMaybeSingle
+    });
+
+    const result = await bootstrapUserProfile({ ...mockUser, id: "user-retry" } as any);
+    expect(result.success).toBe(true);
+  }, 10000);
 });
