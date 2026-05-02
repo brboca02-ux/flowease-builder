@@ -47,7 +47,7 @@ import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
-import { calculateCompleteness } from "@/lib/profile-utils";
+import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
 import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
@@ -421,6 +421,8 @@ function ContentProfileSection() {
 
   async function saveContent() {
     try {
+      const confirmedFields = contentProfile?.confirmed_fields || [];
+      
       const updatedData = {
         company_name: companyName || null,
         core_offer: coreOffer || null,
@@ -434,21 +436,45 @@ function ContentProfileSection() {
         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
       };
 
+      // Detect reconfirmation needs: if a critical field value changes, remove it from confirmed list.
+      const criticalKeys: Array<keyof typeof updatedData> = ["niche", "core_offer", "site_url", "primary_cta", "voice_tone"];
+      let nextConfirmed = [...confirmedFields];
+      let changed = false;
+
+      criticalKeys.forEach(key => {
+        const newVal = updatedData[key];
+        const oldVal = (contentProfile as any)?.[key === "voice_tone" ? "communication_tone" : key];
+        
+        if (newVal !== oldVal) {
+          const fieldToReset = key === "voice_tone" ? "communication_tone" : key;
+          nextConfirmed = nextConfirmed.filter(f => f !== fieldToReset);
+          changed = true;
+        }
+      });
+
       const { completeness, pendingFields, isAdapted } = calculateCompleteness({
         ...contentProfile,
         ...updatedData,
+        confirmed_fields: nextConfirmed,
       } as any);
 
       await updateContent.mutateAsync({
         ...updatedData,
+        confirmed_fields: nextConfirmed,
         profile_completeness: completeness,
         pending_fields: pendingFields,
         is_adapted: isAdapted,
-        adapted_at: isAdapted ? new Date().toISOString() : contentProfile?.adapted_at,
+        adapted_at: isAdapted ? (contentProfile?.adapted_at || new Date().toISOString()) : (changed ? null : contentProfile?.adapted_at),
         profile_status: isAdapted || completeness >= 80 ? 'active' : 'pending_review',
       });
 
-      toast.success("Perfil de conteúdo salvo");
+      if (changed) {
+        toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
+          description: "Detectamos mudanças em campos críticos."
+        });
+      } else {
+        toast.success("Perfil de conteúdo salvo");
+      }
       setRefreshKey(prev => prev + 1);
     } catch (e) {
       toast.error((e as Error).message);

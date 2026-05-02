@@ -18,6 +18,11 @@ const FIELD_LABELS: Record<string, string> = {
   communication_tone: "Tom de Comunicação",
 };
 
+const FIELD_META: Record<string, { icon?: React.ReactNode }> = {
+  company_name: { icon: <ShieldCheck className="size-3" /> },
+  niche: { icon: <Sparkles className="size-3" /> },
+};
+
 export function ProfileConfirmationOverlay() {
   const { data: profile, isLoading } = useContentProfile();
   const updateProfile = useUpsertContentProfile();
@@ -97,7 +102,7 @@ export function ProfileConfirmationOverlay() {
                     confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm"
                   )}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       {FIELD_LABELS[f] || f}
                     </span>
@@ -107,9 +112,19 @@ export function ProfileConfirmationOverlay() {
                       <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200">Revisar</Badge>
                     )}
                   </div>
-                  <p className="text-sm font-medium line-clamp-2 text-foreground">
-                    {String(val)}
-                  </p>
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold line-clamp-2 text-foreground">
+                      {String(val)}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="secondary" className="h-4 px-1.5 text-[7px] uppercase font-bold tracking-tighter opacity-70">
+                        Fonte: {profile.profile_source || "inferred"}
+                      </Badge>
+                      <Badge variant="outline" className="h-4 px-1.5 text-[7px] uppercase font-bold tracking-tighter border-emerald-200 text-emerald-700 bg-emerald-50/30">
+                        Confiança: Alta
+                      </Badge>
+                    </div>
+                  </div>
                 </div>
               );
             })}

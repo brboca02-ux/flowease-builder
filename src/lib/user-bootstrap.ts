@@ -1,5 +1,6 @@
  import { supabase } from "@/integrations/supabase/client";
  import { handleSingleQuery } from "./supabase-utils";
+ import { CRITICAL_FIELDS } from "./profile-utils";
  import type { Database } from "@/integrations/supabase/types";
  import type { User } from "@supabase/supabase-js";
  
@@ -97,8 +98,10 @@
        suggested_cta: "Saiba mais",
        profile_status: 'pending_review',
        profile_source: 'bootstrap',
-       profile_completeness: 20,
-       pending_fields: ['site_url', 'description'],
+        profile_completeness: 0,
+        pending_fields: CRITICAL_FIELDS,
+        confirmed_fields: [],
+        is_adapted: false,
        main_goal: 'gerar presença digital',
        short_description: 'Serviços de qualidade para o mercado local.',
        primary_cta: 'Saiba mais',

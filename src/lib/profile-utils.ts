@@ -1,6 +1,15 @@
 import { Database } from "@/integrations/supabase/types";
 
-type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
+export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
+
+export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
+export type FieldConfidence = "high" | "medium" | "low";
+
+export interface FieldMetadata {
+  source: FieldSource;
+  confidence: FieldConfidence;
+  last_updated_at: string;
+}
 
 export const CRITICAL_FIELDS = [
   "company_name",
@@ -18,17 +27,18 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
   const unconfirmedFields: string[] = [];
   const confirmedFields = profile.confirmed_fields || [];
 
-   // Critical fields: 10 points each (Total 70)
-   // Filled = 5pts, Confirmed = 10pts
+   // Critical fields: 10 points each (Total 70) - ONLY count if confirmed.
+   // Previously: Filled = 5pts, Confirmed = 10pts.
+   // Now: Only Confirmed counts towards real maturity.
   CRITICAL_FIELDS.forEach((field) => {
      const value = profile[field as keyof ContentProfile];
      const isFilled = value && String(value).trim().length > 0;
      const isConfirmed = confirmedFields.includes(field);
 
-     if (isFilled && isConfirmed) {
+     if (isConfirmed && isFilled) {
        score += 10;
      } else if (isFilled) {
-       score += 5;
+       // score += 0; // Filled but not confirmed doesn't add to real maturity
        unconfirmedFields.push(field);
      } else {
        pendingFields.push(field);
@@ -48,7 +58,11 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      }
    });
 
-   const isAdapted = CRITICAL_FIELDS.every(f => confirmedFields.includes(f));
+   // Profile is adapted only when ALL critical fields are confirmed and have values.
+   const isAdapted = CRITICAL_FIELDS.every(f => {
+     const val = profile[f as keyof ContentProfile];
+     return confirmedFields.includes(f) && val && String(val).trim().length > 0;
+   });
 
    return {
      completeness: Math.floor(Math.min(score, 100)),

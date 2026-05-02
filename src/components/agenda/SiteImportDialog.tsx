@@ -208,26 +208,17 @@ export function SiteImportDialog({ current, onApplied }: Props) {
        fields_updated: appliedKeys
      };
 
-     try {
-       await updateContent.mutateAsync(patch);
-       
-       // Chamar callback com os dados aplicados
-       const nextApplied: any = { appliedKeys };
-       appliedKeys.forEach(k => {
-         nextApplied[k] = patch[fieldMap[k]];
-       });
-       if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
-       
-      onApplied(nextApplied);
-      toast.success("Perfil atualizado com sucesso!");
+      const nextApplied: any = { appliedKeys };
+      appliedKeys.forEach(k => {
+        nextApplied[k] = patch[fieldMap[k]];
+      });
+      if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
       
-      // Se for a primeira importação e não houver histórico anterior, marcar como preenchido
+      onApplied(nextApplied);
+      toast.success("Resumo da importação pronto para revisão!");
       setOpen(false);
       setResult(null);
       setMeta(null);
-     } catch (e) {
-       toast.error((e as Error).message);
-     }
    }
 
   const remaining = Math.max(0, DEEP_SCAN_SECONDS - elapsed);
