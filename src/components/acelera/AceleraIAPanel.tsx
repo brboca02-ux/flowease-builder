@@ -148,27 +148,38 @@ export function AceleraIAPanel({
     [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer],
   );
 
-  const validation = useMemo(() => {
-    const res = validateInputs(setup);
-    
-    if (!selectedTemplate) {
-      res.errors.push("Selecione um template de design para o lote.");
-      res.ok = false;
-    }
+   const validation = useMemo(() => {
+     const res = validateInputs(setup);
+     
+     // Permitir continuar se houver productInfo mesmo que curto, se for originário de site
+     const hasSiteData = !!contentProfile?.site_url;
+     if (hasSiteData && res.errors.some(e => e.includes("20 caracteres"))) {
+       res.errors = res.errors.filter(e => !e.includes("20 caracteres"));
+       if (setup.productInfo.length < 5) {
+         res.errors.push("Aguarde a importação do site ou descreva seu produto.");
+       }
+     }
 
-    if (!renderConfig.headline) {
-      res.errors.push("Defina a Headline que será aplicada ao layout.");
-      res.ok = false;
-    }
+     if (!selectedTemplate) {
+       res.errors.push("Selecione um template de design para o lote.");
+       res.ok = false;
+     }
+ 
+     if (!renderConfig.headline) {
+       res.errors.push("Defina a Headline que será aplicada ao layout.");
+       res.ok = false;
+     }
+ 
+     // Se não usar IA, pain e offer são obrigatórios
+     if (!useAI) {
+       if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
+       if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
+       if (res.errors.length > 0) res.ok = false;
+     }
 
-    // Se não usar IA, pain e offer são obrigatórios
-    if (!useAI) {
-      if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
-      if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
-      if (res.errors.length > 0) res.ok = false;
-    }
-    return res;
-  }, [setup, useAI, selectedTemplate, renderConfig]);
+     res.ok = res.errors.length === 0;
+     return res;
+   }, [setup, useAI, selectedTemplate, renderConfig, contentProfile]);
   
   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
