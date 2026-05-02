@@ -49,9 +49,17 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (bootstrapStage === "ready" || bootstrapStage === "authenticating") {
-    return <>{children}</>;
-  }
+   const { authStatus } = useAuth();
+ 
+   if (bootstrapStage === "ready" || (bootstrapStage === "authenticating" && authStatus === "loading")) {
+     return <>{children}</>;
+   }
+ 
+   // If unauthenticated and on a public route, don't show overlay
+   const isPublicRoute = ['/login', '/cadastro', '/reset-password', '/auth/callback'].includes(window.location.pathname);
+   if (authStatus === "unauthenticated" && isPublicRoute) {
+     return <>{children}</>;
+   }
 
   return (
     <AnimatePresence mode="wait">
