@@ -1671,6 +1671,42 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_audit_log: {
+        Row: {
+          changed_by: string | null
+          created_at: string | null
+          field_name: string
+          id: string
+          new_source: string | null
+          new_value: string | null
+          old_source: string | null
+          old_value: string | null
+          user_id: string
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string | null
+          field_name: string
+          id?: string
+          new_source?: string | null
+          new_value?: string | null
+          old_source?: string | null
+          old_value?: string | null
+          user_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string | null
+          field_name?: string
+          id?: string
+          new_source?: string | null
+          new_value?: string | null
+          old_source?: string | null
+          old_value?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           auto_pilot_enabled: boolean
@@ -1962,6 +1998,7 @@ export type Database = {
           confirmed_fields: string[] | null
           core_offer: string | null
           created_at: string
+          field_suggestions: Json | null
           fields_metadata: Json | null
           forbidden_topics: string[] | null
           instagram_safe_palette: Json | null
@@ -1996,6 +2033,7 @@ export type Database = {
           confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          field_suggestions?: Json | null
           fields_metadata?: Json | null
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
@@ -2030,6 +2068,7 @@ export type Database = {
           confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          field_suggestions?: Json | null
           fields_metadata?: Json | null
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
