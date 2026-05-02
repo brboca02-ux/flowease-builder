@@ -26,7 +26,59 @@ import {
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
 
-export const Route = createFileRoute("/agenda")({
+ import { redirect } from "@tanstack/react-router";
+ import { calculateCompleteness } from "@/lib/profile-utils";
+ 
+ export const Route = createFileRoute("/agenda")({
+   beforeLoad: async ({ location, context }) => {
+     const { queryClient } = context as any;
+     
+     // 1. Get user session
+     const { data: { session } } = await supabase.auth.getSession();
+     
+     // 2. Redirect to login if NO session AND not an anonymous user
+     // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
+     if (!session) {
+       throw redirect({
+         to: "/login",
+         search: {
+           redirect: location.href,
+         },
+       });
+     }
+ 
+     // 3. If session exists and NOT anonymous, check if profile is validated
+     const user = session.user;
+     if (!user.is_anonymous) {
+       // Fetch profile from cache or DB
+       const profile = await queryClient.ensureQueryData({
+         queryKey: ["content-profile", user.id],
+         queryFn: async () => {
+           const { data } = await supabase
+             .from("user_content_profile")
+             .select("*")
+             .eq("user_id", user.id)
+             .maybeSingle();
+           return data;
+         },
+       });
+ 
+       if (profile) {
+         const { isAdapted } = calculateCompleteness(profile);
+         
+         // Rule: Only "adapted" profiles (confirmed critical fields) can access /agenda
+         // Skip redirect if already on setup/ops to avoid infinite loop
+         if (!isAdapted && !location.pathname.startsWith("/agenda/ops")) {
+           throw redirect({
+             to: "/agenda/ops",
+             search: {
+               tab: "setup",
+             },
+           });
+         }
+       }
+     }
+   },
   head: () => ({
     meta: [
       { title: "Agenda Instagram — AutoFlow Academy" },
