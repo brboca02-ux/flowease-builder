@@ -49,6 +49,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { calculateCompleteness } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
+import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -282,6 +283,8 @@ function OpsPage() {
             </TabsContent>
 
             <TabsContent value="setup" className="m-0 focus-visible:ring-0">
+              <ProfileConfirmationOverlay />
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   <GeneralSettingsSection />
@@ -431,7 +434,7 @@ function ContentProfileSection() {
         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
       };
 
-      const { completeness, pendingFields } = calculateCompleteness({
+      const { completeness, pendingFields, isAdapted } = calculateCompleteness({
         ...contentProfile,
         ...updatedData,
       } as any);
@@ -440,7 +443,9 @@ function ContentProfileSection() {
         ...updatedData,
         profile_completeness: completeness,
         pending_fields: pendingFields,
-        profile_status: completeness >= 80 ? 'active' : 'pending_review',
+        is_adapted: isAdapted,
+        adapted_at: isAdapted ? new Date().toISOString() : contentProfile?.adapted_at,
+        profile_status: isAdapted || completeness >= 80 ? 'active' : 'pending_review',
       });
 
       toast.success("Perfil de conteúdo salvo");
@@ -525,32 +530,67 @@ function ContentProfileSection() {
          </div>
        )}
       <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="company">Nome do Negócio / Produto</Label>
+        <div className="space-y-1.5 group">
+          <Label htmlFor="company" className="flex items-center gap-2">
+            Nome do Negócio / Produto
+            {(contentProfile?.confirmed_fields || []).includes("company_name") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: DSV Soluções" />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="site">URL do seu site</Label>
+        <div className="space-y-1.5 group">
+          <Label htmlFor="site" className="flex items-center gap-2">
+            URL do seu site
+            {(contentProfile?.confirmed_fields || []).includes("site_url") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="niche" className="flex items-center gap-2">Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}</Label>
+          <Label htmlFor="niche" className="flex items-center gap-2">
+            Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
+            {(contentProfile?.confirmed_fields || []).includes("niche") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="niche" value={niche} onChange={(e) => setNiche(e.target.value)} className={highlighted.has("niche") ? "border-primary" : ""} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="voice" className="flex items-center gap-2">Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}</Label>
+          <Label htmlFor="voice" className="flex items-center gap-2">
+            Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
+            {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="voice" value={voice} onChange={(e) => setVoice(e.target.value)} className={highlighted.has("voice") ? "border-primary" : ""} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="aud" className="flex items-center gap-2">Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}</Label>
+          <Label htmlFor="aud" className="flex items-center gap-2">
+            Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
+            {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="offer">Oferta Principal (O que você vende?)</Label>
+          <Label htmlFor="offer" className="flex items-center gap-2">
+            Oferta Principal (O que você vende?)
+            {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Textarea id="offer" rows={2} value={coreOffer} onChange={(e) => setCoreOffer(e.target.value)} placeholder="Ex: Consultoria em automação de processos..." />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="cta">CTA Primário (Ação desejada)</Label>
+          <Label htmlFor="cta" className="flex items-center gap-2">
+            CTA Primário (Ação desejada)
+            {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
+              <CheckCircle2 className="size-3 text-emerald-500" />
+            )}
+          </Label>
           <Input id="cta" value={primaryCta} onChange={(e) => setPrimaryCta(e.target.value)} placeholder="Ex: Agende uma demonstração gratuita" />
         </div>
         <div className="space-y-1.5">

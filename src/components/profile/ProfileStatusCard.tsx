@@ -15,6 +15,7 @@ interface ContentProfileRow {
   profile_source: string | null;
   site_url: string | null;
   company_name: string | null;
+  is_adapted: boolean | null;
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -39,7 +40,7 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
       setLoading(true);
       const { data } = await supabase
         .from("user_content_profile")
-        .select("user_id, profile_completeness, pending_fields, profile_status, profile_source, site_url, company_name")
+        .select("user_id, profile_completeness, pending_fields, profile_status, profile_source, site_url, company_name, is_adapted")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!cancelled) {
@@ -74,7 +75,7 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
 
   const completeness = profile.profile_completeness ?? 0;
   const pending = profile.pending_fields ?? [];
-  const isComplete = completeness >= 80;
+  const isComplete = profile.is_adapted || completeness >= 80;
 
   return (
     <Card>
@@ -91,6 +92,11 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
             </CardTitle>
             <CardDescription>
               {profile.company_name || "Meu Negócio"} ·{" "}
+              {profile.is_adapted && (
+                <Badge variant="default" className="bg-emerald-500 text-white border-0 mr-1">
+                  Adaptado
+                </Badge>
+              )}
               <Badge variant="outline" className="ml-1">
                 {profile.profile_source || "manual"}
               </Badge>
