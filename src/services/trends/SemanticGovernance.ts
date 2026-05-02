@@ -57,13 +57,20 @@
        theme.keywords.some(kw => targetOffer.includes(kw))
      );
  
-     const score = Math.min(100, matched.length * 35); // Simple heuristic
+     let score = matched.length * 30;
+     
+     // Bonus for direct niche match
+     if (matched.some(t => targetNiche.includes(t.niche) || t.niche.includes(targetNiche))) {
+       score += 40;
+     }
+ 
+     const finalScore = Math.min(100, score);
      
      return {
-       score,
+       score: finalScore,
        matchedThemes: matched.map(m => m.id),
-       status: score >= 60 ? "strong" : score > 0 ? "weak" : "missing",
-       missingContext: score < 60 ? `Faltam termos específicos para o nicho "${niche}" no dicionário.` : undefined
+       status: finalScore >= 70 ? "strong" : finalScore > 0 ? "weak" : "missing",
+       missingContext: finalScore < 70 ? `Faltam termos específicos para o nicho "${niche}" no dicionário.` : undefined
      };
    }
  
