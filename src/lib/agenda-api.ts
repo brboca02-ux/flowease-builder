@@ -283,6 +283,7 @@ export function useUpdateProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
+        .limit(1)
         .maybeSingle();
 
       if (error) {
@@ -331,6 +332,7 @@ export function useUpdateContentProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
+        .limit(1)
         .maybeSingle();
 
       if (error) {
@@ -1135,6 +1137,7 @@ export function useUpdateAutoPilotConfig() {
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
+        .limit(1)
         .maybeSingle();
 
       if (error) {
