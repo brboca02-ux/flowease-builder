@@ -2135,6 +2135,13 @@ export interface ViralNewsItem {
   hookSuggestions: string[];
   saturated: boolean;
   saturationReason?: string;
+  problem?: string;
+  solution?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
 }
 
 export function useViralNews() {
