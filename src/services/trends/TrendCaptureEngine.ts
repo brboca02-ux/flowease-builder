@@ -127,7 +127,7 @@ export class TrendCaptureEngine {
       else if (finalScore >= 60) prioridade = "alta";
       else if (finalScore >= 40) prioridade = "media";
 
-      const diagnosis = this.generateDiagnosis(data.trend.termo, profile, matchScore);
+      const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile);
 
       ranked.push({
         termo: data.trend.termo,
@@ -144,7 +144,7 @@ export class TrendCaptureEngine {
     return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
   }
 
-  private generateDiagnosis(termo: string, profile?: ContentProfile, matchScore: number) {
+  private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile) {
     const t = termo.toLowerCase();
     const bizName = profile?.company_name || "seu negócio";
     const niche = profile?.niche || "seu nicho";

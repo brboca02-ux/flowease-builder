@@ -81,7 +81,7 @@ export class ViralNewsDetector {
       
       finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.4)));
       const viralLevel = finalScore >= 85 ? "explosivo" : finalScore >= 65 ? "alto" : "medio" as any;
-      const diagnosis = this.generateDiagnosis(news, profile, matchScore);
+      const diagnosis = this.generateDiagnosis(news, matchScore, profile);
 
       const item: ViralAnalysis = {
         id: news.id,
@@ -108,7 +108,7 @@ export class ViralNewsDetector {
     return analyzed.filter(item => item.viralScore >= 40).sort((a, b) => b.viralScore - a.viralScore).slice(0, 10);
   }
 
-  private generateDiagnosis(news: RawNews, profile?: ContentProfile, matchScore: number) {
+  private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile) {
     const t = news.title.toLowerCase();
     const niche = profile?.niche || "seu nicho";
     const bizName = profile?.company_name || "seu negócio";
