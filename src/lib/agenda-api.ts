@@ -2137,6 +2137,8 @@ export interface ViralNewsItem {
   saturationReason?: string;
   problem?: string;
   solution?: string;
+  impact?: string;
+  reason?: string;
   action?: string;
   actionPath?: string;
   matchScore?: number;
