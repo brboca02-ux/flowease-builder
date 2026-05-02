@@ -156,7 +156,7 @@ export function useAceleraBatch() {
         .limit(1)
         .maybeSingle();
 
-      const batch = await handleSingleQuery(promise, {
+      const batch = await handleSingleQuery<any>(promise, {
         table: "creative_batches",
         operation: "select",
         filter: `id=${state.batchId}`,
