@@ -55,24 +55,30 @@
    // 1. Ensure primary 'profiles' row exists
    let profileRow;
    try {
-   const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
-     user_id: user.id,
-     display_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "Usuário",
-     updated_at: new Date().toISOString()
-   };
+     const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
+       user_id: user.id,
+       display_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "Usuário",
+       updated_at: new Date().toISOString()
+     };
 
-   const profileQuery = supabase
-     .from("profiles")
-     .upsert(profileData as any, { onConflict: 'user_id' })
-     .select("*")
-     .maybeSingle();
+     // Timeout wrapper for network degradation resilience
+     const profilePromise = supabase
+       .from("profiles")
+       .upsert(profileData as any, { onConflict: 'user_id' })
+       .select("*")
+       .maybeSingle();
 
-   profileRow = await handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profileQuery, {
-     table: "profiles",
-     operation: "upsert",
-     filter: `user_id=${user.id}`,
-     origin: "bootstrapUserProfile:profiles"
-   });
+     profileRow = await Promise.race([
+       handleSingleQuery<Database["public"]["Tables"]["profiles"]["Row"]>(profilePromise, {
+         table: "profiles",
+         operation: "upsert",
+         filter: `user_id=${user.id}`,
+         origin: "bootstrapUserProfile:profiles"
+       }),
+       new Promise<never>((_, reject) => 
+         setTimeout(() => reject(new Error("Timeout: profiles_upsert")), 15000)
+       )
+     ]);
    } catch (err) {
      await logBootstrapError(user, "profiles_upsert", attempt, err, traceId);
      throw err;
@@ -81,53 +87,64 @@
    // 2. Ensure 'user_content_profile' exists with safe defaults (idempotente via PK user_id)
    let contentRow;
    try {
-   const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
-     user_id: user.id,
-     company_name: profileRow?.display_name || "Meu Negócio",
-     niche: "Negócio Local",
-     voice_tone: "Profissional",
-     target_audience: "Público Geral",
-     core_offer: "Serviço Principal",
-     suggested_cta: "Saiba mais",
-     profile_status: 'pending_review',
-     profile_source: 'bootstrap',
-     profile_completeness: 20,
-     pending_fields: ['site_url', 'description'],
-     main_goal: 'gerar presença digital',
-     short_description: 'Serviços de qualidade para o mercado local.',
-     primary_cta: 'Saiba mais',
-     communication_tone: 'Profissional',
-     updated_at: new Date().toISOString()
-   };
+     const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
+       user_id: user.id,
+       company_name: profileRow?.display_name || "Meu Negócio",
+       niche: "Negócio Local",
+       voice_tone: "Profissional",
+       target_audience: "Público Geral",
+       core_offer: "Serviço Principal",
+       suggested_cta: "Saiba mais",
+       profile_status: 'pending_review',
+       profile_source: 'bootstrap',
+       profile_completeness: 20,
+       pending_fields: ['site_url', 'description'],
+       main_goal: 'gerar presença digital',
+       short_description: 'Serviços de qualidade para o mercado local.',
+       primary_cta: 'Saiba mais',
+       communication_tone: 'Profissional',
+       updated_at: new Date().toISOString()
+     };
 
-   // ignoreDuplicates evita sobrescrever campos já enriquecidos pelo usuário
-   const contentQuery = supabase
-     .from("user_content_profile")
-     .upsert(contentDefaults as any, { onConflict: 'user_id', ignoreDuplicates: true })
-     .select("*")
-     .maybeSingle();
-
-   contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
-     table: "user_content_profile",
-     operation: "upsert",
-     filter: `user_id=${user.id}`,
-     origin: "bootstrapUserProfile:content_profile"
-   }, { required: false });
-
-   // Se já existia (ignoreDuplicates não retorna), busca
-   if (!contentRow) {
-     const fetchQuery = supabase
+     // ignoreDuplicates evita sobrescrever campos já enriquecidos pelo usuário
+     const contentQuery = supabase
        .from("user_content_profile")
+       .upsert(contentDefaults as any, { onConflict: 'user_id', ignoreDuplicates: true })
        .select("*")
-       .eq("user_id", user.id)
        .maybeSingle();
-     contentRow = await handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(fetchQuery, {
-       table: "user_content_profile",
-       operation: "select",
-       filter: `user_id=${user.id}`,
-       origin: "bootstrapUserProfile:content_profile_refetch"
-     }, { required: false });
-   }
+
+     contentRow = await Promise.race([
+       handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
+         table: "user_content_profile",
+         operation: "upsert",
+         filter: `user_id=${user.id}`,
+         origin: "bootstrapUserProfile:content_profile"
+       }, { required: false }),
+       new Promise<never>((_, reject) => 
+         setTimeout(() => reject(new Error("Timeout: content_profile_upsert")), 15000)
+       )
+     ]);
+
+     // Se já existia (ignoreDuplicates não retorna), busca
+     if (!contentRow) {
+       const fetchQuery = supabase
+         .from("user_content_profile")
+         .select("*")
+         .eq("user_id", user.id)
+         .maybeSingle();
+       
+       contentRow = await Promise.race([
+         handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(fetchQuery, {
+           table: "user_content_profile",
+           operation: "select",
+           filter: `user_id=${user.id}`,
+           origin: "bootstrapUserProfile:content_profile_refetch"
+         }, { required: false }),
+         new Promise<never>((_, reject) => 
+           setTimeout(() => reject(new Error("Timeout: content_profile_refetch")), 15000)
+         )
+       ]);
+     }
    } catch (err) {
      await logBootstrapError(user, "content_profile_upsert", attempt, err, traceId);
      throw err;
