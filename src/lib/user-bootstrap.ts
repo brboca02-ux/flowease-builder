@@ -20,7 +20,8 @@
    if (!user) return { success: false, error: "Usuário não fornecido" };
    
    try {
-     console.log(`[Bootstrap] Starting for user ${user.id} (${user.email || 'anon'})`);
+     const traceId = Math.random().toString(36).substring(7);
+     console.log(`[Bootstrap:${traceId}] Starting for user ${user.id} (${user.email || 'anon'})`);
  
      // 1. Ensure primary 'profiles' row exists
      const profileData: Partial<Database["public"]["Tables"]["profiles"]["Insert"]> = {
@@ -76,7 +77,7 @@
        origin: "bootstrapUserProfile:content_profile"
      });
  
-     console.log(`[Bootstrap] Success for user ${user.id}`);
+     console.log(`[Bootstrap:${traceId}] Success for user ${user.id}`);
      return {
        success: true,
        profile: profileRow || undefined,
