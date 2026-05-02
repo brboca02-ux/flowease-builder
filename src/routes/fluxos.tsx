@@ -1,6 +1,7 @@
  import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
  import { Suspense, lazy, useState, useEffect } from "react";
- import { useAuth } from "@/lib/auth";
+  import { useAuth } from "@/lib/auth";
+  import { useProfile } from "@/lib/agenda-api";
  import { AppSidebar } from "@/components/layout/AppSidebar";
  import { Sparkles, AlertCircle, RefreshCw } from "lucide-react";
  import { Button } from "@/components/ui/button";
@@ -80,12 +81,23 @@ const WorkflowCanvas = lazy(() =>
   component: FluxosEditor,
 });
 
- function FluxosEditor() {
-   const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
-   const [templatesOpen, setTemplatesOpen] = useState(false);
+  function FluxosEditor() {
+    const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+    const { data: profile, isLoading: isProfileLoading } = useProfile();
+    const navigate = useNavigate();
+    const [templatesOpen, setTemplatesOpen] = useState(false);
    const [dataStoreOpen, setDataStoreOpen] = useState(false);
  
-   if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+    // Reactive Guard: If profile becomes un-adapted
+    useEffect(() => {
+      if (!user || user.is_anonymous || isProfileLoading || !profile) return;
+      const { isAdapted } = calculateCompleteness(profile);
+      if (!isAdapted) {
+        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: window.location.href } as any, replace: true });
+      }
+    }, [profile, isProfileLoading, user]);
+ 
+    if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
      return (
        <div className="grid h-screen w-screen place-items-center bg-background">
          <div className="flex flex-col items-center gap-4 text-center">
