@@ -256,7 +256,8 @@ export function AceleraIAPanel({
   }
 
   async function handleConfirmGenerate() {
-    if (!referenceImageUrl) return;
+    if (!referenceImageUrl || isGenerating || state.isRunning) return;
+    setIsGenerating(true);
     setPreviewOpen(false);
     setStage("active");
     try {
