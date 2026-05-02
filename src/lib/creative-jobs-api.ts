@@ -99,9 +99,10 @@ export function useCreateCreativeDraft() {
           status: "ready",
         } as any)
         .select("id, created_at")
-        .single();
+        .maybeSingle();
 
       if (error) throw new Error(`Falha ao criar base: ${error.message}`);
+      if (!row) throw new Error("Falha ao criar rascunho: nenhum dado retornado");
       return { draftId: row.id, createdAt: row.created_at };
     },
   });
@@ -260,9 +261,10 @@ export function useStartCreativeJob() {
           layout_spec: input.layoutSpec as any,
         } as any)
         .select("id, status, created_at")
-        .single();
+        .maybeSingle();
 
       if (insertErr) throw insertErr;
+      if (!jobRow) throw new Error("Falha ao iniciar job: nenhum dado retornado");
 
       // 2) cria N itens
       const items = Array.from({ length: input.count }).map((_, i) => ({
