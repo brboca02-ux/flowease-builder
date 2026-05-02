@@ -28,6 +28,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
 
  import { redirect } from "@tanstack/react-router";
  import { calculateCompleteness } from "@/lib/profile-utils";
+ import { supabase } from "@/integrations/supabase/client";
  
  export const Route = createFileRoute("/agenda")({
    beforeLoad: async ({ location, context }) => {
