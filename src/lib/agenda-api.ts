@@ -378,9 +378,17 @@ export function useContentProfile() {
  
        return data as ContentProfile;
      },
-     onSuccess: () => {
-       qc.invalidateQueries({ queryKey: ["content-profile"] });
-     },
+      onSuccess: (data) => {
+        qc.invalidateQueries({ queryKey: ["content-profile"] });
+        // If the profile is no longer adapted and we are in a protected route, trigger a refresh to the guard
+        if (data && !data.is_adapted) {
+          const protectedPaths = ['/agenda', '/fluxos'];
+          const currentPath = window.location.pathname;
+          if (protectedPaths.some(p => currentPath.startsWith(p)) && !currentPath.startsWith('/agenda/ops')) {
+            window.location.reload();
+          }
+        }
+      },
    });
  }
 
