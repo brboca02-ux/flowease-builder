@@ -1777,24 +1777,41 @@ export function useUpsertWebhook() {
       }, { required: false });
 
       if (existing) {
-        const { error } = await supabase
+        const updateQuery = supabase
           .from("user_credentials")
           .update({
             encrypted_secret: url,
             is_valid: true,
             updated_at: new Date().toISOString(),
           })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("user_credentials").insert({
-          user_id: auth.user.id,
-          provider: "webhook",
-          label: slot,
-          encrypted_secret: url,
-          is_valid: true,
+          .eq("id", (existing as any).id)
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(updateQuery, {
+          table: "user_credentials",
+          operation: "update",
+          filter: `id=${(existing as any).id}`,
+          origin: "useUpdateWebhookUrl:update"
         });
-        if (error) throw error;
+      } else {
+        const insertQuery = supabase
+          .from("user_credentials")
+          .insert({
+            user_id: auth.user.id,
+            provider: "webhook",
+            label: slot,
+            encrypted_secret: url,
+            is_valid: true,
+          })
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(insertQuery, {
+          table: "user_credentials",
+          operation: "insert",
+          origin: "useUpdateWebhookUrl:insert"
+        });
       }
       try {
         localStorage.removeItem(STORAGE_KEY_LEGACY);
