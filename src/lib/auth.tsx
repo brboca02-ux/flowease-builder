@@ -69,26 +69,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     let mounted = true;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (!mounted) return;
-      
-      // Sanitized log for production hardening
-      console.log(`[Auth] Event: ${event}`, newSession?.user?.id ? `User detected` : 'No user');
-
-      if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
-        setSession(null);
-        setLoading(false);
-        return;
-      }
-
-       setSession(newSession);
-       if (newSession?.user) {
-         void runBootstrap(newSession.user);
-       } else {
-         setBootstrapStage("authenticating");
+     const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
+       if (!mounted) return;
+       
+       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+         setSession(null);
+         setLoading(false);
+         // If we were on a protected route and signed out, redirect to login
+         const protectedPaths = ['/agenda', '/fluxos'];
+         if (protectedPaths.some(p => window.location.pathname.startsWith(p))) {
+           window.location.href = `/login?expired=true&redirect=${encodeURIComponent(window.location.pathname)}`;
+         }
+         return;
        }
-       setLoading(false);
-    });
+ 
+        setSession(newSession);
+        if (newSession?.user) {
+          void runBootstrap(newSession.user);
+        } else {
+          setBootstrapStage("authenticating");
+        }
+        setLoading(false);
+     });
 
     const initSession = async () => {
       try {
