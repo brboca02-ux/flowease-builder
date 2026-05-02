@@ -141,23 +141,35 @@ export function ViralNewsPanel() {
               </h4>
 
               {/* Novo Bloco de Diagnóstico */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2">
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold text-rose-600 uppercase flex items-center gap-1">
-                    <AlertCircle className="size-3" /> Problema
-                  </p>
-                  <p className="text-[11px] leading-tight text-muted-foreground italic">
-                    {item.problem}
-                  </p>
+              <div className="space-y-3 py-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-rose-600 uppercase flex items-center gap-1">
+                      <AlertCircle className="size-3" /> Problema
+                    </p>
+                    <div className="space-y-0.5">
+                      <p className="text-[11px] leading-tight text-muted-foreground font-medium">
+                        {item.problem}
+                      </p>
+                      <p className="text-[10px] text-slate-500 leading-tight italic">
+                        Impacto: {item.impact}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1">
+                      <CheckCircle2 className="size-3" /> Como Resolver
+                    </p>
+                    <p className="text-[11px] leading-tight text-muted-foreground italic">
+                      {item.solution}
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1">
-                    <CheckCircle2 className="size-3" /> Como Resolver
+                {item.reason && (
+                  <p className="text-[9px] text-amber-600 font-medium uppercase tracking-tighter">
+                    {item.reason}
                   </p>
-                  <p className="text-[11px] leading-tight text-muted-foreground italic">
-                    {item.solution}
-                  </p>
-                </div>
+                )}
               </div>
 
               <div className="space-y-2">
