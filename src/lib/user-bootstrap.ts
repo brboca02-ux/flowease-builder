@@ -82,11 +82,11 @@
        profile: profileRow || undefined,
        contentProfile: contentRow || undefined
      };
-   } catch (err) {
-     console.error(`[Bootstrap] Critical failure for user ${user.id}:`, err);
-     return {
-       success: false,
-       error: err instanceof Error ? err.message : "Erro desconhecido no bootstrap"
-     };
-   }
+    } catch (err: any) {
+      console.error(`[Bootstrap] Critical failure for user ${user.id}:`, err);
+      return {
+        success: false,
+        error: err.message || err.details || "Erro desconhecido no bootstrap"
+      };
+    }
  }
