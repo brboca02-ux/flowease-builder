@@ -13,8 +13,10 @@ export interface RankedTrend {
   termo: string;
   score: number;
   fontes: string[];
-  prioridade: "baixa" | "media" | "alta" | "urgente";
-  urgency: "baixa" | "media" | "alta" | "imediata";
+   prioridade: "baixa" | "media" | "alta" | "urgente" | "critica";
+   urgency: "baixa" | "media" | "alta" | "imediata" | "instantanea";
+   urgencyScore?: number;
+   impactLevel?: "operacional" | "estrategico" | "financeiro" | "reputacional";
   problem?: string;
   solution?: string;
   impact?: string;
@@ -128,14 +130,15 @@ export class TrendCaptureEngine {
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
-      let prioridade: RankedTrend["prioridade"] = "baixa";
-      let urgency: RankedTrend["urgency"] = "baixa";
-      
-      if (finalScore >= 85) { prioridade = "urgente"; urgency = "imediata"; }
-      else if (finalScore >= 65) { prioridade = "alta"; urgency = "alta"; }
-      else if (finalScore >= 45) { prioridade = "media"; urgency = "media"; }
-
-      const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile);
+       const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources);
+       
+       let prioridade: RankedTrend["prioridade"] = "baixa";
+       let urgency: RankedTrend["urgency"] = "baixa";
+       
+       if (finalScore >= 90) { prioridade = "critica"; urgency = "instantanea"; }
+       else if (finalScore >= 75) { prioridade = "urgente"; urgency = "imediata"; }
+       else if (finalScore >= 60) { prioridade = "alta"; urgency = "alta"; }
+       else if (finalScore >= 40) { prioridade = "media"; urgency = "media"; }
 
       ranked.push({
         termo: data.trend.termo,
@@ -153,73 +156,93 @@ export class TrendCaptureEngine {
     return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
   }
 
-  private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile) {
-    const t = termo.toLowerCase();
-    const niche = profile?.niche || "seu nicho";
-    const offer = profile?.core_offer || "sua oferta principal";
-    
-    let diagnosis = {
-      problem: "Oportunidade de mercado detectada com base em tendências de busca.",
-      impact: "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.",
-      solution: "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.",
-      reason: "Sinal de mercado com volume crescente nas últimas 24 horas.",
-      action: "Explorar sinal",
-      actionPath: "/acelera-ia"
-    };
-
-    if (matchScore > 45) {
-      diagnosis.reason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
-    }
-
-    if (t.includes("bloqueio") || t.includes("sisbajud")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Detecção de nova onda de bloqueios via SisbaJud impactando CPFs no seu nicho.",
-        impact: `Isso pode paralisar as operações financeiras de seus clientes e aumentar a urgência por seus serviços de ${offer}.`,
-        solution: "Criar uma sequência de Stories alertando sobre 'Como evitar o bloqueio 2026' e oferecer consultoria.",
-        action: "Gerar Alerta",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("serasa") || t.includes("score")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Mudança no algoritmo do Score Serasa reduzindo a pontuação de bons pagadores.",
-        impact: `Sua audiência perderá acesso a crédito, gerando uma demanda imediata por 'blindagem de score' ou revisão de dados.`,
-        solution: "Lançar um rascunho de post explicando a nova regra e como reverter a queda de pontos.",
-        action: "Lançar Isca Digital",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("juros") || t.includes("abusivo")) {
-      diagnosis = {
-        ...diagnosis,
-        problem: "Nova jurisprudência facilitando o reconhecimento de juros abusivos em empréstimos pessoais.",
-        impact: `Match perfeito com sua oferta de ${offer}. O mercado está aquecido e leads qualificados estão procurando por isso.`,
-        solution: "Focar em um post comparativo: 'Quanto você paga vs Quanto deveria pagar'.",
-        action: "Ver Estratégia",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("holding") || t.includes("heranca")) {
-       diagnosis = {
-        ...diagnosis,
-        problem: "Aumento de 40% nas buscas por proteção de herança devido a novos impostos estaduais.",
-        impact: "Famílias de alta renda (sua audiência) estão preocupadas com a sucessão patrimonial agora.",
-        solution: "Promover sua oferta de Holding Familiar como a única forma de evitar o inventário caro.",
-        action: "Criar Campanha",
-        actionPath: "/acelera-ia"
-      };
-    } else if (t.includes("imposto") || t.includes("receita")) {
-       diagnosis = {
-        ...diagnosis,
-        problem: "Abertura antecipada da malha fina com critérios mais rígidos este ano.",
-        impact: "Risco de multas pesadas para sua base de clientes PJ e PF.",
-        solution: "Oferecer um check-up de declaração ou serviço de regularização fiscal.",
-        action: "Resolver Agora",
-        actionPath: "/acelera-ia"
-      };
-    }
-
-    return diagnosis;
-  }
+   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile, sources?: string[]): {
+     problem: string;
+     impact: string;
+     impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
+     solution: string;
+     reason: string;
+     action: string;
+     actionPath: string;
+     urgencyScore: number;
+   } {
+     const t = termo.toLowerCase();
+     const niche = profile?.niche || "seu nicho";
+     const offer = profile?.core_offer || "sua oferta principal";
+     const isConfirmed = profile?.confirmed_fields?.includes('niche');
+     
+      let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";
+      let currentImpact = "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.";
+      let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
+      let currentSolution = "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.";
+      let currentReason = "Sinal de mercado com volume crescente nas últimas 24 horas.";
+      let currentAction = "Explorar sinal";
+      let currentActionPath = "/acelera-ia";
+      let currentUrgencyScore = 30;
+ 
+     if (matchScore > 45) {
+       currentReason = `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`;
+       currentUrgencyScore = 60;
+     }
+ 
+     if (t.includes("bloqueio") || t.includes("sisbajud")) {
+       currentProblem = `Nova onda de bloqueios judiciais via SisbaJud detectada no nicho de ${niche}.`;
+       currentImpact = `Risco iminente de paralisação financeira para seus clientes. Impacto direto na sua conversão de ${offer}.`;
+       currentImpactLevel = "financeiro";
+       currentSolution = "Lançar imediatamente um alerta de 'Blindagem de Conta' e oferecer sua consultoria técnica.";
+       currentAction = "Gerar Alerta Urgente";
+       currentActionPath = "/acelera-ia/gerar?template=alerta-bloqueio";
+       currentUrgencyScore = 95;
+     } else if (t.includes("serasa") || t.includes("score")) {
+       currentProblem = "Atualização crítica no Score Serasa 2.0 mudando critérios de aprovação de crédito.";
+       currentImpact = `Sua audiência perderá poder de compra. Isso aumenta a dor por 'Recuperação de Crédito' vinculada a ${offer}.`;
+       currentImpactLevel = "estrategico";
+       currentSolution = "Criar um guia prático: 'Como o Novo Score afeta quem busca ${offer}' para capturar leads.";
+       currentAction = "Criar Isca Digital";
+       currentActionPath = "/acelera-ia/gerar?template=isca-score";
+       currentUrgencyScore = 80;
+     } else if (t.includes("juros") || t.includes("abusivo")) {
+       currentProblem = "Precedente jurídico favorável à revisão de juros em contratos de ${niche}.";
+       currentImpact = `Oportunidade de ouro para escalar ${offer}. O mercado está buscando exatamente essa solução agora.`;
+       currentImpactLevel = "financeiro";
+       currentSolution = "Publicar vídeo comparativo mostrando a economia real que o cliente terá com sua ajuda.";
+       currentAction = "Ver Estratégia VSL";
+       currentActionPath = "/acelera-ia/estrategia?focus=juros-abusivos";
+       currentUrgencyScore = 85;
+     } else if (t.includes("holding") || t.includes("heranca")) {
+       currentProblem = "Mudança na tributação de sucessão patrimonial gerando corrida por Holdings.";
+       currentImpact = "Famílias de alto padrão estão em busca de proteção imediata para evitar inventários caros.";
+       currentImpactLevel = "reputacional";
+       currentSolution = "Promover um Webinar fechado sobre 'Holding Familiar 2026' para sua base qualificada.";
+       currentAction = "Lançar Campanha";
+       currentActionPath = "/acelera-ia/campanha?type=holding";
+       currentUrgencyScore = 75;
+     } else if (t.includes("imposto") || t.includes("receita")) {
+       currentProblem = "Intensificação da malha fina via IA da Receita Federal este mês.";
+       currentImpact = "Risco de notificações automáticas para clientes que utilizam ${offer} de forma irregular.";
+       currentImpactLevel = "financeiro";
+       currentSolution = "Oferecer um 'Check-up de Conformidade' gratuito como porta de entrada para seu serviço premium.";
+       currentAction = "Resolver Agora";
+       currentActionPath = "/agenda/regularizacao";
+       currentUrgencyScore = 90;
+     }
+ 
+     if (!isConfirmed && profile?.is_adapted === false) {
+       currentProblem = "[Genérico] " + currentProblem;
+       currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+     }
+ 
+     return {
+       problem: currentProblem,
+       impact: currentImpact,
+       impactLevel: currentImpactLevel,
+       solution: currentSolution,
+       reason: currentReason,
+       action: currentAction,
+       actionPath: currentActionPath,
+       urgencyScore: currentUrgencyScore
+     };
+   }
 }
 
 export const trendCaptureEngine = new TrendCaptureEngine();

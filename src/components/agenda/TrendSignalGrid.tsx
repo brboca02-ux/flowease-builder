@@ -1,7 +1,16 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info } from "lucide-react";
+ import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck } from "lucide-react";
+   const getImpactIcon = (level?: string) => {
+     switch (level) {
+       case 'financeiro': return <Landmark className="size-3 text-emerald-500" />;
+       case 'reputacional': return <UserCheck className="size-3 text-purple-500" />;
+       case 'estrategico': return <TrendingUp className="size-3 text-indigo-500" />;
+       default: return <Zap className="size-3 text-amber-500" />;
+     }
+   };
+
 import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -84,13 +93,19 @@ export function TrendSignalGrid() {
             <div className="p-4 space-y-3 flex-1">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Badge className={cn(
-                    "text-[9px] font-black uppercase",
-                    signal.prioridade === "urgente" ? "bg-rose-500" : 
-                    signal.prioridade === "alta" ? "bg-orange-500" : "bg-slate-500"
-                  )}>
-                    {signal.score} pts
-                  </Badge>
+                   <div className="flex items-center gap-1">
+                     <Badge className={cn(
+                       "text-[9px] font-black uppercase",
+                       signal.prioridade === "critica" ? "bg-red-600 animate-pulse" :
+                       signal.prioridade === "urgente" ? "bg-rose-500" : 
+                       signal.prioridade === "alta" ? "bg-orange-500" : "bg-slate-500"
+                     )}>
+                       {Math.round(signal.score)} pts
+                     </Badge>
+                     {signal.prioridade === "critica" && (
+                       <ShieldAlert className="size-3 text-red-600" />
+                     )}
+                   </div>
                   {signal.matchLevel === "high" && (
                     <Badge variant="outline" className="text-[9px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
                       MATCH ALTO
@@ -112,13 +127,13 @@ export function TrendSignalGrid() {
                   <div className="flex items-start gap-1.5">
                     <AlertCircle className="size-3 text-rose-500 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <p className="text-[11px] text-foreground leading-tight font-bold">
+                       <p className="text-[11px] text-foreground leading-tight font-bold group-hover:text-primary transition-colors">
                         {signal.problem}
                       </p>
-                      <div className="flex items-center gap-1">
-                         <Zap className="size-2.5 text-amber-500" />
+                       <div className="flex items-start gap-1 bg-muted/30 p-1.5 rounded-sm border border-muted/50">
+                          <div className="mt-0.5">{getImpactIcon(signal.impactLevel)}</div>
                          <p className="text-[10px] text-muted-foreground leading-tight italic">
-                          Impacto: {signal.impact}
+                           <span className="font-bold text-[9px] uppercase not-italic">Impacto:</span> {signal.impact}
                         </p>
                       </div>
                     </div>
@@ -127,11 +142,12 @@ export function TrendSignalGrid() {
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className={cn(
                       "text-[8px] px-1 py-0 h-4 uppercase font-bold",
+                      signal.urgency === 'instantanea' ? "border-red-600 text-red-600 bg-red-50" :
                       signal.urgency === 'imediata' ? "border-rose-500 text-rose-500 bg-rose-50" :
                       signal.urgency === 'alta' ? "border-orange-500 text-orange-500 bg-orange-50" :
                       "border-slate-300 text-slate-500"
                     )}>
-                      Urgência {signal.urgency}
+                      Urgência: {signal.urgency}
                     </Badge>
                     {signal.reason && (
                       <TooltipProvider>
