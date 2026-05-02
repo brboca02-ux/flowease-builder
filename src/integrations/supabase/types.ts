@@ -1955,13 +1955,17 @@ export type Database = {
       }
       user_content_profile: {
         Row: {
+          adapted_at: string | null
           brand_palette: Json | null
           communication_tone: string | null
           company_name: string | null
+          confirmed_fields: string[] | null
           core_offer: string | null
           created_at: string
+          fields_metadata: Json | null
           forbidden_topics: string[] | null
           instagram_safe_palette: Json | null
+          is_adapted: boolean | null
           keywords: string[] | null
           last_profile_enrichment_at: string | null
           main_goal: string | null
@@ -1985,13 +1989,17 @@ export type Database = {
           voice_tone: string | null
         }
         Insert: {
+          adapted_at?: string | null
           brand_palette?: Json | null
           communication_tone?: string | null
           company_name?: string | null
+          confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          fields_metadata?: Json | null
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
+          is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
           main_goal?: string | null
@@ -2015,13 +2023,17 @@ export type Database = {
           voice_tone?: string | null
         }
         Update: {
+          adapted_at?: string | null
           brand_palette?: Json | null
           communication_tone?: string | null
           company_name?: string | null
+          confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          fields_metadata?: Json | null
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
+          is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
           main_goal?: string | null
