@@ -1,3 +1,5 @@
+import { ContentProfile } from "@/lib/profile-utils";
+
 /**
  * ViralNewsDetector Module
  * 
@@ -29,6 +31,13 @@ export interface ViralAnalysis {
   hookSuggestions: string[];
   saturated: boolean;
   saturationReason?: string;
+  problem?: string;
+  solution?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
 }
 
 export class ViralNewsDetector {
@@ -231,19 +240,40 @@ export class ViralNewsDetector {
   /**
    * Ordena e filtra as notícias pelo potencial viral.
    */
-  public rankViralNews(newsList: RawNews[]): ViralAnalysis[] {
+  public rankViralNews(newsList: RawNews[], profile?: ContentProfile): ViralAnalysis[] {
     const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
       const { saturated, saturationReason, penalty } = this.detectSaturation(news, newsList);
       
-      const finalScore = Math.max(0, score - penalty);
+      let finalScore = Math.max(0, score - penalty);
       
+      // Personalização por Perfil
+      let matchScore = 0;
+      const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
+      
+      if (profile) {
+        const niche = (profile.niche || "").toLowerCase();
+        const offer = (profile.core_offer || "").toLowerCase();
+        
+        if (niche && fullText.includes(niche)) matchScore += 50;
+        if (offer && fullText.includes(offer)) matchScore += 30;
+        
+        if (profile.is_adapted && matchScore < 15) {
+           finalScore -= 30;
+        }
+      }
+      
+      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.4)));
+
       let viralLevel: ViralAnalysis["viralLevel"] = "baixo";
       if (finalScore >= 85) viralLevel = "explosivo";
       else if (finalScore >= 65) viralLevel = "alto";
       else if (finalScore >= 40) viralLevel = "medio";
 
       const urgency: ViralAnalysis["urgency"] = finalScore >= 70 ? "alta" : finalScore >= 40 ? "media" : "baixa";
+      
+      const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
+      const diagnosis = this.generateDiagnosis(news, profile);
 
       return {
         id: news.id,
@@ -258,7 +288,11 @@ export class ViralNewsDetector {
         contentAngle: this.generateContentAngle(news),
         hookSuggestions: this.generateHookSuggestions(news),
         saturated,
-        saturationReason
+        saturationReason,
+        ...diagnosis,
+        matchScore,
+        matchLevel: matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low",
+        isGeneric
       };
     });
 
@@ -266,6 +300,27 @@ export class ViralNewsDetector {
       .filter(item => item.viralScore >= 40)
       .sort((a, b) => b.viralScore - a.viralScore)
       .slice(0, 10);
+  }
+
+  private generateDiagnosis(news: RawNews, profile?: ContentProfile) {
+    const t = news.title.toLowerCase();
+    const bizName = profile?.company_name || "seu negócio";
+    
+    if (t.includes("banco") || t.includes("justiça") || t.includes("stj")) {
+      return {
+        problem: "Nova decisão judicial cria jurisprudência favorável a clientes de bancos.",
+        solution: "Informar sua audiência sobre como usar esse precedente para anular cobranças.",
+        action: "Gerar Post",
+        actionPath: "/acelera-ia"
+      };
+    }
+
+    return {
+      problem: "Assunto em alta no nicho com grande volume de buscas nas últimas horas.",
+      solution: `Conectar esta notícia aos serviços de ${bizName} para atrair novos leads.`,
+      action: "Gerar agora",
+      actionPath: "/acelera-ia"
+    };
   }
 }
 
