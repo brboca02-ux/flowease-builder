@@ -184,7 +184,7 @@
                      <div className="flex items-center justify-between">
                        <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score} pts</Badge>
                        <div className="flex gap-1">
-                         {item.fontes.map(f => (
+                          {item.fontes.map((f: string) => (
                            f === "trends" ? <Globe key={f} className="size-3 text-blue-500" /> :
                            f === "news" ? <TrendingUp key={f} className="size-3 text-emerald-500" /> :
                            <Users key={f} className="size-3 text-pink-500" />
