@@ -214,11 +214,24 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       prompt_version: PROMPT_VERSION,
       layout_spec: draft.layout as never,
     };
-    const { data: jobRow, error: insertErr } = await supabase
-      .from("creative_jobs")
-      .insert(newJob)
-      .select("id, status, created_at")
-      .maybeSingle();
+    let jobRow: any;
+    let insertErr: any;
+
+    try {
+      const insertPromise = supabase
+        .from("creative_jobs")
+        .insert(newJob)
+        .select("id, status, created_at")
+        .maybeSingle();
+
+      jobRow = await handleSingleQuery<any>(insertPromise, {
+        table: "creative_jobs",
+        operation: "insert",
+        origin: "startCreativeJob"
+      });
+    } catch (err) {
+      insertErr = err;
+    }
 
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
