@@ -103,10 +103,13 @@ export interface CreativeAnalysis {
    // Infinda Strategy Score: 15 (Sinais de mercado ou presença digital)
    const strategyScore = (isMarketContent || isPresenceContent) ? 15 : 0;
  
-   const score = Math.min(
-     100,
-     ctaScore + lengthScore + benefitScore + urgencyScore + offerScore + strategyScore,
-   );
+    const score = Math.max(
+      10,
+      Math.min(
+        100,
+        ctaScore + lengthScore + benefitScore + urgencyScore + offerScore + strategyScore,
+      )
+    );
 
   const scoreTone: CreativeAnalysis["scoreTone"] =
     score < 50 ? "low" : score < 75 ? "medium" : "high";
