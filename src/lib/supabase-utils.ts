@@ -31,13 +31,20 @@ export async function handleSingleQuery<T>(
     throw error;
   }
 
-  // PostgREST return multiple rows if we don't use .single()/.maybeSingle()
-  // but even with them, we should be defensive if count is available.
-  if (Array.isArray(data) && data.length > 1) {
-    console.warn(`${logPrefix} Múltiplos registros encontrados (${data.length}) quando apenas um era esperado.`, { filter });
+  const isArray = Array.isArray(data);
+  const rowCount = isArray ? data.length : data === null ? 0 : 1;
+
+  if (rowCount > 1) {
+    const msg = `${logPrefix} Múltiplos registros encontrados (${rowCount}) quando apenas um era esperado.`;
+    if (options.required) {
+      console.error(msg, { filter });
+      throw new Error(`Integridade de dados violada em ${table}: múltiplos registros encontrados.`);
+    } else {
+      console.warn(msg, { filter });
+    }
   }
 
-  if (data === null || (Array.isArray(data) && data.length === 0)) {
+  if (rowCount === 0) {
     if (options.required) {
       console.error(`${logPrefix} Nenhum registro encontrado.`, { filter });
       throw new Error(`Registro obrigatório não encontrado em ${table}.`);
@@ -47,10 +54,5 @@ export async function handleSingleQuery<T>(
     }
   }
 
-  // If it's an array with one element (standard select behavior without .single())
-  if (Array.isArray(data)) {
-    return data[0];
-  }
-
-  return data;
+  return isArray ? data[0] : data;
 }

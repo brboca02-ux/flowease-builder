@@ -60,13 +60,18 @@ export function useCreativeDraft(draftId: string | null | undefined) {
     enabled: !!draftId,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("creative_drafts")
         .select("*")
         .eq("id", draftId!)
         .maybeSingle();
-      if (error) throw error;
-      return data as CreativeDraftRow;
+      
+      return await handleSingleQuery<CreativeDraftRow>(query, {
+        table: "creative_drafts",
+        operation: "select",
+        filter: `id=${draftId}`,
+        origin: "useCreativeDraft"
+      });
     },
   });
 }
@@ -86,7 +91,7 @@ export function useCreateCreativeDraft() {
     mutationFn: async (input: CreateCreativeDraftInput) => {
       const { data: auth } = await supabase.auth.getUser();
       
-      const { data: row, error } = await supabase
+      const query = supabase
         .from("creative_drafts")
         .insert({
           user_id: auth.user?.id as any,
@@ -102,8 +107,12 @@ export function useCreateCreativeDraft() {
         .select("id, created_at")
         .maybeSingle();
 
-      if (error) throw new Error(`Falha ao criar base: ${error.message}`);
-      if (!row) throw new Error("Falha ao criar rascunho: nenhum dado retornado");
+      const row = await handleSingleQuery<any>(query, {
+        table: "creative_drafts",
+        operation: "insert",
+        origin: "useCreateCreativeDraft"
+      });
+
       return { draftId: row.id, createdAt: row.created_at };
     },
   });
@@ -268,7 +277,7 @@ export function useStartCreativeJob() {
       const userId = auth.user?.id;
 
       // 1) tenta inserir job
-      const { data: jobRow, error: insertErr } = await supabase
+      const query = supabase
         .from("creative_jobs")
         .insert({
           user_id: userId as any,
@@ -280,8 +289,11 @@ export function useStartCreativeJob() {
         .select("id, status, created_at")
         .maybeSingle();
 
-      if (insertErr) throw insertErr;
-      if (!jobRow) throw new Error("Falha ao iniciar job: nenhum dado retornado");
+      const jobRow = await handleSingleQuery<any>(query, {
+        table: "creative_jobs",
+        operation: "insert",
+        origin: "useStartCreativeJob"
+      });
 
       // 2) cria N itens
       const items = Array.from({ length: input.count }).map((_, i) => ({
@@ -346,13 +358,20 @@ export function useRetryCreativeJobItem() {
       const { data: auth } = await supabase.auth.getUser();
       const userId = auth.user?.id;
 
-      const { data: job, error: jobErr } = await supabase
+      const query = supabase
         .from("creative_jobs")
         .select("id, user_id, status")
         .eq("id", args.jobId)
         .maybeSingle();
-      if (jobErr) throw jobErr;
-      if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
+      
+      const job = await handleSingleQuery<any>(query, {
+        table: "creative_jobs",
+        operation: "select",
+        filter: `id=${args.jobId}`,
+        origin: "useRetryCreativeJobItem"
+      });
+
+      if (job.user_id !== userId) throw new Error("Job não encontrado");
 
       const { error: updErr } = await supabase
         .from("creative_job_items")

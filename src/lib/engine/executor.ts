@@ -7,6 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { topologicalSort } from "./topologicalSort";
 import { preflightCheck, type PreflightNode } from "./preflight";
 import { ExecutionError, type ExecutionErrorCode } from "./errorCodes";
+import { handleSingleQuery } from "../supabase-utils";
 import { executeRss } from "./handlers/rss";
 import { executeOpenAI } from "./handlers/openai";
 import { executeWebhook } from "./handlers/webhook";
@@ -62,22 +63,23 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
   let executionId: string | undefined;
   try {
     // 2. load workflow
-    const { data: wf, error: wfErr } = await supabase
+    const wfQuery = supabase
       .from("workflows")
       .select("snapshot")
       .eq("id", workflowId)
       .limit(1)
       .maybeSingle();
 
-    if (wfErr) {
-      console.error("[executeWorkflow] Erro ao carregar workflow:", wfErr);
-      throw new ExecutionError("INTERNAL_ERROR", `Erro ao carregar workflow: ${wfErr.message}`);
-    }
-    
-    if (!wf) {
-      console.error(`[executeWorkflow] Workflow não encontrado: ${workflowId}`);
-      throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
-    }
+    const wf = (await handleSingleQuery<any>(wfQuery, {
+      table: "workflows",
+      operation: "select",
+      filter: `id=${workflowId}`,
+      origin: "executeWorkflow"
+    }).catch((err: Error) => {
+      throw new ExecutionError("INTERNAL_ERROR", `Erro ao carregar workflow: ${err.message}`);
+    })) as any;
+
+    if (!wf) throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
     const snap = wf.snapshot as unknown as Snapshot;
 
     // 3. preflight
@@ -92,7 +94,7 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
 
     // 4. create execution row
     const startedAt = new Date();
-    const { data: exec, error: execErr } = await supabase
+    const execQuery = supabase
       .from("workflow_executions")
       .insert({
         workflow_id: workflowId,
@@ -105,16 +107,16 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
       .select("id")
       .maybeSingle();
 
-    if (execErr) {
-      console.error("[executeWorkflow] Erro ao criar execução:", execErr);
-      throw new ExecutionError("INTERNAL_ERROR", `Falha ao iniciar execução: ${execErr.message}`);
-    }
+    const exec = (await handleSingleQuery<any>(execQuery, {
+      table: "workflow_executions",
+      operation: "insert",
+      origin: "executeWorkflow"
+    }).catch((err: Error) => {
+      throw new ExecutionError("INTERNAL_ERROR", `Falha ao iniciar execução: ${err.message}`);
+    })) as any;
 
-    if (!exec) {
-      console.error("[executeWorkflow] Criação de execução não retornou ID.");
-      throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
-    }
-    executionId = exec.id;
+    if (!exec) throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
+    executionId = (exec as any).id as string;
 
     // 5. topological sort + run
     const ordered = topologicalSort(snap.nodes, snap.edges);
@@ -231,10 +233,10 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
         duration_ms: durationMs,
         error_summary: firstErrorMsg ?? null,
       })
-      .eq("id", executionId);
+      .eq("id", executionId!);
 
     return {
-      executionId,
+      executionId: executionId!,
       status: finalStatus,
       durationMs,
       stepCount: ordered.length,

@@ -135,13 +135,19 @@ export const getCreativeDraft = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ draftId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: row, error } = await supabase
+    const query = supabase
       .from("creative_drafts")
       .select("*")
       .eq("id", data.draftId)
       .maybeSingle();
-    if (error) throw new Error(`Falha ao buscar base: ${error.message}`);
-    if (!row) return { draft: null as null };
+    
+    const row = await handleSingleQuery<any>(query, {
+      table: "creative_drafts",
+      operation: "select",
+      filter: `id=${data.draftId}`,
+      origin: "getCreativeDraft"
+    }, { required: false });
+
     return { draft: row };
   });
 
@@ -330,12 +336,19 @@ export const getJobWithItems = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<{ json: string }> => {
     const { supabase } = context;
-    const { data: job, error: jobErr } = await supabase
+    const jobQuery = supabase
       .from("creative_jobs")
       .select("*")
       .eq("id", data.jobId)
       .maybeSingle();
-    if (jobErr) throw new Error(jobErr.message);
+    
+    const job = await handleSingleQuery<any>(jobQuery, {
+      table: "creative_jobs",
+      operation: "select",
+      filter: `id=${data.jobId}`,
+      origin: "getJobWithItems"
+    }, { required: false });
+
     if (!job) {
       return { json: JSON.stringify({ job: null, items: [], draft: null }) };
     }
@@ -349,12 +362,18 @@ export const getJobWithItems = createServerFn({ method: "GET" })
 
     let draft: unknown = null;
     if (job.draft_id) {
-      const { data: d } = await supabase
+      const draftQuery = await supabase
         .from("creative_drafts")
         .select("*")
         .eq("id", job.draft_id)
         .maybeSingle();
-      draft = d ?? null;
+      
+      draft = await handleSingleQuery<any>(draftQuery, {
+        table: "creative_drafts",
+        operation: "select",
+        filter: `id=${job.draft_id}`,
+        origin: "getJobWithItems:draft"
+      }, { required: false });
     }
 
     return { json: JSON.stringify({ job, items: items ?? [], draft }) };

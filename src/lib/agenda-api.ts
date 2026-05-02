@@ -126,12 +126,17 @@ export function useCreatePost() {
     mutationFn: async (input: Omit<PostInsert, "user_id">) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
         .maybeSingle();
-      if (error) throw error;
+
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "insert",
+        origin: "useCreatePost"
+      });
 
       if (data) {
         await supabase.from("post_events").insert({
@@ -208,21 +213,17 @@ export function useDuplicatePost() {
         status: "draft",
         quality_score: source.quality_score,
       };
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .insert(insert)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useDuplicatePost] Erro ao inserir cópia:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.error("[useDuplicatePost] Falha na inserção: nenhum dado retornado.");
-        throw new Error("Falha ao duplicar post.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "insert",
+        origin: "useDuplicatePost"
+      });
 
       if (data) {
         await supabase.from("post_events").insert({
@@ -258,13 +259,18 @@ export function useProfile() {
           auto_pilot_enabled: false,
         } as Profile;
       }
-      const { data, error } = await supabase
+      const query = supabase
         .from("profiles")
         .select("*")
         .eq("user_id", user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data as Profile | null;
+
+      return await handleSingleQuery<Profile>(query, {
+        table: "profiles",
+        operation: "select",
+        filter: `user_id=${user.id}`,
+        origin: "useProfile"
+      }, { required: false });
     },
     enabled: !!user,
   });
@@ -1110,13 +1116,18 @@ export function useAutoPilotConfig() {
     queryFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("auto_pilot_config")
         .select("*")
         .eq("user_id", auth.user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data as AutoPilotConfig | null;
+
+      return await handleSingleQuery<AutoPilotConfig>(query, {
+        table: "auto_pilot_config",
+        operation: "select",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useAutoPilotConfig"
+      }, { required: false });
     },
   });
 }
