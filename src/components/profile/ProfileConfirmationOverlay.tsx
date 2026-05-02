@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useContentProfile, useUpsertContentProfile } from "@/lib/agenda-api";
+ import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
