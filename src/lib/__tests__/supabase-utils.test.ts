@@ -91,4 +91,44 @@ describe("handleSingleQuery", () => {
       })
     ).rejects.toMatchObject({ message: "DB Error" });
   });
+
+  it("deve lançar erro se múltiplos registros forem encontrados e required=true", async () => {
+    const mockPromise = Promise.resolve({
+      data: [{ id: 1 }, { id: 2 }],
+      error: null,
+      count: 2,
+      status: 200,
+      statusText: "OK",
+    });
+
+    await expect(
+      handleSingleQuery(mockPromise, {
+        table: "test",
+        operation: "select",
+        origin: "test"
+      }, { required: true })
+    ).rejects.toThrow("Integridade de dados violada em test: múltiplos registros encontrados.");
+  });
+
+  it("deve apenas avisar e retornar o primeiro se múltiplos registros forem encontrados e required=false", async () => {
+    const mockPromise = Promise.resolve({
+      data: [{ id: 1 }, { id: 2 }],
+      error: null,
+      count: 2,
+      status: 200,
+      statusText: "OK",
+    });
+
+    const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await handleSingleQuery(mockPromise, {
+      table: "test",
+      operation: "select",
+      origin: "test"
+    }, { required: false });
+
+    expect(result).toEqual({ id: 1 });
+    expect(consoleSpy).toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
 });
