@@ -220,6 +220,11 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       .select("id, status, created_at")
       .maybeSingle();
 
+    if (!jobRow && !insertErr) {
+      // Caso raro onde insert não retorna nada mas também não dá erro
+      throw new Error("Falha ao criar job: inserção não retornou dados.");
+    }
+
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
       const { data: existing } = await supabase
@@ -272,7 +277,9 @@ export const startCreativeJob = createServerFn({ method: "POST" })
     const { error: itemsErr } = await supabase.from("creative_job_items").insert(items);
     if (itemsErr) {
       // rollback manual
-      await supabase.from("creative_jobs").delete().eq("id", jobRow.id);
+      if (jobRow) {
+        await supabase.from("creative_jobs").delete().eq("id", jobRow.id);
+      }
       throw new Error(`Falha ao criar slots: ${itemsErr.message}`);
     }
 
@@ -291,6 +298,10 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       event: "batch_created",
       payload: { total: draft.count, prompt_version: PROMPT_VERSION },
     });
+
+    if (!jobRow) {
+      throw new Error("Estado inconsistente: jobRow é nulo após inserção bem sucedida.");
+    }
 
     return {
       jobId: jobRow.id,
