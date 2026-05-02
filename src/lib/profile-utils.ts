@@ -11,15 +11,23 @@ export interface FieldMetadata {
   last_updated_at: string;
 }
 
-export const CRITICAL_FIELDS = [
-  "company_name",
-  "niche",
-  "core_offer",
-  "short_description",
-  "site_url",
-  "primary_cta",
-  "communication_tone",
-];
+ export const CRITICAL_FIELDS = [
+   "company_name",
+   "niche",
+   "core_offer",
+   "short_description",
+   "site_url",
+   "primary_cta",
+   "communication_tone",
+ ];
+ 
+ export interface FieldSuggestion {
+   suggestion: string;
+   reason: string;
+   confidence: FieldConfidence;
+ }
+ 
+ export type ProfileSuggestions = Record<string, FieldSuggestion>;
 
 export function calculateCompleteness(profile: Partial<ContentProfile>) {
   let score = 0;

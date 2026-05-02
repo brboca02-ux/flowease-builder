@@ -383,8 +383,9 @@ function ContentProfileSection() {
 
   const [companyName, setCompanyName] = useState("");
   const [coreOffer, setCoreOffer] = useState("");
-  const [primaryCta, setPrimaryCta] = useState("");
-  const [niche, setNiche] = useState("");
+   const [primaryCta, setPrimaryCta] = useState("");
+   const [shortDescription, setShortDescription] = useState("");
+   const [niche, setNiche] = useState("");
   const [voice, setVoice] = useState("");
   const [audience, setAudience] = useState("");
   const [signature, setSignature] = useState("");
@@ -403,8 +404,9 @@ function ContentProfileSection() {
      if (contentProfile) {
         setCompanyName(contentProfile.company_name ?? "");
         setCoreOffer(contentProfile.core_offer ?? "");
-        setPrimaryCta(contentProfile.primary_cta ?? "");
-       setNiche(contentProfile.niche ?? "");
+         setPrimaryCta(contentProfile.primary_cta ?? "");
+         setShortDescription(contentProfile.short_description ?? "");
+        setNiche(contentProfile.niche ?? "");
        setVoice(contentProfile.voice_tone ?? "");
        setAudience(contentProfile.target_audience ?? "");
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
@@ -419,67 +421,67 @@ function ContentProfileSection() {
      }
    }, [contentProfile]);
 
-  async function saveContent() {
-    try {
-      const confirmedFields = contentProfile?.confirmed_fields || [];
-      
-      const updatedData = {
-        company_name: companyName || null,
-        core_offer: coreOffer || null,
-        primary_cta: primaryCta || null,
-        niche: niche || null,
-        voice_tone: voice || null,
-        communication_tone: voice || null, // Sync voice/communication tone
-        target_audience: audience || null,
-        site_url: siteUrl || null,
-        signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
-        forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
-      };
-
-      // Detect reconfirmation needs: if a critical field value changes, remove it from confirmed list.
-      const criticalKeys: Array<keyof typeof updatedData> = ["niche", "core_offer", "site_url", "primary_cta", "voice_tone"];
-      let nextConfirmed = [...confirmedFields];
-      let changed = false;
-
-      criticalKeys.forEach(key => {
-        const newVal = updatedData[key];
-        const oldVal = (contentProfile as any)?.[key === "voice_tone" ? "communication_tone" : key];
-        
-        if (newVal !== oldVal) {
-          const fieldToReset = key === "voice_tone" ? "communication_tone" : key;
-          nextConfirmed = nextConfirmed.filter(f => f !== fieldToReset);
-          changed = true;
-        }
-      });
-
-      const { completeness, pendingFields, isAdapted } = calculateCompleteness({
-        ...contentProfile,
-        ...updatedData,
-        confirmed_fields: nextConfirmed,
-      } as any);
-
-      await updateContent.mutateAsync({
-        ...updatedData,
-        confirmed_fields: nextConfirmed,
-        profile_completeness: completeness,
-        pending_fields: pendingFields,
-        is_adapted: isAdapted,
-        adapted_at: isAdapted ? (contentProfile?.adapted_at || new Date().toISOString()) : (changed ? null : contentProfile?.adapted_at),
-        profile_status: isAdapted || completeness >= 80 ? 'active' : 'pending_review',
-      });
-
-      if (changed) {
-        toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
-          description: "Detectamos mudanças em campos críticos."
-        });
-      } else {
-        toast.success("Perfil de conteúdo salvo");
-      }
-      setRefreshKey(prev => prev + 1);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
+   async function saveContent() {
+     try {
+       const updatedData = {
+         company_name: companyName || null,
+         core_offer: coreOffer || null,
+         primary_cta: primaryCta || null,
+         short_description: shortDescription || null,
+         niche: niche || null,
+         voice_tone: voice || null,
+         communication_tone: voice || null,
+         target_audience: audience || null,
+         site_url: siteUrl || null,
+         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
+         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+       };
+ 
+       const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
+       const criticalKeys = ["company_name", "core_offer", "primary_cta", "short_description", "niche", "voice_tone", "site_url"];
+       let changed = false;
+ 
+       criticalKeys.forEach(key => {
+         const newVal = (updatedData as any)[key];
+         const oldVal = (contentProfile as any)?.[key];
+         if (newVal !== oldVal) {
+           const metaKey = key === "voice_tone" ? "communication_tone" : key;
+           nextMetadata[metaKey] = {
+             source: 'user_input',
+             confidence: 'high',
+             last_updated_at: new Date().toISOString()
+           };
+           changed = true;
+         }
+       });
+ 
+       const { completeness, pendingFields, isAdapted } = calculateCompleteness({
+         ...contentProfile,
+         ...updatedData,
+         fields_metadata: nextMetadata
+       } as any);
+ 
+       await updateContent.mutateAsync({
+         ...updatedData,
+         fields_metadata: nextMetadata,
+         profile_completeness: completeness,
+         pending_fields: pendingFields,
+         is_adapted: isAdapted,
+         profile_status: isAdapted ? 'active' : 'pending_review',
+       });
+ 
+       if (changed) {
+         toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
+           description: "Detectamos mudanças em campos críticos."
+         });
+       } else {
+         toast.success("Perfil de conteúdo salvo");
+       }
+       setRefreshKey(prev => prev + 1);
+     } catch (e) {
+       toast.error((e as Error).message);
+     }
+   }
 
    return (
      <div className="space-y-6">
@@ -555,25 +557,43 @@ function ContentProfileSection() {
            />
          </div>
        )}
-      <div className="space-y-3">
-        <div className="space-y-1.5 group">
-          <Label htmlFor="company" className="flex items-center gap-2">
-            Nome do Negócio / Produto
-            {(contentProfile?.confirmed_fields || []).includes("company_name") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: DSV Soluções" />
-        </div>
-        <div className="space-y-1.5 group">
-          <Label htmlFor="site" className="flex items-center gap-2">
-            URL do seu site
-            {(contentProfile?.confirmed_fields || []).includes("site_url") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
-        </div>
+       <div className="space-y-3">
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div className="space-y-1.5 group">
+             <Label htmlFor="company" className="flex items-center gap-2">
+               Nome do Negócio / Produto
+               {(contentProfile?.confirmed_fields || []).includes("company_name") && (
+                 <CheckCircle2 className="size-3 text-emerald-500" />
+               )}
+             </Label>
+             <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: DSV Soluções" />
+           </div>
+           <div className="space-y-1.5 group">
+             <Label htmlFor="site" className="flex items-center gap-2">
+               URL do seu site
+               {(contentProfile?.confirmed_fields || []).includes("site_url") && (
+                 <CheckCircle2 className="size-3 text-emerald-500" />
+               )}
+             </Label>
+             <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
+           </div>
+         </div>
+ 
+         <div className="space-y-1.5">
+           <Label htmlFor="desc" className="flex items-center gap-2">
+             Descrição Curta (Bio/Resumo)
+             {(contentProfile?.confirmed_fields || []).includes("short_description") && (
+               <CheckCircle2 className="size-3 text-emerald-500" />
+             )}
+           </Label>
+           <Textarea 
+             id="desc" 
+             rows={2} 
+             value={shortDescription} 
+             onChange={(e) => setShortDescription(e.target.value)} 
+             placeholder="Uma frase que resume o que você faz..." 
+           />
+         </div>
         <div className="space-y-1.5">
           <Label htmlFor="niche" className="flex items-center gap-2">
             Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
