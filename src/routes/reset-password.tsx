@@ -64,7 +64,7 @@ function ResetPasswordPage() {
         return;
       }
       toast.success("Senha redefinida! Você já está logado.");
-      void navigate({ to: "/agenda", replace: true });
+       void navigate({ to: "/", replace: true });
     } catch (err) {
       console.error("Unexpected password reset error:", err);
       toast.error("Erro inesperado ao redefinir senha.");

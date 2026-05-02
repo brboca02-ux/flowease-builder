@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
- import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
+  import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
+  import { useNavigate, useSearch } from "@tanstack/react-router";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,13 @@ const FIELD_LABELS: Record<string, string> = {
    communication_tone: "Tom de Voz",
  };
 
-export function ProfileConfirmationOverlay() {
-  const { data: profile, isLoading } = useContentProfile();
-  const updateProfile = useUpsertContentProfile();
-   const [confirming, setConfirming] = useState(false);
-   const { data: auditLogs } = useProfileAuditLog();
+ export function ProfileConfirmationOverlay() {
+   const { data: profile, isLoading } = useContentProfile();
+   const updateProfile = useUpsertContentProfile();
+    const [confirming, setConfirming] = useState(false);
+    const { data: auditLogs } = useProfileAuditLog();
+    const navigate = useNavigate();
+    const search = useSearch({ strict: false }) as any;
    const [showAudit, setShowAudit] = useState(false);
  
    const handleExportContext = () => {
@@ -79,11 +82,15 @@ export function ProfileConfirmationOverlay() {
         profile_status: isNowAdapted ? 'active' : 'pending_review'
       });
 
-      toast.success("Perfil confirmado!", {
-        description: isNowAdapted 
-          ? "Sua conta agora está totalmente adaptada ao seu negócio."
-          : "Algumas informações foram confirmadas com sucesso."
-      });
+       toast.success("Perfil confirmado!", {
+         description: isNowAdapted 
+           ? "Sua conta agora está totalmente adaptada ao seu negócio."
+           : "Algumas informações foram confirmadas com sucesso."
+       });
+ 
+       if (isNowAdapted && search.redirect) {
+         void navigate({ to: search.redirect, replace: true });
+       }
     } catch (e) {
       toast.error("Erro ao confirmar perfil");
     } finally {

@@ -13,10 +13,10 @@ import { toast } from "sonner";
 import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
 import { migrateVisitorData, logVisitorActivity } from "@/lib/visitor-audit";
 
-const loginSearchSchema = z.object({
-  redirect: fallback(z.string(), "/agenda").default("/agenda"),
-  mode: fallback(z.enum(["signin", "signup", "forgot"]), "signin").default("signin"),
-});
+ const loginSearchSchema = z.object({
+   redirect: fallback(z.string(), "/").default("/"),
+   mode: fallback(z.enum(["signin", "signup", "forgot"]), "signin").default("signin"),
+ });
 
 export const Route = createFileRoute("/login")({
   head: () => ({
