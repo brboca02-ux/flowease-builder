@@ -1,7 +1,7 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
- import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck } from "lucide-react";
+  import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search } from "lucide-react";
    const getImpactIcon = (level?: string) => {
      switch (level) {
        case 'financeiro': return <Landmark className="size-3 text-emerald-500" />;
@@ -112,11 +112,26 @@ export function TrendSignalGrid() {
                     </Badge>
                   )}
                 </div>
-                <div className="flex gap-1">
-                  {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
-                  {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
-                  {signal.fontes.includes("social") && <Users className="size-3 text-pink-500" />}
-                </div>
+                 <div className="flex items-center gap-2">
+                   {signal.contextReliability === "low" && (
+                     <TooltipProvider>
+                       <Tooltip>
+                         <TooltipTrigger>
+                           <Fingerprint className="size-3 text-amber-500 animate-pulse" />
+                         </TooltipTrigger>
+                         <TooltipContent className="text-[10px] max-w-[200px]">
+                           <p className="font-bold mb-1">Contexto Semântico Reduzido</p>
+                           <p>Este sinal pode ser menos assertivo pois seu nicho/oferta possui baixa cobertura no dicionário atual.</p>
+                         </TooltipContent>
+                       </Tooltip>
+                     </TooltipProvider>
+                   )}
+                   <div className="flex gap-1">
+                     {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
+                     {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
+                     {signal.fontes.includes("social") && <Users className="size-3 text-pink-500" />}
+                   </div>
+                 </div>
               </div>
               
               <div className="space-y-1">
@@ -139,29 +154,55 @@ export function TrendSignalGrid() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className={cn(
-                      "text-[8px] px-1 py-0 h-4 uppercase font-bold",
-                      signal.urgency === 'instantanea' ? "border-red-600 text-red-600 bg-red-50" :
-                      signal.urgency === 'imediata' ? "border-rose-500 text-rose-500 bg-rose-50" :
-                      signal.urgency === 'alta' ? "border-orange-500 text-orange-500 bg-orange-50" :
-                      "border-slate-300 text-slate-500"
-                    )}>
-                      Urgência: {signal.urgency}
-                    </Badge>
-                    {signal.reason && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                             <Info className="size-3 text-indigo-400 cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent side="bottom" className="text-[10px] max-w-[200px]">
-                            {signal.reason}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
-                  </div>
+                   <div className="flex items-center gap-2">
+                     <Badge variant="outline" className={cn(
+                       "text-[8px] px-1 py-0 h-4 uppercase font-bold",
+                       signal.urgency === 'instantanea' ? "border-red-600 text-red-600 bg-red-50" :
+                       signal.urgency === 'imediata' ? "border-rose-500 text-rose-500 bg-rose-50" :
+                       signal.urgency === 'alta' ? "border-orange-500 text-orange-500 bg-orange-50" :
+                       "border-slate-300 text-slate-500"
+                     )}>
+                       Urgência: {signal.urgency}
+                     </Badge>
+                     {signal.reason && (
+                       <TooltipProvider>
+                         <Tooltip>
+                           <TooltipTrigger>
+                              <Info className="size-3 text-indigo-400 cursor-help" />
+                           </TooltipTrigger>
+                           <TooltipContent side="bottom" className="text-[10px] max-w-[200px]">
+                             <p className="font-bold mb-1">Diagnóstico Semântico</p>
+                             <p className="mb-2">{signal.reason}</p>
+                             {signal.matchedTerms && signal.matchedTerms.length > 0 && (
+                               <div className="border-t border-indigo-200/30 pt-1 mt-1">
+                                 <p className="font-bold text-[9px] uppercase text-indigo-300">Termos detectados:</p>
+                                 <div className="flex flex-wrap gap-1 mt-1">
+                                   {signal.matchedTerms.map(term => (
+                                     <span key={term} className="bg-indigo-500/20 px-1 rounded text-indigo-200">
+                                       {term}
+                                     </span>
+                                   ))}
+                                 </div>
+                               </div>
+                             )}
+                           </TooltipContent>
+                         </Tooltip>
+                       </TooltipProvider>
+                     )}
+                     {signal.semanticCoverage && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger>
+                               <Search className="size-3 text-slate-400 hover:text-indigo-400" />
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom" className="text-[10px]">
+                              <p className="font-bold">Cobertura: {signal.semanticCoverage.score}%</p>
+                              <p className="text-muted-foreground">Temas: {signal.semanticCoverage.matchedThemes.join(', ') || 'nenhum'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                     )}
+                   </div>
                 </div>
               </div>
 
