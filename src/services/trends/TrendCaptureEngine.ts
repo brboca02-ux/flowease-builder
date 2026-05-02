@@ -156,7 +156,16 @@ export class TrendCaptureEngine {
     return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
   }
 
-   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile, sources?: string[]) {
+   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile, sources?: string[]): {
+     problem: string;
+     impact: string;
+     impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
+     solution: string;
+     reason: string;
+     action: string;
+     actionPath: string;
+     urgencyScore: number;
+   } {
      const t = termo.toLowerCase();
      const niche = profile?.niche || "seu nicho";
      const offer = profile?.core_offer || "sua oferta principal";
