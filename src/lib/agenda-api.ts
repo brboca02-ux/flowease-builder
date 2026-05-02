@@ -331,8 +331,18 @@ export function useUpdateContentProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateContentProfile] Erro ao atualizar perfil de conteúdo:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useUpdateContentProfile] Perfil de conteúdo não encontrado para: ${auth.user.id}`);
+        throw new Error("Perfil de conteúdo não encontrado.");
+      }
+
       return data as ContentProfile;
     },
     onSuccess: () => {
@@ -367,8 +377,16 @@ export function useCreateTemplate() {
         .from("post_templates")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useCreateTemplate] Erro ao criar template:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar template: nenhum dado retornado.");
+      }
       return data as Template;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["templates"] }),
@@ -1117,8 +1135,17 @@ export function useUpdateAutoPilotConfig() {
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateAutoPilotConfig] Erro ao atualizar config Autopilot:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao atualizar configuração do piloto automático.");
+      }
+
       return data as AutoPilotConfig;
     },
     onSuccess: () => {
