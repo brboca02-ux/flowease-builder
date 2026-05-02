@@ -220,11 +220,6 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       .select("id, status, created_at")
       .maybeSingle();
 
-    if (!jobRow && !insertErr) {
-      // Caso raro onde insert não retorna nada mas também não dá erro
-      throw new Error("Falha ao criar job: inserção não retornou dados.");
-    }
-
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
       const { data: existing } = await supabase
@@ -249,6 +244,11 @@ export const startCreativeJob = createServerFn({ method: "POST" })
         };
       }
       throw new Error(`Falha ao criar job: ${insertErr.message}`);
+    }
+
+    if (!jobRow) {
+      console.error("[startCreativeJob] Inserção não retornou dados e não houve erro.");
+      throw new Error("Falha ao criar job: inserção não retornou dados.");
     }
 
     // 4) cria N itens com prompt já materializado
@@ -299,11 +299,6 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       payload: { total: draft.count, prompt_version: PROMPT_VERSION },
     });
 
-    if (!jobRow) {
-      throw new Error("Estado inconsistente: jobRow é nulo após inserção bem sucedida.");
-    }
-
-    return {
       jobId: jobRow.id,
       status: jobRow.status,
       deduplicated: false,
