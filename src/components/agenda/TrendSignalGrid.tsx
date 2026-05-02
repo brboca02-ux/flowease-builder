@@ -83,11 +83,23 @@ export function TrendSignalGrid() {
                 <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors">
                   {signal.termo}
                 </p>
-                <div className="flex items-center gap-1.5 py-1">
-                  <AlertCircle className="size-3 text-rose-500 shrink-0" />
-                  <p className="text-[10px] text-muted-foreground leading-tight italic">
-                    {signal.problem}
-                  </p>
+                <div className="space-y-1.5 py-1">
+                  <div className="flex items-start gap-1.5">
+                    <AlertCircle className="size-3 text-rose-500 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] text-muted-foreground leading-tight font-medium">
+                        {signal.problem}
+                      </p>
+                      <p className="text-[9px] text-slate-500 leading-tight italic">
+                        Impacto: {signal.impact}
+                      </p>
+                    </div>
+                  </div>
+                  {signal.reason && (
+                    <p className="text-[8px] text-indigo-500/70 font-medium uppercase tracking-tighter pl-4">
+                      {signal.reason}
+                    </p>
+                  )}
                 </div>
               </div>
 
