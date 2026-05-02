@@ -32,15 +32,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    const [loading, setLoading] = useState(true);
    const [bootstrapStage, setBootstrapStage] = useState<BootstrapStage>("authenticating");
    const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+   const lastBootstrappedUser = useRef<string | null>(null);
+   const bootstrapInProgress = useRef<string | null>(null);
+ 
    const runBootstrap = async (u: User) => {
+     // Evita chamadas duplicadas para o mesmo usuário (concorrência)
+     if (lastBootstrappedUser.current === u.id && bootstrapStage === 'ready') return;
+     if (bootstrapInProgress.current === u.id) return;
+ 
+     bootstrapInProgress.current = u.id;
      setBootstrapStage("creating_profile");
-     const result = await bootstrapUserProfile(u);
-     if (result.success) {
-       setBootstrapStage("ready");
-       setBootstrapError(null);
-     } else {
+     setBootstrapError(null);
+     
+     try {
+       const result = await bootstrapUserProfile(u);
+       if (result.success) {
+         lastBootstrappedUser.current = u.id;
+         setBootstrapStage("ready");
+         setBootstrapError(null);
+       } else {
+         setBootstrapStage("failed");
+         setBootstrapError(result.error || "Erro ao preparar perfil");
+       }
+     } catch (err) {
        setBootstrapStage("failed");
-       setBootstrapError(result.error || "Erro ao preparar perfil");
+       setBootstrapError(err instanceof Error ? err.message : "Falha crítica no bootstrap");
+     } finally {
+       bootstrapInProgress.current = null;
      }
    };
 
