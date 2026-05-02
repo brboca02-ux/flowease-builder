@@ -49,9 +49,9 @@ import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
   useUpdateProfile, 
-  useContentProfile, 
-  useUpdateContentProfile,
-} from "@/lib/agenda-api";
+   useContentProfile,
+   useUpsertContentProfile as useUpdateContentProfile,
+ } from "@/lib/agenda-api";
 import { useAuth } from "@/lib/auth";
 
 import { MakeIntegrationForm } from "@/components/agenda/MakeIntegrationForm";
