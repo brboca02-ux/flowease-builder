@@ -133,63 +133,45 @@ function LoginPage() {
     }
   }
 
-  async function handleSignIn(e: FormEvent) {
-    e.preventDefault();
-    if (!email.includes("@")) {
-      toast.error("Por favor, insira um e-mail válido.");
-      return;
-    }
-    setBusy(true);
-    setLastError(null);
-    
-    // Log sanitizado do início da tentativa
-    console.log("[Auth] Iniciando tentativa de login:", { email: email.trim(), hasPassword: !!password });
-    
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ 
-        email: email.trim(), 
-        password 
-      });
-      
-      if (error) {
-        console.error("[Auth] Erro retornado pelo Supabase:", error);
-        
-        let msg = "Não foi possível fazer login. Verifique os dados.";
-        let debug = `Code: ${error.code || 'N/A'}\nStatus: ${error.status || 'N/A'}\nMsg: ${error.message}`;
-        
-        if (error.status === 400) {
-          if (/invalid login credentials/i.test(error.message)) {
-            msg = "E-mail ou senha incorretos.";
-          } else if (/email.*not found/i.test(error.message)) {
-            msg = "E-mail não cadastrado.";
-          }
-        } else if (error.status === 422) {
-          msg = "Dados inválidos. Verifique o formato do e-mail.";
-        }
-        
-        setLastError(msg);
-        setDebugInfo(debug);
-        toast.error(msg);
-        
-        // Log de atividade (falha) - sanitized
-        void logVisitorActivity({
-          action: "flood_attempt",
-          resource_type: "auth",
-          metadata: { error_code: error.code }
-        });
-      } else {
-        console.log("[Auth] Login realizado com sucesso:", data.user?.id);
-        toast.success("Bem-vindo de volta!");
-      }
-    } catch (err) {
-      console.error("[Auth] Erro crítico não capturado no login:", err);
-      const msg = "Ocorreu um erro inesperado ao conectar com o servidor.";
-      setLastError(msg);
-      toast.error(msg);
-    } finally {
-      setBusy(false);
-    }
-  }
+   async function handleSignIn(e: FormEvent) {
+     e.preventDefault();
+     if (busy) return;
+     if (!email.includes("@")) {
+       toast.error("Por favor, insira um e-mail válido.");
+       return;
+     }
+     setBusy(true);
+     setLastError(null);
+     
+     try {
+       const { data, error } = await supabase.auth.signInWithPassword({ 
+         email: email.trim(), 
+         password 
+       });
+       
+       if (error) {
+         let msg = "Não foi possível fazer login. Verifique os dados.";
+         if (error.status === 400) {
+           if (/invalid login credentials/i.test(error.message)) {
+             msg = "E-mail ou senha incorretos.";
+           } else if (/email.*not found/i.test(error.message)) {
+             msg = "E-mail não cadastrado.";
+           }
+         } else if (error.status === 422 || error.status === 429) {
+           msg = error.status === 429 ? "Muitas tentativas. Tente novamente em instantes." : "Dados inválidos.";
+         }
+         
+         setLastError(msg);
+         toast.error(msg);
+       } else {
+         toast.success("Bem-vindo de volta!");
+       }
+     } catch (err) {
+       toast.error("Erro temporário ao conectar. Tente novamente.");
+     } finally {
+       setBusy(false);
+     }
+   }
 
   async function handleSignUp(e: FormEvent) {
     e.preventDefault();
