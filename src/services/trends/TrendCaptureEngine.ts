@@ -88,7 +88,7 @@ export interface RankedTrend {
   }
 
    public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
-     const coverage = SemanticGovernance.calculateCoverage(profile?.niche, profile?.core_offer);
+     const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
      
      const [news, social, gtrends] = await Promise.all([
       this.fetchNews(),
@@ -164,7 +164,13 @@ export interface RankedTrend {
     return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
   }
 
-   private generateDiagnosis(termo: string, matchScore: number, profile?: ContentProfile, sources?: string[]): {
+    private generateDiagnosis(
+      termo: string, 
+      matchScore: number, 
+      profile?: ContentProfile, 
+      sources?: string[],
+      coverage?: CoverageReport
+    ): {
      problem: string;
      impact: string;
      impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
@@ -235,10 +241,15 @@ export interface RankedTrend {
        currentUrgencyScore = 90;
      }
  
-     if (!isConfirmed && profile?.is_adapted === false) {
-       currentProblem = "[Genérico] " + currentProblem;
-       currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
-     }
+       if (!isConfirmed && profile?.is_adapted === false) {
+         currentProblem = "[Genérico] " + currentProblem;
+         currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+       }
+ 
+       if (coverage && coverage.status === "weak") {
+         currentReason += " (Contexto semântico reduzido para este nicho)";
+         currentUrgencyScore = Math.max(10, currentUrgencyScore - 15);
+       }
  
      return {
        problem: currentProblem,
