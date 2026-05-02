@@ -434,7 +434,7 @@ function ContentProfileSection() {
         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
       };
 
-      const { completeness, pendingFields } = calculateCompleteness({
+      const { completeness, pendingFields, isAdapted } = calculateCompleteness({
         ...contentProfile,
         ...updatedData,
       } as any);
@@ -443,7 +443,9 @@ function ContentProfileSection() {
         ...updatedData,
         profile_completeness: completeness,
         pending_fields: pendingFields,
-        profile_status: completeness >= 80 ? 'active' : 'pending_review',
+        is_adapted: isAdapted,
+        adapted_at: isAdapted ? new Date().toISOString() : contentProfile?.adapted_at,
+        profile_status: isAdapted || completeness >= 80 ? 'active' : 'pending_review',
       });
 
       toast.success("Perfil de conteúdo salvo");
