@@ -39,8 +39,16 @@ function LoginPage() {
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [lastError, setLastError] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+   const [sessionExpired, setSessionExpired] = useState(false);
+   const [lastError, setLastError] = useState<string | null>(null);
+ 
+   useEffect(() => {
+     const params = new URLSearchParams(window.location.search);
+     if (params.get('expired') === 'true') {
+       setSessionExpired(true);
+     }
+   }, []);
   const [debugInfo, setDebugInfo] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
@@ -261,7 +269,12 @@ function LoginPage() {
               <TabsTrigger value="forgot">Esqueci</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="signin" className="mt-4 space-y-4">
+             <TabsContent value="signin" className="mt-4 space-y-4">
+               {sessionExpired && (
+                 <div className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 border border-amber-500/20">
+                   Sua sessão expirou por segurança. Faça login novamente.
+                 </div>
+               )}
               {lastError && (
                 <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive flex flex-col gap-2 border border-destructive/20">
                   <p className="font-medium">Erro no acesso</p>
