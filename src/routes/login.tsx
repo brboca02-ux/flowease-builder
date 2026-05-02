@@ -93,7 +93,7 @@ function LoginPage() {
             target = '/';
           }
 
-          console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
+          console.log("[AUTH-DEBUG] target typeof:", typeof target, target); console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
           console.log("[DEBUG:Login] Navigating to target:", typeof target, target); void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
             console.log("[DEBUG:Login] window.location.href =", typeof target, target); window.location.href = String(target);

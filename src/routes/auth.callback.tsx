@@ -44,7 +44,7 @@ function AuthCallbackPage() {
               next = "/";
             }
             
-            console.log("[DEBUG:AuthCallback] Navigating to next:", typeof next, next); void navigate({ to: next as any, replace: true });
+            console.log("[AUTH-DEBUG] next typeof:", typeof next, next); console.log("[DEBUG:AuthCallback] Navigating to next:", typeof next, next); void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
           const params = new URLSearchParams(window.location.search);
