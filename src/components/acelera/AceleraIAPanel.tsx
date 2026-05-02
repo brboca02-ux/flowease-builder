@@ -579,16 +579,20 @@ export function AceleraIAPanel({
                        <p className="text-[11px] text-white/50 mb-3 leading-relaxed">
                          Importe dados do seu site para criar um perfil automaticamente.
                        </p>
-                       <SiteImportDialog 
-                         current={{ 
-                           niche: contentProfile?.niche || "", 
-                           voice: contentProfile?.voice_tone || "", 
-                           audience: contentProfile?.target_audience || "" 
-                         }}
-                         onApplied={() => {
-                           toast.success("Perfil importado! Os campos foram preenchidos.");
-                         }}
-                       />
+                        <SiteImportDialog 
+                          current={{ 
+                            company_name: contentProfile?.company_name || "",
+                            niche: contentProfile?.niche || "", 
+                            voice: contentProfile?.voice_tone || "", 
+                            audience: contentProfile?.target_audience || "",
+                            core_offer: contentProfile?.core_offer || "",
+                            description: contentProfile?.description || ""
+                          }}
+                          onApplied={(next) => {
+                            if (next.company_name) setProductInfo(prev => prev ? `${next.company_name} - ${prev}` : next.company_name!);
+                            toast.success("Perfil importado! Os campos foram preenchidos.");
+                          }}
+                        />
                      </div>
                    )}
                  </div>
