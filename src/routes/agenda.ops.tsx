@@ -74,7 +74,7 @@ const opsSearchSchema = z.object({
      return {
        tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
        redirect: (search.redirect as string) || undefined
-     };
+     } as any;
    },
    component: OpsPage,
  });
