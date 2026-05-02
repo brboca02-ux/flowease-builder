@@ -79,7 +79,7 @@ export class TrendCaptureEngine {
     return map;
   }
 
-  public async getRankedTrends(profile?: ContentProfile): Promise<RankedTrend[]> {
+  public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
     const [news, social, gtrends] = await Promise.all([
       this.fetchNews(),
       this.fetchSocialSignals(),

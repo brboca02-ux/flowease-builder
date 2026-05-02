@@ -65,7 +65,7 @@ export class ViralNewsDetector {
     return { saturated: false, penalty: 0 };
   }
 
-  public rankViralNews(newsList: RawNews[], profile?: ContentProfile): ViralAnalysis[] {
+  public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
     const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
       const { saturated, saturationReason, penalty } = this.detectSaturation(news, newsList);
