@@ -72,16 +72,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      const { data: subscription } = supabase.auth.onAuthStateChange(async (event, newSession) => {
        if (!mounted) return;
        
-       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
-         setSession(null);
-         setLoading(false);
-         // If we were on a protected route and signed out, redirect to login
-         const protectedPaths = ['/agenda', '/fluxos'];
-         if (protectedPaths.some(p => window.location.pathname.startsWith(p))) {
-           window.location.href = `/login?expired=true&redirect=${encodeURIComponent(window.location.pathname)}`;
-         }
-         return;
-       }
+        if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+          setSession(null);
+          setLoading(false);
+          
+          const currentPath = window.location.pathname;
+          const protectedPaths = ['/agenda', '/fluxos'];
+          
+          if (protectedPaths.some(p => currentPath.startsWith(p))) {
+            const redirectParam = encodeURIComponent(currentPath + window.location.search);
+            window.location.href = `/login?expired=true&redirect=${redirectParam}`;
+          }
+          return;
+        }
  
         setSession(newSession);
         if (newSession?.user) {
@@ -176,16 +179,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          signInAnonymously: async () => {
            await supabase.auth.signInAnonymously();
          },
-         signOut: async () => {
-           resetBootstrapCache();
-           lastBootstrappedUser.current = null;
-           await supabase.auth.signOut();
-           // Force immediate clean slate for restricted routes
-           const protectedPaths = ['/agenda', '/fluxos'];
-           if (protectedPaths.some(p => window.location.pathname.startsWith(p))) {
-             window.location.href = '/login';
-           }
-         },
+          signOut: async () => {
+            resetBootstrapCache();
+            lastBootstrappedUser.current = null;
+            
+            const currentPath = window.location.pathname;
+            const restricted = ['/agenda', '/fluxos'].some(p => currentPath.startsWith(p));
+            
+            await supabase.auth.signOut();
+            
+            if (restricted) {
+              window.location.href = '/login';
+            } else {
+              setSession(null);
+            }
+          },
         bootstrapStage,
         bootstrapError,
         retryBootstrap: async () => {

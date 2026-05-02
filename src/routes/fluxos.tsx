@@ -1,6 +1,7 @@
  import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
  import { Suspense, lazy, useState, useEffect } from "react";
- import { useAuth } from "@/lib/auth";
+  import { useAuth } from "@/lib/auth";
+  import { useProfile } from "@/lib/agenda-api";
  import { AppSidebar } from "@/components/layout/AppSidebar";
  import { Sparkles, AlertCircle, RefreshCw } from "lucide-react";
  import { Button } from "@/components/ui/button";
@@ -28,12 +29,12 @@ const WorkflowCanvas = lazy(() =>
      const { queryClient } = context as any;
      const { data: { session } } = await supabase.auth.getSession();
      
-     if (!session) {
-       throw redirect({
-         to: "/login",
-         search: { redirect: location.href },
-       });
-     }
+      if (!session) {
+        throw redirect({
+          to: "/login",
+          search: { redirect: location.pathname + location.search + location.hash },
+        });
+      }
  
      const user = session.user;
      if (!user.is_anonymous) {
@@ -49,18 +50,18 @@ const WorkflowCanvas = lazy(() =>
          },
        });
  
-       if (profile) {
-         const { isAdapted } = calculateCompleteness(profile);
-         if (!isAdapted) {
-           throw redirect({
-             to: "/agenda/ops",
-             search: { 
-               tab: "setup",
-               redirect: location.href
-             } as any,
-           });
-         }
-       }
+        if (profile) {
+          const { isAdapted } = calculateCompleteness(profile);
+          if (!isAdapted) {
+            throw redirect({
+              to: "/agenda/ops",
+              search: { 
+                tab: "setup",
+                redirect: location.pathname + location.search + location.hash
+              } as any,
+            });
+          }
+        }
      }
    },
   head: () => ({
@@ -80,12 +81,24 @@ const WorkflowCanvas = lazy(() =>
   component: FluxosEditor,
 });
 
- function FluxosEditor() {
-   const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
-   const [templatesOpen, setTemplatesOpen] = useState(false);
+  function FluxosEditor() {
+    const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+    const { data: profile, isLoading: isProfileLoading } = useProfile();
+    const navigate = useNavigate();
+    const [templatesOpen, setTemplatesOpen] = useState(false);
    const [dataStoreOpen, setDataStoreOpen] = useState(false);
  
-   if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+    // Reactive Guard: If profile becomes un-adapted
+    useEffect(() => {
+      if (!user || user.is_anonymous || isProfileLoading || !profile) return;
+      const { isAdapted } = calculateCompleteness(profile);
+      if (!isAdapted) {
+        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: currentPath } as any, replace: true });
+      }
+    }, [profile, isProfileLoading, user]);
+ 
+    if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
      return (
        <div className="grid h-screen w-screen place-items-center bg-background">
          <div className="flex flex-col items-center gap-4 text-center">

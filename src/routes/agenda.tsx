@@ -27,7 +27,8 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
 
  import { redirect } from "@tanstack/react-router";
- import { calculateCompleteness } from "@/lib/profile-utils";
+  import { calculateCompleteness } from "@/lib/profile-utils";
+  import { isSafePath } from "@/lib/utils";
  import { supabase } from "@/integrations/supabase/client";
  
  export const Route = createFileRoute("/agenda")({
@@ -43,7 +44,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
        throw redirect({
          to: "/login",
          search: {
-           redirect: location.href,
+           redirect: location.pathname + location.search + location.hash,
          },
        });
      }
@@ -75,7 +76,8 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
              to: "/agenda/ops",
              search: {
                tab: "setup",
-               redirect: location.href,
+               redirect: location.pathname + location.search + location.hash,
+               expired: "false"
              } as any,
            });
          }
@@ -123,16 +125,31 @@ const WORLDS = [
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
-  function AgendaLayout() {
-    const { user, loading, authStatus, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { data: profile } = useProfile();
-  
-    // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
-    useGlobalRealtimeSync();
-  
-    if (authStatus === "loading" || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+   function AgendaLayout() {
+     const { user, authStatus, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+     const navigate = useNavigate();
+     const location = useLocation();
+     const { data: profile, isLoading: isProfileLoading } = useProfile();
+   
+     // Reactive Guard: If profile becomes un-adapted while browsing restricted sub-routes
+     useEffect(() => {
+       if (!user || user.is_anonymous || isProfileLoading || !profile) return;
+       
+       const { isAdapted } = calculateCompleteness(profile);
+       const isSetupPage = location.pathname.startsWith('/agenda/ops');
+       
+       if (!isAdapted && !isSetupPage) {
+         console.warn("[Reactive-Guard] Profile invalidated. Redirecting to setup.");
+         const currentPath = location.pathname + location.search + location.hash;
+         const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
+         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: redirectTarget } as any, replace: true });
+       }
+     }, [profile, isProfileLoading, location.pathname, user]);
+ 
+     // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
+     useGlobalRealtimeSync();
+   
+     if (authStatus === "loading" || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
       return (
         <div className="grid min-h-screen place-items-center bg-background">
           <div className="flex flex-col items-center gap-4 text-center">

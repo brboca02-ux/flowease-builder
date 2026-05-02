@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertCircle } from "lucide-react";
+ import { Loader2, AlertCircle } from "lucide-react";
+ import { isSafePath } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth/callback")({
@@ -35,12 +36,14 @@ function AuthCallbackPage() {
           const params = new URLSearchParams(window.location.search);
           const hashParams = new URLSearchParams(window.location.hash.substring(1));
           
-           let next = params.get("next") || hashParams.get("next") || "/";
-           if (next.startsWith('http') || next.startsWith('//')) {
-             console.warn("[Security] External redirect blocked in callback:", next);
-             next = "/";
-           }
-           void navigate({ to: next as any, replace: true });
+            let next = params.get("next") || hashParams.get("next") || "/";
+            
+            if (!isSafePath(next)) {
+              console.warn("[Security] Safe redirect failed in callback, falling back to home:", next);
+              next = "/";
+            }
+            
+            void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
           const params = new URLSearchParams(window.location.search);

@@ -10,13 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
+ import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
+ import { isSafePath } from "@/lib/utils";
 import { migrateVisitorData, logVisitorActivity } from "@/lib/visitor-audit";
 
- const loginSearchSchema = z.object({
-   redirect: fallback(z.string(), "/").default("/"),
-   mode: fallback(z.enum(["signin", "signup", "forgot"]), "signin").default("signin"),
- });
+  const loginSearchSchema = z.object({
+    redirect: fallback(z.string(), "/").default("/"),
+    mode: fallback(z.enum(["signin", "signup", "forgot"]), "signin").default("signin"),
+    expired: fallback(z.string(), "").optional(),
+  });
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -39,22 +41,23 @@ function LoginPage() {
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">(search.mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-   const [busy, setBusy] = useState(false);
-   const [sessionExpired, setSessionExpired] = useState(false);
-   const [lastError, setLastError] = useState<string | null>(null);
-   const [redirectError, setRedirectError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [lastError, setLastError] = useState<string | null>(null);
+    const [securityWarning, setSecurityError] = useState<string | null>(null);
+ 
+    const isValidRedirect = (url: string) => {
+      if (!url) return true;
+      // Block external URLs and protocol-relative URLs
+      if (url.startsWith('http') || url.startsWith('//')) return false;
+      // Must start with /
+      return url.startsWith('/');
+    };
  
     useEffect(() => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('expired') === 'true') {
-        setSessionExpired(true);
+      if (search.redirect && !isValidRedirect(search.redirect)) {
+        setSecurityError("O endereço de redirecionamento fornecido é inválido ou externo.");
       }
-      
-      const redirect = params.get('redirect');
-      if (redirect && (redirect.startsWith('http') || redirect.startsWith('//'))) {
-        setRedirectError("Redirecionamento externo bloqueado por segurança.");
-      }
-    }, []);
+    }, [search.redirect]);
   const [debugInfo, setDebugInfo] = useState<string | null>(null);
 
   // Capture current anonymous ID if present
@@ -85,8 +88,8 @@ function LoginPage() {
         
         if (mounted) {
           let target = search.redirect || '/';
-          if (target.startsWith('http') || target.startsWith('//')) {
-            console.warn("[Security] External redirect blocked:", target);
+          if (!isValidRedirect(target)) {
+            console.warn("[Security] External redirect blocked during login success:", target);
             target = '/';
           }
 
@@ -279,14 +282,14 @@ function LoginPage() {
             </TabsList>
 
              <TabsContent value="signin" className="mt-4 space-y-4">
-              {sessionExpired && (
+              {search.expired === 'true' && (
                 <div className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700 border border-amber-500/20">
                   Sua sessão expirou por segurança. Faça login novamente.
                 </div>
               )}
-              {redirectError && (
+              {securityWarning && (
                 <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive border border-destructive/20">
-                  {redirectError}
+                  {securityWarning}
                 </div>
               )}
               {lastError && (
