@@ -1,4 +1,4 @@
-import { useViralNews, useScrapeTrend } from "@/lib/agenda-api";
+import { useViralNews, useScrapeTrend, useContentProfile } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,21 @@ import {
   CheckCircle2,
   Copy,
   ChevronRight,
-  MessageSquare
+  MessageSquare,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function ViralNewsPanel() {
   const { data: news, isLoading, error, refetch } = useViralNews();
   const { start: startScrape } = useScrapeTrend();
+  const { data: profile } = useContentProfile();
+  const navigate = useNavigate();
 
   const handleGeneratePost = (item: any) => {
     toast.info("Iniciando geração de post para: " + item.title);
@@ -82,19 +89,42 @@ export function ViralNewsPanel() {
           <Zap className="size-5 text-amber-500 fill-amber-500" />
           <h3 className="text-lg font-bold tracking-tight">Viral Detector</h3>
         </div>
-        <Badge variant="outline" className="font-mono text-[10px] uppercase">
-          Live Analysis
-        </Badge>
+        <div className="flex items-center gap-3">
+          {(!profile?.is_adapted) && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1">
+                    <AlertCircle className="size-3" /> Diagnósticos Genéricos
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p className="text-xs">Confirme seu perfil para receber alertas de viralização 100% aderentes ao seu nicho.</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+          <Badge variant="outline" className="font-mono text-[10px] uppercase hidden sm:flex">
+            Live Analysis
+          </Badge>
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         {news.map((item) => (
-          <Card key={item.id} className="overflow-hidden flex flex-col border-amber-500/20 bg-gradient-to-br from-white to-amber-50/30 dark:from-slate-950 dark:to-amber-950/10">
+          <Card key={item.id} className="overflow-hidden flex flex-col border-amber-500/20 bg-gradient-to-br from-white to-amber-50/30 dark:from-slate-950 dark:to-amber-950/10 hover:shadow-md transition-all">
             <div className="p-4 space-y-3 flex-1">
               <div className="flex items-start justify-between gap-2">
-                <Badge className={cn("text-[10px] font-black uppercase tracking-widest", getLevelColor(item.viralLevel))}>
-                  {item.viralLevel} ({item.viralScore})
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge className={cn("text-[10px] font-black uppercase tracking-widest", getLevelColor(item.viralLevel))}>
+                    {item.viralLevel} ({item.viralScore})
+                  </Badge>
+                  {item.matchLevel === "high" && (
+                    <Badge variant="outline" className="text-[9px] font-bold bg-amber-100 text-amber-800 border-amber-200">
+                      OPORTUNIDADE REAL
+                    </Badge>
+                  )}
+                </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                   <Clock className="size-3" /> {item.urgency === "alta" ? "Urgente" : "Recente"}
                 </div>
@@ -112,12 +142,32 @@ export function ViralNewsPanel() {
                 </a>
               </h4>
 
+              {/* Novo Bloco de Diagnóstico */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-rose-600 uppercase flex items-center gap-1">
+                    <AlertCircle className="size-3" /> Problema
+                  </p>
+                  <p className="text-[11px] leading-tight text-muted-foreground italic">
+                    {item.problem}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1">
+                    <CheckCircle2 className="size-3" /> Como Resolver
+                  </p>
+                  <p className="text-[11px] leading-tight text-muted-foreground italic">
+                    {item.solution}
+                  </p>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5">
                   <div className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary border border-primary/20 uppercase tracking-tighter">
                     {item.recommendedFormat}
                   </div>
-                  <span className="text-[10px] text-muted-foreground italic font-medium">
+                  <span className="text-[10px] text-muted-foreground italic font-medium line-clamp-1">
                     &bull; {item.contentAngle}
                   </span>
                 </div>
@@ -154,14 +204,24 @@ export function ViralNewsPanel() {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase">{item.source}</span>
               </div>
-              <Button 
-                size="sm" 
-                className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
-                onClick={() => handleGeneratePost(item)}
-              >
-                <Instagram className="size-3" /> Gerar Post
-                <ChevronRight className="size-3" />
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline"
+                  size="sm" 
+                  className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                  onClick={() => navigate({ to: (item.actionPath || "/acelera-ia") as any })}
+                >
+                  {item.action} <ArrowRight className="size-3" />
+                </Button>
+                <Button 
+                  size="sm" 
+                  className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                  onClick={() => handleGeneratePost(item)}
+                >
+                  <Instagram className="size-3" /> Gerar Post
+                  <ChevronRight className="size-3" />
+                </Button>
+              </div>
             </div>
           </Card>
         ))}
