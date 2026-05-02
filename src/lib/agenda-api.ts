@@ -305,27 +305,68 @@ export function useUpdateProfile() {
   });
 }
 
-export function useContentProfile() {
-  return useQuery({
-    queryKey: ["content-profile"],
-    queryFn: async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return null;
-      const query = supabase
-        .from("user_content_profile")
-        .select("*")
-        .eq("user_id", auth.user.id)
-        .maybeSingle();
-      
-      return await handleSingleQuery<ContentProfile>(query, {
-        table: "user_content_profile",
-        operation: "select",
-        filter: `user_id=${auth.user.id}`,
-        origin: "useContentProfile"
-      }, { required: false });
-    },
-  });
-}
+ export function useContentProfile() {
+   const qc = useQueryClient();
+   return useQuery({
+     queryKey: ["content-profile"],
+     queryFn: async () => {
+       const { data: { user } } = await supabase.auth.getUser();
+       if (!user) return null;
+       
+       // Tenta buscar o perfil existente
+       const query = supabase
+         .from("user_content_profile")
+         .select("*")
+         .eq("user_id", user.id)
+         .maybeSingle();
+       
+       const profile = await handleSingleQuery<ContentProfile>(query, {
+         table: "user_content_profile",
+         operation: "select",
+         filter: `user_id=${user.id}`,
+         origin: "useContentProfile"
+       }, { required: false });
+
+       if (profile) return profile;
+
+       // Se não existe, cria o perfil base automaticamente (Auto-provisioning)
+       console.log(`[ContentProfile] Auto-provisioning profile for user ${user.id}`);
+       
+       // Busca dados do perfil principal para enriquecer
+       const { data: mainProfile } = await supabase
+         .from("profiles")
+         .select("display_name")
+         .eq("user_id", user.id)
+         .maybeSingle();
+
+       const defaultData: Partial<ContentProfile> = {
+         user_id: user.id,
+         company_name: mainProfile?.display_name || "Meu Negócio",
+         niche: "Negócio Local",
+         voice_tone: "Profissional",
+         target_audience: "Público Geral",
+         core_offer: "Serviço Principal",
+         suggested_cta: "Saiba mais",
+         site_import_status: 'idle',
+         updated_at: new Date().toISOString()
+       };
+
+       const insertQuery = supabase
+         .from("user_content_profile")
+         .upsert(defaultData, { onConflict: 'user_id' })
+         .select("*")
+         .maybeSingle();
+
+       return await handleSingleQuery<ContentProfile>(insertQuery, {
+         table: "user_content_profile",
+         operation: "upsert",
+         filter: `user_id=${user.id}`,
+         origin: "useContentProfile:auto-provisioning"
+       });
+     },
+     staleTime: 1000 * 60 * 5, // 5 minutos de cache para evitar loops
+   });
+ }
 
  export function useUpsertContentProfile() {
    const qc = useQueryClient();
