@@ -10,6 +10,7 @@
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { X, Filter } from "lucide-react";
+  import { QueryFallback } from "@/components/ui/query-fallback";
  
  type InsightType = "educational" | "strategic" | "opportunity" | "authority";
 
@@ -174,9 +175,7 @@
            <div className="space-y-3">
               {loadingRanked ? [1,2,3].map(i => <Card key={i} className="h-24 animate-pulse bg-muted/50" />) :
                filteredRanked.length === 0 ? (
-                 <div className="py-10 text-center border rounded-xl border-dashed">
-                   <p className="text-xs text-muted-foreground">Nenhum termo encontrado.</p>
-                 </div>
+                 <QueryFallback type="empty" title="Nenhum termo" message="Tente ajustar os filtros de busca." className="py-10" />
                ) :
                 filteredRanked.map((item, idx) => (
                  <Card key={idx} className="group relative overflow-hidden p-4 transition-all hover:border-primary/50">
@@ -210,9 +209,7 @@
            <div className="space-y-4">
               {loadingViral ? [1,2].map(i => <Card key={i} className="h-40 animate-pulse bg-muted/50" />) :
                filteredViral.length === 0 ? (
-                 <div className="py-10 text-center border rounded-xl border-dashed">
-                   <p className="text-xs text-muted-foreground">Nenhuma oportunidade viral.</p>
-                 </div>
+                 <QueryFallback type="empty" title="Sem virais" message="Fique de olho, novas tendências surgem a qualquer momento." className="py-10" />
                ) :
                 filteredViral.map((item) => (
                  <Card key={item.id} className="flex flex-col border-amber-500/20 bg-gradient-to-br from-background to-amber-500/5 p-4 transition-all hover:border-amber-500/50">
@@ -243,9 +240,7 @@
            <div className="space-y-3">
               {loadingTrends ? [1,2,3].map(i => <Card key={i} className="h-28 animate-pulse bg-muted/50" />) :
                filteredMarket.length === 0 ? (
-                 <div className="py-10 text-center border rounded-xl border-dashed">
-                   <p className="text-xs text-muted-foreground">Nenhuma análise de mercado.</p>
-                 </div>
+                 <QueryFallback type="empty" title="Sem inteligência" message="Nenhum sinal de mercado capturado com estes filtros." className="py-10" />
                ) :
                 filteredMarket.map((item) => (
                  <Card key={item.id} className="p-4 transition-all hover:border-primary/50">

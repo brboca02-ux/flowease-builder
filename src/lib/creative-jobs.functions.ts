@@ -242,13 +242,21 @@ export const startCreativeJob = createServerFn({ method: "POST" })
 
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
-      const { data: existing } = await supabase
+      const existingQuery = supabase
         .from("creative_jobs")
         .select("id, status, created_at")
         .eq("user_id", userId)
         .eq("idempotency_key", idempotencyKey)
         .limit(1)
         .maybeSingle();
+
+      const existing = await handleSingleQuery<any>(existingQuery, {
+        table: "creative_jobs",
+        operation: "select",
+        filter: `idempotency_key=${idempotencyKey}`,
+        origin: "startCreativeJob:existing"
+      }, { required: false });
+
       if (existing) {
         await supabase.from("creative_job_logs").insert({
           user_id: userId,

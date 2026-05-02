@@ -311,13 +311,18 @@ export function useContentProfile() {
     queryFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("user_content_profile")
         .select("*")
         .eq("user_id", auth.user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data as ContentProfile | null;
+      
+      return await handleSingleQuery<ContentProfile>(query, {
+        table: "user_content_profile",
+        operation: "select",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useContentProfile"
+      }, { required: false });
     },
   });
 }
@@ -328,7 +333,7 @@ export function useUpdateContentProfile() {
     mutationFn: async (patch: Partial<ContentProfile>) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("user_content_profile")
         .update(patch)
         .eq("user_id", auth.user.id)
@@ -336,15 +341,12 @@ export function useUpdateContentProfile() {
         .limit(1)
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateContentProfile] Erro ao atualizar perfil de conteúdo:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.warn(`[useUpdateContentProfile] Perfil de conteúdo não encontrado para: ${auth.user.id}`);
-        throw new Error("Perfil de conteúdo não encontrado.");
-      }
+      const data = await handleSingleQuery<ContentProfile>(query, {
+        table: "user_content_profile",
+        operation: "update",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useUpdateContentProfile"
+      });
 
       return data as ContentProfile;
     },
@@ -376,20 +378,18 @@ export function useCreateTemplate() {
     mutationFn: async (input: { name: string; caption_template: string; hashtags: string[]; post_type: PostType }) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_templates")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useCreateTemplate] Erro ao criar template:", error);
-        throw error;
-      }
+      const data = await handleSingleQuery<Template>(query, {
+        table: "post_templates",
+        operation: "insert",
+        origin: "useCreateTemplate"
+      });
 
-      if (!data) {
-        throw new Error("Falha ao criar template: nenhum dado retornado.");
-      }
       return data as Template;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["templates"] }),
@@ -1249,14 +1249,19 @@ export function useSiteScanCache(domain: string) {
     queryKey: ["site-scan-cache", domain, user?.id],
     queryFn: async () => {
       if (!domain || !user) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("site_scan_cache")
         .select("*")
         .eq("domain", domain)
         .eq("user_id", user.id)
         .maybeSingle();
-      if (error) throw error;
-      return data;
+      
+      return await handleSingleQuery<any>(query, {
+        table: "site_scan_cache",
+        operation: "select",
+        filter: `domain=${domain}`,
+        origin: "useSiteScanCache"
+      }, { required: false });
     },
     enabled: !!domain && !!user,
   });
@@ -1277,12 +1282,19 @@ export function useSaveSiteScan() {
     }) => {
       if (!user) throw new Error("Não autenticado");
       
-      const { data: existing } = await supabase
+      const lookupQuery = supabase
         .from("site_scan_cache")
         .select("id, scan_base, scan_ai")
         .eq("domain", domain)
         .eq("user_id", user.id)
         .maybeSingle();
+      
+      const existing = await handleSingleQuery<any>(lookupQuery, {
+        table: "site_scan_cache",
+        operation: "select",
+        filter: `domain=${domain}`,
+        origin: "useSaveSiteScan:lookup"
+      }, { required: false });
 
       const payload: any = {
         domain,
@@ -1294,16 +1306,31 @@ export function useSaveSiteScan() {
       if (scan_ai) payload.scan_ai = scan_ai;
 
       if (existing) {
-        const { error } = await supabase
+        const updateQuery = supabase
           .from("site_scan_cache")
           .update(payload)
-          .eq("id", existing.id);
-        if (error) throw error;
+          .eq("id", (existing as any).id)
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(updateQuery, {
+          table: "site_scan_cache",
+          operation: "update",
+          filter: `id=${(existing as any).id}`,
+          origin: "useSaveSiteScan:update"
+        });
       } else {
-        const { error } = await supabase
+        const insertQuery = supabase
           .from("site_scan_cache")
-          .insert(payload);
-        if (error) throw error;
+          .insert(payload)
+          .select()
+          .maybeSingle();
+        
+        await handleSingleQuery(insertQuery, {
+          table: "site_scan_cache",
+          operation: "insert",
+          origin: "useSaveSiteScan:insert"
+        });
       }
     },
     onSuccess: (_, variables) => {
@@ -1388,22 +1415,19 @@ export function useApprovePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update({ pending_approval: false, status: "scheduled" })
         .eq("id", id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useApprovePost] Erro ao aprovar post:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.warn(`[useApprovePost] Post não encontrado para ID: ${id}`);
-        throw new Error("Post não encontrado para aprovação.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useApprovePost"
+      });
 
       return data as Post;
     },
@@ -1522,7 +1546,7 @@ export function useDuplicateAsDraft() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
       const { source, overrides } = input;
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .insert({
           user_id: auth.user.id,
@@ -1542,14 +1566,11 @@ export function useDuplicateAsDraft() {
         .select("*")
         .maybeSingle();
       
-      if (error) {
-        console.error("[useCreatePostManual] Erro ao criar post manual:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao criar post manual.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "insert",
+        origin: "useDuplicateAsDraft"
+      });
 
       return data as Post;
     },
@@ -1564,7 +1585,7 @@ export function useApplyRegenerate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, previous, next }: { id: string; previous: RegenerateResult["previous"]; next: RegenerateResult["next"] }) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update({
           previous_caption: previous.caption,
@@ -1577,14 +1598,12 @@ export function useApplyRegenerate() {
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useApplyRegenerate] Erro ao aplicar regeneração:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Post não encontrado para aplicar regeneração.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useApplyRegenerate"
+      });
 
       return data as Post;
     },
@@ -1868,13 +1887,18 @@ export function useSeriesById(id: string | null | undefined) {
     queryKey: ["series", "by-id", id],
     queryFn: async () => {
       if (!id) return null;
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .select("*")
         .eq("id", id)
         .maybeSingle();
-      if (error) throw error;
-      return (data as PostSeries | null) ?? null;
+      
+      return await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "select",
+        filter: `id=${id}`,
+        origin: "useSeriesById"
+      }, { required: false });
     },
     enabled: !!id,
   });
@@ -1900,20 +1924,17 @@ export function useCreateSeries() {
         emoji: input.emoji ?? "🔥",
         color: input.color ?? "#C9A227",
       };
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .insert(insert)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useCreateSeries] Erro ao criar série:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao criar série de posts.");
-      }
+      const data = await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "insert",
+        origin: "useCreateSeries"
+      });
 
       return data as PostSeries;
     },
@@ -1925,21 +1946,19 @@ export function useUpdateSeries() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: PostSeriesUpdate }) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .update(patch)
         .eq("id", id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateSeries] Erro ao atualizar série:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Série não encontrada para atualização.");
-      }
+      const data = await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useUpdateSeries"
+      });
 
       return data as PostSeries;
     },
@@ -2003,21 +2022,19 @@ export function useAssignPostToSeries() {
       const patch = series_id
         ? { series_id, series_day: day }
         : { series_id: null, series_day: null };
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update(patch)
         .eq("id", post_id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useAssignPostToSeries] Erro ao atualizar post:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Post não encontrado ao vincular série.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${post_id}`,
+        origin: "useAssignPostToSeries"
+      });
 
       return data as Post;
     },

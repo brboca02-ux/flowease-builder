@@ -173,14 +173,21 @@ export const Route = createFileRoute("/api/acelera/regenerate-slot")({
         const admin = supabaseAdmin as unknown as AdminClient;
 
         // 1. valida posse + carrega prompt original
-        const { data: slot, error: fetchErr } = await admin
+        const { data: slots, error: fetchErr } = await admin
           .from("acelera_creatives")
           .select("user_id, prompt, reference_image_url, variation")
           .eq("batch_id", batchId)
-          .eq("slot_index", slotIndex)
-          .maybeSingle();
+          .eq("slot_index", slotIndex);
+        
         if (fetchErr) return jsonError(fetchErr.message, 500, "DB_ERROR");
-        if (!slot) return jsonError("Slot não encontrado", 404, "NOT_FOUND");
+        
+        if (!slots || slots.length === 0) return jsonError("Slot não encontrado", 404, "NOT_FOUND");
+        
+        if (slots.length > 1) {
+          console.error(`[regenerate-slot] Cardinalidade violada: ${slots.length} slots para batchId=${batchId}, index=${slotIndex}`);
+        }
+
+        const slot = slots[0];
         if (slot.user_id !== userId) return jsonError("Acesso negado", 403, "FORBIDDEN");
         if (!slot.prompt) return jsonError("Slot sem prompt — regere o lote", 400, "NO_PROMPT");
         if (!slot.reference_image_url) {
