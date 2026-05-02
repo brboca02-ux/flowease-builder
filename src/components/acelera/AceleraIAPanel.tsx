@@ -629,29 +629,27 @@ export function AceleraIAPanel({
                     className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
                   >
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                     <Eye className="size-4" />
-                     Gerar Criativo Único
-                   </button>
-                 </div>
- 
-                 {/* NOVO: Switch Modo Assistido */}
-                 <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 transition hover:border-amber-500/40">
-                   <div className="flex items-center gap-3">
-                     <div className={`rounded-lg p-2 transition-colors ${assistedMode ? 'bg-amber-500 text-slate-950' : 'bg-white/5 text-white/40'}`}>
-                       <Wand2 className="size-4" />
-                     </div>
-                     <div>
-                       <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Modo Geração Assistida</p>
-                       <p className="text-[10px] text-white/40">Revisar headline, hook e legenda antes de concluir.</p>
-                     </div>
-                   </div>
-                   <button 
-                     onClick={() => setAssistedMode(!assistedMode)}
-                     className={`relative h-6 w-11 rounded-full transition-colors ${assistedMode ? 'bg-amber-500' : 'bg-white/10'}`}
-                   >
-                     <div className={`absolute top-1 size-4 rounded-full bg-white transition-all ${assistedMode ? 'left-6' : 'left-1'}`} />
-                   </button>
-                 </div>
+                    <Eye className="size-4" />
+                    Gerar Criativo Único
+                  </button>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 transition hover:border-amber-500/40">
+                  <div className="flex items-center gap-3">
+                    <div className={`rounded-lg p-2 transition-colors ${assistedMode ? 'bg-amber-500 text-slate-950' : 'bg-white/5 text-white/40'}`}>
+                      <Wand2 className="size-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Modo Geração Assistida</p>
+                      <p className="text-[10px] text-white/40">Revisar headline, hook e legenda antes de concluir.</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setAssistedMode(!assistedMode)}
+                    className={`relative h-6 w-11 rounded-full transition-colors ${assistedMode ? 'bg-amber-500' : 'bg-white/10'}`}
+                  >
+                    <div className={`absolute top-1 size-4 rounded-full bg-white transition-all ${assistedMode ? 'left-6' : 'left-1'}`} />
+                  </button>
                 </div>
               </div>
             </motion.div>
