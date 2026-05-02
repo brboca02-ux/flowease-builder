@@ -1,5 +1,6 @@
-import { supabase } from "@/integrations/supabase/client";
-import { ContentProfile } from "@/lib/profile-utils";
+ import { supabase } from "@/integrations/supabase/client";
+ import { ContentProfile } from "@/lib/profile-utils";
+ import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
 
 export interface RawTrend {
   termo: string;
@@ -23,18 +24,18 @@ export interface RankedTrend {
   reason?: string;
   action?: string;
   actionPath?: string;
-  matchScore?: number;
-  matchLevel?: "low" | "medium" | "high";
-  isGeneric?: boolean;
+   matchScore?: number;
+   matchLevel?: "low" | "medium" | "high";
+   isGeneric?: boolean;
+   semanticCoverage?: CoverageReport;
+   matchedTerms?: string[];
+   contextReliability?: "high" | "low";
 }
 
-export class TrendCaptureEngine {
-  private readonly RELEVANT_KEYWORDS = [
-    "divida", "banco", "juros", "negativacao", "penhora", 
-    "bloqueio judicial", "score", "spc", "serasa", "renegociacao",
-    "limpa nome", "sisbajud", "bacenjud", "superendividamento",
-    "imposto", "receita federal", "malha fina", "holding", "heranca"
-  ];
+ export class TrendCaptureEngine {
+   private get relevantKeywords() {
+     return SemanticGovernance.getAllKeywords();
+   }
 
   public async fetchNews(): Promise<RawTrend[]> {
     try {
@@ -68,12 +69,13 @@ export class TrendCaptureEngine {
     ];
   }
 
-  private filterByRelevance(trends: RawTrend[]): RawTrend[] {
-    return trends.filter(t => {
-      const text = (t.termo + " " + (t.contexto || "")).toLowerCase();
-      return this.RELEVANT_KEYWORDS.some(kw => text.includes(kw));
-    });
-  }
+   private filterByRelevance(trends: RawTrend[]): RawTrend[] {
+     const keywords = this.relevantKeywords;
+     return trends.filter(t => {
+       const text = (t.termo + " " + (t.contexto || "")).toLowerCase();
+       return keywords.some(kw => text.includes(kw));
+     });
+   }
 
   private deduplicate(trends: RawTrend[]): Map<string, { trend: RawTrend, sources: Set<string> }> {
     const map = new Map<string, { trend: RawTrend, sources: Set<string> }>();
@@ -85,8 +87,10 @@ export class TrendCaptureEngine {
     return map;
   }
 
-  public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
-    const [news, social, gtrends] = await Promise.all([
+   public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
+     const coverage = SemanticGovernance.calculateCoverage(profile?.niche, profile?.core_offer);
+     
+     const [news, social, gtrends] = await Promise.all([
       this.fetchNews(),
       this.fetchSocialSignals(),
       this.fetchGoogleTrends()
@@ -130,7 +134,8 @@ export class TrendCaptureEngine {
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
-       const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources);
+        const matchedTerms = SemanticGovernance.getExplainability(textToMatch);
+        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources, coverage);
        
        let prioridade: RankedTrend["prioridade"] = "baixa";
        let urgency: RankedTrend["urgency"] = "baixa";
@@ -146,10 +151,13 @@ export class TrendCaptureEngine {
         fontes: sources,
         prioridade,
         urgency,
-        ...diagnosis,
-        matchScore,
-        matchLevel: matchScore > 80 ? "high" : matchScore > 45 ? "medium" : "low",
-        isGeneric
+         ...diagnosis,
+         matchScore,
+         matchLevel: matchScore > 80 ? "high" : matchScore > 45 ? "medium" : "low",
+         isGeneric,
+         semanticCoverage: coverage,
+         matchedTerms,
+         contextReliability: coverage.status === "strong" ? "high" : "low"
       });
     });
 
