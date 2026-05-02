@@ -223,14 +223,23 @@ export function ProfileConfirmationOverlay() {
                 Ao confirmar, todos os módulos (Acelera IA, Agendamentos, Análises) usarão esse contexto como fonte primária.
               </p>
             </div>
-            <div className="flex gap-2 shrink-0">
-              <Button 
-                onClick={handleConfirm} 
-                disabled={confirming}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
-              >
-                Confirmar Tudo <ChevronRight className="size-4" />
-              </Button>
+             <div className="flex gap-2 shrink-0">
+               <Button 
+                 variant="outline" 
+                 size="sm" 
+                 onClick={handleExportContext} 
+                 className="h-9 px-3 gap-2"
+               >
+                 <FileDown className="size-4" />
+                 <span className="hidden sm:inline">Exportar</span>
+               </Button>
+               <Button 
+                 onClick={handleConfirm} 
+                 disabled={confirming}
+                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+               >
+                 Confirmar Tudo <ChevronRight className="size-4" />
+               </Button>
              </div>
            </div>
  
