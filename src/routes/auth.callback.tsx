@@ -35,8 +35,12 @@ function AuthCallbackPage() {
           const params = new URLSearchParams(window.location.search);
           const hashParams = new URLSearchParams(window.location.hash.substring(1));
           
-           const next = params.get("next") || hashParams.get("next") || "/";
-          void navigate({ to: next as any, replace: true });
+           let next = params.get("next") || hashParams.get("next") || "/";
+           if (next.startsWith('http') || next.startsWith('//')) {
+             console.warn("[Security] External redirect blocked in callback:", next);
+             next = "/";
+           }
+           void navigate({ to: next as any, replace: true });
         } else {
           // Se não houver sessão mas houver erro na URL (ex: acess_denied do OAuth)
           const params = new URLSearchParams(window.location.search);
