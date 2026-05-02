@@ -51,10 +51,11 @@ const CreativePreviewModal = lazy(() =>
 );
 
 import {
-  useAceleraBatch,
-  type BatchSlotEvent,
-  type LayoutSpec,
-} from "@/lib/acelera-api";
+   useAceleraBatch,
+   type BatchSlotEvent,
+   type LayoutSpec,
+ } from "@/lib/acelera-api";
+ import { useContentProfile } from "@/lib/agenda-api";
 import {
   buildFinalPromptPreview,
   validateInputs,
