@@ -298,7 +298,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       event: "batch_created",
       payload: { total: draft.count, prompt_version: PROMPT_VERSION },
     });
-
+    return {
       jobId: jobRow.id,
       status: jobRow.status,
       deduplicated: false,
