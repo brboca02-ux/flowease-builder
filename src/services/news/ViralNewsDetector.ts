@@ -78,17 +78,19 @@ export interface ViralAnalysis {
       let matchScore = 0;
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
       
-      if (profile) {
-        const niche = (profile.niche || "").toLowerCase();
-        const offer = (profile.core_offer || "").toLowerCase();
-        
-        if (niche && fullText.includes(niche)) matchScore += 60;
-        if (offer && fullText.includes(offer)) matchScore += 30;
-        
-        if (profile.confirmed_fields?.includes('niche')) matchScore += 10;
-        
-        if (profile.is_adapted && matchScore < 25) finalScore -= 50;
-      }
+       if (profile) {
+         const niche = (profile.niche || "").toLowerCase();
+         const offer = (profile.core_offer || "").toLowerCase();
+         const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
+         const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
+         
+         if (niche && fullText.includes(niche)) matchScore += isNicheConfirmed ? 60 : 30;
+         if (offer && fullText.includes(offer)) matchScore += isOfferConfirmed ? 30 : 15;
+         
+         if (isNicheConfirmed) matchScore += 10;
+         
+         if (profile.is_adapted && matchScore < 30) finalScore -= 60;
+       }
       
        finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.6)));
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
