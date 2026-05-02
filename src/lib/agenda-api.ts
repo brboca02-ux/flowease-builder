@@ -325,29 +325,30 @@ export function useUpdateProfile() {
   });
 }
 
- export function useContentProfile() {
-   return useQuery({
-     queryKey: ["content-profile"],
-     queryFn: async () => {
-       const { data: { user } } = await supabase.auth.getUser();
-       if (!user) return null;
-       
-       const query = supabase
-         .from("user_content_profile")
-         .select("*")
-         .eq("user_id", user.id)
-         .maybeSingle();
-       
-       return await handleSingleQuery<ContentProfile>(query, {
-         table: "user_content_profile",
-         operation: "select",
-         filter: `user_id=${user.id}`,
-         origin: "useContentProfile"
-       }, { required: false });
-     },
-     staleTime: 1000 * 60 * 5,
-   });
- }
+export function useContentProfile() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["content-profile", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      
+      const query = supabase
+        .from("user_content_profile")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      
+      return await handleSingleQuery<ContentProfile>(query, {
+        table: "user_content_profile",
+        operation: "select",
+        filter: `user_id=${user.id}`,
+        origin: "useContentProfile"
+      }, { required: false });
+    },
+    enabled: !!user,
+    staleTime: 1000 * 60 * 5,
+  });
+}
 
  export function useUpsertContentProfile() {
    const qc = useQueryClient();
@@ -2106,11 +2107,13 @@ export function useAssignPostToSeries() {
 // =================== Trend Capture Engine ===================
 
 export function useTrendingTermSignals() {
+  const { data: profile } = useContentProfile();
+  
   return useQuery({
-    queryKey: ["trend-capture-signals"],
+    queryKey: ["trend-capture-signals", profile?.user_id, profile?.updated_at],
     queryFn: async () => {
       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-      return trendCaptureEngine.getRankedTrends();
+      return trendCaptureEngine.getRankedTrends(profile || undefined);
     },
     staleTime: 10 * 60_000,
   });
@@ -2132,26 +2135,31 @@ export interface ViralNewsItem {
   hookSuggestions: string[];
   saturated: boolean;
   saturationReason?: string;
+  problem?: string;
+  solution?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
 }
 
 export function useViralNews() {
+  const { data: profile } = useContentProfile();
+  
   return useQuery({
-    queryKey: ["viral-news"],
+    queryKey: ["viral-news", profile?.user_id, profile?.updated_at],
     queryFn: async (): Promise<ViralNewsItem[]> => {
-      // 1. Coleta e filtra (Etapa 1 e 2 no backend)
       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
       if (collectError) throw collectError;
       
       const newsList = rawData as any[];
       if (!newsList || newsList.length === 0) return [];
 
-      // 2. Processa Viral Score e Ranking (Etapa 4 e 5)
-      // Importamos dinamicamente para não pesar o bundle inicial se não usado
       const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
-      
-      return viralNewsDetector.rankViralNews(newsList);
+      return viralNewsDetector.rankViralNews(newsList, profile || undefined);
     },
-    staleTime: 5 * 60_000, // 5 minutos
+    staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
 }

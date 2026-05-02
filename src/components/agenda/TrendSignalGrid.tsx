@@ -1,11 +1,16 @@
-import { useTrendingTermSignals } from "@/lib/agenda-api";
+import { useTrendingTermSignals, useContentProfile } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame } from "lucide-react";
+import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function TrendSignalGrid() {
   const { data: signals, isLoading, refetch } = useTrendingTermSignals();
+  const { data: profile } = useContentProfile();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return (
@@ -24,26 +29,49 @@ export function TrendSignalGrid() {
           <BarChart3 className="size-5 text-indigo-500" />
           <h3 className="text-sm font-bold uppercase tracking-wider">Sinais de Hype (Real-time)</h3>
         </div>
-        <button 
-          onClick={() => void refetch()}
-          className="text-[10px] font-bold uppercase text-muted-foreground hover:text-primary flex items-center gap-1"
-        >
-          <RefreshCw className="size-3" /> Atualizar
-        </button>
+        <div className="flex items-center gap-3">
+          {(!profile?.is_adapted) && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger>
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 hidden md:flex">
+                    <AlertCircle className="size-3" /> Sinais Genéricos
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p className="text-xs">Complete e confirme seu perfil para ver diagnósticos mais precisos e personalizados para seu negócio.</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+          <button 
+            onClick={() => void refetch()}
+            className="text-[10px] font-bold uppercase text-muted-foreground hover:text-primary flex items-center gap-1"
+          >
+            <RefreshCw className="size-3" /> Atualizar
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {signals?.map((signal, idx) => (
-          <Card key={idx} className="p-3 border-indigo-500/10 hover:border-indigo-500/30 transition-all group relative overflow-hidden">
-            <div className="flex flex-col gap-2">
+          <Card key={idx} className="flex flex-col border-indigo-500/10 hover:border-indigo-500/30 transition-all group relative overflow-hidden bg-gradient-to-br from-white to-indigo-50/20 dark:from-slate-950 dark:to-indigo-950/10">
+            <div className="p-4 space-y-3 flex-1">
               <div className="flex items-center justify-between">
-                <Badge className={cn(
-                  "text-[9px] font-black uppercase",
-                  signal.prioridade === "urgente" ? "bg-rose-500" : 
-                  signal.prioridade === "alta" ? "bg-orange-500" : "bg-slate-500"
-                )}>
-                  {signal.score} pts
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge className={cn(
+                    "text-[9px] font-black uppercase",
+                    signal.prioridade === "urgente" ? "bg-rose-500" : 
+                    signal.prioridade === "alta" ? "bg-orange-500" : "bg-slate-500"
+                  )}>
+                    {signal.score} pts
+                  </Badge>
+                  {signal.matchLevel === "high" && (
+                    <Badge variant="outline" className="text-[9px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
+                      MATCH ALTO
+                    </Badge>
+                  )}
+                </div>
                 <div className="flex gap-1">
                   {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
                   {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
@@ -51,17 +79,43 @@ export function TrendSignalGrid() {
                 </div>
               </div>
               
-              <p className="text-xs font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors">
-                {signal.termo}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors">
+                  {signal.termo}
+                </p>
+                <div className="flex items-center gap-1.5 py-1">
+                  <AlertCircle className="size-3 text-rose-500 shrink-0" />
+                  <p className="text-[10px] text-muted-foreground leading-tight italic">
+                    {signal.problem}
+                  </p>
+                </div>
+              </div>
 
-              <div className="mt-auto pt-2 flex items-center justify-between">
-                <span className="text-[9px] text-muted-foreground font-medium uppercase">{signal.prioridade}</span>
-                {signal.score > 80 && <Flame className="size-3 text-orange-500 animate-bounce" />}
+              <div className="bg-slate-50 dark:bg-slate-900/50 rounded p-2 border border-slate-100 dark:border-slate-800">
+                <p className="text-[9px] font-bold text-indigo-700 dark:text-indigo-400 uppercase mb-1 flex items-center gap-1">
+                  <CheckCircle2 className="size-2.5" /> Solução Recomendada
+                </p>
+                <p className="text-[10px] leading-snug text-slate-600 dark:text-slate-400">
+                  {signal.solution}
+                </p>
               </div>
             </div>
             
-            <div className="absolute bottom-0 left-0 h-0.5 bg-indigo-500/20 w-full">
+            <div className="px-4 py-2 bg-indigo-500/5 border-t border-indigo-500/10 flex items-center justify-between mt-auto">
+              <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">
+                {signal.isGeneric ? "Sinal de Mercado" : "Diagnóstico Personalizado"}
+              </span>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-[10px] font-bold uppercase gap-1 hover:bg-indigo-500 hover:text-white transition-all p-0 px-2"
+                onClick={() => navigate({ to: (signal.actionPath || "/agenda") as any })}
+              >
+                {signal.action} <ArrowRight className="size-2.5" />
+              </Button>
+            </div>
+
+            <div className="absolute bottom-0 left-0 h-0.5 bg-indigo-500/10 w-full">
               <div 
                 className="h-full bg-indigo-500 transition-all duration-1000" 
                 style={{ width: `${signal.score}%` }} 
