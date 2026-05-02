@@ -1,3 +1,5 @@
+ import { supabase } from "@/integrations/supabase/client";
+ import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { Loader2, AlertCircle, RefreshCcw, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,24 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
       clearInterval(progressInterval);
     };
   }, [bootstrapStage]);
+
+  const [logs, setLogs] = useState<any[]>([]);
+  const [showLogs, setShowLogs] = useState(false);
+
+  const fetchDiagnosticLogs = async () => {
+    const { data, error } = await supabase
+      .from("bootstrap_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    
+    if (error) {
+      toast.error("Erro ao carregar diagnósticos");
+    } else {
+      setLogs(data || []);
+      setShowLogs(true);
+    }
+  };
 
   if (bootstrapStage === "ready" || bootstrapStage === "authenticating") {
     return <>{children}</>;
@@ -116,6 +136,23 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
 
+              {showLogs && logs.length > 0 && (
+                <div className="mt-4 w-full text-left space-y-2 border-t pt-4">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Histórico de Falhas</p>
+                  <div className="max-h-32 overflow-auto space-y-1 pr-1">
+                    {logs.map((log, i) => (
+                      <div key={log.id} className="text-[9px] font-mono p-1.5 rounded bg-muted/30 border border-border/50">
+                        <div className="flex justify-between font-bold mb-0.5">
+                          <span className="text-primary">{log.stage}</span>
+                          <span className="text-muted-foreground">Attempt {log.attempt}</span>
+                        </div>
+                        <p className="line-clamp-2 text-destructive/70">{log.error_message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
                   <div className="flex w-full flex-col gap-2 pt-2">
                     <Button 
                       onClick={() => retryBootstrap()} 
@@ -125,6 +162,16 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                       <RefreshCcw className="h-4 w-4" />
                       Tentar Novamente
                     </Button>
+                    {!showLogs && (
+                      <Button 
+                        onClick={fetchDiagnosticLogs} 
+                        variant="outline" 
+                        size="sm"
+                        className="text-[10px] uppercase tracking-wider font-bold"
+                      >
+                        Ver Logs de Diagnóstico
+                      </Button>
+                    )}
                     <Button 
                       onClick={() => window.location.reload()} 
                       variant="ghost" 
