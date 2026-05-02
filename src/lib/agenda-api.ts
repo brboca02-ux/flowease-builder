@@ -1934,21 +1934,19 @@ export function useUpdateSeries() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: PostSeriesUpdate }) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("post_series")
         .update(patch)
         .eq("id", id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateSeries] Erro ao atualizar série:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Série não encontrada para atualização.");
-      }
+      const data = await handleSingleQuery<PostSeries>(query, {
+        table: "post_series",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useUpdateSeries"
+      });
 
       return data as PostSeries;
     },
@@ -2012,21 +2010,19 @@ export function useAssignPostToSeries() {
       const patch = series_id
         ? { series_id, series_day: day }
         : { series_id: null, series_day: null };
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update(patch)
         .eq("id", post_id)
         .select("*")
         .maybeSingle();
 
-      if (error) {
-        console.error("[useAssignPostToSeries] Erro ao atualizar post:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Post não encontrado ao vincular série.");
-      }
+      const data = await handleSingleQuery<Post>(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${post_id}`,
+        origin: "useAssignPostToSeries"
+      });
 
       return data as Post;
     },
