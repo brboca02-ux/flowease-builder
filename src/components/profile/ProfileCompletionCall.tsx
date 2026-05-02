@@ -29,8 +29,9 @@ export function ProfileCompletionCall() {
     const { completeness, pendingFields } = calculateCompleteness(contentProfile);
     const hasCriticalPending = pendingFields.some((f) => CRITICAL_FIELDS.includes(f));
 
-    // Condition: completeness < 70 OR critical fields pending
-    const needsAttention = (contentProfile.profile_completeness ?? completeness) < 70 || hasCriticalPending;
+    // Condition: banner and modal ONLY if very incomplete (< 40) or critical fields pending
+    // If > 70, let the Dashboard card handle it.
+    const needsAttention = (contentProfile.profile_completeness ?? completeness) < 50 || hasCriticalPending;
 
     if (!needsAttention) {
       setShowBanner(false);
