@@ -109,7 +109,7 @@ export function TrendSignalGrid() {
                 variant="ghost" 
                 size="sm" 
                 className="h-7 text-[10px] font-bold uppercase gap-1 hover:bg-indigo-500 hover:text-white transition-all p-0 px-2"
-                onClick={() => navigate(signal.actionPath || "/agenda")}
+                onClick={() => navigate({ to: (signal.actionPath || "/agenda") as any })}
               >
                 {signal.action} <ArrowRight className="size-2.5" />
               </Button>
