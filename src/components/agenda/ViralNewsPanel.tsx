@@ -43,9 +43,12 @@ export function ViralNewsPanel() {
             impact: item.impact || '',
             solution: item.solution || '',
             action: item.action || '',
-            action_path: item.actionPath || '',
-            clicked: false
-          });
+             action_path: item.actionPath || '',
+             clicked: false,
+             matched_terms: item.matchedTerms,
+             semantic_score: item.semanticCoverage?.score,
+             context_reliability: item.contextReliability
+           });
           loggedNews.current.add(item.id);
         }
       });
@@ -272,10 +275,13 @@ export function ViralNewsPanel() {
                       problem: item.problem || '',
                       impact: item.impact || '',
                       solution: item.solution || '',
-                      action: item.action || '',
-                      action_path: item.actionPath || '',
-                      clicked: true
-                    });
+                       action: item.action || '',
+                       action_path: item.actionPath || '',
+                       clicked: true,
+                       matched_terms: item.matchedTerms,
+                       semantic_score: item.semanticCoverage?.score,
+                       context_reliability: item.contextReliability
+                     });
                     navigate({ to: (item.actionPath || "/acelera-ia") as any });
                   }}
                 >
