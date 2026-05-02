@@ -62,22 +62,23 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
   let executionId: string | undefined;
   try {
     // 2. load workflow
-    const { data: wf, error: wfErr } = await supabase
+    const wfQuery = supabase
       .from("workflows")
       .select("snapshot")
       .eq("id", workflowId)
       .limit(1)
       .maybeSingle();
 
-    if (wfErr) {
-      console.error("[executeWorkflow] Erro ao carregar workflow:", wfErr);
-      throw new ExecutionError("INTERNAL_ERROR", `Erro ao carregar workflow: ${wfErr.message}`);
-    }
-    
-    if (!wf) {
-      console.error(`[executeWorkflow] Workflow não encontrado: ${workflowId}`);
-      throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
-    }
+    const wf = await handleSingleQuery<any>(wfQuery, {
+      table: "workflows",
+      operation: "select",
+      filter: `id=${workflowId}`,
+      origin: "executeWorkflow"
+    }).catch(err => {
+      throw new ExecutionError("INTERNAL_ERROR", `Erro ao carregar workflow: ${err.message}`);
+    });
+
+    if (!wf) throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
     const snap = wf.snapshot as unknown as Snapshot;
 
     // 3. preflight
@@ -92,7 +93,7 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
 
     // 4. create execution row
     const startedAt = new Date();
-    const { data: exec, error: execErr } = await supabase
+    const execQuery = supabase
       .from("workflow_executions")
       .insert({
         workflow_id: workflowId,
@@ -105,15 +106,15 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
       .select("id")
       .maybeSingle();
 
-    if (execErr) {
-      console.error("[executeWorkflow] Erro ao criar execução:", execErr);
-      throw new ExecutionError("INTERNAL_ERROR", `Falha ao iniciar execução: ${execErr.message}`);
-    }
+    const exec = await handleSingleQuery<any>(execQuery, {
+      table: "workflow_executions",
+      operation: "insert",
+      origin: "executeWorkflow"
+    }).catch(err => {
+      throw new ExecutionError("INTERNAL_ERROR", `Falha ao iniciar execução: ${err.message}`);
+    });
 
-    if (!exec) {
-      console.error("[executeWorkflow] Criação de execução não retornou ID.");
-      throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
-    }
+    if (!exec) throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
     executionId = exec.id;
 
     // 5. topological sort + run
