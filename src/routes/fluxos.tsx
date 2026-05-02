@@ -94,7 +94,7 @@ const WorkflowCanvas = lazy(() =>
       if (!user || user.is_anonymous || isProfileLoading || !profile) return;
       const { isAdapted } = calculateCompleteness(profile);
       if (!isAdapted) {
-        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        const currentPath = String(window.location.pathname + window.location.search + window.location.hash);
         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: currentPath } as any, replace: true });
       }
     }, [profile, isProfileLoading, user]);

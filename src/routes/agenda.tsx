@@ -144,7 +144,7 @@ const WORLDS = [
        
        if (!isAdapted && !isSetupPage) {
          console.warn("[Reactive-Guard] Profile invalidated. Redirecting to setup.");
-         const currentPath = location.pathname + location.search + location.hash;
+         const currentPath = String(location.pathname + location.search + location.hash);
          const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
          void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: redirectTarget } as any, replace: true });
        }
