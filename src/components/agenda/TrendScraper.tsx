@@ -589,7 +589,7 @@ export function TrendScraper() {
             )}
           </div>
 
-          <TrendScraperProgress stage={state.stage} />
+           <TrendScraperProgress stage={state.stage as any} />
 
           {state.stage === "error" && (
             <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">

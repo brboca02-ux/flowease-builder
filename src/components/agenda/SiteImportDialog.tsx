@@ -7,21 +7,27 @@ import { Globe, Loader2, Check, AlertTriangle, ShieldAlert, Sparkles, Radar, Sca
 import { toast } from "sonner";
  import { useAnalyzeSite, useUpsertContentProfile, useSiteScanCache, type AnalyzeSiteResult, type AnalyzeSiteMeta } from "@/lib/agenda-api";
 
-interface Props {
-  current: {
-    niche: string;
-    voice: string;
-    audience: string;
-  };
-  onApplied: (next: {
-    niche?: string;
-    voice?: string;
-    audience?: string;
-    signature?: string[];
-    hashtags?: string[];
-    appliedKeys: Array<"niche" | "voice" | "audience" | "signature">;
-  }) => void;
-}
+ interface Props {
+   current: {
+     company_name?: string;
+     niche: string;
+     voice: string;
+     audience: string;
+     core_offer?: string;
+     description?: string;
+   };
+   onApplied: (next: {
+     company_name?: string;
+     niche?: string;
+     voice?: string;
+     audience?: string;
+     core_offer?: string;
+     description?: string;
+     signature?: string[];
+     hashtags?: string[];
+     appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description">;
+   }) => void;
+ }
 
 const DEEP_SCAN_SECONDS = 30;
 
@@ -49,7 +55,18 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   const [isDeepScan, setIsDeepScan] = useState(false);
   const [elapsed, setElapsed] = useState(0); 
   const [errorState, setErrorState] = useState<{ message: string; firewall: boolean } | null>(null);
-  const [accept, setAccept] = useState({ niche: true, voice: true, audience: true, signature: true, hashtags: true, palette: true });
+   const [importMode, setImportMode] = useState<"merge" | "overwrite" | "empty_only">("merge");
+   const [accept, setAccept] = useState({ 
+     company_name: true,
+     niche: true, 
+     voice: true, 
+     audience: true, 
+     core_offer: true,
+     description: true,
+     signature: true, 
+     hashtags: true, 
+     palette: true 
+   });
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const analyze = useAnalyzeSite();
@@ -131,41 +148,81 @@ export function SiteImportDialog({ current, onApplied }: Props) {
     }
   }
 
-  async function handleApply() {
-    if (!result) return;
-    const patch: Record<string, unknown> = { site_url: url, site_analyzed_at: new Date().toISOString() };
-    const appliedKeys: Array<"niche" | "voice" | "audience" | "signature"> = [];
-    if (accept.niche && result.niche) { patch.niche = result.niche; appliedKeys.push("niche"); }
-    if (accept.voice && result.voice_tone) { patch.voice_tone = result.voice_tone; appliedKeys.push("voice"); }
-    if (accept.audience && result.target_audience) { patch.target_audience = result.target_audience; appliedKeys.push("audience"); }
-    if (accept.signature && result.signature_phrases?.length) {
-      patch.signature_phrases = result.signature_phrases;
-      appliedKeys.push("signature");
-    }
-    if (accept.palette) {
-      if (result.brand_palette) patch.brand_palette = result.brand_palette;
-      if (result.instagram_safe_palette) patch.instagram_safe_palette = result.instagram_safe_palette;
-    }
+   async function handleApply() {
+     if (!result) return;
+     const now = new Date().toISOString();
+     
+     // Helper para decidir se aplica o valor com base no modo
+     const shouldApply = (currentVal: any, newVal: any, key: keyof typeof accept) => {
+       if (!accept[key] || !newVal) return false;
+       if (importMode === "overwrite") return true;
+       if (importMode === "empty_only") return !currentVal;
+       if (importMode === "merge") return true; // Merge no sentido de UI é aplicar o que foi selecionado
+       return false;
+     };
 
-    try {
-      await updateContent.mutateAsync(patch);
-      onApplied({
-        niche: accept.niche ? result.niche ?? undefined : undefined,
-        voice: accept.voice ? result.voice_tone ?? undefined : undefined,
-        audience: accept.audience ? result.target_audience ?? undefined : undefined,
-        signature: accept.signature ? result.signature_phrases : undefined,
-        hashtags: accept.hashtags ? result.suggested_hashtags : undefined,
-        appliedKeys,
-      });
-      toast.success("Perfil atualizado a partir do site");
+     const patch: Record<string, any> = { 
+       site_url: url, 
+       site_analyzed_at: now,
+       site_import_status: 'completed'
+     };
+
+     const appliedKeys: Array<any> = [];
+     const fieldMap: Record<string, string> = {
+       company_name: 'company_name',
+       niche: 'niche',
+       voice: 'voice_tone',
+       audience: 'target_audience',
+       core_offer: 'core_offer',
+       description: 'description',
+       signature: 'signature_phrases'
+     };
+
+     // Mapear campos simples
+     Object.entries(fieldMap).forEach(([uiKey, dbKey]) => {
+       const newVal = (result as any)[dbKey] || (result as any)[uiKey];
+       const currentVal = (current as any)[uiKey];
+       if (shouldApply(currentVal, newVal, uiKey as any)) {
+         patch[dbKey] = newVal;
+         appliedKeys.push(uiKey);
+       }
+     });
+
+     if (accept.palette) {
+       if (result.brand_palette) patch.brand_palette = result.brand_palette;
+       if (result.instagram_safe_palette) patch.instagram_safe_palette = result.instagram_safe_palette;
+     }
+
+     // Atualizar histórico
+     const historyItem = {
+       url,
+       timestamp: now,
+       status: 'completed',
+       mode: importMode,
+       fields_updated: appliedKeys
+     };
+
+     try {
+       await updateContent.mutateAsync(patch);
+       
+       // Chamar callback com os dados aplicados
+       const nextApplied: any = { appliedKeys };
+       appliedKeys.forEach(k => {
+         nextApplied[k] = patch[fieldMap[k]];
+       });
+       if (accept.hashtags) nextApplied.hashtags = result.suggested_hashtags;
+       
+      onApplied(nextApplied);
+      toast.success("Perfil atualizado com sucesso!");
+      
+      // Se for a primeira importação e não houver histórico anterior, marcar como preenchido
       setOpen(false);
       setResult(null);
       setMeta(null);
-      setElapsed(0);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
+     } catch (e) {
+       toast.error((e as Error).message);
+     }
+   }
 
   const remaining = Math.max(0, DEEP_SCAN_SECONDS - elapsed);
   const pct = Math.min(100, Math.round((elapsed / DEEP_SCAN_SECONDS) * 100));
@@ -254,12 +311,35 @@ export function SiteImportDialog({ current, onApplied }: Props) {
                   </Button>
                 )}
               </div>
-              <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
-              <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
-              <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
-              <Button onClick={handleApply} disabled={updateContent.isPending} className="w-full">
-                <Check className="mr-2 size-4" /> Aplicar selecionados
-              </Button>
+               <div className="rounded-lg border bg-muted/30 p-2 space-y-2">
+                 <Label className="text-[10px] font-bold uppercase text-muted-foreground">Modo de Importação</Label>
+                 <div className="flex gap-2">
+                   {(["merge", "overwrite", "empty_only"] as const).map((mode) => (
+                     <Button 
+                       key={mode}
+                       variant={importMode === mode ? "default" : "outline"}
+                        size="sm"
+                       onClick={() => setImportMode(mode)}
+                       className="flex-1 text-[9px] uppercase font-bold h-7"
+                     >
+                       {mode === "merge" ? "Mesclar" : mode === "overwrite" ? "Substituir" : "Só Vazios"}
+                     </Button>
+                   ))}
+                 </div>
+               </div>
+
+               <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                 <DiffField label="Empresa" old={current.company_name} next={result.company_name} accept={accept.company_name} onToggle={(v) => setAccept((s) => ({ ...s, company_name: v }))} />
+                 <DiffField label="Nicho" old={current.niche} next={result.niche} accept={accept.niche} onToggle={(v) => setAccept((s) => ({ ...s, niche: v }))} />
+                 <DiffField label="Tom de voz" old={current.voice} next={result.voice_tone} accept={accept.voice} onToggle={(v) => setAccept((s) => ({ ...s, voice: v }))} />
+                 <DiffField label="Audiência" old={current.audience} next={result.target_audience} accept={accept.audience} onToggle={(v) => setAccept((s) => ({ ...s, audience: v }))} />
+                 <DiffField label="Oferta Central" old={current.core_offer} next={result.core_offer} accept={accept.core_offer} onToggle={(v) => setAccept((s) => ({ ...s, core_offer: v }))} />
+                 <DiffField label="Descrição" old={current.description} next={result.description} accept={accept.description} onToggle={(v) => setAccept((s) => ({ ...s, description: v }))} />
+               </div>
+               
+               <Button onClick={handleApply} disabled={updateContent.isPending} className="w-full h-10 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold uppercase tracking-widest text-xs">
+                 <Check className="mr-2 size-4" /> Finalizar e Aplicar
+               </Button>
             </div>
           )}
         </div>
@@ -268,7 +348,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
   );
 }
 
-function DiffField({ label, old, next, accept, onToggle }: { label: string; old: string; next: string | null; accept: boolean; onToggle: (v: boolean) => void }) {
+ function DiffField({ label, old, next, accept, onToggle }: { label: string; old: string | null | undefined; next: string | null | undefined; accept: boolean; onToggle: (v: boolean) => void }) {
   if (!next) return null;
   return (
     <div className="space-y-1">

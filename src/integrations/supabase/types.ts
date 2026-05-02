@@ -1920,13 +1920,20 @@ export type Database = {
       user_content_profile: {
         Row: {
           brand_palette: Json | null
+          company_name: string | null
+          core_offer: string | null
           created_at: string
           forbidden_topics: string[] | null
           instagram_safe_palette: Json | null
+          keywords: string[] | null
           niche: string | null
+          services_list: string[] | null
           signature_phrases: string[] | null
           site_analyzed_at: string | null
+          site_import_history: Json | null
+          site_import_status: string | null
           site_url: string | null
+          suggested_cta: string | null
           target_audience: string | null
           updated_at: string
           user_id: string
@@ -1934,13 +1941,20 @@ export type Database = {
         }
         Insert: {
           brand_palette?: Json | null
+          company_name?: string | null
+          core_offer?: string | null
           created_at?: string
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
+          keywords?: string[] | null
           niche?: string | null
+          services_list?: string[] | null
           signature_phrases?: string[] | null
           site_analyzed_at?: string | null
+          site_import_history?: Json | null
+          site_import_status?: string | null
           site_url?: string | null
+          suggested_cta?: string | null
           target_audience?: string | null
           updated_at?: string
           user_id: string
@@ -1948,13 +1962,20 @@ export type Database = {
         }
         Update: {
           brand_palette?: Json | null
+          company_name?: string | null
+          core_offer?: string | null
           created_at?: string
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
+          keywords?: string[] | null
           niche?: string | null
+          services_list?: string[] | null
           signature_phrases?: string[] | null
           site_analyzed_at?: string | null
+          site_import_history?: Json | null
+          site_import_status?: string | null
           site_url?: string | null
+          suggested_cta?: string | null
           target_audience?: string | null
           updated_at?: string
           user_id?: string

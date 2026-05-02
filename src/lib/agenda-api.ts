@@ -659,14 +659,16 @@ export function useDeterministicScrape() {
 // =================== Trend Scraper (SSE pipeline) ===================
 
 
-export type ScrapeStage =
-  | "idle"
-  | "fetching"
-  | "extracting"
-  | "analyzing"
-  | "generating"
-  | "done"
-  | "error";
+ export type ScrapeStage =
+   | "idle"
+   | "fetching"
+   | "extracting"
+   | "analyzing"
+   | "generating"
+   | "done"
+   | "error"
+   | "importing"
+   | "resuming";
 
 export interface TagAnalysis {
   tag: string;
@@ -1219,16 +1221,22 @@ export function useGenerateNow() {
 
 // =================== Site Analysis ===================
 
-export interface AnalyzeSiteResult {
-  niche: string | null;
-  voice_tone: string | null;
-  target_audience: string | null;
-  signature_phrases: string[];
-  suggested_hashtags: string[];
-  local_market: string | null;
-  brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
-  instagram_safe_palette: { bg: string; text: string; cta: string } | null;
-}
+ export interface AnalyzeSiteResult {
+   company_name?: string | null;
+   niche: string | null;
+   voice_tone: string | null;
+   target_audience: string | null;
+   signature_phrases: string[];
+   suggested_hashtags: string[];
+   local_market: string | null;
+   brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
+   instagram_safe_palette: { bg: string; text: string; cta: string } | null;
+   core_offer?: string | null;
+   description?: string | null;
+   services_list?: string[];
+   suggested_cta?: string | null;
+   keywords?: string[];
+ }
 
 export type AnalyzeSiteMetaSource = "home" | "fallback" | "og-only" | "ai-cache" | "base-cache";
 
