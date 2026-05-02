@@ -335,7 +335,7 @@ function ContentProfileSection() {
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
   const [siteUrl, setSiteUrl] = useState("");
-  const [highlighted, setHighlighted] = useState<Set<"niche" | "voice" | "audience" | "signature">>(new Set());
+   const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (highlighted.size === 0) return;
@@ -375,7 +375,7 @@ function ContentProfileSection() {
       <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
       <div className="mb-3 mt-4">
         <SiteImportDialog
-          current={{ niche, voice, audience }}
+           current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
           onApplied={(next) => {
             if (next.niche !== undefined) setNiche(next.niche);
             if (next.voice !== undefined) setVoice(next.voice);
