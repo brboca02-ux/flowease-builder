@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ContentProfile } from "@/lib/profile-utils";
 
 /**
  * TrendCaptureEngine Module
@@ -20,6 +21,13 @@ export interface RankedTrend {
   score: number;
   fontes: string[];
   prioridade: "baixa" | "media" | "alta" | "urgente";
+  problem?: string;
+  solution?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
 }
 
 export class TrendCaptureEngine {
@@ -114,22 +122,6 @@ export class TrendCaptureEngine {
     return map;
   }
 
-import { ContentProfile } from "@/lib/profile-utils";
-
-export interface RankedTrend {
-  termo: string;
-  score: number;
-  fontes: string[];
-  prioridade: "baixa" | "media" | "alta" | "urgente";
-  problem?: string;
-  solution?: string;
-  action?: string;
-  actionPath?: string;
-  matchScore?: number;
-  matchLevel?: "low" | "medium" | "high";
-  isGeneric?: boolean;
-}
-
   /**
    * Calcula score e rankeia tendências
    */
@@ -184,7 +176,7 @@ export interface RankedTrend {
       }
 
       const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
-      const finalScore = Math.min(100, score + (matchScore * 0.5));
+      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.5)));
       
       let prioridade: RankedTrend["prioridade"] = "baixa";
       if (finalScore >= 80) prioridade = "urgente";
@@ -204,6 +196,11 @@ export interface RankedTrend {
         isGeneric
       });
     });
+
+    return ranked
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20);
+  }
 
   private generateDiagnosis(termo: string, profile?: ContentProfile) {
     const t = termo.toLowerCase();
@@ -229,7 +226,7 @@ export interface RankedTrend {
 
     if (t.includes("juros") || t.includes("abusivo") || t.includes("banco")) {
       return {
-        problem: "Aumento de buscas por revisional de juros em contratos bancários de ${bizName}.",
+        problem: `Aumento de buscas por revisional de juros em contratos bancários de ${bizName}.`,
         solution: "Destacar sua oferta principal como solução para redução de parcelas.",
         action: "Revisar oferta",
         actionPath: "/agenda/setup/profile"
@@ -242,11 +239,6 @@ export interface RankedTrend {
       action: "Melhorar posicionamento",
       actionPath: "/agenda/setup/profile"
     };
-  }
-
-    return ranked
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 20);
   }
 }
 
