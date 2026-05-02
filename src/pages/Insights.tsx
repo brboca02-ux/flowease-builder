@@ -127,9 +127,9 @@
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todas as origens</SelectItem>
-                    <SelectItem value="trends">Google Trends</SelectItem>
+                    <SelectItem value="trends">Sinais do Google</SelectItem>
                     <SelectItem value="viral">Oportunidades Virais</SelectItem>
-                    <SelectItem value="market">Análise de Mercado</SelectItem>
+                    <SelectItem value="market">Inteligência de Mercado</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
