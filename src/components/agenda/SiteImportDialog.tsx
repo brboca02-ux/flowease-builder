@@ -25,7 +25,8 @@ import { toast } from "sonner";
      description?: string;
      signature?: string[];
      hashtags?: string[];
-     appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description">;
+     brand_palette?: { primary: string; secondary: string; accent: string };
+     appliedKeys: Array<"company_name" | "niche" | "voice" | "audience" | "signature" | "core_offer" | "description" | "palette">;
    }) => void;
  }
 
