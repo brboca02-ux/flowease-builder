@@ -114,10 +114,26 @@ export class TrendCaptureEngine {
     return map;
   }
 
+import { ContentProfile } from "@/lib/profile-utils";
+
+export interface RankedTrend {
+  termo: string;
+  score: number;
+  fontes: string[];
+  prioridade: "baixa" | "media" | "alta" | "urgente";
+  problem?: string;
+  solution?: string;
+  action?: string;
+  actionPath?: string;
+  matchScore?: number;
+  matchLevel?: "low" | "medium" | "high";
+  isGeneric?: boolean;
+}
+
   /**
    * Calcula score e rankeia tendências
    */
-  public async getRankedTrends(): Promise<RankedTrend[]> {
+  public async getRankedTrends(profile?: ContentProfile): Promise<RankedTrend[]> {
     const [news, social, gtrends] = await Promise.all([
       this.fetchNews(),
       this.fetchSocialSignals(),
@@ -148,18 +164,85 @@ export class TrendCaptureEngine {
       // Spike: se aparece em múltiplas fontes
       if (sources.length > 1) score += 15;
 
+      // Personalização por Perfil
+      let matchScore = 0;
+      const textToMatch = (key + " " + (data.trend.contexto || "")).toLowerCase();
+      
+      if (profile) {
+        const niche = (profile.niche || "").toLowerCase();
+        const offer = (profile.core_offer || "").toLowerCase();
+        const audience = (profile.target_audience || "").toLowerCase();
+        
+        if (niche && textToMatch.includes(niche)) matchScore += 40;
+        if (offer && textToMatch.includes(offer)) matchScore += 30;
+        if (audience && textToMatch.includes(audience)) matchScore += 30;
+        
+        // Penalidade se o perfil estiver adaptado mas o sinal for genérico
+        if (profile.is_adapted && matchScore < 20) {
+           score -= 20;
+        }
+      }
+
+      const isGeneric = !profile || !profile.is_adapted || matchScore < 30;
+      const finalScore = Math.min(100, score + (matchScore * 0.5));
+      
       let prioridade: RankedTrend["prioridade"] = "baixa";
-      if (score >= 80) prioridade = "urgente";
-      else if (score >= 60) prioridade = "alta";
-      else if (score >= 40) prioridade = "media";
+      if (finalScore >= 80) prioridade = "urgente";
+      else if (finalScore >= 60) prioridade = "alta";
+      else if (finalScore >= 40) prioridade = "media";
+
+      const diagnosis = this.generateDiagnosis(data.trend.termo, profile);
 
       ranked.push({
         termo: data.trend.termo,
-        score,
+        score: finalScore,
         fontes: sources,
-        prioridade
+        prioridade,
+        ...diagnosis,
+        matchScore,
+        matchLevel: matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low",
+        isGeneric
       });
     });
+
+  private generateDiagnosis(termo: string, profile?: ContentProfile) {
+    const t = termo.toLowerCase();
+    const bizName = profile?.company_name || "seu negócio";
+    
+    if (t.includes("bloqueio") || t.includes("sisbajud")) {
+      return {
+        problem: "Risco iminente de bloqueio de contas via SisbaJud detectado em novas decisões.",
+        solution: "Implementar estratégias de proteção patrimonial e revisão de passivos.",
+        action: "Corrigir perfil",
+        actionPath: "/agenda/setup/profile"
+      };
+    }
+    
+    if (t.includes("serasa") || t.includes("score") || t.includes("limpa nome")) {
+      return {
+        problem: "Mudança no cálculo do Score 2.0 impactando conversão de crédito para sua audiência.",
+        solution: "Gerar conteúdo educativo sobre como manter o score alto na nova regra.",
+        action: "Gerar conteúdo",
+        actionPath: "/acelera-ia"
+      };
+    }
+
+    if (t.includes("juros") || t.includes("abusivo") || t.includes("banco")) {
+      return {
+        problem: "Aumento de buscas por revisional de juros em contratos bancários de ${bizName}.",
+        solution: "Destacar sua oferta principal como solução para redução de parcelas.",
+        action: "Revisar oferta",
+        actionPath: "/agenda/setup/profile"
+      };
+    }
+
+    return {
+      problem: "Oportunidade de alta visibilidade detectada no mercado.",
+      solution: "Adaptar seu posicionamento para capturar essa demanda reprimida.",
+      action: "Melhorar posicionamento",
+      actionPath: "/agenda/setup/profile"
+    };
+  }
 
     return ranked
       .sort((a, b) => b.score - a.score)
