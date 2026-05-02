@@ -132,12 +132,14 @@ export function useCreatePost() {
         .maybeSingle();
       if (error) throw error;
 
-      await supabase.from("post_events").insert({
-        post_id: data.id,
-        user_id: auth.user.id,
-        event_type: "created",
-        payload: { source: "ui" },
-      });
+      if (data) {
+        await supabase.from("post_events").insert({
+          post_id: data.id,
+          user_id: auth.user.id,
+          event_type: "created",
+          payload: { source: "ui" },
+        });
+      }
 
       return data as Post;
     },
@@ -205,12 +207,14 @@ export function useDuplicatePost() {
         .single();
       if (error) throw error;
 
-      await supabase.from("post_events").insert({
-        post_id: data.id,
-        user_id: auth.user.id,
-        event_type: "duplicated",
-        payload: { from_post_id: source.id },
-      });
+      if (data) {
+        await supabase.from("post_events").insert({
+          post_id: data.id,
+          user_id: auth.user.id,
+          event_type: "duplicated",
+          payload: { from_post_id: source.id },
+        });
+      }
 
       return data as Post;
     },
