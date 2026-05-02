@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { handleSingleQuery } from "./supabase-utils";
 import { useAuth } from "@/lib/auth";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -153,23 +154,20 @@ export function useUpdatePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: PostUpdate }) => {
-      const { data, error } = await supabase
+      const query = supabase
         .from("instagram_posts")
         .update(patch)
         .eq("id", id)
         .select("*")
         .maybeSingle();
-      
-      if (error) {
-        console.error("[useUpdatePost] Erro ao atualizar post:", error);
-        throw error;
-      }
-      
-      if (!data) {
-        console.warn(`[useUpdatePost] Nenhum post encontrado para o ID: ${id}`);
-        throw new Error("Post não encontrado para atualização.");
-      }
-      
+
+      const data = await handleSingleQuery(query, {
+        table: "instagram_posts",
+        operation: "update",
+        filter: `id=${id}`,
+        origin: "useUpdatePost"
+      });
+
       return data as Post;
     },
     onSuccess: () => {
@@ -278,7 +276,7 @@ export function useUpdateProfile() {
     mutationFn: async (patch: Partial<Profile>) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const { data, error } = await supabase
+      const query = supabase
         .from("profiles")
         .update(patch)
         .eq("user_id", auth.user.id)
@@ -286,15 +284,12 @@ export function useUpdateProfile() {
         .limit(1)
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateProfile] Erro ao atualizar perfil:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.warn(`[useUpdateProfile] Perfil não encontrado para o usuário: ${auth.user.id}`);
-        throw new Error("Perfil não encontrado.");
-      }
+      const data = await handleSingleQuery(query, {
+        table: "profiles",
+        operation: "update",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useUpdateProfile"
+      });
 
       return data as Profile;
     },
@@ -1133,21 +1128,19 @@ export function useUpdateAutoPilotConfig() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
       // upsert by user_id
-      const { data, error } = await supabase
+      const query = supabase
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
         .limit(1)
         .maybeSingle();
 
-      if (error) {
-        console.error("[useUpdateAutoPilotConfig] Erro ao atualizar config Autopilot:", error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error("Falha ao atualizar configuração do piloto automático.");
-      }
+      const data = await handleSingleQuery(query, {
+        table: "auto_pilot_config",
+        operation: "upsert",
+        filter: `user_id=${auth.user.id}`,
+        origin: "useUpdateAutoPilotConfig"
+      });
 
       return data as AutoPilotConfig;
     },

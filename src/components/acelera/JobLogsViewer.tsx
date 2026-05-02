@@ -5,6 +5,7 @@
  * resumido. Usado dentro do histórico do Acelera IA.
  */
 import { useCreativeJobLogs } from "@/lib/creative-jobs-api";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { Shimmer } from "@/components/ui/shimmer";
 import { AlertTriangle, CheckCircle2, Loader2, Clock } from "lucide-react";
 
@@ -71,17 +72,20 @@ export function JobLogsViewer({
 
   if (isError) {
     return (
-      <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
-        Falha ao carregar logs: {error instanceof Error ? error.message : "erro"}
-      </div>
+      <QueryFallback 
+        type="error" 
+        message={error instanceof Error ? error.message : "Falha ao carregar os logs do servidor."} 
+      />
     );
   }
 
   if (logs.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-        Nenhum evento registrado para este job.
-      </div>
+      <QueryFallback 
+        type="empty" 
+        title="Logs vazios"
+        message="Aguardando os primeiros eventos de geração do servidor..." 
+      />
     );
   }
 
