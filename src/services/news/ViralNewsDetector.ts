@@ -17,9 +17,9 @@ export interface ViralAnalysis {
   source: string;
   viralScore: number;
   viralLevel: "baixo" | "medio" | "alto" | "explosivo";
+  urgency: "baixa" | "media" | "alta" | "imediata";
   reasons: string[];
   recommendedFormat: "reels" | "carrossel" | "story" | "post_estatico";
-  urgency: "baixa" | "media" | "alta";
   contentAngle: string;
   hookSuggestions: string[];
   saturated: boolean;
@@ -36,51 +36,57 @@ export interface ViralAnalysis {
 }
 
 export class ViralNewsDetector {
-  private readonly URGENCY_KEYWORDS = ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica"];
-  private readonly PAIN_KEYWORDS = ["conta bloqueada", "nome sujo", "divida", "banco", "serasa", "penhora"];
+  private readonly URGENCY_KEYWORDS = ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica", "stj", "stf"];
+  private readonly PAIN_KEYWORDS = ["conta bloqueada", "nome sujo", "divida", "banco", "serasa", "penhora", "spc", "financiamento"];
 
   public calculateViralScore(news: RawNews): { score: number; reasons: string[] } {
     let score = 0;
     const reasons: string[] = [];
     const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
-    if (this.PAIN_KEYWORDS.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Dor direta do consumidor"); }
-    if (this.URGENCY_KEYWORDS.some(kw => fullText.includes(kw))) { score += 20; reasons.push("Urgência detectada"); }
+    
+    if (this.PAIN_KEYWORDS.some(kw => fullText.includes(kw))) { score += 30; reasons.push("Dor direta do consumidor"); }
+    if (this.URGENCY_KEYWORDS.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Gatilho de urgência detectado"); }
+    
+    // Recent news bonus
+    if (news.publishedAt) {
+      const hours = (Date.now() - new Date(news.publishedAt).getTime()) / (1000 * 3600);
+      if (hours < 24) { score += 20; reasons.push("Notícia ultra-recente (<24h)"); }
+    }
+    
     return { score: Math.min(100, score), reasons };
   }
 
   public recommendFormat(news: RawNews, viralScore: number): "reels" | "carrossel" | "story" | "post_estatico" {
     if (viralScore >= 85) return "reels";
-    return "carrossel";
-  }
-
-  public generateContentAngle(news: RawNews): string {
-    return "Como isso afeta seu bolso hoje?";
-  }
-
-  public generateHookSuggestions(news: RawNews): string[] {
-    return ["Você viu isso?", "Cuidado com sua conta bancária."];
-  }
-
-  public detectSaturation(news: RawNews, newsList: RawNews[]): { saturated: boolean; saturationReason?: string; penalty: number } {
-    return { saturated: false, penalty: 0 };
+    if (viralScore >= 65) return "carrossel";
+    return "post_estatico";
   }
 
   public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
     const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
-      const { saturated, saturationReason, penalty } = this.detectSaturation(news, newsList);
-      let finalScore = Math.max(0, score - penalty);
+      let finalScore = score;
       
       let matchScore = 0;
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
+      
       if (profile) {
         const niche = (profile.niche || "").toLowerCase();
-        if (niche && fullText.includes(niche)) matchScore += 50;
-        if (profile.is_adapted && matchScore < 15) finalScore -= 30;
+        const offer = (profile.core_offer || "").toLowerCase();
+        
+        if (niche && fullText.includes(niche)) matchScore += 55;
+        if (offer && fullText.includes(offer)) matchScore += 35;
+        
+        // Match Score bonus for confirmed fields
+        if (profile.confirmed_fields?.includes('niche')) matchScore += 10;
+        
+        if (profile.is_adapted && matchScore < 20) finalScore -= 40;
       }
       
-      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.4)));
+      finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.5)));
       const viralLevel = finalScore >= 85 ? "explosivo" : finalScore >= 65 ? "alto" : "medio" as any;
+      const urgency = finalScore >= 80 ? "imediata" : finalScore >= 60 ? "alta" : "media";
+      
       const diagnosis = this.generateDiagnosis(news, matchScore, profile);
 
       const item: ViralAnalysis = {
@@ -90,17 +96,16 @@ export class ViralNewsDetector {
         source: news.source,
         viralScore: finalScore,
         viralLevel,
+        urgency,
         reasons,
         recommendedFormat: this.recommendFormat(news, finalScore),
-        urgency: finalScore >= 70 ? "alta" : "media",
-        contentAngle: this.generateContentAngle(news),
-        hookSuggestions: this.generateHookSuggestions(news),
-        saturated,
-        saturationReason,
+        contentAngle: "Como este evento impacta seu bolso?",
+        hookSuggestions: ["Atenção a esta mudança!", "O que os bancos não querem que você saiba."],
+        saturated: false,
         ...diagnosis,
         matchScore,
-        matchLevel: (matchScore > 70 ? "high" : matchScore > 30 ? "medium" : "low") as any,
-        isGeneric: !profile || !profile.is_adapted || matchScore < 30
+        matchLevel: (matchScore > 75 ? "high" : matchScore > 40 ? "medium" : "low") as any,
+        isGeneric: !profile || !profile.is_adapted || matchScore < 40
       };
       return item;
     });
@@ -114,25 +119,34 @@ export class ViralNewsDetector {
     const bizName = profile?.company_name || "seu negócio";
 
     let diagnosis = {
-      problem: "Assunto viral detectado nas redes.",
-      impact: "Alta probabilidade de curiosidade por parte da sua audiência.",
-      solution: "Aproveitar o timing para gerar autoridade no tema.",
-      reason: "Notícia em alta no mercado geral.",
-      action: "Gerar post viral",
+      problem: "Notícia de alto impacto circulando no mercado jurídico-financeiro.",
+      impact: "Pode gerar dúvidas e insegurança na sua base de seguidores.",
+      solution: "Ser o primeiro a explicar tecnicamente o impacto para manter a autoridade.",
+      reason: "Notícia com alto engajamento orgânico detectada.",
+      action: "Comentar Notícia",
       actionPath: "/acelera-ia"
     };
 
-    if (matchScore > 30) {
-      diagnosis.reason = `Esta notícia é altamente relevante para seu nicho de ${niche}.`;
+    if (matchScore > 40) {
+      diagnosis.reason = `Esta notícia é um match direto com sua expertise em ${niche}.`;
     }
 
-    if (t.includes("banco") || t.includes("justiça") || t.includes("stj")) {
+    if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
       diagnosis = {
         ...diagnosis,
-        problem: "Mudança jurídica impactando grandes bancos.",
-        impact: `Seus leads de ${niche} podem economizar milhares de reais com essa notícia.`,
-        solution: "Explicar como aplicar essa decisão em contratos vigentes.",
-        action: "Explicar agora",
+        problem: "Nova jurisprudência ou decisão de corte superior mudando as regras do jogo.",
+        impact: `Alta chance de leads de ${niche} buscarem revisão imediata baseada neste fato.`,
+        solution: "Gerar um post 'O que muda agora' com CTA para sua análise técnica.",
+        action: "Gerar Explicação",
+        actionPath: "/acelera-ia"
+      };
+    } else if (t.includes("fraude") || t.includes("golpe")) {
+       diagnosis = {
+        ...diagnosis,
+        problem: "Crescimento de golpes focados no seu público alvo.",
+        impact: "Gera pânico, mas também oportunidade de oferecer serviços de compliance ou defesa.",
+        solution: "Fazer um alerta 'Cuidado: Novo Golpe' para atrair atenção massiva.",
+        action: "Criar Alerta",
         actionPath: "/acelera-ia"
       };
     }
