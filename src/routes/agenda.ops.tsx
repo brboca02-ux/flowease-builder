@@ -68,15 +68,16 @@ const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
 });
 
-export const Route = createFileRoute("/agenda/ops")({
-  head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview"
-    };
-  },
-  component: OpsPage,
-});
+ export const Route = createFileRoute("/agenda/ops")({
+   head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
+   validateSearch: (search: Record<string, unknown>) => {
+     return {
+       tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
+       redirect: (search.redirect as string) || undefined
+     };
+   },
+   component: OpsPage,
+ });
 
 function OpsPage() {
   const search = useSearch({ from: "/agenda/ops" });
