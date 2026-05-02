@@ -29,12 +29,12 @@ const WorkflowCanvas = lazy(() =>
      const { queryClient } = context as any;
      const { data: { session } } = await supabase.auth.getSession();
      
-     if (!session) {
-       throw redirect({
-         to: "/login",
-         search: { redirect: location.href },
-       });
-     }
+      if (!session) {
+        throw redirect({
+          to: "/login",
+          search: { redirect: location.pathname + location.search + location.hash },
+        });
+      }
  
      const user = session.user;
      if (!user.is_anonymous) {
@@ -50,18 +50,18 @@ const WorkflowCanvas = lazy(() =>
          },
        });
  
-       if (profile) {
-         const { isAdapted } = calculateCompleteness(profile);
-         if (!isAdapted) {
-           throw redirect({
-             to: "/agenda/ops",
-             search: { 
-               tab: "setup",
-               redirect: location.href
-             } as any,
-           });
-         }
-       }
+        if (profile) {
+          const { isAdapted } = calculateCompleteness(profile);
+          if (!isAdapted) {
+            throw redirect({
+              to: "/agenda/ops",
+              search: { 
+                tab: "setup",
+                redirect: location.pathname + location.search + location.hash
+              } as any,
+            });
+          }
+        }
      }
    },
   head: () => ({
@@ -93,7 +93,8 @@ const WorkflowCanvas = lazy(() =>
       if (!user || user.is_anonymous || isProfileLoading || !profile) return;
       const { isAdapted } = calculateCompleteness(profile);
       if (!isAdapted) {
-        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: window.location.href } as any, replace: true });
+        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: currentPath } as any, replace: true });
       }
     }, [profile, isProfileLoading, user]);
  
