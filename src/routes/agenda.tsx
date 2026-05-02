@@ -33,6 +33,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
  
  export const Route = createFileRoute("/agenda")({
    beforeLoad: async ({ location, context }) => {
+     console.log("[Route:Agenda:beforeLoad] Path:", location.pathname);
      const { queryClient } = context as any;
      
      // 1. Get user session
@@ -41,6 +42,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
      // 2. Redirect to login if NO session AND not an anonymous user
      // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
      if (!session) {
+       console.log("[Route:Agenda:beforeLoad] No session found, redirecting to login");
        throw redirect({
          to: "/login",
          search: {
@@ -71,6 +73,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
          // Rule: Only "adapted" profiles (confirmed critical fields) can access /agenda
          // Skip redirect if already on setup/ops to avoid infinite loop
          if (!isAdapted && !location.pathname.startsWith("/agenda/ops")) {
+           console.log("[Route:Agenda:beforeLoad] Profile not adapted, redirecting to ops setup");
            // Cast to any since search schema is dynamic in TanStack Router
            throw redirect({
              to: "/agenda/ops",
