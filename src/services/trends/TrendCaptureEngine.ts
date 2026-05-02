@@ -117,19 +117,24 @@ export interface RankedTrend {
       let matchScore = 0;
       const textToMatch = (key + " " + (data.trend.contexto || "")).toLowerCase();
       
-      if (profile) {
-        const niche = (profile.niche || "").toLowerCase();
-        const offer = (profile.core_offer || "").toLowerCase();
-        const audience = (profile.target_audience || "").toLowerCase();
-        
-        if (niche && textToMatch.includes(niche)) matchScore += 50;
-        if (offer && textToMatch.includes(offer)) matchScore += 40;
-        if (audience && textToMatch.includes(audience)) matchScore += 25;
-        
-        if (profile.confirmed_fields?.includes('niche')) matchScore += 15;
-        
-        if (profile.is_adapted && matchScore < 30) score -= 40;
-      }
+       if (profile) {
+         const niche = (profile.niche || "").toLowerCase();
+         const offer = (profile.core_offer || "").toLowerCase();
+         const audience = (profile.target_audience || "").toLowerCase();
+         const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
+         const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
+         
+         // Base matching
+         if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 50 : 25;
+         if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 40 : 20;
+         if (audience && textToMatch.includes(audience)) matchScore += 25;
+         
+         // Bonus for high confidence
+         if (isNicheConfirmed) matchScore += 15;
+         
+         // Penalty for weak context on adapted profiles
+         if (profile.is_adapted && matchScore < 35) score -= 50;
+       }
 
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
