@@ -552,19 +552,22 @@ function ContentProfileSection() {
                if (next.niche !== undefined) setNiche(next.niche);
                if (next.voice !== undefined) setVoice(next.voice);
                if (next.audience !== undefined) setAudience(next.audience);
-               if (next.signature?.length) {
-                 const current = signature.split("\n").map((s) => s.trim()).filter(Boolean);
-                 const seen = new Set(current.map((s) => s.toLowerCase()));
-                 const merged = [...current];
-                 for (const s of next.signature) {
-                   const k = s.trim().toLowerCase();
-                   if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
-                 }
-                 setSignature(merged.join("\n"));
-               }
-               setHighlighted(new Set(next.appliedKeys));
-             }}
-           />
+                if (next.signature?.length) {
+                  const currentSig = signature.split("\n").map((s) => s.trim()).filter(Boolean);
+                  const seen = new Set(currentSig.map((s) => s.toLowerCase()));
+                  const merged = [...currentSig];
+                  for (const s of next.signature) {
+                    const k = s.trim().toLowerCase();
+                    if (k && !seen.has(k)) { merged.push(s.trim()); seen.add(k); }
+                  }
+                  setSignature(merged.join("\n"));
+                }
+                if (next.brand_palette) {
+                  setBrandPalette(next.brand_palette);
+                }
+                setHighlighted(new Set(next.appliedKeys));
+              }}
+            />
          </div>
        )}
         <div className="space-y-6">
