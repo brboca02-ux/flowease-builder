@@ -86,7 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         // Only redirect if NOT on an auth page and on a protected path
         if (!isAuthPage && protectedPaths.some(p => currentPath.startsWith(p))) {
-          const redirectParam = encodeURIComponent(currentPath + window.location.search);
+          const redirectValue = String(currentPath + window.location.search);
+        console.log("[AUTH-DEBUG] AuthProvider sign-out redirect:", redirectValue);
+        const redirectParam = encodeURIComponent(redirectValue);
           window.location.href = `/login?expired=true&redirect=${redirectParam}`;
         }
         return;
@@ -177,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           lastBootstrappedUser.current = null;
           
           const currentPath = window.location.pathname;
-          const restricted = ['/agenda', '/fluxos'].some(p => currentPath.startsWith(p));
+          const restricted = (['/agenda', '/fluxos'].some(p => typeof currentPath === "string" && currentPath.startsWith(p)));
           
           await supabase.auth.signOut();
           
