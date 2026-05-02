@@ -27,7 +27,8 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
 
  import { redirect } from "@tanstack/react-router";
- import { calculateCompleteness } from "@/lib/profile-utils";
+  import { calculateCompleteness } from "@/lib/profile-utils";
+  import { isSafePath } from "@/lib/utils";
  import { supabase } from "@/integrations/supabase/client";
  
  export const Route = createFileRoute("/agenda")({
@@ -138,7 +139,8 @@ const WORLDS = [
        
        if (!isAdapted && !isSetupPage) {
          console.warn("[Reactive-Guard] Profile invalidated. Redirecting to setup.");
-         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: location.href } as any, replace: true });
+         const redirectTarget = isSafePath(location.href) ? location.href : '/agenda';
+         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: redirectTarget } as any, replace: true });
        }
      }, [profile, isProfileLoading, location.pathname, user]);
  
