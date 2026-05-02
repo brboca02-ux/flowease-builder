@@ -70,13 +70,13 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
          // Rule: Only "adapted" profiles (confirmed critical fields) can access /agenda
          // Skip redirect if already on setup/ops to avoid infinite loop
          if (!isAdapted && !location.pathname.startsWith("/agenda/ops")) {
-           // If redirecting, we can pass the intended destination
+           // Cast to any since search schema is dynamic in TanStack Router
            throw redirect({
              to: "/agenda/ops",
              search: {
                tab: "setup",
                redirect: location.href,
-             },
+             } as any,
            });
          }
        }
