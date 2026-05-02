@@ -158,8 +158,18 @@ export function useUpdatePost() {
         .update(patch)
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+      
+      if (error) {
+        console.error("[useUpdatePost] Erro ao atualizar post:", error);
+        throw error;
+      }
+      
+      if (!data) {
+        console.warn(`[useUpdatePost] Nenhum post encontrado para o ID: ${id}`);
+        throw new Error("Post não encontrado para atualização.");
+      }
+      
       return data as Post;
     },
     onSuccess: () => {
@@ -204,8 +214,17 @@ export function useDuplicatePost() {
         .from("instagram_posts")
         .insert(insert)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useDuplicatePost] Erro ao inserir cópia:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.error("[useDuplicatePost] Falha na inserção: nenhum dado retornado.");
+        throw new Error("Falha ao duplicar post.");
+      }
 
       if (data) {
         await supabase.from("post_events").insert({
@@ -264,8 +283,19 @@ export function useUpdateProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateProfile] Erro ao atualizar perfil:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useUpdateProfile] Perfil não encontrado para o usuário: ${auth.user.id}`);
+        throw new Error("Perfil não encontrado.");
+      }
+
       return data as Profile;
     },
     onSuccess: () => {
@@ -302,8 +332,19 @@ export function useUpdateContentProfile() {
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateContentProfile] Erro ao atualizar perfil de conteúdo:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useUpdateContentProfile] Perfil de conteúdo não encontrado para: ${auth.user.id}`);
+        throw new Error("Perfil de conteúdo não encontrado.");
+      }
+
       return data as ContentProfile;
     },
     onSuccess: () => {
@@ -338,8 +379,16 @@ export function useCreateTemplate() {
         .from("post_templates")
         .insert({ ...input, user_id: auth.user.id })
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useCreateTemplate] Erro ao criar template:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar template: nenhum dado retornado.");
+      }
       return data as Template;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["templates"] }),
@@ -1088,8 +1137,18 @@ export function useUpdateAutoPilotConfig() {
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
-        .single();
-      if (error) throw error;
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateAutoPilotConfig] Erro ao atualizar config Autopilot:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao atualizar configuração do piloto automático.");
+      }
+
       return data as AutoPilotConfig;
     },
     onSuccess: () => {
@@ -1330,8 +1389,18 @@ export function useApprovePost() {
         .update({ pending_approval: false, status: "scheduled" })
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useApprovePost] Erro ao aprovar post:", error);
+        throw error;
+      }
+
+      if (!data) {
+        console.warn(`[useApprovePost] Post não encontrado para ID: ${id}`);
+        throw new Error("Post não encontrado para aprovação.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
@@ -1467,8 +1536,17 @@ export function useDuplicateAsDraft() {
           timezone: source.timezone,
         })
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+      
+      if (error) {
+        console.error("[useCreatePostManual] Erro ao criar post manual:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar post manual.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
@@ -1493,8 +1571,17 @@ export function useApplyRegenerate() {
         })
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useApplyRegenerate] Erro ao aplicar regeneração:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Post não encontrado para aplicar regeneração.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {
@@ -1813,8 +1900,17 @@ export function useCreateSeries() {
         .from("post_series")
         .insert(insert)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useCreateSeries] Erro ao criar série:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Falha ao criar série de posts.");
+      }
+
       return data as PostSeries;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
@@ -1830,8 +1926,17 @@ export function useUpdateSeries() {
         .update(patch)
         .eq("id", id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useUpdateSeries] Erro ao atualizar série:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Série não encontrada para atualização.");
+      }
+
       return data as PostSeries;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["series"] }),
@@ -1876,8 +1981,18 @@ export function useAssignPostToSeries() {
           .from("post_series")
           .select("current_day,total_days")
           .eq("id", series_id)
-          .single();
-        if (se) throw se;
+          .limit(1)
+          .maybeSingle();
+        
+        if (se) {
+          console.error("[useAssignPostToSeries] Erro ao buscar série:", se);
+          throw se;
+        }
+
+        if (!s) {
+          throw new Error("Série não encontrada ao vincular post.");
+        }
+
         const next = Math.min((s?.current_day ?? 0) + 1, s?.total_days ?? 30);
         day = next;
       }
@@ -1889,8 +2004,17 @@ export function useAssignPostToSeries() {
         .update(patch)
         .eq("id", post_id)
         .select("*")
-        .single();
-      if (error) throw error;
+        .maybeSingle();
+
+      if (error) {
+        console.error("[useAssignPostToSeries] Erro ao atualizar post:", error);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Post não encontrado ao vincular série.");
+      }
+
       return data as Post;
     },
     onSuccess: () => {

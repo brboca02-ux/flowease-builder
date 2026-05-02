@@ -66,8 +66,18 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
       .from("workflows")
       .select("snapshot")
       .eq("id", workflowId)
-      .single();
-    if (wfErr || !wf) throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
+      .limit(1)
+      .maybeSingle();
+
+    if (wfErr) {
+      console.error("[executeWorkflow] Erro ao carregar workflow:", wfErr);
+      throw new ExecutionError("INTERNAL_ERROR", `Erro ao carregar workflow: ${wfErr.message}`);
+    }
+    
+    if (!wf) {
+      console.error(`[executeWorkflow] Workflow não encontrado: ${workflowId}`);
+      throw new ExecutionError("INTERNAL_ERROR", "Workflow não encontrado.");
+    }
     const snap = wf.snapshot as unknown as Snapshot;
 
     // 3. preflight
@@ -93,8 +103,17 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
         node_count: snap.nodes.length,
       })
       .select("id")
-      .single();
-    if (execErr || !exec) throw new ExecutionError("INTERNAL_ERROR", `Insert exec: ${execErr?.message}`);
+      .maybeSingle();
+
+    if (execErr) {
+      console.error("[executeWorkflow] Erro ao criar execução:", execErr);
+      throw new ExecutionError("INTERNAL_ERROR", `Falha ao iniciar execução: ${execErr.message}`);
+    }
+
+    if (!exec) {
+      console.error("[executeWorkflow] Criação de execução não retornou ID.");
+      throw new ExecutionError("INTERNAL_ERROR", "Falha ao iniciar execução: nenhum ID retornado.");
+    }
     executionId = exec.id;
 
     // 5. topological sort + run
@@ -137,10 +156,12 @@ export async function executeWorkflow(opts: ExecuteOptions): Promise<ExecuteResu
           started_at: new Date().toISOString(),
         })
         .select("id")
-        .single();
+        .maybeSingle();
+
       if (stepErr || !stepRow) {
+        console.error(`[executeWorkflow] Erro ao registrar step ${i} (${node.id}):`, stepErr);
         hasError = true;
-        firstErrorMsg ??= `Falha ao registrar step: ${stepErr?.message}`;
+        firstErrorMsg ??= `Falha ao registrar step: ${stepErr?.message || "sem dados retornados"}`;
         break;
       }
 

@@ -98,9 +98,17 @@ export const createCreativeDraft = createServerFn({ method: "POST" })
         status: "ready",
       })
       .select("id, created_at")
-      .single();
+      .maybeSingle();
 
-    if (error) throw new Error(`Falha ao criar base: ${error.message}`);
+    if (error) {
+      console.error("[createCreativeDraft] Erro ao inserir rascunho:", error);
+      throw new Error(`Falha ao criar base: ${error.message}`);
+    }
+
+    if (!row) {
+      console.error("[createCreativeDraft] Inserção retornou vazio.");
+      throw new Error("Falha ao criar rascunho: nenhum registro retornado.");
+    }
 
     // log de auditoria
     await supabase.from("creative_job_logs").insert({
@@ -210,7 +218,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       .from("creative_jobs")
       .insert(newJob)
       .select("id, status, created_at")
-      .single();
+      .maybeSingle();
 
     // 3a) colisão de idempotência → retorna o job existente
     if (insertErr) {
@@ -219,6 +227,7 @@ export const startCreativeJob = createServerFn({ method: "POST" })
         .select("id, status, created_at")
         .eq("user_id", userId)
         .eq("idempotency_key", idempotencyKey)
+        .limit(1)
         .maybeSingle();
       if (existing) {
         await supabase.from("creative_job_logs").insert({
@@ -236,6 +245,11 @@ export const startCreativeJob = createServerFn({ method: "POST" })
         };
       }
       throw new Error(`Falha ao criar job: ${insertErr.message}`);
+    }
+
+    if (!jobRow) {
+      console.error("[startCreativeJob] Inserção não retornou dados e não houve erro.");
+      throw new Error("Falha ao criar job: inserção não retornou dados.");
     }
 
     // 4) cria N itens com prompt já materializado
@@ -264,7 +278,9 @@ export const startCreativeJob = createServerFn({ method: "POST" })
     const { error: itemsErr } = await supabase.from("creative_job_items").insert(items);
     if (itemsErr) {
       // rollback manual
-      await supabase.from("creative_jobs").delete().eq("id", jobRow.id);
+      if (jobRow) {
+        await supabase.from("creative_jobs").delete().eq("id", jobRow.id);
+      }
       throw new Error(`Falha ao criar slots: ${itemsErr.message}`);
     }
 
@@ -283,7 +299,6 @@ export const startCreativeJob = createServerFn({ method: "POST" })
       event: "batch_created",
       payload: { total: draft.count, prompt_version: PROMPT_VERSION },
     });
-
     return {
       jobId: jobRow.id,
       status: jobRow.status,
@@ -412,6 +427,7 @@ export const retryCreativeJobItem = createServerFn({ method: "POST" })
       .from("creative_jobs")
       .select("id, user_id, status")
       .eq("id", data.jobId)
+      .limit(1)
       .maybeSingle();
     if (jobErr) throw new Error(jobErr.message);
     if (!job || job.user_id !== userId) throw new Error("Job não encontrado");
