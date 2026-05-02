@@ -152,13 +152,13 @@ export function WebhookHealthBanner() {
               </div>
 
               {health.reason === "no_webhook" ? (
-                <Link
-                  to="/agenda/setup-make"
+                <button
+                  type="button"
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#C9A84C] bg-[#C9A84C] px-3 py-1.5 text-xs font-bold text-[#0F1B3D] shadow-[0_2px_12px_rgba(201,168,76,0.45)] transition-transform hover:scale-[1.03] hover:bg-[#d4b658]"
                 >
                   Reconfigurar agora
                   <ArrowRight className="size-3.5" />
-                </Link>
+                </button>
               ) : (
                 <button
                   type="button"
@@ -195,11 +195,11 @@ export function WebhookHealthBanner() {
             />
             <div className="flex justify-between gap-2 pt-2">
               <Link
-                to="/agenda/setup-make"
+                to="/agenda/acelera-ia"
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                 onClick={dismissModal}
               >
-                Abrir página completa de Setup →
+                Voltar ao Motor de Conteúdo →
               </Link>
               <Button variant="ghost" size="sm" onClick={dismissModal}>
                 <X className="mr-1 size-3.5" /> Fechar

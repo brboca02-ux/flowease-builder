@@ -57,10 +57,8 @@ export function HealthAlerts() {
       fix: (
         <span>
           Vá em{" "}
-          <Link to="/agenda/setup-make" className="font-semibold underline underline-offset-2">
-            Configurar Make
-          </Link>{" "}
-          e siga o passo 5 (agendamento do cron). Ou use o botão{" "}
+          <strong>Configurações</strong>{" "}
+          e siga o guia de agendamento do cron. Ou use o botão{" "}
           <strong>Testar Auto-Pilot</strong> abaixo para disparar manualmente.
         </span>
       ),
@@ -77,9 +75,7 @@ export function HealthAlerts() {
       fix: (
         <span>
           Configure o cenário em{" "}
-          <Link to="/agenda/setup-make" className="font-semibold underline underline-offset-2">
-            Configurar Make.com
-          </Link>{" "}
+          <strong>Configurações do Make.com</strong>{" "}
           (passos 1 a 4) e use <strong>Testar Auto-Pilot</strong> para validar a ponta a ponta.
         </span>
       ),
@@ -97,10 +93,8 @@ export function HealthAlerts() {
       fix: (
         <span>
           1) Verifique no Make.com se o cenário está ativo (botão On).{" "}
-          2) Confirme em{" "}
-          <Link to="/agenda/health" className="font-semibold underline underline-offset-2">
-            Dashboard
-          </Link>{" "}
+          2) Confirme na tela{" "}
+          <strong>Status do Sistema</strong>{" "}
           se houve trigger recente. 3) Cheque se há posts em status <code>scheduled</code>.
         </span>
       ),
@@ -138,9 +132,9 @@ export function HealthAlerts() {
                 {a.fix}
               </div>
               <Button asChild variant="outline" size="sm">
-                <Link to="/agenda/setup-make">
+                <a href="#" onClick={(e) => { e.preventDefault(); }}>
                   Abrir guia <ExternalLink className="ml-1 size-3" />
-                </Link>
+                </a>
               </Button>
             </div>
           </div>

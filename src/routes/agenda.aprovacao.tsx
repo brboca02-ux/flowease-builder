@@ -68,7 +68,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/agenda/aprovacao")({
-  head: () => ({ meta: [{ title: "Aprovação — Agenda Instagram" }] }),
+  head: () => ({ meta: [{ title: "Publicar Post — Infinda Digital" }] }),
   component: ApprovalPage,
   errorComponent: ({ error }) => (
     <QueryErrorState
@@ -87,11 +87,11 @@ const FORMAT_META: Record<PostType, { label: string; emoji: string }> = {
 };
 
 const PAIN_HINTS: { hint: RegenerateHint; label: string; Icon: typeof Flame; tone: string }[] = [
-  { hint: "fear_curve", label: "Curva do Medo", Icon: Drama, tone: "from-red-600 to-orange-500" },
-  { hint: "aggressive", label: "Mais agressivo", Icon: Zap, tone: "from-orange-500 to-amber-500" },
-  { hint: "pain", label: "Aumentar a dor", Icon: Flame, tone: "from-rose-600 to-red-500" },
-  { hint: "direct", label: "Direto e vendedor", Icon: Target, tone: "from-amber-600 to-yellow-500" },
-  { hint: "seller", label: "Menos bonito, mais vendedor", Icon: Scissors, tone: "from-yellow-600 to-amber-500" },
+  { hint: "fear_curve", label: "Urgência", Icon: Drama, tone: "from-red-600 to-orange-500" },
+  { hint: "aggressive", label: "Mais direto", Icon: Zap, tone: "from-orange-500 to-amber-500" },
+  { hint: "pain", label: "Aprofundar problema", Icon: Flame, tone: "from-rose-600 to-red-500" },
+  { hint: "direct", label: "Solução clara", Icon: Target, tone: "from-amber-600 to-yellow-500" },
+  { hint: "seller", label: "Call-to-action forte", Icon: Scissors, tone: "from-yellow-600 to-amber-500" },
 ];
 
 /**
@@ -258,15 +258,15 @@ function ApprovalPage() {
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted">
             <Inbox className="size-7 text-muted-foreground" />
           </div>
-          <h2 className="text-lg font-semibold">Nenhum post aguardando aprovação</h2>
+          <h2 className="text-lg font-semibold">Nenhum post pronto para publicar</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quando o Piloto Automático rodar, os posts aparecerão aqui.
+            Crie um rascunho sobre presença digital, valide-o e gere um criativo único. Então ele aparecerá aqui pronto para publicação.
           </p>
           <Link
-            to="/agenda/settings"
+            to="/agenda/acelera-ia"
             className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            Configurar piloto
+            Criar novo conteúdo
           </Link>
         </div>
       </div>

@@ -74,7 +74,7 @@ function DefaultPendingComponent() {
   if (id === "/agenda/hoje") {
     return <DayTimelineSkeleton />;
   }
-  if (id === "/agenda/settings" || id === "/agenda/templates" || id === "/agenda/health") {
+  if (id === "/agenda/templates" || id === "/agenda/rascunhos") {
     return <SettingsCardSkeleton />;
   }
 

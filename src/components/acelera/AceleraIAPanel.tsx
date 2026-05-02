@@ -69,12 +69,12 @@ function regeneratePromptFromProduct(productInfo: string): string {
   const trimmed = productInfo.trim();
   if (trimmed.length < 20) return DEFAULT_BASE_PROMPT;
   return [
-    DEFAULT_BASE_PROMPT,
+    `Criar conteúdo estratégico sobre presença digital para a Infinda Digital. Foco em presença digital fraca, redes desorganizadas, identidade visual inconsistente, falta de tráfego pago, baixa autoridade online. Manter consistência visual e legibilidade. Estilo: educativo + persuasivo. Português do Brasil, sem watermarks.`,
     "",
-    "Foco específico desta campanha:",
+    "Oportunidade / Tópico de presença digital:",
     trimmed.slice(0, 600),
     "",
-    "Cada criativo deve ressaltar a oferta com clareza emocional, ancorando dor → solução → ação. CTA visível e contrastante.",
+    "Cada criativo deve ancorar a dor → solução (serviço Infinda) → ação. CTA contextual visível e contrastante.",
   ].join("\n");
 }
 
@@ -421,11 +421,11 @@ export function AceleraIAPanel({
         )}
         <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
           {[
-            { id: "setup", label: "Gerar Criativos", icon: Sparkles },
-            { id: "drafts", label: "Rascunhos", icon: FileEdit },
-            { id: "active", label: "Em Produção", icon: Loader2 },
-            { id: "review", label: "Revisão", icon: Eye },
-            { id: "history", label: "Histórico", icon: History },
+            { id: "setup", label: "Gerar Criativo", icon: Sparkles },
+            { id: "drafts", label: "Rascunhos Validados", icon: FileEdit },
+            { id: "active", label: "Gerando...", icon: Loader2 },
+            { id: "review", label: "Publicar Post", icon: Eye },
+            { id: "history", label: "Conteúdo Publicado", icon: History },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -458,18 +458,18 @@ export function AceleraIAPanel({
                 <Sparkles className="size-5" />
               </div>
               <h1 className="font-mono text-xl font-black uppercase tracking-[0.18em] text-amber-200">
-                Acelera IA
+                Motor Conteúdo
               </h1>
               <span className="rounded-full border border-amber-300/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                Beta
+                Infinda
               </span>
             </div>
             <p className="text-sm text-white/60">
-              {activeTab === 'drafts' && "Seus rascunhos aguardando aceleração."}
-              {activeTab === 'setup' && `Configure a geração de ${count} criativos.`}
-              {activeTab === 'active' && "Geração em lote em tempo real."}
-              {activeTab === 'review' && "Revise e aprove os criativos gerados."}
-              {activeTab === 'history' && "Histórico de gerações concluídas."}
+              {activeTab === 'drafts' && "Rascunhos sobre presença digital — validação antes de criar."}
+              {activeTab === 'setup' && `Configure a geração de ${count} criativos únicos de presença digital.`}
+              {activeTab === 'active' && "Geração de criativo em tempo real."}
+              {activeTab === 'review' && "Revise, aprove e publique seu conteúdo."}
+              {activeTab === 'history' && "Histórico de conteúdos gerados com sucesso."}
             </p>
           </div>
 
@@ -616,7 +616,7 @@ export function AceleraIAPanel({
                 <div className="flex gap-2">
                   <button
                     onClick={handleSaveDraft}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10 disabled:opacity-50"
                   >
                     <Save className="size-4" />
                     Salvar Rascunho
@@ -624,11 +624,11 @@ export function AceleraIAPanel({
                   <button
                     onClick={handleOpenPreview}
                     disabled={!validation.ok}
-                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
                   >
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
                     <Eye className="size-4" />
-                    Visualizar Prompt Final
+                    Gerar Criativo Único
                   </button>
                 </div>
               </div>

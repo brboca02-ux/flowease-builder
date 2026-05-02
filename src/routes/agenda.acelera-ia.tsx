@@ -13,17 +13,17 @@ export const Route = createFileRoute("/agenda/acelera-ia")({
   validateSearch: (search) => aceleraSearchSchema.parse(search),
   head: () => ({
     meta: [
-      { title: "Acelera IA — Geração de Criativos em Lote | AutoFlow Academy" },
+      { title: "Motor de Conteúdo — Infinda Digital" },
       {
         name: "description",
         content:
-          "Gere dezenas de criativos publicitários em lote com identidade visual consistente, usando IA multimodal e variações controladas.",
+          "Transforme sinais de presença digital em conteúdo estratégico. Detecte oportunidades, valide rascunhos e gere criativos únicos de alta efetividade.",
       },
-      { property: "og:title", content: "Acelera IA — Geração de Criativos em Lote" },
+      { property: "og:title", content: "Motor de Conteúdo — Infinda Digital" },
       {
         property: "og:description",
         content:
-          "Pipeline com concorrência controlada, preview de prompt, fallback realtime e UX premium.",
+          "Pipeline completo: sinais → rascunho → validação → 1 criativo → post pronto com CTA contextual.",
       },
     ],
   }),
