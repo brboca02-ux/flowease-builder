@@ -148,11 +148,13 @@ export function useAceleraBatch() {
 
     const interval = setInterval(async () => {
       // Usar a tabela creative_batches do Supabase (ignorar acelera_creatives antiga)
-      const { data: batch, error: bErr } = await (supabase as any)
+      const { data: batchData, error: bErr } = await (supabase as any)
         .from("creative_batches")
         .select("*")
         .eq("id", state.batchId)
-        .single();
+        .limit(1);
+      
+      const batch = batchData?.[0];
 
       if (bErr || !batch) return;
 
