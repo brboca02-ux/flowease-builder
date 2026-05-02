@@ -74,7 +74,16 @@ export const saveWorkflow = createServerFn({ method: "POST" })
         snapshot: data.snapshot as never,
       })
       .select("id")
-      .single();
-    if (error || !created) return { ok: false as const, error: error?.message ?? "Insert failed" };
+      .maybeSingle();
+
+    if (error) {
+      console.error("[saveWorkflow] Erro ao criar workflow:", error);
+      return { ok: false as const, error: error.message };
+    }
+
+    if (!created) {
+      console.error("[saveWorkflow] Inserção não retornou dados.");
+      return { ok: false as const, error: "Falha ao criar workflow: nenhum dado retornado." };
+    }
     return { ok: true as const, workflowId: created.id };
   });
