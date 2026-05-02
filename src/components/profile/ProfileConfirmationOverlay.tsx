@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
   import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
   import { useNavigate, useSearch } from "@tanstack/react-router";
+  import { isSafePath } from "@/lib/utils";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -88,9 +89,10 @@ const FIELD_LABELS: Record<string, string> = {
            : "Algumas informações foram confirmadas com sucesso."
        });
  
-       if (isNowAdapted && search.redirect) {
-         void navigate({ to: search.redirect, replace: true });
-       }
+        if (isNowAdapted && search.redirect) {
+          const target = isSafePath(search.redirect) ? search.redirect : '/';
+          void navigate({ to: target, replace: true });
+        }
     } catch (e) {
       toast.error("Erro ao confirmar perfil");
     } finally {
