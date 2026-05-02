@@ -24,6 +24,34 @@ export function ProfileConfirmationOverlay() {
    const [confirming, setConfirming] = useState(false);
    const { data: auditLogs } = useProfileAuditLog();
    const [showAudit, setShowAudit] = useState(false);
+ 
+   const handleExportContext = () => {
+     if (!profile) return;
+     const exportData = {
+       company_name: profile.company_name,
+       niche: profile.niche,
+       core_offer: profile.core_offer,
+       site_url: profile.site_url,
+       primary_cta: profile.primary_cta,
+       communication_tone: profile.communication_tone,
+       short_description: profile.short_description,
+       fields_metadata: profile.fields_metadata,
+       confirmed_fields: profile.confirmed_fields,
+       pending_fields: profile.pending_fields,
+       profile_status: profile.profile_status,
+       is_adapted: profile.is_adapted,
+       exported_at: new Date().toISOString()
+     };
+     
+     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+     const url = URL.createObjectURL(blob);
+     const a = document.createElement("a");
+     a.href = url;
+     a.download = `perfil-contexto-${new Date().getTime()}.json`;
+     a.click();
+     URL.revokeObjectURL(url);
+     toast.success("Contexto exportado!");
+   };
 
   if (isLoading || !profile) return null;
 
