@@ -4,7 +4,7 @@ import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-  import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw, History, Clock } from "lucide-react";
+   import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw, History, Clock, FileDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
