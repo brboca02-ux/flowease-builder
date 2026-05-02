@@ -336,6 +336,7 @@ function ContentProfileSection() {
   const [forbidden, setForbidden] = useState("");
   const [siteUrl, setSiteUrl] = useState("");
    const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
+   const [isNewProfile, setIsNewProfile] = useState(false);
 
   useEffect(() => {
     if (highlighted.size === 0) return;
@@ -343,16 +344,22 @@ function ContentProfileSection() {
     return () => clearTimeout(t);
   }, [highlighted]);
 
-  useEffect(() => {
-    if (contentProfile) {
-      setNiche(contentProfile.niche ?? "");
-      setVoice(contentProfile.voice_tone ?? "");
-      setAudience(contentProfile.target_audience ?? "");
-      setSignature((contentProfile.signature_phrases ?? []).join("\n"));
-      setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
-      setSiteUrl(contentProfile.site_url ?? "");
-    }
-  }, [contentProfile]);
+   useEffect(() => {
+     if (contentProfile) {
+       setNiche(contentProfile.niche ?? "");
+       setVoice(contentProfile.voice_tone ?? "");
+       setAudience(contentProfile.target_audience ?? "");
+       setSignature((contentProfile.signature_phrases ?? []).join("\n"));
+       setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
+       setSiteUrl(contentProfile.site_url ?? "");
+       
+       // Detecta se é um perfil recém auto-provisionado
+       const isFresh = !contentProfile.site_url && 
+                      contentProfile.niche === "Negócio Local" && 
+                      contentProfile.voice_tone === "Profissional";
+       setIsNewProfile(isFresh);
+     }
+   }, [contentProfile]);
 
   async function saveContent() {
     try {
