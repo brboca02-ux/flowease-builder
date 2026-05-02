@@ -1920,14 +1920,23 @@ export type Database = {
       user_content_profile: {
         Row: {
           brand_palette: Json | null
+          communication_tone: string | null
           company_name: string | null
           core_offer: string | null
           created_at: string
           forbidden_topics: string[] | null
           instagram_safe_palette: Json | null
           keywords: string[] | null
+          last_profile_enrichment_at: string | null
+          main_goal: string | null
           niche: string | null
+          pending_fields: string[] | null
+          primary_cta: string | null
+          profile_completeness: number | null
+          profile_source: string | null
+          profile_status: string | null
           services_list: string[] | null
+          short_description: string | null
           signature_phrases: string[] | null
           site_analyzed_at: string | null
           site_import_history: Json | null
@@ -1941,14 +1950,23 @@ export type Database = {
         }
         Insert: {
           brand_palette?: Json | null
+          communication_tone?: string | null
           company_name?: string | null
           core_offer?: string | null
           created_at?: string
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
           keywords?: string[] | null
+          last_profile_enrichment_at?: string | null
+          main_goal?: string | null
           niche?: string | null
+          pending_fields?: string[] | null
+          primary_cta?: string | null
+          profile_completeness?: number | null
+          profile_source?: string | null
+          profile_status?: string | null
           services_list?: string[] | null
+          short_description?: string | null
           signature_phrases?: string[] | null
           site_analyzed_at?: string | null
           site_import_history?: Json | null
@@ -1962,14 +1980,23 @@ export type Database = {
         }
         Update: {
           brand_palette?: Json | null
+          communication_tone?: string | null
           company_name?: string | null
           core_offer?: string | null
           created_at?: string
           forbidden_topics?: string[] | null
           instagram_safe_palette?: Json | null
           keywords?: string[] | null
+          last_profile_enrichment_at?: string | null
+          main_goal?: string | null
           niche?: string | null
+          pending_fields?: string[] | null
+          primary_cta?: string | null
+          profile_completeness?: number | null
+          profile_source?: string | null
+          profile_status?: string | null
           services_list?: string[] | null
+          short_description?: string | null
           signature_phrases?: string[] | null
           site_analyzed_at?: string | null
           site_import_history?: Json | null
