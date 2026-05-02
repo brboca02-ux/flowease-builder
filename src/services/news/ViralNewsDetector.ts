@@ -1,4 +1,5 @@
-import { ContentProfile } from "@/lib/profile-utils";
+ import { ContentProfile } from "@/lib/profile-utils";
+ import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
 
 export interface RawNews {
   id: string;
@@ -34,20 +35,23 @@ export interface ViralAnalysis {
   actionPath?: string;
   matchScore?: number;
   matchLevel?: "low" | "medium" | "high";
-  isGeneric?: boolean;
+   isGeneric?: boolean;
+   semanticCoverage?: CoverageReport;
+   matchedTerms?: string[];
+   contextReliability?: "high" | "low";
 }
 
-export class ViralNewsDetector {
-  private readonly URGENCY_KEYWORDS = ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica", "stj", "stf", "receita", "federal"];
-  private readonly PAIN_KEYWORDS = ["conta bloqueada", "nome sujo", "divida", "banco", "serasa", "penhora", "spc", "financiamento", "imposto", "taxa"];
+ export class ViralNewsDetector {
+   private get urgencyKeywords() { return ["hoje", "urgente", "bloqueio", "alerta", "decisao", "justica", "stj", "stf", "receita", "federal"]; }
+   private get painKeywords() { return SemanticGovernance.getAllKeywords(); }
 
   public calculateViralScore(news: RawNews): { score: number; reasons: string[] } {
     let score = 0;
     const reasons: string[] = [];
     const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
     
-    if (this.PAIN_KEYWORDS.some(kw => fullText.includes(kw))) { score += 35; reasons.push("Dor direta do consumidor"); }
-    if (this.URGENCY_KEYWORDS.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Gatilho de urgência detectado"); }
+     if (this.painKeywords.some(kw => fullText.includes(kw))) { score += 35; reasons.push("Dor direta do consumidor"); }
+     if (this.urgencyKeywords.some(kw => fullText.includes(kw))) { score += 25; reasons.push("Gatilho de urgência detectado"); }
     
     if (news.publishedAt) {
       const hours = (Date.now() - new Date(news.publishedAt).getTime()) / (1000 * 3600);
@@ -64,8 +68,10 @@ export class ViralNewsDetector {
     return "post_estatico";
   }
 
-  public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
-    const analyzed = newsList.map(news => {
+   public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
+     const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
+     
+     const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
       let finalScore = score;
       
@@ -88,7 +94,8 @@ export class ViralNewsDetector {
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
        const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
        
-       const diagnosis = this.generateDiagnosis(news, matchScore, profile, reasons);
+        const matchedTerms = SemanticGovernance.getExplainability(fullText);
+        const diagnosis = this.generateDiagnosis(news, matchScore, profile, reasons, coverage);
 
       const item: ViralAnalysis = {
         id: news.id,
@@ -103,10 +110,13 @@ export class ViralNewsDetector {
         contentAngle: "Como este evento impacta seu bolso?",
         hookSuggestions: ["Atenção a esta mudança!", "O que os bancos não querem que você saiba."],
         saturated: false,
-        ...diagnosis,
-        matchScore,
-        matchLevel: (matchScore > 80 ? "high" : matchScore > 40 ? "medium" : "low") as any,
-        isGeneric: !profile || !profile.is_adapted || matchScore < 45
+         ...diagnosis,
+         matchScore,
+         matchLevel: (matchScore > 80 ? "high" : matchScore > 40 ? "medium" : "low") as any,
+         isGeneric: !profile || !profile.is_adapted || matchScore < 45,
+         semanticCoverage: coverage,
+         matchedTerms,
+         contextReliability: coverage.status === "strong" ? "high" : "low"
       };
       return item;
     });
@@ -114,7 +124,13 @@ export class ViralNewsDetector {
     return analyzed.filter(item => item.viralScore >= 40).sort((a, b) => b.viralScore - a.viralScore).slice(0, 10);
   }
 
-   private generateDiagnosis(news: RawNews, matchScore: number, profile?: ContentProfile, reasons?: string[]): {
+    private generateDiagnosis(
+      news: RawNews, 
+      matchScore: number, 
+      profile?: ContentProfile, 
+      reasons?: string[],
+      coverage?: CoverageReport
+    ): {
      problem: string;
      impact: string;
      impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
@@ -170,10 +186,15 @@ export class ViralNewsDetector {
        currentUrgencyScore = 75;
      }
  
-     if (!isConfirmed && profile?.is_adapted === false) {
-       currentProblem = "[Genérico] " + currentProblem;
-       currentReason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
-     }
+       if (!isConfirmed && profile?.is_adapted === false) {
+         currentProblem = "[Genérico] " + currentProblem;
+         currentReason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
+       }
+ 
+       if (coverage && coverage.status === "weak") {
+         currentReason += " (Cobertura semântica baixa para este nicho)";
+         currentUrgencyScore = Math.max(10, currentUrgencyScore - 10);
+       }
  
      return {
        problem: currentProblem,
