@@ -23,7 +23,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
- import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2 } from "lucide-react";
+  import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -40,7 +40,8 @@ import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
-import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
 
 // Code splitting: modais só baixam quando o usuário decide abrir.
 const PromptPreviewModal = lazy(() =>
