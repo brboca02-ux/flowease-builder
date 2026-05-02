@@ -7,9 +7,11 @@ export type ScrapeStage =
   | "fetching"
   | "extracting"
   | "analyzing"
-  | "generating"
-  | "done"
-  | "error";
+   | "generating"
+   | "done"
+   | "error"
+   | "importing"
+   | "resuming";
 
 interface Props {
   stage: ScrapeStage;
