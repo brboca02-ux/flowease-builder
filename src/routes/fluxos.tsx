@@ -1,6 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Suspense, lazy, useState } from "react";
-import { AppSidebar } from "@/components/layout/AppSidebar";
+ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+ import { Suspense, lazy, useState, useEffect } from "react";
+ import { useAuth } from "@/lib/auth";
+ import { AppSidebar } from "@/components/layout/AppSidebar";
+ import { Sparkles, AlertCircle, RefreshCw } from "lucide-react";
+ import { Button } from "@/components/ui/button";
 import { EditorHeader } from "@/components/layout/EditorHeader";
 import { ConfigPanel } from "@/components/workflow/ConfigPanel";
 import { CanvasErrorBoundary } from "@/components/workflow/CanvasErrorBoundary";
@@ -33,9 +36,41 @@ export const Route = createFileRoute("/fluxos")({
   component: FluxosEditor,
 });
 
-function FluxosEditor() {
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [dataStoreOpen, setDataStoreOpen] = useState(false);
+ function FluxosEditor() {
+   const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+   const [templatesOpen, setTemplatesOpen] = useState(false);
+   const [dataStoreOpen, setDataStoreOpen] = useState(false);
+ 
+   if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+     return (
+       <div className="grid h-screen w-screen place-items-center bg-background">
+         <div className="flex flex-col items-center gap-4 text-center">
+           <div className="size-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+           <p className="text-sm font-medium">Preparando ambiente de fluxos...</p>
+         </div>
+       </div>
+     );
+   }
+ 
+   if (bootstrapStage === "failed") {
+     return (
+       <div className="grid h-screen w-screen place-items-center bg-background px-4">
+         <div className="max-w-md w-full space-y-6 text-center border p-8 rounded-2xl bg-card shadow-sm">
+           <AlertCircle className="mx-auto size-12 text-destructive" />
+           <div className="space-y-2">
+             <h1 className="text-xl font-bold">Falha no ambiente</h1>
+             <p className="text-sm text-muted-foreground">{bootstrapError}</p>
+           </div>
+           <div className="flex flex-col gap-2">
+             <Button onClick={() => void retryBootstrap()} className="w-full gap-2">
+               <RefreshCw className="size-4" /> Tentar novamente
+             </Button>
+             <Button variant="ghost" onClick={() => void signOut()} className="w-full">Sair</Button>
+           </div>
+         </div>
+       </div>
+     );
+   }
 
   return (
     <>
