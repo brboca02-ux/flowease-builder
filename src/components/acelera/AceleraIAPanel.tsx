@@ -101,7 +101,19 @@ export function AceleraIAPanel({
 
   // Setup state
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
+  const { data: contentProfile } = useContentProfile();
   const [productInfo, setProductInfo] = useState("");
+  useEffect(() => {
+    if (contentProfile && !productInfo) {
+      const info = [
+        contentProfile.niche,
+        contentProfile.target_audience,
+        contentProfile.voice_tone
+      ].filter(Boolean).join(" - ");
+      if (info) setProductInfo(info);
+    }
+  }, [contentProfile]);
+
   const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
   const [variations, setVariations] = useState<string[]>([
     "Minimalista e elegante",
