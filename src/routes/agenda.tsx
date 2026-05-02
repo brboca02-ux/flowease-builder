@@ -19,7 +19,9 @@ import {
   FileEdit,
   TrendingUp,
   ListOrdered,
-  Sparkles,
+   Sparkles,
+   AlertCircle,
+   RefreshCw,
 } from "lucide-react";
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
 
