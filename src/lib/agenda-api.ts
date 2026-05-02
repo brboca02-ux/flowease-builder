@@ -351,11 +351,11 @@ export function useUpdateProfile() {
          updated_at: new Date().toISOString()
        };
 
-       const insertQuery = supabase
-         .from("user_content_profile")
-         .upsert(defaultData, { onConflict: 'user_id' })
-         .select("*")
-         .maybeSingle();
+        const insertQuery = supabase
+          .from("user_content_profile")
+          .upsert(defaultData as any, { onConflict: 'user_id' })
+          .select("*")
+          .maybeSingle();
 
        return await handleSingleQuery<ContentProfile>(insertQuery, {
          table: "user_content_profile",
