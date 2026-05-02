@@ -154,14 +154,14 @@ export function useUpdatePost() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: PostUpdate }) => {
-      const promise = (supabase
+      const query = supabase
         .from("instagram_posts")
         .update(patch)
         .eq("id", id)
         .select("*")
-        .maybeSingle()) as Promise<any>;
+        .maybeSingle();
 
-      const data = await handleSingleQuery(promise, {
+      const data = await handleSingleQuery(query, {
         table: "instagram_posts",
         operation: "update",
         filter: `id=${id}`,
@@ -276,15 +276,15 @@ export function useUpdateProfile() {
     mutationFn: async (patch: Partial<Profile>) => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
-      const promise = (supabase
+      const query = supabase
         .from("profiles")
         .update(patch)
         .eq("user_id", auth.user.id)
         .select("*")
         .limit(1)
-        .maybeSingle()) as Promise<any>;
+        .maybeSingle();
 
-      const data = await handleSingleQuery(promise, {
+      const data = await handleSingleQuery(query, {
         table: "profiles",
         operation: "update",
         filter: `user_id=${auth.user.id}`,
@@ -1128,14 +1128,14 @@ export function useUpdateAutoPilotConfig() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Não autenticado");
       // upsert by user_id
-      const promise = (supabase
+      const query = supabase
         .from("auto_pilot_config")
         .upsert({ ...patch, user_id: auth.user.id } as AutoPilotConfigInsert, { onConflict: "user_id" })
         .select("*")
         .limit(1)
-        .maybeSingle()) as Promise<any>;
+        .maybeSingle();
 
-      const data = await handleSingleQuery(promise, {
+      const data = await handleSingleQuery(query, {
         table: "auto_pilot_config",
         operation: "upsert",
         filter: `user_id=${auth.user.id}`,

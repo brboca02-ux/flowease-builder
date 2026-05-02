@@ -1,4 +1,4 @@
-import { PostgrestSingleResponse, PostgrestMaybeSingleResponse } from "@supabase/supabase-js";
+import { PostgrestResponse, PostgrestSingleResponse, PostgrestMaybeSingleResponse } from "@supabase/supabase-js";
 
 export interface QueryContext {
   table: string;
@@ -11,12 +11,13 @@ export interface QueryContext {
  * Helper utilitário para tratar respostas do Supabase/PostgREST
  * Padroniza logs e tratamento de erros para consultas de registro único.
  */
-export async function handleSingleQuery<T, R = PostgrestSingleResponse<T> | PostgrestMaybeSingleResponse<T>>(
-  promise: Promise<R>,
+export async function handleSingleQuery<T>(
+  promise: PromiseLike<PostgrestResponse<T> | PostgrestSingleResponse<T> | PostgrestMaybeSingleResponse<T>>,
   context: QueryContext,
   options: { required: boolean } = { required: true }
 ): Promise<T | null> {
-  const { data, error, count } = await promise;
+  const response = (await promise) as PostgrestSingleResponse<T>;
+  const { data, error, count } = response;
   const { table, operation, filter, origin } = context;
   const logPrefix = `[Supabase:${origin || "unknown"}] [${operation}:${table}]`;
 
