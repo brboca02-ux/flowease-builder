@@ -477,10 +477,10 @@ export function MakeIntegrationForm() {
                   </p>
                 </div>
                 <Button asChild size="sm" variant="secondary" className="gap-1.5 shrink-0">
-                  <Link to="/agenda/health">
+                  <button type="button">
                     <Activity className="size-3.5" />
                     Verificar Saúde agora
-                  </Link>
+                  </button>
                 </Button>
                 <button
                   type="button"
