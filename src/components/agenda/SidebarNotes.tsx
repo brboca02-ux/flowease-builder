@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Textarea } from "@/components/ui/textarea";
 import { useProfile, useUpdateProfile } from "@/lib/agenda-api";
 import { STATUS_META } from "./StatusChip";
-import { StickyNote, Save, CheckCircle2 } from "lucide-react";
+ import { StickyNote, Save, CheckCircle2, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
@@ -49,11 +50,13 @@ export function SidebarNotes({ stats }: { stats: Stats }) {
             <StickyNote className="size-4 text-primary" />
             Notas rápidas
           </h2>
-          {dirty && (
-            <Button size="sm" variant="ghost" onClick={handleSave} className="h-7 px-2 text-xs">
-              <Save className="size-3" /> Salvar
-            </Button>
-          )}
+           {dirty && (
+             <AccessControl mode="disable">
+               <Button size="sm" variant="ghost" onClick={handleSave} className="h-7 px-2 text-xs">
+                 <Save className="size-3" /> Salvar
+               </Button>
+             </AccessControl>
+           )}
         </div>
         <Textarea
           placeholder="Ideias, lembretes, briefings..."
