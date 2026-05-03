@@ -11,8 +11,9 @@ export type PostUpdate = Database["public"]["Tables"]["instagram_posts"]["Update
 export type PostStatus = Database["public"]["Enums"]["post_status"];
 export type PostType = Database["public"]["Enums"]["post_type"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
- export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
- export type ProfileAuditLog = Database["public"]["Tables"]["profile_audit_log"]["Row"];
+  export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
+  import { getProfileFingerprint } from "./profile-utils";
+  export type ProfileAuditLog = Database["public"]["Tables"]["profile_audit_log"]["Row"];
  export function useProfileAuditLog() {
    const { user } = useAuth();
    return useQuery({
@@ -2109,22 +2110,17 @@ export function useAssignPostToSeries() {
 export function useTrendingTermSignals() {
   const { data: profile } = useContentProfile();
   
-   const query = useQuery({
-     queryKey: ["trend-capture-signals", profile?.user_id, profile?.updated_at, profile?.niche],
-     queryFn: async () => {
-       console.log("[QA-Trends] Invalidação detectada. Fingerprint:", {
-         user: profile?.user_id,
-         niche: profile?.niche,
-         updated_at: profile?.updated_at,
-         is_adapted: profile?.is_adapted
-       });
-       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-       const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
-       console.log("[QA-Trends] Reranking concluído. Top 1 match:", results[0]?.matchScore);
-       return results;
-     },
-     staleTime: 10 * 60_000,
-   });
+    const fingerprint = getProfileFingerprint(profile);
+    const query = useQuery({
+      queryKey: ["trend-capture-signals", profile?.user_id, fingerprint],
+      queryFn: async () => {
+        console.log("[QA-Trends] Invalidação por fingerprint:", fingerprint);
+        const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+        const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
+        return results;
+      },
+      staleTime: 5 * 60_000,
+    });
    return query;
 }
 
@@ -2198,24 +2194,24 @@ export function useLogSignalInteraction() {
 export function useViralNews() {
   const { data: profile } = useContentProfile();
   
-   const query = useQuery({
-     queryKey: ["viral-news", profile?.user_id, profile?.updated_at, profile?.niche],
-     queryFn: async (): Promise<ViralNewsItem[]> => {
-       console.log("[QA-News] Invalidação detectada. Nicho atual:", profile?.niche);
-       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
-       if (collectError) throw collectError;
-       
-       const newsList = rawData as any[];
-       if (!newsList || newsList.length === 0) return [];
- 
-       const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
-       const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
-       console.log("[QA-News] Feed atualizado com nicho:", profile?.niche);
-       return results;
-     },
-     staleTime: 5 * 60_000,
-     refetchOnWindowFocus: false,
-   });
+    const fingerprint = getProfileFingerprint(profile);
+    const query = useQuery({
+      queryKey: ["viral-news", profile?.user_id, fingerprint],
+      queryFn: async (): Promise<ViralNewsItem[]> => {
+        console.log("[QA-News] Invalidação por fingerprint:", fingerprint);
+        const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+        if (collectError) throw collectError;
+        
+        const newsList = rawData as any[];
+        if (!newsList || newsList.length === 0) return [];
+  
+        const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
+        const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
+        return results;
+      },
+      staleTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+    });
    return query;
 }
 
