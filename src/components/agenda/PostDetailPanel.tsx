@@ -46,8 +46,10 @@ import {
   AlertTriangle,
   RotateCw,
   Link2,
-  Flame,
-} from "lucide-react";
+   Flame,
+   Lock,
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 
 interface Props {
@@ -475,27 +477,34 @@ export function PostDetailPanel({
               </Button>
             </>
           )}
-          <div className="ml-auto flex flex-wrap gap-2">
-            {(editing || !post) && (
-              <>
-                <Button variant="outline" onClick={() => save("draft")}>
-                  <Save className="size-4" /> Rascunho
-                </Button>
-                <Button
-                  onClick={() => save("scheduled")}
-                  disabled={!!validationError}
-                  title={validationError ?? undefined}
-                >
-                  <Save className="size-4" /> Agendar
-                </Button>
-              </>
-            )}
-            {post && !editing && (
-              <Button onClick={publishNow}>
-                <Send className="size-4" /> Publicar agora
-              </Button>
-            )}
-          </div>
+           <div className="ml-auto flex flex-wrap gap-2">
+             {(editing || !post) && (
+               <>
+                 <AccessControl mode="disable">
+                   <Button variant="outline" onClick={() => save("draft")}>
+                     <Save className="size-4" /> Rascunho
+                   </Button>
+                 </AccessControl>
+                 
+                 <AccessControl mode="disable">
+                   <Button
+                     onClick={() => save("scheduled")}
+                     disabled={!!validationError}
+                     title={validationError ?? undefined}
+                   >
+                     <Save className="size-4" /> Agendar
+                   </Button>
+                 </AccessControl>
+               </>
+             )}
+             {post && !editing && (
+               <AccessControl mode="disable">
+                 <Button onClick={publishNow}>
+                   <Send className="size-4" /> Publicar agora
+                 </Button>
+               </AccessControl>
+             )}
+           </div>
         </div>
       </SheetContent>
     </Sheet>
