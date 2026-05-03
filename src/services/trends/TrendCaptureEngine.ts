@@ -2,13 +2,17 @@
  import { ContentProfile } from "@/lib/profile-utils";
  import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
 
-export interface RawTrend {
-  termo: string;
-  origem: "trends" | "news" | "social";
-  volume?: number;
-  data?: string;
-  contexto?: string;
-}
+ export type TrendSource = "trends" | "news" | "social" | "youtube" | "reddit" | "wikimedia" | "stack_exchange";
+ 
+ export interface RawTrend {
+   termo: string;
+   origem: TrendSource;
+   volume?: number;
+   data?: string;
+   contexto?: string;
+   url?: string;
+   metadata?: any;
+ }
 
 export interface RankedTrend {
   termo: string;
