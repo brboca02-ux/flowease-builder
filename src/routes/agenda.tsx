@@ -68,24 +68,8 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
          },
        });
  
-       if (profile) {
-         const { isAdapted } = calculateCompleteness(profile);
-         
-         // Rule: Only "adapted" profiles (confirmed critical fields) can access /agenda
-         // Skip redirect if already on setup/ops to avoid infinite loop
-         if (!isAdapted && !location.pathname.startsWith("/agenda/ops")) {
-           console.log("[Route:Agenda:beforeLoad] Profile not adapted, redirecting to ops setup");
-           // Cast to any since search schema is dynamic in TanStack Router
-           throw redirect({
-             to: "/agenda/ops",
-             search: {
-               tab: "setup",
-               redirect: `${location.pathname}${location.searchStr}${location.hash}`,
-               expired: "false"
-             } as any,
-           });
-         }
-       }
+       // Logic removed from beforeLoad to allow more flexible rendering within layout
+       // The reactive guard in AgendaLayout handles navigation for non-adapted users.
      }
    },
   head: () => ({
@@ -129,26 +113,32 @@ const WORLDS = [
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
-   function AgendaLayout() {
-     const { user, authStatus, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+      function AgendaLayout() {
+        const { user, authStatus, signOut, isAnonymous, accessLevel, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
      const navigate = useNavigate();
      const location = useLocation();
      const { data: profile, isLoading: isProfileLoading } = useProfile();
    
-     // Reactive Guard: If profile becomes un-adapted while browsing restricted sub-routes
-     useEffect(() => {
-       if (!user || user.is_anonymous || isProfileLoading || !profile) return;
-       
-       const { isAdapted } = calculateCompleteness(profile);
-       const isSetupPage = location.pathname.startsWith('/agenda/ops');
-       
-       if (!isAdapted && !isSetupPage) {
-         console.warn("[Reactive-Guard] Profile invalidated. Redirecting to setup.");
-         const currentPath = `${location.pathname}${location.searchStr}${location.hash}`;
-         const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
-         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(redirectTarget) } as any, replace: true });
-       }
-     }, [profile, isProfileLoading, location.pathname, user]);
+      // Reactive Guard: If profile becomes un-adapted while browsing restricted sub-routes
+      useEffect(() => {
+        // Allow visitors to explore
+        if (isAnonymous) return;
+        
+        if (!user || isProfileLoading || !profile) return;
+        
+        const { isAdapted } = calculateCompleteness(profile);
+        const isSetupPage = location.pathname.startsWith('/agenda/ops');
+        
+        // If incomplete, only allow /agenda and /agenda/ops
+        const isAllowedForIncomplete = location.pathname === '/agenda' || location.pathname.startsWith('/agenda/ops');
+        
+        if (!isAdapted && !isAllowedForIncomplete) {
+          console.warn("[Reactive-Guard] Profile incomplete. Guiding to setup.");
+          const currentPath = `${location.pathname}${location.searchStr}${location.hash}`;
+          const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
+          void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(redirectTarget) } as any, replace: true });
+        }
+      }, [profile, isProfileLoading, location.pathname, user, isAnonymous]);
  
      // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
      useGlobalRealtimeSync();
@@ -213,12 +203,18 @@ const WORLDS = [
       {/* Chamada inteligente para completar perfil (Banner + Modal) */}
       <ProfileCompletionCall />
 
-      {isAnonymous && (
-        <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20">
-          ✨ Modo visitante ativo — alterações salvas neste dispositivo. 
-          <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors">Sincronizar Conta</Link>
-        </div>
-      )}
+       {accessLevel === 'guest_readonly' && (
+         <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20 animate-in fade-in slide-in-from-top duration-500">
+           ✨ Você está em modo visitante. Explore a plataforma, mas faça login e conclua seu cadastro para usar todas as funções.
+           <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm">Entrar / Criar Conta</Link>
+         </div>
+       )}
+       {accessLevel === 'authenticated_incomplete' && (
+         <div className="bg-amber-500/10 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-700 shadow-sm border-b border-amber-500/20 animate-in fade-in slide-in-from-top duration-500">
+           ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
+           <Link to="/agenda/ops" search={{ tab: 'setup' } as any} className="ml-2 rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 transition-colors shadow-sm">Concluir Agora</Link>
+         </div>
+       )}
       {/* Header — fixed, never scrolls */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
         <div className="flex items-center gap-4">
