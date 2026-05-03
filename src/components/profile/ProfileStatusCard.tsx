@@ -122,8 +122,16 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
             </CardDescription>
           </div>
           {onEdit && (
-            <Button size="sm" variant="outline" onClick={onEdit}>
-              {isComplete ? "Revisar" : "Completar"}
+            <Button 
+              size="sm" 
+              variant={isComplete ? "outline" : "default"} 
+              onClick={onEdit}
+              className={cn(
+                "h-9 font-bold transition-all",
+                !isComplete && "bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/20"
+              )}
+            >
+              {isComplete ? "Revisar" : "Completar Agora"}
             </Button>
           )}
         </div>
