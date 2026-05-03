@@ -23,6 +23,7 @@ import {
   Linkedin,
   Facebook,
   Info,
+  Radio,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -300,8 +301,8 @@ export function TrendScraper() {
       <Card className="space-y-3 p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <LinkIcon className="size-4 text-primary" />
-            <h3 className="text-sm font-semibold">Captura de URL</h3>
+            <Radio className="size-4 text-primary animate-pulse" />
+            <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Presença Digital</h3>
           </div>
           {!url && !isRunning && (
              <div className="flex items-center gap-1.5">
@@ -346,13 +347,11 @@ export function TrendScraper() {
             <div className="flex items-start gap-2">
               <Info className="mt-0.5 size-4 text-primary" />
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-primary">Como capturar?</p>
-                <ol className="list-decimal pl-4 text-[11px] text-muted-foreground space-y-0.5">
-                  <li>Clique em um dos botões de busca acima.</li>
-                  <li>Escolha um resultado relevante na nova aba.</li>
-                  <li>Copie a URL da página.</li>
-                  <li>Cole no campo abaixo e clique em <span className="font-semibold">Capturar URL</span>.</li>
-                </ol>
+                <p className="text-xs font-bold text-primary uppercase">Diagnóstico Estratégico</p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Detecte oportunidades de presença digital: sites frágeis, redes desorganizadas, identidade fraca. 
+                  Cole uma URL ou explore sinais capturados automaticamente.
+                </p>
               </div>
             </div>
           </div>

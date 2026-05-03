@@ -110,8 +110,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
      <div className="space-y-6">
        <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
         <div className="flex items-center gap-2">
-          <BarChart3 className="size-5 text-indigo-500" />
-          <h3 className="text-sm font-bold uppercase tracking-wider">Sinais de Hype (Real-time)</h3>
+          <TrendingUp className="size-5 text-indigo-500" />
+          <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Hype (Real-time)</h3>
         </div>
         <div className="flex items-center gap-3">
           {(!profile?.is_adapted) && (
