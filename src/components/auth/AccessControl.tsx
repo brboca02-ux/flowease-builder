@@ -1,3 +1,17 @@
+ import { cn } from '@/lib/utils';
+ 
+ interface AccessControlProps {
+   className?: string;
+ }
+ 
+ export function AccessControl({ 
+   children, 
+   minLevel = 'authenticated_validated', 
+   fallback,
+   mode = 'disable',
+   message,
+   className
+ }: AccessControlProps) {
  import React from 'react';
  import { useAuth, type AccessLevel } from '@/lib/auth';
  import { Button } from '@/components/ui/button';
@@ -65,7 +79,7 @@
      <TooltipProvider>
        <Tooltip>
          <TooltipTrigger asChild>
-           <div onClickCapture={handleBlockedClick} className="cursor-not-allowed opacity-60 grayscale-[0.5]">
+           <div onClickCapture={handleBlockedClick} className={cn("cursor-not-allowed opacity-60 grayscale-[0.5]", className)}>
              <div className="pointer-events-none">
                {children}
              </div>
