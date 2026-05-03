@@ -27,14 +27,17 @@
     const resultsA = await engine.getRankedTrends(profileA);
     const resultsB = await engine.getRankedTrends(profileB);
 
-    // resultsA should have banking/debt terms high up
     const topTermsA = resultsA.map(r => r.termo.toLowerCase());
     const topTermsB = resultsB.map(r => r.termo.toLowerCase());
 
-    expect(topTermsA.some(t => t.includes('serasa') || t.includes('juros'))).toBe(true);
-    expect(topTermsB.some(t => t.includes('imposto') || t.includes('isencao'))).toBe(true);
+    // resultsA is 'direito bancario' / 'limpa nome'
+    // Should definitely match debt/serasa related mock terms
+    expect(topTermsA.some(t => t.includes('serasa') || t.includes('judicial'))).toBe(true);
     
-    // The first elements should definitely be different
+    // resultsB is 'tributario'
+    // Should match 'imposto' which is in our mock list
+    expect(topTermsB.some(t => t.includes('imposto'))).toBe(true);
+    
     expect(topTermsA[0]).not.toBe(topTermsB[0]);
   });
 
