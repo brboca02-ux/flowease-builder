@@ -119,10 +119,11 @@ export interface RankedTrend {
 
       unique.forEach((data, key) => {
         let score = 0;
-        const sources = Array.from(data.sources);
+      const sources = Array.from(data.sources);
+      const isDeepExtract = data.trend.metadata?.is_deep_extract === true;
   
         // 1. Source Weight (Base Hype)
-        if (data.sources.has("trends")) score += 30;
+        if (data.sources.has("trends")) score += 35; // Increased trends weight
         if (data.sources.has("news")) score += 25;
         if (data.sources.has("youtube")) score += 25;
         if (data.sources.has("reddit")) score += 20;
@@ -188,7 +189,12 @@ export interface RankedTrend {
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
         const matchedTerms = SemanticGovernance.getExplainability(textToMatch);
+        const explanation = matchedTerms.length > 0 
+          ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${profile?.niche || "seu perfil"}.`
+          : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
+
         const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources, coverage);
+        diagnosis.reason = explanation; // Force clear explanation
        
        let prioridade: RankedTrend["prioridade"] = "baixa";
        let urgency: RankedTrend["urgency"] = "baixa";

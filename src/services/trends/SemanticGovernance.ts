@@ -1,3 +1,17 @@
+    {
+      id: "lawyer_marketing",
+      niche: "advocacia",
+      description: "Marketing e gestão para advogados",
+      keywords: ["marketing juridico", "gestao de escritorio", "oab", "honorarios", "prospeccao de clientes"],
+      priority: 2
+    },
+    {
+      id: "digital_marketing",
+      niche: "marketing digital",
+      description: "Termos gerais de marketing e vendas",
+      keywords: ["vendas", "trafego pago", "anuncios", "conversao", "copywriting", "social media", "conteudo", "lancamento"],
+      priority: 2
+    },
  export interface SemanticTheme {
    id: string;
    niche: string;
