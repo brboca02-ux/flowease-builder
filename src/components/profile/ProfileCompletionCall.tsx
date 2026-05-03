@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useContentProfile } from "@/lib/agenda-api";
+ import { useContentProfile } from "@/lib/agenda-api";
+ import { useAuth } from "@/lib/auth";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
