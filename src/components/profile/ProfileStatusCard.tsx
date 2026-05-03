@@ -126,11 +126,21 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-            <span>Completude</span>
-            <span className="font-medium">{completeness}%</span>
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-bold uppercase tracking-widest text-muted-foreground opacity-70">Maturidade do Contexto</span>
+            <span className={cn(
+              "font-black px-2 py-0.5 rounded-full",
+              completeness >= 95 ? "bg-emerald-100 text-emerald-700" : 
+              completeness >= 70 ? "bg-blue-100 text-blue-700" : 
+              "bg-amber-100 text-amber-700"
+            )}>
+              {completeness}%
+            </span>
           </div>
-          <Progress value={completeness} />
+          <Progress 
+            value={completeness} 
+            className="h-2" 
+          />
         </div>
 
         {pending.length > 0 && (
