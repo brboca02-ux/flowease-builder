@@ -30,8 +30,10 @@ import {
   Globe,
   Plus,
    Tag as LabelIcon,
-   Sparkles
-} from "lucide-react";
+   Sparkles,
+   Lock as LockIcon
+ } from "lucide-react";
+ import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,7 +86,8 @@ function OpsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(search.tab);
   const [data, setData] = useState<HealthData | null>(null);
-  const { data: contentProfile } = useContentProfile();
+   const { data: contentProfile } = useContentProfile();
+   const { refreshIsAdapted } = useAuth();
 
   useEffect(() => {
     getHealthDashboardData().then(setData).catch(console.error);
@@ -369,16 +372,19 @@ function GeneralSettingsSection() {
           />
           <p className="text-xs text-muted-foreground">Deixe vazio para usar o configurado no servidor.</p>
         </div>
-        <Button onClick={saveProfile} disabled={updateProfile.isPending} className="w-full">
-          Salvar preferências
-        </Button>
+         <AccessControl mode="disable">
+           <Button onClick={saveProfile} disabled={updateProfile.isPending} className="w-full">
+             Salvar preferências
+           </Button>
+         </AccessControl>
       </div>
     </Card>
   );
 }
 
-function ContentProfileSection() {
-  const { data: contentProfile } = useContentProfile();
+ function ContentProfileSection() {
+   const { data: contentProfile } = useContentProfile();
+   const { refreshIsAdapted } = useAuth();
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -472,14 +478,15 @@ function ContentProfileSection() {
          fields_metadata: nextMetadata
        } as any);
  
-       await updateContent.mutateAsync({
-         ...updatedData,
-         fields_metadata: nextMetadata,
-         profile_completeness: completeness,
-         pending_fields: pendingFields,
-         is_adapted: isAdapted,
-         profile_status: isAdapted ? 'active' : 'pending_review',
-       });
+        await updateContent.mutateAsync({
+          ...updatedData,
+          fields_metadata: nextMetadata,
+          profile_completeness: completeness,
+          pending_fields: pendingFields,
+          is_adapted: isAdapted,
+          profile_status: isAdapted ? 'active' : 'pending_review',
+        });
+        refreshIsAdapted(isAdapted);
  
        if (changed) {
          toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
@@ -730,7 +737,9 @@ function ContentProfileSection() {
           <Label htmlFor="sig">Assinaturas</Label>
           <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
         </div>
-        <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
+         <AccessControl mode="disable">
+           <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
+         </AccessControl>
       </div>
       </Card>
      </div>

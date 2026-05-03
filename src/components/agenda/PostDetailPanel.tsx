@@ -46,8 +46,10 @@ import {
   AlertTriangle,
   RotateCw,
   Link2,
-  Flame,
-} from "lucide-react";
+   Flame,
+   Lock,
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 
 interface Props {
@@ -475,27 +477,34 @@ export function PostDetailPanel({
               </Button>
             </>
           )}
-          <div className="ml-auto flex flex-wrap gap-2">
-            {(editing || !post) && (
-              <>
-                <Button variant="outline" onClick={() => save("draft")}>
-                  <Save className="size-4" /> Rascunho
-                </Button>
-                <Button
-                  onClick={() => save("scheduled")}
-                  disabled={!!validationError}
-                  title={validationError ?? undefined}
-                >
-                  <Save className="size-4" /> Agendar
-                </Button>
-              </>
-            )}
-            {post && !editing && (
-              <Button onClick={publishNow}>
-                <Send className="size-4" /> Publicar agora
-              </Button>
-            )}
-          </div>
+           <div className="ml-auto flex flex-wrap gap-2">
+             {(editing || !post) && (
+               <>
+                 <AccessControl mode="disable">
+                   <Button variant="outline" onClick={() => save("draft")}>
+                     <Save className="size-4" /> Rascunho
+                   </Button>
+                 </AccessControl>
+                 
+                 <AccessControl mode="disable">
+                   <Button
+                     onClick={() => save("scheduled")}
+                     disabled={!!validationError}
+                     title={validationError ?? undefined}
+                   >
+                     <Save className="size-4" /> Agendar
+                   </Button>
+                 </AccessControl>
+               </>
+             )}
+             {post && !editing && (
+               <AccessControl mode="disable">
+                 <Button onClick={publishNow}>
+                   <Send className="size-4" /> Publicar agora
+                 </Button>
+               </AccessControl>
+             )}
+           </div>
         </div>
       </SheetContent>
     </Sheet>
@@ -1042,16 +1051,18 @@ function EditMode(p: EditProps) {
           mediaType={p.mediaType}
           onChange={p.setMedia}
         />
-        {p.imageRetryAvailable && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={p.retryImage}
-          >
-            <RotateCw className="size-4" /> Tentar gerar imagem novamente
-          </Button>
-        )}
+         {p.imageRetryAvailable && (
+           <AccessControl mode="disable">
+             <Button
+               variant="outline"
+               size="sm"
+               className="w-full"
+               onClick={p.retryImage}
+             >
+               <RotateCw className="size-4" /> Tentar gerar imagem novamente
+             </Button>
+           </AccessControl>
+         )}
       </div>
 
       {/* AI generator */}
@@ -1064,12 +1075,14 @@ function EditMode(p: EditProps) {
             placeholder="Sobre o que é o post?"
             disabled={isGenerating}
           />
-          <Button onClick={p.generateAI} disabled={isGenerating} size="sm">
-            <Sparkles className="size-4" />
-            {isGenerating
-              ? `${p.elapsed.toFixed(1)}s`
-              : "Gerar"}
-          </Button>
+           <AccessControl mode="disable">
+             <Button onClick={p.generateAI} disabled={isGenerating} size="sm">
+               <Sparkles className="size-4" />
+               {isGenerating
+                 ? `${p.elapsed.toFixed(1)}s`
+                 : "Gerar"}
+             </Button>
+           </AccessControl>
         </div>
         {(isGenerating || p.genState === "done") && (
           <div className="mt-3 space-y-1">

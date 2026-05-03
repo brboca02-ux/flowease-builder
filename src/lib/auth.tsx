@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useState, useRef, type ReactNode 
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-interface AuthContextValue {
+ export type AccessLevel = 'guest_readonly' | 'authenticated_incomplete' | 'authenticated_validated';
+ 
+ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   loading: boolean;
@@ -12,8 +14,11 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   bootstrapStage: BootstrapStage;
   bootstrapError: string | null;
-  retryBootstrap: () => Promise<void>;
-  authStatus: 'loading' | 'authenticated' | 'unauthenticated';
+   retryBootstrap: () => Promise<void>;
+   refreshIsAdapted: (val: boolean) => void;
+   authStatus: 'loading' | 'authenticated' | 'unauthenticated';
+   isAdapted: boolean;
+   accessLevel: AccessLevel;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -25,15 +30,19 @@ const AuthContext = createContext<AuthContextValue>({
   signOut: async () => {},
   bootstrapStage: 'ready',
   bootstrapError: null,
-  retryBootstrap: async () => {},
-  authStatus: 'loading',
+   retryBootstrap: async () => {},
+   refreshIsAdapted: () => {},
+   authStatus: 'loading',
+   isAdapted: false,
+   accessLevel: 'guest_readonly',
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [bootstrapStage, setBootstrapStage] = useState<BootstrapStage>("authenticating");
-  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+   const [isAdapted, setIsAdapted] = useState(false);
   const lastBootstrappedUser = useRef<string | null>(null);
   const bootstrapInProgress = useRef<string | null>(null);
 
@@ -48,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     try {
       const result = await bootstrapUserProfile(u);
-      if (result.success) {
+       if (result.success) {
+         setIsAdapted(result.contentProfile?.is_adapted ?? false);
         lastBootstrappedUser.current = u.id;
         setBootstrapStage("ready");
         setBootstrapError(null);
@@ -75,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       console.log(`[Auth:onAuthStateChange] ${event}`, newSession?.user?.id);
 
-      if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+         setIsAdapted(false);
         setSession(null);
         setLoading(false);
         setBootstrapStage("authenticating");
@@ -162,8 +173,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const user = session?.user ?? null;
-  const isAnonymous = user?.is_anonymous ?? false;
-  const authStatus = loading ? 'loading' : (session ? 'authenticated' : 'unauthenticated');
+   const isAnonymous = user?.is_anonymous ?? false;
+   const authStatus = loading ? 'loading' : (session ? 'authenticated' : 'unauthenticated');
+ 
+   const accessLevel: AccessLevel = isAnonymous 
+     ? 'guest_readonly' 
+     : (isAdapted ? 'authenticated_validated' : 'authenticated_incomplete');
 
   return (
     <AuthContext.Provider
@@ -172,7 +187,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         loading,
         isAnonymous,
-        authStatus,
+         authStatus,
+         isAdapted,
+         accessLevel,
         signInAnonymously: async () => {
           await supabase.auth.signInAnonymously();
         },
@@ -194,9 +211,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
         bootstrapStage,
         bootstrapError,
-        retryBootstrap: async () => {
-          if (user) void runBootstrap(user);
-        },
+         retryBootstrap: async () => {
+           if (user) void runBootstrap(user);
+         },
+         refreshIsAdapted: (val: boolean) => setIsAdapted(val),
       }}
     >
       {children}

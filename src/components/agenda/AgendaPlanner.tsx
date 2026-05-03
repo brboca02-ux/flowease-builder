@@ -3,7 +3,8 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
+ import { ChevronLeft, ChevronRight, Plus, Sparkles, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { useIsNavigating } from "@/hooks/use-is-navigating";
 import { MonthGrid } from "./MonthGrid";
 import { DayTimeline } from "./DayTimeline";
@@ -161,22 +162,27 @@ export function AgendaPlanner() {
             </Button>
             <h1 className="ml-2 text-lg font-bold capitalize">{capitalized}</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
-              <Sparkles className="size-4" />
-              Gerar com IA
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditingPost(null);
-                setCreateSlot({ ymd: todayYmd, hm: "08:00" });
-              }}
-            >
-              <Plus className="size-4" />
-              Novo post
-            </Button>
-          </div>
+           <div className="flex items-center gap-2">
+             <AccessControl mode="disable">
+               <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
+                 <Sparkles className="size-4" />
+                 Gerar com IA
+               </Button>
+             </AccessControl>
+             
+             <AccessControl mode="disable">
+               <Button
+                 size="sm"
+                 onClick={() => {
+                   setEditingPost(null);
+                   setCreateSlot({ ymd: todayYmd, hm: "08:00" });
+                 }}
+               >
+                 <Plus className="size-4" />
+                 Novo post
+               </Button>
+             </AccessControl>
+           </div>
         </div>
 
         {/* Day timeline (when a day is expanded) */}
