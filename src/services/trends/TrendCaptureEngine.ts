@@ -1,14 +1,19 @@
  import { supabase } from "@/integrations/supabase/client";
  import { ContentProfile } from "@/lib/profile-utils";
- import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+  import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+  import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
-export interface RawTrend {
-  termo: string;
-  origem: "trends" | "news" | "social";
-  volume?: number;
-  data?: string;
-  contexto?: string;
-}
+ export type TrendSource = "trends" | "news" | "social" | "youtube" | "reddit" | "wikimedia" | "stack_exchange";
+ 
+ export interface RawTrend {
+   termo: string;
+   origem: TrendSource;
+   volume?: number;
+   data?: string;
+   contexto?: string;
+   url?: string;
+   metadata?: any;
+ }
 
 export interface RankedTrend {
   termo: string;
@@ -95,30 +100,37 @@ export interface RankedTrend {
     return map;
   }
 
-   public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
-     const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
-     
-     const [news, social, gtrends] = await Promise.all([
-      this.fetchNews(),
-      this.fetchSocialSignals(),
-      this.fetchGoogleTrends()
-    ]);
+    public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
+      const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
+      const keywords = this.relevantKeywords;
 
-    const allTrends = [...news, ...social, ...gtrends];
-    const filtered = this.filterByRelevance(allTrends);
-    const unique = this.deduplicate(filtered);
+      const [news, social, gtrends, external] = await Promise.all([
+        this.fetchNews(),
+        this.fetchSocialSignals(),
+        this.fetchGoogleTrends(),
+        profile ? ExternalHypeManager.fetchAll(profile, keywords) : Promise.resolve([])
+      ]);
 
-    const ranked: RankedTrend[] = [];
+      const allTrends = [...news, ...social, ...gtrends, ...external];
+      const filtered = this.filterByRelevance(allTrends);
+      const unique = this.deduplicate(filtered);
 
-    unique.forEach((data, key) => {
-      let score = 0;
-      const sources = Array.from(data.sources);
+      const ranked: RankedTrend[] = [];
 
-      if (data.sources.has("trends")) score += 30;
-      if (data.sources.has("news")) score += 25;
-      if (data.sources.has("social")) score += 25;
-
-      const lowerTerm = key.toLowerCase();
+      unique.forEach((data, key) => {
+        let score = 0;
+        const sources = Array.from(data.sources);
+  
+        // 1. Source Weight (Base Hype)
+        if (data.sources.has("trends")) score += 30;
+        if (data.sources.has("news")) score += 25;
+        if (data.sources.has("youtube")) score += 25;
+        if (data.sources.has("reddit")) score += 20;
+        if (data.sources.has("wikimedia")) score += 15;
+        if (data.sources.has("stack_exchange")) score += 20;
+        if (data.sources.has("social")) score += 20;
+  
+        const lowerTerm = key.toLowerCase();
       // Base score now highly dependent on niche coverage to avoid tax/legal bias for everyone
       const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"];
       const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
@@ -138,24 +150,31 @@ export interface RankedTrend {
           const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer');
           
           // 1. Niche Match (High weight)
-          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 45 : 20;
+          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 50 : 25;
           
           // 2. Offer Match (Medium weight)
-          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 35 : 15;
+          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 40 : 20;
           
-          // 3. Audience & Tone (Contextual)
+          // 3. Recency Bonus (if data is available)
+          if (data.trend.data) {
+            const hours = (Date.now() - new Date(data.trend.data).getTime()) / (1000 * 3600);
+            if (hours < 24) matchScore += 10;
+            else if (hours < 72) matchScore += 5;
+          }
+
+          // 4. Audience & Tone (Contextual)
           if (audience && textToMatch.includes(audience)) matchScore += 10;
           if (tone && textToMatch.includes(tone)) matchScore += 5;
           
-          // 4. Semantic coverage multiplier (System confidence)
+          // 5. Semantic coverage multiplier (System confidence)
           if (coverage.status === "strong") matchScore += 10;
           
-          // 5. Bonus for high confidence profile (Confirmed fields)
+          // 6. Bonus for high confidence profile (Confirmed fields)
           if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
           
-          // 6. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
-          if (profile.is_adapted && matchScore < 30) {
-            score -= 90; // Strong noise filter
+          // 7. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
+          if (profile.is_adapted && matchScore < 35) {
+            score -= 100; // Aggressive noise filter
           }
         }
 
@@ -182,11 +201,12 @@ export interface RankedTrend {
         urgency,
          ...diagnosis,
          matchScore,
-         matchLevel: matchScore > 80 ? "high" : matchScore > 45 ? "medium" : "low",
+         matchLevel: matchScore > 85 ? "high" : matchScore > 50 ? "medium" : "low",
          isGeneric,
          semanticCoverage: coverage,
          matchedTerms,
-         contextReliability: coverage.status === "strong" ? "high" : "low"
+         contextReliability: coverage.status === "strong" ? "high" : "low",
+         actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath
       });
     });
 
@@ -220,20 +240,26 @@ export interface RankedTrend {
        const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
      
-      let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";
-      let currentImpact = "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.";
-      let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
-      let currentSolution = "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.";
-      let currentReason = "Sinal de mercado com volume crescente nas últimas 24 horas.";
-      let currentAction = "Explorar sinal";
-      let currentActionPath = "/acelera-ia";
-      let currentUrgencyScore = 30;
+     let currentProblem = "Oportunidade de mercado detectada com base em tendências externas.";
+     let currentImpact = "Aumento no volume de discussões e buscas por temas ligados ao seu nicho.";
+     let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
+     let currentSolution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
+     let currentReason = "Sinal identificado via inteligência de monitoramento multicanal.";
+     let currentAction = "Explorar sinal";
+     let currentActionPath = "/acelera-ia";
+     let currentUrgencyScore = 30;
+
+     // Custom reasons based on sources
+     if (sources?.includes("youtube")) currentReason = "Este tema está gerando alta tração em vídeo no YouTube agora.";
+     if (sources?.includes("reddit")) currentReason = "Discussões reais de consumidores detectadas no Reddit sobre este tópico.";
+     if (sources?.includes("wikimedia")) currentReason = "Curiosidade pública crescente detectada via tráfego na Wikipedia.";
+     if (sources?.includes("stack_exchange")) currentReason = "Dúvidas técnicas recorrentes sobre este assunto na Stack Exchange.";
  
-      if (matchScore > 45) {
+      if (matchScore > 50) {
         currentReason = isProfileStrong 
           ? `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`
           : `Sinal identificado como relevante para seu nicho de ${niche}, mas a precisão total depende da confirmação da sua oferta.`;
-        currentUrgencyScore = isProfileStrong ? 60 : 45;
+        currentUrgencyScore = isProfileStrong ? 65 : 50;
       }
  
      if (t.includes("bloqueio") || t.includes("sisbajud")) {
