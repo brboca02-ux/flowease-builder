@@ -36,7 +36,7 @@
     expect(topTermA).not.toBe(topTermB);
   });
 
-  it('should show weak coverage for unknown niches', async () => {
+  it('should show missing coverage for unknown niches', async () => {
     const unknownProfile: ContentProfile = {
       user_id: 'user_c',
       niche: 'culinaria vegana',
@@ -47,17 +47,13 @@
 
     const results = await engine.getRankedTrends(unknownProfile);
     
-    // results might be empty if filterByRelevance is too strict, 
-    // but for culinary vegana, there are no news items that match.
-    // However, if we forced results, we'd check coverage.
     if (results.length > 0) {
-      expect(results[0].semanticCoverage?.status).toBe('weak');
+      expect(results[0].semanticCoverage?.status).toBe('missing');
       expect(results[0].contextReliability).toBe('low');
     } else {
-      // If empty, at least calculate coverage directly to verify logic
       const { SemanticGovernance } = await import('../SemanticGovernance');
       const coverage = SemanticGovernance.calculateCoverage('culinaria vegana');
-      expect(coverage.status).toBe('weak');
+      expect(coverage.status).toBe('missing');
     }
   });
 
