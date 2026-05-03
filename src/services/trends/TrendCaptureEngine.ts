@@ -117,15 +117,20 @@ export interface RankedTrend {
 
       const ranked: RankedTrend[] = [];
 
-    unique.forEach((data, key) => {
-      let score = 0;
-      const sources = Array.from(data.sources);
-
-      if (data.sources.has("trends")) score += 30;
-      if (data.sources.has("news")) score += 25;
-      if (data.sources.has("social")) score += 25;
-
-      const lowerTerm = key.toLowerCase();
+      unique.forEach((data, key) => {
+        let score = 0;
+        const sources = Array.from(data.sources);
+  
+        // 1. Source Weight (Base Hype)
+        if (data.sources.has("trends")) score += 30;
+        if (data.sources.has("news")) score += 25;
+        if (data.sources.has("youtube")) score += 25;
+        if (data.sources.has("reddit")) score += 20;
+        if (data.sources.has("wikimedia")) score += 15;
+        if (data.sources.has("stack_exchange")) score += 20;
+        if (data.sources.has("social")) score += 20;
+  
+        const lowerTerm = key.toLowerCase();
       // Base score now highly dependent on niche coverage to avoid tax/legal bias for everyone
       const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"];
       const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
@@ -145,24 +150,31 @@ export interface RankedTrend {
           const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer');
           
           // 1. Niche Match (High weight)
-          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 45 : 20;
+          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 50 : 25;
           
           // 2. Offer Match (Medium weight)
-          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 35 : 15;
+          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 40 : 20;
           
-          // 3. Audience & Tone (Contextual)
+          // 3. Recency Bonus (if data is available)
+          if (data.trend.data) {
+            const hours = (Date.now() - new Date(data.trend.data).getTime()) / (1000 * 3600);
+            if (hours < 24) matchScore += 10;
+            else if (hours < 72) matchScore += 5;
+          }
+
+          // 4. Audience & Tone (Contextual)
           if (audience && textToMatch.includes(audience)) matchScore += 10;
           if (tone && textToMatch.includes(tone)) matchScore += 5;
           
-          // 4. Semantic coverage multiplier (System confidence)
+          // 5. Semantic coverage multiplier (System confidence)
           if (coverage.status === "strong") matchScore += 10;
           
-          // 5. Bonus for high confidence profile (Confirmed fields)
+          // 6. Bonus for high confidence profile (Confirmed fields)
           if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
           
-          // 6. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
-          if (profile.is_adapted && matchScore < 30) {
-            score -= 90; // Strong noise filter
+          // 7. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
+          if (profile.is_adapted && matchScore < 35) {
+            score -= 100; // Aggressive noise filter
           }
         }
 
@@ -189,11 +201,12 @@ export interface RankedTrend {
         urgency,
          ...diagnosis,
          matchScore,
-         matchLevel: matchScore > 80 ? "high" : matchScore > 45 ? "medium" : "low",
+         matchLevel: matchScore > 85 ? "high" : matchScore > 50 ? "medium" : "low",
          isGeneric,
          semanticCoverage: coverage,
          matchedTerms,
-         contextReliability: coverage.status === "strong" ? "high" : "low"
+         contextReliability: coverage.status === "strong" ? "high" : "low",
+         actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath
       });
     });
 
