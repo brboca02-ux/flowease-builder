@@ -16,9 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Trash2, Plus, FileText, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { DSV_TEMPLATES, type DSVTemplate } from "@/components/templates/dsvTemplateDefinitions";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ModelosNavigation, type ModelosFilters } from "@/components/agenda/ModelosNavigation";
+import { useContentProfile } from "@/lib/agenda-api";
+import { buildGenerationContext } from "@/lib/generation-context";
+import { generateDynamicTemplates, type DynamicTemplate } from "@/lib/dynamic-templates";
 
 export const Route = createFileRoute("/agenda/templates")({
   head: () => ({ meta: [{ title: "Templates — Agenda Instagram" }] }),
@@ -31,7 +33,7 @@ function TemplatesPage() {
       <Tabs defaultValue="dsv" className="space-y-4">
         <TabsList>
           <TabsTrigger value="dsv">
-            <Sparkles className="mr-1 size-3.5" /> Modelos DSV
+            <Sparkles className="mr-1 size-3.5" /> Modelos do seu perfil
           </TabsTrigger>
           <TabsTrigger value="custom">
             <FileText className="mr-1 size-3.5" /> Meus Templates
@@ -52,14 +54,21 @@ function TemplatesPage() {
 
 function DSVTemplatesGrid() {
   const create = useCreatePost();
+  const { data: profile } = useContentProfile();
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
+  const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
+  const templates = useMemo<DynamicTemplate[]>(
+    () => generateDynamicTemplates(ctx),
+    // fingerprint encapsula nicho/oferta/tom — invalida cache automaticamente
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctx.fingerprint],
+  );
+
   // Adapter: ModelosNavigation lê post_type e content_category de Post[].
-  // Convertemos cada DSVTemplate em um shape mínimo compatível para reaproveitar
-  // os contadores e a UI hierárquica (Formato + Categoria).
   const postsLike = useMemo<Post[]>(
     () =>
-      DSV_TEMPLATES.map(
+      templates.map(
         (t) =>
           ({
             id: t.id,
@@ -67,20 +76,20 @@ function DSVTemplatesGrid() {
             content_category: t.category,
           }) as unknown as Post,
       ),
-    [],
+    [templates],
   );
 
   const filtered = useMemo(
     () =>
-      DSV_TEMPLATES.filter((t) => {
+      templates.filter((t) => {
         const fMatch = filters.format === "all" || t.post_type === filters.format;
         const cMatch = filters.category === "all" || t.category === filters.category;
         return fMatch && cMatch;
       }),
-    [filters],
+    [filters, templates],
   );
 
-  async function useTemplate(t: DSVTemplate) {
+  async function useTemplate(t: DynamicTemplate) {
     try {
       await create.mutateAsync({
         title: t.name,
@@ -101,10 +110,11 @@ function DSVTemplatesGrid() {
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-border bg-card p-3">
-        <p className="text-sm font-medium">Modelos prontos DSV Soluções</p>
+        <p className="text-sm font-medium">Modelos prontos do seu perfil</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          6 templates de elite com a engenharia de conversão da DSV embutida — regras de ouro
-          (pagamento antes do protocolo, nome limpo antes da quitação) já aplicadas.
+          {ctx.is_adapted
+            ? `${templates.length} modelos personalizados para ${ctx.company_name} — nicho ${ctx.niche}, oferta ${ctx.core_offer}.`
+            : `${templates.length} modelos genéricos. Confirme seu perfil para receber modelos sob medida do seu nicho.`}
         </p>
       </div>
 
@@ -137,7 +147,7 @@ function DSVTemplatesGrid() {
   );
 }
 
-function DSVTemplateCard({ template: t, onUse, pending }: { template: DSVTemplate; onUse: () => void; pending: boolean }) {
+function DSVTemplateCard({ template: t, onUse, pending }: { template: DynamicTemplate; onUse: () => void; pending: boolean }) {
   const meta = CATEGORY_META[t.category];
   return (
     <Card className="flex flex-col gap-3 p-4">
