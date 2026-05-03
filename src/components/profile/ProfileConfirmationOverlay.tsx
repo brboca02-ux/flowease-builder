@@ -89,9 +89,15 @@ const FIELD_LABELS: Record<string, string> = {
            : "Algumas informações foram confirmadas com sucesso."
        });
  
-        if (isNowAdapted && search.redirect) {
-          const target = (isSafePath(search.redirect) ? String(search.redirect) : "/") as any;
-          void navigate({ to: target, replace: true });
+        if (isNowAdapted) {
+          // After confirmation, ALWAYS redirect if there's a target, or default to trends
+          const rawTarget = search.redirect || "/agenda/trends";
+          const target = (isSafePath(rawTarget) ? String(rawTarget) : "/agenda/trends") as any;
+          
+          console.log("[ProfileConfirmation] Adapted! Redirecting to:", target);
+          void navigate({ to: target, replace: true }).catch(() => {
+            window.location.href = String(target);
+          });
         }
     } catch (e) {
       toast.error("Erro ao confirmar perfil");
