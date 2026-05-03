@@ -20,8 +20,8 @@
  *   - Anti black-box: cada evento aparece no log + cada erro é acionável
  */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import { Link, useSearch } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
    import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock } from "lucide-react";
  import { AccessControl } from "../auth/AccessControl";
@@ -83,13 +83,14 @@ function regeneratePromptFromProduct(productInfo: string): string {
 }
 
 export function AceleraIAPanel({ 
-  initialTab, 
-  initialDraftId 
-}: { 
-  initialTab?: string; 
-  initialDraftId?: string; 
-}) {
-  const [activeTab, setActiveTab] = useState(initialTab || "setup");
+   initialTab,
+   initialDraftId
+ }: {
+   initialTab?: string;
+   initialDraftId?: string;
+ }) {
+   const searchParams = useSearch({ from: '__root__' }) as any;
+   const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
   const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
