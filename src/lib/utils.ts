@@ -5,17 +5,25 @@ import { twMerge } from "tailwind-merge";
    return twMerge(clsx(inputs));
  }
  
- /**
-  * Validates if a string is a safe internal application path.
-  * Prevents Open Redirect vulnerabilities by blocking external URLs and protocol-relative URLs.
-  */
- export function isSafePath(path: any): boolean {
+/**
+ * Validates if a value is a safe internal application path string.
+ * Prevents Open Redirect vulnerabilities by blocking external URLs, protocol-relative URLs,
+ * and non-string values that could cause primitive conversion errors.
+ */
+export function isSafePath(path: any): boolean {
+  // CRITICAL: Reject anything that isn't a non-empty string
   if (typeof path !== "string") return false;
-   if (!path) return true;
-   // Protocol-relative URLs like "//evil.com" are dangerous
-   if (path.startsWith('//')) return false;
-   // External URLs like "http://evil.com" or "https://evil.com"
-   if (path.toLowerCase().startsWith('http:') || path.toLowerCase().startsWith('https:')) return false;
-   // Internal paths MUST start with /
-   return path.startsWith('/');
- }
+  
+  const trimmed = path.trim();
+  if (!trimmed) return true; // Empty string is technically safe (stay on current or home)
+  
+  // Protocol-relative URLs like "//evil.com" are dangerous
+  if (trimmed.startsWith('//')) return false;
+  
+  // External URLs like "http://evil.com" or "https://evil.com" or "javascript:"
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('http:') || lower.startsWith('https:') || lower.startsWith('javascript:')) return false;
+  
+  // Internal paths MUST start with /
+  return trimmed.startsWith('/');
+}

@@ -45,17 +45,8 @@ function LoginPage() {
     const [lastError, setLastError] = useState<string | null>(null);
     const [securityWarning, setSecurityError] = useState<string | null>(null);
  
-    const isValidRedirect = (url: string) => {
-      if (!url) return true;
-      // Block external URLs and protocol-relative URLs
-      if (url.startsWith('http') || url.startsWith('//')) return false;
-      // Must start with /
-      return url.startsWith('/');
-    };
- 
     useEffect(() => {
-    
-      if (search.redirect && !isValidRedirect(search.redirect)) {
+      if (search.redirect && !isSafePath(search.redirect)) {
         setSecurityError("O endereço de redirecionamento fornecido é inválido ou externo.");
       }
     }, [search.redirect]);
@@ -90,16 +81,19 @@ function LoginPage() {
         }
         
         if (mounted) {
-          let target = typeof search.redirect === "string" ? search.redirect : "/";
-          if (!isValidRedirect(target)) {
-            console.warn("[Security] External redirect blocked during login success:", target);
-            target = '/';
+          let target = isSafePath(search.redirect) ? String(search.redirect) : "/";
+          
+          if (import.meta.env.DEV) {
+            console.log("[AUTH-DEBUG] target typeof:", typeof target, target);
+            console.log("[Login:Redirect] Target:", target, "hasFullSession:", !!(session && user && !isAnonymous), "authLoading:", authLoading);
           }
 
-          console.log("[AUTH-DEBUG] target typeof:", typeof target, target); console.log("[Login:Redirect] Target:", target, "hasFullSession:", session && user && !isAnonymous, "authLoading:", authLoading);
-           void navigate({ to: target as any, replace: true }).catch(err => {
+          void navigate({ to: target as any, replace: true }).catch(err => {
             console.error("Navigation error:", err);
-            console.log("[DEBUG:Login] window.location.href =", typeof target, target); window.location.href = String(target);
+            if (import.meta.env.DEV) {
+              console.log("[DEBUG:Login] window.location.href =", typeof target, target);
+            }
+            window.location.href = String(target);
           });
         }
       };

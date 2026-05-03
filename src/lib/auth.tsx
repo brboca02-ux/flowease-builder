@@ -85,10 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const protectedPaths = ['/agenda', '/fluxos'];
         
         // Only redirect if NOT on an auth page and on a protected path
-        if (!isAuthPage && protectedPaths.some(p => currentPath.startsWith(p))) {
+        if (!isAuthPage && protectedPaths.some(p => typeof currentPath === "string" && currentPath.startsWith(p))) {
           const redirectValue = String(currentPath + window.location.search);
-        console.log("[AUTH-DEBUG] AuthProvider sign-out redirect:", redirectValue);
-        const redirectParam = encodeURIComponent(redirectValue);
+          if (import.meta.env.DEV) {
+            console.log("[AUTH-DEBUG] AuthProvider sign-out redirect:", redirectValue);
+          }
+          const redirectParam = encodeURIComponent(redirectValue);
           window.location.href = `/login?expired=true&redirect=${redirectParam}`;
         }
         return;
