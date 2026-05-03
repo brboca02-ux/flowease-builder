@@ -72,10 +72,23 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      return confirmedFields.includes(f) && val && String(val).trim().length > 0;
    });
 
-   return {
-     completeness: Math.floor(Math.min(score, 100)),
-     pendingFields,
-     unconfirmedFields,
-     isAdapted
-   };
+    return {
+      completeness: Math.floor(Math.min(score, 100)),
+      pendingFields,
+      unconfirmedFields,
+      isAdapted
+    };
+  }
+ 
+ /**
+  * Source of truth to determine if a user is fully validated and ready for full access.
+  */
+ export function isUserFullyValidated(profile: Partial<ContentProfile> | null | undefined): boolean {
+   if (!profile) return false;
+   
+   const { isAdapted, completeness } = calculateCompleteness(profile);
+   
+   // Rule: Must be adapted (all critical fields confirmed) AND reached high completeness.
+   // We use 95 instead of 100 because brand_palette or some secondary field might be optional.
+   return isAdapted && completeness >= 95;
  }
