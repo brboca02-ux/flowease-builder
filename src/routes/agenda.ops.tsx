@@ -542,11 +542,9 @@ function GeneralSettingsSection() {
      }
    }
 
-   return (
-     <div className="space-y-6">
-       <ProfileStatusCard key={refreshKey} />
-       
-       <Card className="p-4">
+    return (
+      <div className="space-y-6">
+        <Card className="p-4">
        <div className="flex items-center justify-between mb-4">
          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
          {isNewProfile && (
