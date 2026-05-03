@@ -255,7 +255,9 @@ const opsSearchSchema = z.object({
                 </div>
               </Card>
 
-              <ProfileProgressCard className="max-w-4xl" />
+              <div className="max-w-4xl">
+                <ProfileStatusCard onEdit={() => setActiveTab("setup")} />
+              </div>
 
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" className="gap-2" onClick={() => {
