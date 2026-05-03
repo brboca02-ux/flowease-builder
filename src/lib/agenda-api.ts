@@ -12,7 +12,7 @@ export type PostStatus = Database["public"]["Enums"]["post_status"];
 export type PostType = Database["public"]["Enums"]["post_type"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
   export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
-  import { getProfileFingerprint } from "./profile-utils";
+  import { getProfileFingerprint, calculateCompleteness } from "./profile-utils";
   export type ProfileAuditLog = Database["public"]["Tables"]["profile_audit_log"]["Row"];
  export function useProfileAuditLog() {
    const { user } = useAuth();
