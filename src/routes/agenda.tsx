@@ -24,7 +24,8 @@ import {
    RefreshCw,
 } from "lucide-react";
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
-import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
+ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
+ import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
 
  import { redirect } from "@tanstack/react-router";
   import { calculateCompleteness } from "@/lib/profile-utils";
@@ -115,6 +116,7 @@ const WORLDS = [
 
       function AgendaLayout() {
         const { user, authStatus, signOut, isAnonymous, accessLevel, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+        const [successOpen, setSuccessOpen] = useState(false);
      const navigate = useNavigate();
      const location = useLocation();
      const { data: profile, isLoading: isProfileLoading } = useProfile();
@@ -198,10 +200,14 @@ const WORLDS = [
      );
    }
 
-  return (
-    <div className="flex h-screen flex-col bg-background">
-      {/* Chamada inteligente para completar perfil (Banner + Modal) */}
-      <ProfileCompletionCall />
+   return (
+     <div className="flex h-screen flex-col bg-background">
+       <RegistrationSuccessDialog 
+         open={successOpen} 
+         onOpenChange={setSuccessOpen}
+       />
+       {/* Chamada inteligente para completar perfil (Banner + Modal) */}
+       <ProfileCompletionCall />
 
        {accessLevel === 'guest_readonly' && (
          <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20 animate-in fade-in slide-in-from-top duration-500">
