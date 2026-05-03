@@ -505,7 +505,15 @@ function GeneralSettingsSection() {
            is_adapted: isAdapted,
            profile_status: isAdapted ? 'active' : 'pending_review',
          });
-         refreshIsAdapted(isAdapted);
+         // Sync with Auth Context immediately using the full updated profile data
+         refreshIsAdapted(isAdapted, {
+           ...contentProfile,
+           ...updatedData,
+           fields_metadata: nextMetadata,
+           profile_completeness: completeness,
+           pending_fields: pendingFields,
+           is_adapted: isAdapted
+         });
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
