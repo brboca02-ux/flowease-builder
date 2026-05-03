@@ -24,13 +24,16 @@ const FIELD_LABELS: Record<string, string> = {
   description: "Descrição",
   company_name: "Nome da empresa",
   niche: "Nicho",
-   voice_tone: "Tom de voz",
-   core_offer: "Oferta principal",
-   brand_palette: "Paleta da marca",
-   communication_tone: "Tom de comunicação",
-   signature_phrases: "Frases de assinatura",
-   main_goal: "Objetivo principal",
- };
+  voice_tone: "Tom de voz",
+  core_offer: "Oferta principal",
+  brand_palette: "Paleta da marca",
+  communication_tone: "Tom de comunicação",
+  signature_phrases: "Frases de assinatura",
+  main_goal: "Objetivo principal",
+  short_description: "Descrição Curta",
+  target_audience: "Público-alvo",
+  primary_cta: "Chamada de Ação",
+};
 
 export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   const { user, bootstrapStage } = useAuth();
