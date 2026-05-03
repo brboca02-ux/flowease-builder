@@ -13,10 +13,11 @@ import {
   Copy,
   ChevronRight,
   MessageSquare,
-   ArrowRight,
-   Info,
-   Lock
- } from "lucide-react";
+    ArrowRight,
+    Info,
+    Lock,
+    Target
+  } from "lucide-react";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
