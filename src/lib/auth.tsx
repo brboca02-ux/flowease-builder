@@ -1,4 +1,5 @@
-import { bootstrapUserProfile, resetBootstrapCache, type BootstrapStage } from "./user-bootstrap";
+ import { bootstrapUserProfile, resetBootstrapCache, type BootstrapStage } from "./user-bootstrap";
+ import { isUserFullyValidated } from "./profile-utils";
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
   bootstrapStage: BootstrapStage;
   bootstrapError: string | null;
    retryBootstrap: () => Promise<void>;
-   refreshIsAdapted: (val: boolean) => void;
+    refreshIsAdapted: (val: boolean, profile?: any) => void;
    authStatus: 'loading' | 'authenticated' | 'unauthenticated';
    isAdapted: boolean;
    accessLevel: AccessLevel;
@@ -31,7 +32,7 @@ const AuthContext = createContext<AuthContextValue>({
   bootstrapStage: 'ready',
   bootstrapError: null,
    retryBootstrap: async () => {},
-   refreshIsAdapted: () => {},
+    refreshIsAdapted: () => {},
    authStatus: 'loading',
    isAdapted: false,
    accessLevel: 'guest_readonly',
@@ -42,7 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [bootstrapStage, setBootstrapStage] = useState<BootstrapStage>("authenticating");
    const [bootstrapError, setBootstrapError] = useState<string | null>(null);
-   const [isAdapted, setIsAdapted] = useState(false);
+    const [isAdapted, setIsAdapted] = useState(false);
+    const [isFullyValidated, setIsFullyValidated] = useState(false);
   const lastBootstrappedUser = useRef<string | null>(null);
   const bootstrapInProgress = useRef<string | null>(null);
 
@@ -57,9 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     try {
       const result = await bootstrapUserProfile(u);
-       if (result.success) {
-         setIsAdapted(result.contentProfile?.is_adapted ?? false);
-        lastBootstrappedUser.current = u.id;
+        if (result.success) {
+          setIsAdapted(result.contentProfile?.is_adapted ?? false);
+          setIsFullyValidated(isUserFullyValidated(result.contentProfile));
+          lastBootstrappedUser.current = u.id;
         setBootstrapStage("ready");
         setBootstrapError(null);
       } else {
@@ -85,9 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       console.log(`[Auth:onAuthStateChange] ${event}`, newSession?.user?.id);
 
-       if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
-         setIsAdapted(false);
-        setSession(null);
+        if (event === 'SIGNED_OUT' || (event === 'USER_UPDATED' && !newSession)) {
+          setIsAdapted(false);
+          setIsFullyValidated(false);
+          setSession(null);
         setLoading(false);
         setBootstrapStage("authenticating");
         
@@ -176,9 +180,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    const isAnonymous = user?.is_anonymous ?? false;
    const authStatus = loading ? 'loading' : (session ? 'authenticated' : 'unauthenticated');
  
-   const accessLevel: AccessLevel = isAnonymous 
-     ? 'guest_readonly' 
-     : (isAdapted ? 'authenticated_validated' : 'authenticated_incomplete');
+    const accessLevel: AccessLevel = isAnonymous 
+      ? 'guest_readonly' 
+      : (isFullyValidated ? 'authenticated_validated' : 'authenticated_incomplete');
 
   return (
     <AuthContext.Provider
@@ -214,7 +218,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          retryBootstrap: async () => {
            if (user) void runBootstrap(user);
          },
-         refreshIsAdapted: (val: boolean) => setIsAdapted(val),
+          refreshIsAdapted: (val: boolean, profile?: any) => {
+            setIsAdapted(val);
+            if (profile) setIsFullyValidated(isUserFullyValidated(profile));
+          },
       }}
     >
       {children}
