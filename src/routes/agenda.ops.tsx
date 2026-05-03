@@ -487,6 +487,8 @@ function GeneralSettingsSection() {
          fields_metadata: nextMetadata
        } as any);
  
+        const wasAdapted = contentProfile?.is_adapted ?? false;
+
         await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
@@ -495,16 +497,6 @@ function GeneralSettingsSection() {
           is_adapted: isAdapted,
           profile_status: isAdapted ? 'active' : 'pending_review',
         });
-         const wasAdapted = contentProfile?.is_adapted ?? false;
-         
-         await updateContent.mutateAsync({
-           ...updatedData,
-           fields_metadata: nextMetadata,
-           profile_completeness: completeness,
-           pending_fields: pendingFields,
-           is_adapted: isAdapted,
-           profile_status: isAdapted ? 'active' : 'pending_review',
-         });
          // Sync with Auth Context immediately using the full updated profile data
          refreshIsAdapted(isAdapted, {
            ...contentProfile,
