@@ -382,8 +382,9 @@ function GeneralSettingsSection() {
   );
 }
 
-function ContentProfileSection() {
-  const { data: contentProfile } = useContentProfile();
+ function ContentProfileSection() {
+   const { data: contentProfile } = useContentProfile();
+   const { refreshIsAdapted } = useAuth();
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
 
