@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Play, Sparkles, Bug, Edit3, Loader2 } from "lucide-react";
+ import { Play, Sparkles, Bug, Edit3, Loader2, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { useWorkflowStore } from "@/store/workflowStore";
 import { useExecutionStore } from "@/store/executionStore";
 import { ModeToggle } from "@/components/workflow/ModeToggle";
@@ -187,46 +188,52 @@ export function EditorHeader() {
           {proMode ? "✨ Modo Pro" : "Operacional"}
         </Badge>
 
-        <Button
-          size="sm"
-          className="bg-emerald-600 text-white hover:bg-emerald-700"
-          onClick={handleRunReal}
-          disabled={isRunning || isSimulating}
-        >
-          {isRunning ? (
-            <>
-              <Loader2 className="size-4 animate-spin" /> Executando...
-            </>
-          ) : (
-            <>
-              <Play className="size-4" /> Executar
-            </>
-          )}
-        </Button>
-
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-white hover:bg-white/10 hover:text-white"
-          onClick={handleSimulate}
-          disabled={isSimulating || isRunning}
-        >
-          <Sparkles className="size-4" />
-          {isSimulating ? "Simulando..." : "Animar (UI)"}
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          onClick={() =>
-            toast("🐞 Modo Debug", {
-              description: "Clique no ícone de bug em cada nó para inspecionar input/output.",
-            })
-          }
-        >
-          <Bug className="size-4" /> Debug
-        </Button>
+         <AccessControl mode="disable">
+           <Button
+             size="sm"
+             className="bg-emerald-600 text-white hover:bg-emerald-700"
+             onClick={handleRunReal}
+             disabled={isRunning || isSimulating}
+           >
+             {isRunning ? (
+               <>
+                 <Loader2 className="size-4 animate-spin" /> Executando...
+               </>
+             ) : (
+               <>
+                 <Play className="size-4" /> Executar
+               </>
+             )}
+           </Button>
+         </AccessControl>
+ 
+         <AccessControl mode="disable">
+           <Button
+             size="sm"
+             variant="ghost"
+             className="text-white hover:bg-white/10 hover:text-white"
+             onClick={handleSimulate}
+             disabled={isSimulating || isRunning}
+           >
+             <Sparkles className="size-4" />
+             {isSimulating ? "Simulando..." : "Animar (UI)"}
+           </Button>
+         </AccessControl>
+ 
+         <AccessControl mode="disable">
+           <Button
+             size="sm"
+             variant="outline"
+             className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+             onClick={() =>
+               toast("🐞 Modo Debug", {
+                 description: "Clique no ícone de bug em cada nó para inspecionar input/output.",
+               })
+             }
+           >
+             <Bug className="size-4" /> Debug
+           </Button>
+         </AccessControl>
       </div>
     </header>
   );

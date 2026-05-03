@@ -13,9 +13,11 @@ import {
   Copy,
   ChevronRight,
   MessageSquare,
-  ArrowRight,
-  Info
-} from "lucide-react";
+   ArrowRight,
+   Info,
+   Lock
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
@@ -261,41 +263,45 @@ export function ViralNewsPanel() {
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase">{item.source}</span>
               </div>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline"
-                  size="sm" 
-                  className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
-                  onClick={() => {
-                    logInteraction({
-                      signal_id: item.id,
-                      signal_type: 'news',
-                      match_score: item.matchScore || 0,
-                      match_level: item.matchLevel as any || 'low',
-                      problem: item.problem || '',
-                      impact: item.impact || '',
-                      solution: item.solution || '',
-                       action: item.action || '',
-                       action_path: item.actionPath || '',
-                       clicked: true,
-                       matched_terms: item.matchedTerms,
-                       semantic_score: item.semanticCoverage?.score,
-                       context_reliability: item.contextReliability
-                     });
-                    navigate({ to: (item.actionPath || "/acelera-ia") as any });
-                  }}
-                >
-                  {item.action} <ArrowRight className="size-3" />
-                </Button>
-                <Button 
-                  size="sm" 
-                  className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
-                  onClick={() => handleGeneratePost(item)}
-                >
-                  <Instagram className="size-3" /> Gerar Post
-                  <ChevronRight className="size-3" />
-                </Button>
-              </div>
+               <div className="flex gap-2">
+                 <AccessControl mode="disable">
+                   <Button 
+                     variant="outline"
+                     size="sm" 
+                     className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                     onClick={() => {
+                       logInteraction({
+                         signal_id: item.id,
+                         signal_type: 'news',
+                         match_score: item.matchScore || 0,
+                         match_level: item.matchLevel as any || 'low',
+                         problem: item.problem || '',
+                         impact: item.impact || '',
+                         solution: item.solution || '',
+                          action: item.action || '',
+                          action_path: item.actionPath || '',
+                          clicked: true,
+                          matched_terms: item.matchedTerms,
+                          semantic_score: item.semanticCoverage?.score,
+                          context_reliability: item.contextReliability
+                        });
+                       navigate({ to: (item.actionPath || "/acelera-ia") as any });
+                     }}
+                   >
+                     {item.action} <ArrowRight className="size-3" />
+                   </Button>
+                 </AccessControl>
+                 <AccessControl mode="disable">
+                   <Button 
+                     size="sm" 
+                     className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                     onClick={() => handleGeneratePost(item)}
+                   >
+                     <Instagram className="size-3" /> Gerar Post
+                     <ChevronRight className="size-3" />
+                   </Button>
+                 </AccessControl>
+               </div>
             </div>
           </Card>
         ))}

@@ -6,9 +6,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
-import { Copy, RefreshCw, Save, Sparkles, Pencil } from "lucide-react";
+ import { Skeleton } from "@/components/ui/skeleton";
+ import { Textarea } from "@/components/ui/textarea";
+ import { Copy, RefreshCw, Save, Sparkles, Pencil, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import {
   useGenerateTitleDraft,
@@ -243,30 +244,34 @@ export function TitleDraftModal({
           >
             <Pencil className="size-3.5" /> Aplicar título editado
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => load(false)}
-            disabled={gen.isPending || !trendId}
-            className="gap-1.5"
-          >
-            <RefreshCw className={cn("size-3.5", gen.isPending && "animate-spin")} />
-            Regenerar
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCopy}
-            disabled={!draft}
-            className="gap-1.5"
-          >
-            <Copy className="size-3.5" /> Copiar
-          </Button>
-          {onSaveDraft && (
-            <Button size="sm" onClick={handleSave} disabled={!draft} className="gap-1.5">
-              <Save className="size-3.5" /> Salvar rascunho
-            </Button>
-          )}
+           <AccessControl mode="disable">
+             <Button
+               variant="outline"
+               size="sm"
+               onClick={() => load(false)}
+               disabled={gen.isPending || !trendId}
+               className="gap-1.5"
+             >
+               <RefreshCw className={cn("size-3.5", gen.isPending && "animate-spin")} />
+               Regenerar
+             </Button>
+           </AccessControl>
+           <Button
+             variant="outline"
+             size="sm"
+             onClick={handleCopy}
+             disabled={!draft}
+             className="gap-1.5"
+           >
+             <Copy className="size-3.5" /> Copiar
+           </Button>
+           {onSaveDraft && (
+             <AccessControl mode="disable">
+               <Button size="sm" onClick={handleSave} disabled={!draft} className="gap-1.5">
+                 <Save className="size-3.5" /> Salvar rascunho
+               </Button>
+             </AccessControl>
+           )}
         </div>
       </DialogContent>
     </Dialog>

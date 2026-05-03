@@ -30,11 +30,10 @@ const WorkflowCanvas = lazy(() =>
      const { data: { user } } = await supabase.auth.getUser();
      const session = !!user;
      
+      // Allow visitors to view the editor structure
       if (!user) {
-        throw redirect({
-          to: "/login",
-          search: { redirect: `${location.pathname}${location.searchStr}${location.hash}` },
-        });
+        // We don't redirect visitors anymore, but the AuthProvider handles auto-anon-login
+        // if they are not already logged in. 
       }
  
      const userObj = user;
@@ -82,22 +81,25 @@ const WorkflowCanvas = lazy(() =>
   component: FluxosEditor,
 });
 
-  function FluxosEditor() {
-    const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+   function FluxosEditor() {
+     const { user, loading, isAnonymous, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
     const { data: profile, isLoading: isProfileLoading } = useProfile();
     const navigate = useNavigate();
     const [templatesOpen, setTemplatesOpen] = useState(false);
    const [dataStoreOpen, setDataStoreOpen] = useState(false);
  
     // Reactive Guard: If profile becomes un-adapted
-    useEffect(() => {
-      if (!user || user.is_anonymous || isProfileLoading || !profile) return;
-      const { isAdapted } = calculateCompleteness(profile);
-      if (!isAdapted) {
-        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
-      }
-    }, [profile, isProfileLoading, user]);
+     useEffect(() => {
+       // Visitors don't get redirected
+       if (isAnonymous) return;
+       
+       if (!user || isProfileLoading || !profile) return;
+       const { isAdapted } = calculateCompleteness(profile);
+       if (!isAdapted) {
+         const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
+       }
+     }, [profile, isProfileLoading, user, isAnonymous]);
  
     if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
      return (

@@ -51,7 +51,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
-import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+ import { isSafePath } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -72,20 +74,22 @@ const opsSearchSchema = z.object({
 
  export const Route = createFileRoute("/agenda/ops")({
    head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
-   validateSearch: (search: Record<string, unknown>) => {
-     return {
-       tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
-       redirect: (search.redirect as string) || undefined
-     } as any;
-   },
+    validateSearch: (search: Record<string, unknown>) => {
+      return {
+        tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
+        redirect: (search.redirect as string) || undefined,
+        success: (search.success as string) === "true" || search.success === true
+      } as any;
+    },
    component: OpsPage,
  });
 
-function OpsPage() {
-  const search = useSearch({ from: "/agenda/ops" });
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(search.tab);
-  const [data, setData] = useState<HealthData | null>(null);
+ function OpsPage() {
+   const search = useSearch({ from: "/agenda/ops" });
+   const navigate = useNavigate();
+   const [activeTab, setActiveTab] = useState(search.tab);
+   const [showSuccess, setShowSuccess] = useState(search.success || false);
+   const [data, setData] = useState<HealthData | null>(null);
    const { data: contentProfile } = useContentProfile();
    const { refreshIsAdapted } = useAuth();
 
@@ -150,9 +154,10 @@ function OpsPage() {
     });
   };
 
-  return (
-    <div className="flex flex-col h-full overflow-hidden bg-background">
-      {/* Header Operational */}
+   return (
+     <div className="flex flex-col h-full overflow-hidden bg-background">
+       <RegistrationSuccessDialog open={showSuccess} onOpenChange={setShowSuccess} />
+       {/* Header Operational */}
       <div className="flex items-center justify-between px-6 py-4 border-b bg-card">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-primary/10 rounded-lg">
@@ -294,7 +299,10 @@ function OpsPage() {
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                <ContentProfileSection />
+                 <ContentProfileSection 
+                   onSuccess={() => setShowSuccess(true)} 
+                   redirect={search.redirect}
+                 />
               </div>
             </TabsContent>
 
@@ -382,8 +390,9 @@ function GeneralSettingsSection() {
   );
 }
 
- function ContentProfileSection() {
+ function ContentProfileSection({ onSuccess, redirect }: { onSuccess: () => void, redirect?: string }) {
    const { data: contentProfile } = useContentProfile();
+   const navigate = useNavigate();
    const { refreshIsAdapted } = useAuth();
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
@@ -486,7 +495,29 @@ function GeneralSettingsSection() {
           is_adapted: isAdapted,
           profile_status: isAdapted ? 'active' : 'pending_review',
         });
-        refreshIsAdapted(isAdapted);
+         const wasAdapted = contentProfile?.is_adapted ?? false;
+         
+         await updateContent.mutateAsync({
+           ...updatedData,
+           fields_metadata: nextMetadata,
+           profile_completeness: completeness,
+           pending_fields: pendingFields,
+           is_adapted: isAdapted,
+           profile_status: isAdapted ? 'active' : 'pending_review',
+         });
+         refreshIsAdapted(isAdapted);
+ 
+         // If transition from false -> true, handle redirection or success dialog
+         if (!wasAdapted && isAdapted) {
+           if (redirect && isSafePath(redirect)) {
+             toast.success("Cadastro concluído! Redirecionando...");
+             setTimeout(() => {
+               void navigate({ to: redirect as any });
+             }, 1500);
+           } else {
+             onSuccess();
+           }
+         }
  
        if (changed) {
          toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
