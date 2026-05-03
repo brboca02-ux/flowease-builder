@@ -14,7 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
   signOut: () => Promise<void>;
   bootstrapStage: BootstrapStage;
   bootstrapError: string | null;
-  retryBootstrap: () => Promise<void>;
+   retryBootstrap: () => Promise<void>;
+   refreshIsAdapted: (val: boolean) => void;
    authStatus: 'loading' | 'authenticated' | 'unauthenticated';
    isAdapted: boolean;
    accessLevel: AccessLevel;
@@ -209,9 +210,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
         bootstrapStage,
         bootstrapError,
-        retryBootstrap: async () => {
-          if (user) void runBootstrap(user);
-        },
+         retryBootstrap: async () => {
+           if (user) void runBootstrap(user);
+         },
+         refreshIsAdapted: (val: boolean) => setIsAdapted(val),
       }}
     >
       {children}
