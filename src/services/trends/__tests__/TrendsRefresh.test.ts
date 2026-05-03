@@ -33,10 +33,38 @@
      // Top results should be different and aligned with their niches
      expect(topTermA).toContain('serasa'); // common in debt recovery/banking
      expect(topTermB).toContain('imposto'); // common in tax
-     expect(topTermA).not.toBe(topTermB);
-   });
- 
-   it('should detect when results are identical for the same profile', async () => {
+    expect(topTermA).not.toBe(topTermB);
+  });
+
+  it('should show weak coverage for unknown niches', async () => {
+    const unknownProfile: ContentProfile = {
+      user_id: 'user_c',
+      niche: 'culinaria vegana',
+      is_adapted: true,
+      confirmed_fields: ['niche'],
+      updated_at: new Date().toISOString()
+    } as any;
+
+    const results = await engine.getRankedTrends(unknownProfile);
+    expect(results[0].semanticCoverage?.status).toBe('weak');
+    expect(results[0].contextReliability).toBe('low');
+  });
+
+  it('should show strong coverage for known niches', async () => {
+    const knownProfile: ContentProfile = {
+      user_id: 'user_d',
+      niche: 'tributario',
+      is_adapted: true,
+      confirmed_fields: ['niche'],
+      updated_at: new Date().toISOString()
+    } as any;
+
+    const results = await engine.getRankedTrends(knownProfile);
+    expect(results[0].semanticCoverage?.status).toBe('strong');
+    expect(results[0].contextReliability).toBe('high');
+  });
+
+  it('should detect when results are identical for the same profile', async () => {
      const results1 = await engine.getRankedTrends(profileA);
      const results2 = await engine.getRankedTrends(profileA);
  
