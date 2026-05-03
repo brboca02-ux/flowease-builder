@@ -53,9 +53,32 @@ interface Props {
                   description: "Personalize os módulos no canvas.",
                 });
               }}
-              className="group relative flex flex-col rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
-            >
-              <div className="text-3xl">{tpl.emoji}</div>
+               className="group relative flex flex-col rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg overflow-hidden"
+             >
+               {tpl.matchScore >= 50 && (
+                 <div className="absolute top-0 right-0">
+                   <div className="bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1">
+                     <Star className="size-3 fill-current" /> RECOMENDADO
+                   </div>
+                 </div>
+               )}
+               <div className="flex items-center justify-between">
+                 <div className="text-3xl">{tpl.emoji}</div>
+                 {tpl.matchScore > 0 && (
+                   <TooltipProvider>
+                     <Tooltip>
+                       <TooltipTrigger>
+                         <Badge variant="outline" className="text-[9px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                           {tpl.matchScore}% MATCH
+                         </Badge>
+                       </TooltipTrigger>
+                       <TooltipContent className="text-[10px]">
+                         Este modelo é compatível com seu nicho de {profile?.niche}.
+                       </TooltipContent>
+                     </Tooltip>
+                   </TooltipProvider>
+                 )}
+               </div>
               <h3 className="mt-3 text-lg font-semibold text-foreground">{tpl.title}</h3>
               <p className="mt-1 flex-1 text-sm text-muted-foreground">{tpl.description}</p>
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
