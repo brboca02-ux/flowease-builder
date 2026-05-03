@@ -51,11 +51,11 @@
      const targetNiche = (niche || "").toLowerCase();
      const targetOffer = (offer || "").toLowerCase();
      
-     const matched = SEMANTIC_DICTIONARY.filter(theme => 
-       targetNiche.includes(theme.niche) || 
-       theme.niche.includes(targetNiche) ||
-       theme.keywords.some(kw => targetOffer.includes(kw))
-     );
+      const matched = SEMANTIC_DICTIONARY.filter(theme => {
+        const nicheMatch = targetNiche.includes(theme.niche) || theme.niche.includes(targetNiche);
+        const offerMatch = theme.keywords.some(kw => targetOffer.includes(kw));
+        return nicheMatch || offerMatch;
+      });
  
      let score = matched.length * 30;
      
