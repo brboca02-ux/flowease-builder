@@ -1,6 +1,17 @@
+ import React from 'react';
+ import { useAuth, type AccessLevel } from '@/lib/auth';
+ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+ import { toast } from 'sonner';
+ import { useNavigate } from '@tanstack/react-router';
+ import { Lock } from 'lucide-react';
  import { cn } from '@/lib/utils';
  
  interface AccessControlProps {
+   children: React.ReactNode;
+   minLevel?: AccessLevel;
+   fallback?: React.ReactNode;
+   mode?: 'hide' | 'disable' | 'redirect';
+   message?: string;
    className?: string;
  }
  
@@ -11,29 +22,6 @@
    mode = 'disable',
    message,
    className
- }: AccessControlProps) {
- import React from 'react';
- import { useAuth, type AccessLevel } from '@/lib/auth';
- import { Button } from '@/components/ui/button';
- import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
- import { toast } from 'sonner';
- import { useNavigate } from '@tanstack/react-router';
- import { Sparkles, Lock } from 'lucide-react';
- 
- interface AccessControlProps {
-   children: React.ReactNode;
-   minLevel?: AccessLevel;
-   fallback?: React.ReactNode;
-   mode?: 'hide' | 'disable' | 'redirect';
-   message?: string;
- }
- 
- export function AccessControl({ 
-   children, 
-   minLevel = 'authenticated_validated', 
-   fallback,
-   mode = 'disable',
-   message
  }: AccessControlProps) {
    const { accessLevel, isAnonymous } = useAuth();
    const navigate = useNavigate();
