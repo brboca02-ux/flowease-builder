@@ -1,0 +1,229 @@
+/**
+ * Prompt Engine — neutro, multi-nicho.
+ *
+ * Substitui o antigo `dsv-prompts.ts`. Toda saída agora deriva do
+ * `GenerationContext` do perfil confirmado pelo usuário. Nenhuma marca,
+ * paleta, hashtag ou tema fixo de qualquer cliente específico vaza para cá.
+ */
+import type { Post } from "@/lib/agenda-api";
+import type { GenerationContext } from "@/lib/generation-context";
+
+// ----------------- Hashtags -----------------
+
+const NON_ALNUM = /[^A-Za-z0-9À-ÿ]+/g;
+
+function toHashtag(raw: string): string {
+  const cleaned = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(NON_ALNUM, " ")
+    .trim()
+    .split(/\s+/)
+    .map((w, i) => (i === 0 ? w.toLowerCase() : w[0]?.toUpperCase() + w.slice(1).toLowerCase()))
+    .join("");
+  if (!cleaned) return "";
+  return `#${cleaned}`;
+}
+
+/** Tags-âncora derivadas do contexto do perfil — nunca fixas. */
+export function deriveAnchorTags(ctx: GenerationContext): string[] {
+  const out = new Set<string>();
+  const candidates = [ctx.company_name, ctx.niche, ctx.core_offer, ...ctx.keywords].filter(Boolean);
+  for (const c of candidates) {
+    const tag = toHashtag(c);
+    if (tag.length > 1 && tag.length <= 30) out.add(tag);
+  }
+  return Array.from(out).slice(0, 5);
+}
+
+/**
+ * Enriquece hashtags injetando âncoras DERIVADAS DO PERFIL e tags contextuais
+ * baseadas em palavras-chave reais do nicho do usuário.
+ */
+export function enrichHashtags(
+  current: string[],
+  caption: string,
+  title: string | null | undefined,
+  ctx: GenerationContext,
+): { final: string[]; added: string[] } {
+  const text = `${title ?? ""} ${caption}`.toLowerCase();
+  const lowercaseSet = new Set(current.map((t) => t.toLowerCase()));
+  const added: string[] = [];
+
+  function maybeAdd(tag: string) {
+    const t = tag.startsWith("#") ? tag : `#${tag}`;
+    if (t.length > 1 && !lowercaseSet.has(t.toLowerCase())) {
+      lowercaseSet.add(t.toLowerCase());
+      added.push(t);
+    }
+  }
+
+  // Âncoras do perfil
+  for (const tag of deriveAnchorTags(ctx)) maybeAdd(tag);
+
+  // Tags contextuais: palavras-chave do nicho que aparecem no texto
+  for (const kw of ctx.keywords) {
+    if (text.includes(kw.toLowerCase())) maybeAdd(toHashtag(kw));
+  }
+
+  const final = [...current, ...added];
+  return { final, added };
+}
+
+// ----------------- Tema visual -----------------
+
+function detectTheme(post: Post, ctx: GenerationContext): string {
+  const text = `${post.title ?? ""} ${post.caption}`.toLowerCase();
+  const matched = ctx.keywords.find((k) => text.includes(k.toLowerCase()));
+  if (matched) {
+    return `Composição minimalista com ícone simbólico de "${matched}", focada em ${ctx.niche}`;
+  }
+  return `Composição minimalista premium com ícone simbólico relacionado a ${ctx.niche}`;
+}
+
+function scriptTone(category: string | null | undefined, ctx: GenerationContext): string {
+  const base = ctx.communication_tone;
+  switch (category) {
+    case "sales":
+      return `${base}, com leve urgência e clareza no benefício`;
+    case "inspirational":
+      return `${base}, calorosa e empática`;
+    case "engagement":
+      return `${base}, conversacional e curiosa`;
+    case "educational":
+    default:
+      return `${base}, didática e com autoridade`;
+  }
+}
+
+// ----------------- Image prompts -----------------
+
+export type ImagePromptMode = "default" | "fear" | "fear_curve";
+
+export function buildImagePrompt(
+  post: Post,
+  ctx: GenerationContext,
+  mode: ImagePromptMode = "default",
+): string {
+  const theme = detectTheme(post, ctx);
+  const headline = (post.title ?? post.caption.slice(0, 60)).replace(/["\n]/g, " ").trim();
+  const palette = ctx.brand_palette;
+  const brand = ctx.company_name;
+
+  if (mode === "fear" || mode === "fear_curve") {
+    const isCurve = mode === "fear_curve";
+    return [
+      isCurve
+        ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
+        : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
+      `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
+      `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
+      `Clear empty space at the top for headline overlay (no text in image).`,
+      `Brand reference: ${brand} — ${ctx.communication_tone}.`,
+      `Mood reference: "${headline}".`,
+      `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+    ].join(" ");
+  }
+
+  return [
+    `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
+    `${theme}.`,
+    `Cinematic lighting, minimalist composition, 8k resolution.`,
+    `Clear empty space at the top for headline overlay (no text in image).`,
+    `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
+    `Mood reference: "${headline}".`,
+    `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+  ].join(" ");
+}
+
+// ----------------- Roteiros -----------------
+
+export function buildHeygenScript(post: Post, ctx: GenerationContext): string {
+  const tone = scriptTone(post.content_category, ctx);
+  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const firstParagraph =
+    post.caption.split("\n").find((l) => l.trim().length > 20)?.trim() ?? post.caption.slice(0, 200);
+
+  return `🎬 ROTEIRO HEYGEN — ${ctx.company_name}
+Duração: 25-30 segundos
+Tom de voz: ${tone}
+Avatar: Profissional, fundo neutro coerente com a paleta da marca.
+Legendas: cor de destaque ${ctx.brand_palette.accent}, fonte sans-serif bold.
+
+═══════════════════════════════════════
+[HOOK — 0-3s] (olhar direto na câmera)
+"${headline}"
+
+[VALOR — 4-20s] (gestos suaves, expressão segura)
+${firstParagraph}
+
+[CTA — 21-28s] (sorriso leve + close in)
+"${ctx.primary_cta}"
+
+[ENCERRAMENTO VISUAL — 28-30s]
+Assinatura visual ${ctx.company_name} — ${ctx.niche}.
+═══════════════════════════════════════`;
+}
+
+export function buildReelsScript(post: Post, ctx: GenerationContext): string {
+  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const body =
+    post.caption.split("\n").find((l) => l.trim().length > 20)?.trim() ?? post.caption.slice(0, 200);
+
+  return `🎬 ROTEIRO REELS — ${ctx.company_name}
+Duração: 15-30s · Vertical 9:16 · Legendas em ${ctx.brand_palette.accent}
+
+═══════════════════════════════════════
+[HOOK 0-3s] — TEXTO NA TELA + VOZ FIRME
+"${headline}"
+👉 Frame: rosto sério em close, paleta da marca em destaque.
+
+[BODY 4-20s] — DESENVOLVIMENTO
+${body}
+👉 Cortes rápidos a cada 2s. B-roll coerente com ${ctx.niche}.
+
+[CTA 21-28s] — CHAMADA DIRETA
+"${ctx.primary_cta}"
+
+[ENCERRAMENTO 29-30s]
+Assinatura visual ${ctx.company_name}.
+═══════════════════════════════════════`;
+}
+
+export function buildCarouselScript(post: Post, ctx: GenerationContext): string {
+  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const body = post.caption.replace(/\n+/g, " ").trim();
+
+  return `🗂️ ROTEIRO CARROSSEL (7 SLIDES) — ${ctx.company_name}
+Paleta: ${ctx.brand_palette.primary} + ${ctx.brand_palette.accent}
+Formato: 4:5 (1080x1350)
+
+═══════════════════════════════════════
+SLIDE 1 — HOOK (Capa)
+"${headline}"
+Subtítulo: "Arrasta para entender →"
+
+SLIDE 2 — A REALIDADE
+Fato relevante para ${ctx.target_audience} no contexto de ${ctx.niche}.
+
+SLIDE 3 — O CUSTO DE NÃO AGIR
+3 consequências práticas de adiar ${ctx.core_offer}.
+
+SLIDE 4 — QUEBRA DE OBJEÇÃO
+Desmonte uma crença comum sobre ${ctx.niche}.
+
+SLIDE 5 — A SOLUÇÃO
+Como ${ctx.company_name} resolve em 3 passos: ${ctx.core_offer}.
+Tom: ${ctx.communication_tone}.
+
+SLIDE 6 — A PROVA
+Depoimento curto ou número que valide o método.
+
+SLIDE 7 — CTA FINAL
+"${ctx.primary_cta}"
+Assinatura ${ctx.company_name}.
+═══════════════════════════════════════
+
+📝 CONTEÚDO BASE:
+${body}`;
+}
