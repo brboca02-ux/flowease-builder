@@ -1,5 +1,5 @@
  import React from 'react';
- import { useAuth, type AccessLevel, type UserIntent } from '@/lib/auth';
+ import { useAuth, type AccessLevel } from '@/lib/auth';
  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
  import { toast } from 'sonner';
  import { useNavigate } from '@tanstack/react-router';
@@ -80,7 +80,7 @@
             
             void navigate({ 
               to: target as any, 
-              search: (prev: any) => ({ ...prev, redirect: safeRedirect }) 
+              search: { redirect: safeRedirect } as any
             });
           }
         }
