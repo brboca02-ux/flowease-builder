@@ -47,7 +47,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
        throw redirect({
          to: "/login",
          search: {
-           redirect: `${location.pathname}${location.search}${location.hash}`,
+           redirect: `${location.pathname}${location.searchStr}${location.hash}`,
          },
        });
      }
@@ -80,7 +80,7 @@ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCal
              to: "/agenda/ops",
              search: {
                tab: "setup",
-               redirect: `${location.pathname}${location.search}${location.hash}`,
+               redirect: `${location.pathname}${location.searchStr}${location.hash}`,
                expired: "false"
              } as any,
            });
@@ -144,7 +144,7 @@ const WORLDS = [
        
        if (!isAdapted && !isSetupPage) {
          console.warn("[Reactive-Guard] Profile invalidated. Redirecting to setup.");
-         const currentPath = `${location.pathname}${location.search}${location.hash}`;
+         const currentPath = `${location.pathname}${location.searchStr}${location.hash}`;
          const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
          void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(redirectTarget) } as any, replace: true });
        }
