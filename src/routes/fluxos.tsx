@@ -104,17 +104,18 @@ const WorkflowCanvas = lazy(() =>
        }
      }, [mode]);
  
-     // Reactive Guard: If profile becomes un-adapted
-       // Visitors don't get redirected
-       if (isAnonymous) return;
-       
-       if (!user || isProfileLoading || !profile) return;
-       const { isAdapted } = calculateCompleteness(profile);
-       if (!isAdapted) {
-         const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-         void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
-       }
-     }, [profile, isProfileLoading, user, isAnonymous]);
+    // Reactive Guard: If profile becomes un-adapted
+    useEffect(() => {
+      // Visitors don't get redirected
+      if (isAnonymous) return;
+      
+      if (!user || isProfileLoading || !profile) return;
+      const { isAdapted } = calculateCompleteness(profile);
+      if (!isAdapted) {
+        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
+      }
+    }, [profile, isProfileLoading, user, isAnonymous, navigate]);
  
     if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
      return (
