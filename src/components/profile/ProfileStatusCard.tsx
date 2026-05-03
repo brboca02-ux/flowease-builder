@@ -138,11 +138,21 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
               Campos pendentes ({pending.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
-               {pending.map((f: string) => (
-                <Badge key={f} variant="secondary" className="text-xs">
-                  {FIELD_LABELS[f] || f}
-                </Badge>
-              ))}
+              {pending.map((f: string) => {
+                const isCritical = CRITICAL_FIELDS.includes(f);
+                return (
+                  <Badge 
+                    key={f} 
+                    variant={isCritical ? "default" : "secondary"} 
+                    className={cn(
+                      "text-[10px] py-0 h-5",
+                      isCritical ? "bg-amber-100 text-amber-700 hover:bg-amber-200 border-amber-200 shadow-none" : ""
+                    )}
+                  >
+                    {FIELD_LABELS[f] || f}
+                  </Badge>
+                );
+              })}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
               Você pode usar o app normalmente — complete depois quando quiser.
