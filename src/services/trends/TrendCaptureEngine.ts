@@ -100,20 +100,22 @@ export interface RankedTrend {
     return map;
   }
 
-   public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
-     const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
-     
-     const [news, social, gtrends] = await Promise.all([
-      this.fetchNews(),
-      this.fetchSocialSignals(),
-      this.fetchGoogleTrends()
-    ]);
+    public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
+      const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
+      const keywords = this.relevantKeywords;
 
-    const allTrends = [...news, ...social, ...gtrends];
-    const filtered = this.filterByRelevance(allTrends);
-    const unique = this.deduplicate(filtered);
+      const [news, social, gtrends, external] = await Promise.all([
+        this.fetchNews(),
+        this.fetchSocialSignals(),
+        this.fetchGoogleTrends(),
+        profile ? ExternalHypeManager.fetchAll(profile, keywords) : Promise.resolve([])
+      ]);
 
-    const ranked: RankedTrend[] = [];
+      const allTrends = [...news, ...social, ...gtrends, ...external];
+      const filtered = this.filterByRelevance(allTrends);
+      const unique = this.deduplicate(filtered);
+
+      const ranked: RankedTrend[] = [];
 
     unique.forEach((data, key) => {
       let score = 0;
