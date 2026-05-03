@@ -86,7 +86,8 @@ function OpsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(search.tab);
   const [data, setData] = useState<HealthData | null>(null);
-  const { data: contentProfile } = useContentProfile();
+   const { data: contentProfile } = useContentProfile();
+   const { refreshIsAdapted } = useAuth();
 
   useEffect(() => {
     getHealthDashboardData().then(setData).catch(console.error);
@@ -476,14 +477,15 @@ function ContentProfileSection() {
          fields_metadata: nextMetadata
        } as any);
  
-       await updateContent.mutateAsync({
-         ...updatedData,
-         fields_metadata: nextMetadata,
-         profile_completeness: completeness,
-         pending_fields: pendingFields,
-         is_adapted: isAdapted,
-         profile_status: isAdapted ? 'active' : 'pending_review',
-       });
+        await updateContent.mutateAsync({
+          ...updatedData,
+          fields_metadata: nextMetadata,
+          profile_completeness: completeness,
+          pending_fields: pendingFields,
+          is_adapted: isAdapted,
+          profile_status: isAdapted ? 'active' : 'pending_review',
+        });
+        refreshIsAdapted(isAdapted);
  
        if (changed) {
          toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
