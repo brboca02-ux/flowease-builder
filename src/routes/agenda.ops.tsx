@@ -30,8 +30,10 @@ import {
   Globe,
   Plus,
    Tag as LabelIcon,
-   Sparkles
-} from "lucide-react";
+   Sparkles,
+   Lock as LockIcon
+ } from "lucide-react";
+ import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -369,9 +371,11 @@ function GeneralSettingsSection() {
           />
           <p className="text-xs text-muted-foreground">Deixe vazio para usar o configurado no servidor.</p>
         </div>
-        <Button onClick={saveProfile} disabled={updateProfile.isPending} className="w-full">
-          Salvar preferências
-        </Button>
+         <AccessControl mode="disable">
+           <Button onClick={saveProfile} disabled={updateProfile.isPending} className="w-full">
+             Salvar preferências
+           </Button>
+         </AccessControl>
       </div>
     </Card>
   );
