@@ -545,11 +545,11 @@ function ApprovalCard({
               </Popover>
             </div>
 
-            {/* === Linha DSV Pain Injection === */}
-            <div className="rounded-lg border border-[#C9A227]/30 bg-gradient-to-r from-[#0A1F44]/5 via-[#C9A227]/5 to-[#0A1F44]/5 p-2">
-              <p className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0A1F44] dark:text-[#C9A227]">
+            {/* === Linha de refino para conversão === */}
+            <div className="rounded-lg border border-border bg-muted/40 p-2">
+              <p className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
                 <Flame className="size-3 text-rose-600" />
-                Refinar para conversão (DSV Pain Injection)
+                Refinar para conversão
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {PAIN_HINTS.map(({ hint, label, Icon, tone }) => {
