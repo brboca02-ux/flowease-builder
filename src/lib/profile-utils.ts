@@ -112,24 +112,29 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
   * Generates a stable context fingerprint for cache invalidation.
   * Focuses on semantic fields that impact ranking and personalization.
   */
- export function getProfileFingerprint(profile: Partial<ContentProfile> | null | undefined): string {
-   if (!profile) return "anonymous";
-   
-   // Only include fields that actually change the logic of Trends/Templates
-   const fields = [
-     profile.niche,
-     profile.core_offer,
-     profile.target_audience,
-     profile.communication_tone,
-     profile.is_adapted,
-     // Using a hash-like string of confirmed critical fields
-     (profile.confirmed_fields || [])
-       .filter(f => CRITICAL_FIELDS.includes(f))
-       .sort()
-       .join(","),
-     // Timestamp ensures freshness but only if real changes happened
-     profile.updated_at
-   ];
-   
-   return fields.map(f => String(f || "")).join("|");
- }
+  /**
+   * Generates a unique context fingerprint for a user profile.
+   * This is used as the single source of truth for caching and reranking
+   * in personalized modules like Trends and Templates.
+   */
+  export function getProfileFingerprint(profile: Partial<ContentProfile> | null | undefined): string {
+    if (!profile) return "anonymous-v1";
+    
+    // All semantic fields that impact ranking and personalization logic
+    const fingerprintParts = [
+      profile.niche || "",
+      profile.core_offer || profile.main_offer || "",
+      profile.target_audience || "",
+      profile.communication_tone || "",
+      profile.is_adapted ? "adapted" : "partial",
+      // Status of confirmed fields is critical for matching precision
+      (profile.confirmed_fields || [])
+        .filter(f => CRITICAL_FIELDS.includes(f))
+        .sort()
+        .join(","),
+      // Use updated_at to force refresh when profile is saved
+      profile.updated_at || ""
+    ];
+    
+    return `v1-${fingerprintParts.join("|")}`;
+  }

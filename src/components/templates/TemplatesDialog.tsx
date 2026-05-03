@@ -1,12 +1,13 @@
  import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
- import { TEMPLATES, NICHE_MAPPING } from "./templateDefinitions";
+  import { TEMPLATES, NICHE_MAPPING, Template } from "./templateDefinitions";
  import { useWorkflowStore } from "@/store/workflowStore";
  import { useContentProfile } from "@/lib/agenda-api";
- import { ArrowRight, Clock, Star, Info } from "lucide-react";
+  import { ArrowRight, Clock, Star, Info, Target, AlertTriangle } from "lucide-react";
  import { toast } from "sonner";
  import { useMemo } from "react";
  import { Badge } from "@/components/ui/badge";
  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  import { getProfileFingerprint } from "@/lib/profile-utils";
 
 interface Props {
   open: boolean;
@@ -17,29 +18,63 @@ interface Props {
    const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
    const { data: profile } = useContentProfile();
  
-   const rankedTemplates = useMemo(() => {
-     if (!profile) return TEMPLATES.map(t => ({ ...t, matchScore: 0 }));
- 
-     const userNiche = (profile.niche || "").toLowerCase();
-     const relevantTags = NICHE_MAPPING[userNiche] || [];
-     
-     return TEMPLATES.map(tpl => {
-       let score = 0;
-       if (relevantTags.some(tag => tpl.niche_tags?.includes(tag))) score += 50;
-       if (tpl.niche_tags?.some(tag => userNiche.includes(tag))) score += 30;
-       
-       return { ...tpl, matchScore: score };
-     }).sort((a, b) => b.matchScore - a.matchScore);
-   }, [profile]);
+    const fingerprint = getProfileFingerprint(profile);
+
+    const { rankedTemplates, isAdapted } = useMemo(() => {
+      if (!profile) return { rankedTemplates: TEMPLATES.map(t => ({ ...t, matchScore: 0 })), isAdapted: false };
+
+      const userNiche = (profile.niche || "").toLowerCase();
+      const userOffer = (profile.core_offer || profile.main_offer || "").toLowerCase();
+      const relevantTags = NICHE_MAPPING[userNiche] || [];
+      const isProfileAdapted = profile.is_adapted;
+      
+      const ranked = TEMPLATES.map(tpl => {
+        let score = 0;
+        const tplTags = tpl.niche_tags || [];
+        const tplTitle = tpl.title.toLowerCase();
+        const tplDesc = tpl.description.toLowerCase();
+
+        // Match 1: Direct Niche Mapping (High weight)
+        if (relevantTags.some(tag => tplTags.includes(tag))) score += 60;
+        
+        // Match 2: Textual Niche Match
+        if (userNiche && (tplTitle.includes(userNiche) || tplDesc.includes(userNiche))) score += 20;
+
+        // Match 3: Offer Textual Match
+        if (userOffer && (tplTitle.includes(userOffer) || tplDesc.includes(userOffer))) score += 20;
+
+        // Penalty: If adapted and NO match, demote heavily
+        if (isProfileAdapted && score === 0) score = -50;
+        
+        return { ...tpl, matchScore: score };
+      })
+      .filter(tpl => !isProfileAdapted || tpl.matchScore > -10) // Hide irrelevant templates for adapted profiles
+      .sort((a, b) => b.matchScore - a.matchScore);
+
+      return { rankedTemplates: ranked, isAdapted: isProfileAdapted };
+    }, [fingerprint]); // Depends on the fingerprint for immediate reranking
  
    return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!max-w-6xl h-[80vh] overflow-y-auto p-0">
         <DialogHeader className="border-b p-6 pb-4">
-          <DialogTitle className="text-2xl font-bold">Galeria de Modelos Quick Start</DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            Escolha um fluxo pré-montado e comece a automatizar em minutos.
-          </p>
+          <div className="flex items-center justify-between pr-8">
+            <div>
+              <DialogTitle className="text-2xl font-bold">Galeria de Modelos Quick Start</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                Modelos otimizados e ranqueados para seu perfil.
+              </p>
+            </div>
+            {isAdapted ? (
+              <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 gap-1.5 h-7">
+                <Target className="size-3.5" /> PERFIL ADAPTADO
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 gap-1.5 h-7">
+                <AlertTriangle className="size-3.5" /> PERFIL INCOMPLETO
+              </Badge>
+            )}
+          </div>
         </DialogHeader>
          <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
            {rankedTemplates.map((tpl) => (
