@@ -299,7 +299,10 @@ const opsSearchSchema = z.object({
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                <ContentProfileSection />
+                 <ContentProfileSection 
+                   onSuccess={() => setShowSuccess(true)} 
+                   redirect={search.redirect}
+                 />
               </div>
             </TabsContent>
 
@@ -387,8 +390,9 @@ function GeneralSettingsSection() {
   );
 }
 
- function ContentProfileSection() {
+ function ContentProfileSection({ onSuccess, redirect }: { onSuccess: () => void, redirect?: string }) {
    const { data: contentProfile } = useContentProfile();
+   const navigate = useNavigate();
    const { refreshIsAdapted } = useAuth();
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
@@ -505,13 +509,13 @@ function GeneralSettingsSection() {
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
-           if (search.redirect && isSafePath(search.redirect)) {
+           if (redirect && isSafePath(redirect)) {
              toast.success("Cadastro concluído! Redirecionando...");
              setTimeout(() => {
-               void navigate({ to: search.redirect as any });
+               void navigate({ to: redirect as any });
              }, 1500);
            } else {
-             setShowSuccess(true);
+             onSuccess();
            }
          }
  
