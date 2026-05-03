@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Sparkles, Loader2, X, Wand2 } from "lucide-react";
+ import { Sparkles, Loader2, X, Wand2, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkflowStore, type AppNode, type AppNodeType } from "@/store/workflowStore";
@@ -82,19 +83,21 @@ export function AICopilotPanel() {
     }
   };
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="absolute right-4 top-4 z-30 flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/30 transition-all hover:scale-105 hover:shadow-violet-500/50"
-        title="Gerar workflow com IA"
-      >
-        <Sparkles className="size-4" />
-        IA Co-Pilot
-      </button>
-    );
-  }
+   if (!open) {
+     return (
+       <AccessControl mode="disable" className="absolute right-4 top-4 z-30">
+         <button
+           type="button"
+           onClick={() => setOpen(true)}
+           className="flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/30 transition-all hover:scale-105 hover:shadow-violet-500/50"
+           title="Gerar workflow com IA"
+         >
+           <Sparkles className="size-4" />
+           IA Co-Pilot
+         </button>
+       </AccessControl>
+     );
+   }
 
   return (
     <div className="absolute right-4 top-4 z-30 w-[380px] rounded-xl border border-violet-200 bg-white shadow-2xl shadow-violet-500/20">
