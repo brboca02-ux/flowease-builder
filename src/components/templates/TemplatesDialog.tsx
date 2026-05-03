@@ -1,18 +1,38 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TEMPLATES } from "./templateDefinitions";
-import { useWorkflowStore } from "@/store/workflowStore";
-import { ArrowRight, Clock } from "lucide-react";
-import { toast } from "sonner";
+ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+ import { TEMPLATES, NICHE_MAPPING } from "./templateDefinitions";
+ import { useWorkflowStore } from "@/store/workflowStore";
+ import { useContentProfile } from "@/lib/agenda-api";
+ import { ArrowRight, Clock, Star, Info } from "lucide-react";
+ import { toast } from "sonner";
+ import { useMemo } from "react";
+ import { Badge } from "@/components/ui/badge";
+ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }
 
-export function TemplatesDialog({ open, onOpenChange }: Props) {
-  const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
-
-  return (
+ export function TemplatesDialog({ open, onOpenChange }: Props) {
+   const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
+   const { data: profile } = useContentProfile();
+ 
+   const rankedTemplates = useMemo(() => {
+     if (!profile) return TEMPLATES.map(t => ({ ...t, matchScore: 0 }));
+ 
+     const userNiche = (profile.niche || "").toLowerCase();
+     const relevantTags = NICHE_MAPPING[userNiche] || [];
+     
+     return TEMPLATES.map(tpl => {
+       let score = 0;
+       if (relevantTags.some(tag => tpl.niche_tags?.includes(tag))) score += 50;
+       if (tpl.niche_tags?.some(tag => userNiche.includes(tag))) score += 30;
+       
+       return { ...tpl, matchScore: score };
+     }).sort((a, b) => b.matchScore - a.matchScore);
+   }, [profile]);
+ 
+   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!max-w-6xl h-[80vh] overflow-y-auto p-0">
         <DialogHeader className="border-b p-6 pb-4">
@@ -21,8 +41,8 @@ export function TemplatesDialog({ open, onOpenChange }: Props) {
             Escolha um fluxo pré-montado e comece a automatizar em minutos.
           </p>
         </DialogHeader>
-        <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
-          {TEMPLATES.map((tpl) => (
+         <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
+           {rankedTemplates.map((tpl) => (
             <button
               key={tpl.id}
               type="button"
