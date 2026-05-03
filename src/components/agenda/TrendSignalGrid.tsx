@@ -30,18 +30,27 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
    const handleRefresh = async () => {
      try {
        const result = await refetch();
-       setLastUpdated(new Date());
        
-       const currentDataStr = JSON.stringify(result.data || []);
-       if (currentDataStr === prevSignalsRef.current) {
-         toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
-       } else {
-         toast.success("Sinais atualizados com sucesso");
-         prevSignalsRef.current = currentDataStr;
+       // Only proceed if the refetch was successful (React Query result)
+       if (result.status === 'success' || result.data) {
+         setLastUpdated(new Date());
+         
+         const currentDataStr = JSON.stringify(result.data || []);
+         const hasChanged = currentDataStr !== prevSignalsRef.current;
+         
+         if (!hasChanged && prevSignalsRef.current !== "") {
+           toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
+         } else if (hasChanged) {
+           toast.success("Sinais atualizados com sucesso");
+           prevSignalsRef.current = currentDataStr;
+           setPage(1); // Reset pagination on real update
+         }
+       } else if (result.isError) {
+         throw result.error;
        }
      } catch (error) {
        console.error("[TrendSignalGrid] Erro ao atualizar:", error);
-       toast.error("Não foi possível atualizar os sinais agora. Tente novamente.");
+       toast.error("Não foi possível atualizar os sinais agora. Verifique sua conexão e tente novamente.");
      }
    };
  
