@@ -91,9 +91,10 @@ export interface ViralAnalysis {
           
           if (isNicheConfirmed) matchScore += 10;
           
-          // Penalize news outside niche for confirmed profiles
-          if (profile.is_adapted && matchScore < 30) {
-            finalScore -= 110; // Force non-relevant news to bottom
+          // Penalize news outside niche for confirmed profiles, unless it has high urgency/pain markers
+          const hasUrgency = this.urgencyKeywords.some(kw => fullText.includes(kw));
+          if (profile.is_adapted && matchScore < 25 && !hasUrgency) {
+            finalScore -= 120; // Force non-relevant news to bottom
           }
         }
       

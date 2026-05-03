@@ -211,12 +211,23 @@ export function TrendScraper() {
     }
     
     // Deterministic Scrape (NO AI)
+    const targetUrl = url.trim();
+    if (!targetUrl.startsWith('http')) {
+      toast.error("URL deve começar com http:// ou https://");
+      return;
+    }
+
     try {
-      await deterministicScrape(url.trim());
-      toast.success("Dados extraídos com sucesso!");
+      const res = await deterministicScrape(targetUrl);
+      // Check if the result was actually successful (the hook might return success: false in the data)
+      if (res && (res as any).success === false) {
+        toast.error((res as any).userMessage || "Falha na extração automática.");
+      } else {
+        toast.success("Dados extraídos com sucesso!");
+      }
     } catch (e) {
-      // O erro é tratado pelo hook, mas mostramos o toast
-      toast.error("Falha na extração automática. Tente o modo manual.");
+      // Fallback toast for network/unexpected errors
+      toast.error("Erro técnico na extração. Tente o modo manual.");
     }
   }
 

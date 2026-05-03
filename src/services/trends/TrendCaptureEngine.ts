@@ -132,7 +132,7 @@ export interface RankedTrend {
   
         const lowerTerm = key.toLowerCase();
       // Base score now highly dependent on niche coverage to avoid tax/legal bias for everyone
-      const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"];
+      const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto", "fraude", "golpe", "alerta", "urgente"];
       const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
       
       if (hasGlobalUrgency) score += 12; // Adjusted global weight
@@ -172,9 +172,15 @@ export interface RankedTrend {
           // 6. Bonus for high confidence profile (Confirmed fields)
           if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
           
-          // 7. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
-          if (profile.is_adapted && matchScore < 35) {
-            score -= 100; // Aggressive noise filter
+          // 7. Strict niche enforcement: if profile is adapted and match is weak, demote heavily.
+          // Only demote if it's NOT a high urgency global signal (like an alert).
+          if (profile.is_adapted && matchScore < 30 && !hasGlobalUrgency) {
+            score -= 120; // Aggressive noise filter
+          }
+          
+          // 8. Global Signal Protection: high urgency signals shouldn't be totally hidden but can be lower ranked.
+          if (hasGlobalUrgency && matchScore < 20) {
+            score += 5; // Slight boost to keep visible as "Generic Market Signal"
           }
         }
 
