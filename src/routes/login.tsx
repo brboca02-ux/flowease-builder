@@ -439,9 +439,21 @@ function LoginPage() {
                if (busy) return;
                setBusy(true);
                try {
-                 const { error } = await supabase.auth.signInAnonymously();
+                 console.log("[Login:Visitor] Attempting anonymous sign-in...");
+                 const { data, error } = await supabase.auth.signInAnonymously();
                  if (error) throw error;
+                 
+                 if (data?.session?.user) {
+                   console.log("[Login:Visitor] Success, checking redirect...");
+                   let target = isSafePath(search.redirect) ? String(search.redirect) : "/agenda";
+                   
+                   void navigate({ to: target as any, replace: true }).catch(err => {
+                     console.warn("[Login:Visitor] Navigation catch:", err);
+                     window.location.href = String(target);
+                   });
+                 }
                } catch (err) {
+                 console.error("[Login:Visitor] Error:", err);
                  toast.error("Não foi possível entrar como visitante.");
                  setBusy(false);
                }
