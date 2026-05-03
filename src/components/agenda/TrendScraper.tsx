@@ -174,27 +174,24 @@ export function TrendScraper() {
   );
 
   function handleQuickSearch(provider: "google" | "instagram" | "linkedin" | "facebook") {
-    const tags = keywordsAlvo.slice(0, 3).join(", ");
+    const tags = keywordsAlvo.length > 0 ? keywordsAlvo.slice(0, 3).join(", ") : "Marketing Digital";
     let query = "";
     
     switch (provider) {
       case "google":
         query = `${tags} WhatsApp Instagram site oficial contato`;
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
         break;
       case "instagram":
         query = `${tags} site:instagram.com`;
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
         break;
       case "linkedin":
         query = `${tags} site:linkedin.com`;
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
         break;
       case "facebook":
         query = `${tags} site:facebook.com`;
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
         break;
     }
+    window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
     toast.info("Pesquisa aberta em nova aba. Copie a URL desejada e cole abaixo.");
   }
 
@@ -211,12 +208,23 @@ export function TrendScraper() {
     }
     
     // Deterministic Scrape (NO AI)
+    const targetUrl = url.trim();
+    if (!targetUrl.startsWith('http')) {
+      toast.error("URL deve começar com http:// ou https://");
+      return;
+    }
+
     try {
-      await deterministicScrape(url.trim());
-      toast.success("Dados extraídos com sucesso!");
+      const res = await deterministicScrape(targetUrl);
+      // Check if the result was actually successful (the hook might return success: false in the data)
+      if (res && (res as any).success === false) {
+        toast.error((res as any).userMessage || "Falha na extração automática.");
+      } else {
+        toast.success("Dados extraídos com sucesso!");
+      }
     } catch (e) {
-      // O erro é tratado pelo hook, mas mostramos o toast
-      toast.error("Falha na extração automática. Tente o modo manual.");
+      // Fallback toast for network/unexpected errors
+      toast.error("Erro técnico na extração. Tente o modo manual.");
     }
   }
 
@@ -304,16 +312,16 @@ export function TrendScraper() {
             <Radio className="size-4 text-primary animate-pulse" />
             <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Presença Digital</h3>
           </div>
-          {!url && !isRunning && (
-             <div className="flex items-center gap-1.5">
-               <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary"
-                onClick={() => handleQuickSearch("google")}
-               >
-                 <Search className="size-3" /> Buscar no Google
-               </Button>
+      {!url && !isRunning && (
+         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+           <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-7 text-[10px] gap-1 text-muted-foreground hover:text-primary whitespace-nowrap"
+            onClick={() => handleQuickSearch("google")}
+           >
+             <Search className="size-3" /> Buscar no Google
+           </Button>
                <Button 
                 variant="ghost" 
                 size="sm" 
