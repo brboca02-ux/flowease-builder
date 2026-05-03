@@ -46,8 +46,10 @@ import {
   Lock,
   Undo2,
   Clock,
-  Zap,
-} from "lucide-react";
+   Zap,
+   Lock as LockIcon
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
 import {
@@ -972,75 +974,88 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 />
               </div>
               
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleEditCopy}
-                disabled={submitting || editing || isFrozen}
-                className="w-full border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-              >
-                <PencilLine className="mr-1.5 size-3.5" /> Editar Texto
-              </Button>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRegenerate(false)}
-                  disabled={submitting || !canRegenerate || countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]}
-                  className="border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100 relative overflow-hidden"
-                >
-                  <RefreshCw className={`mr-1.5 size-3.5 ${submitting || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`] ? 'animate-spin' : ''}`} />
-                  {countdown > 0 ? `IA (${countdown}s)` : 'Regenerar IA'}
-                  {(countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]) && (
-                    <div 
-                      className="absolute bottom-0 left-0 h-0.5 bg-violet-500 transition-all duration-1000"
-                      style={{ width: countdown > 0 ? `${(countdown / 60) * 100}%` : '100%' }}
-                    />
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRegenerate(true)}
-                  disabled={submitting || !canRegenerate}
-                  className="border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
-                >
-                  <Zap className="mr-1.5 size-3.5" /> Usar Local
-                </Button>
-              </div>
+               <AccessControl mode="disable">
+                 <Button
+                   variant="outline"
+                   size="sm"
+                   onClick={handleEditCopy}
+                   disabled={submitting || editing || isFrozen}
+                   className="w-full border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                 >
+                   <PencilLine className="mr-1.5 size-3.5" /> Editar Texto
+                 </Button>
+               </AccessControl>
+               <div className="grid grid-cols-2 gap-2">
+                 <AccessControl mode="disable">
+                   <Button
+                     variant="outline"
+                     size="sm"
+                     onClick={() => handleRegenerate(false)}
+                     disabled={submitting || !canRegenerate || countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]}
+                     className="w-full border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 hover:text-violet-100 relative overflow-hidden"
+                   >
+                     <RefreshCw className={`mr-1.5 size-3.5 ${submitting || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`] ? 'animate-spin' : ''}`} />
+                     {countdown > 0 ? `IA (${countdown}s)` : 'Regenerar IA'}
+                     {(countdown > 0 || useRevisaoHumanaStore.getState().isRegeneratingByBlockId[`full-${current.id}`]) && (
+                       <div 
+                         className="absolute bottom-0 left-0 h-0.5 bg-violet-500 transition-all duration-1000"
+                         style={{ width: countdown > 0 ? `${(countdown / 60) * 100}%` : '100%' }}
+                       />
+                     )}
+                   </Button>
+                 </AccessControl>
+                 <AccessControl mode="disable">
+                   <Button
+                     variant="outline"
+                     size="sm"
+                     onClick={() => handleRegenerate(true)}
+                     disabled={submitting || !canRegenerate}
+                     className="w-full border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
+                   >
+                     <Zap className="mr-1.5 size-3.5" /> Usar Local
+                   </Button>
+                 </AccessControl>
+               </div>
             </div>
           )}
-          <div className={isScheduled ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
-            {!isScheduled && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleReject}
-                disabled={submitting || isFrozen}
-                className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
-              >
-                <Trash2 className="mr-1.5 size-3.5" /> Rejeitar
-              </Button>
-            )}
-            <Button
-              size="sm"
-              onClick={isScheduled ? onClose : handleApprove}
-              disabled={!isScheduled && (submitting || !validation.ok || isFrozen)}
-              className={
-                isScheduled
-                  ? "bg-sky-500/80 font-bold text-white hover:bg-sky-500"
-                  : "bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
-              }
-            >
-              {isScheduled ? (
-                <>Fechar</>
-              ) : (
-                <>
-                  <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
-                </>
-              )}
-            </Button>
-          </div>
+           <div className={isScheduled ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+             {!isScheduled && (
+               <AccessControl mode="disable">
+                 <Button
+                   variant="outline"
+                   size="sm"
+                   onClick={handleReject}
+                   disabled={submitting || isFrozen}
+                   className="w-full border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
+                 >
+                   <Trash2 className="mr-1.5 size-3.5" /> Rejeitar
+                 </Button>
+               </AccessControl>
+             )}
+             <AccessControl mode={isScheduled ? "hide" : "disable"}>
+               <Button
+                 size="sm"
+                 onClick={isScheduled ? onClose : handleApprove}
+                 disabled={!isScheduled && (submitting || !validation.ok || isFrozen)}
+                 className={
+                   isScheduled
+                     ? "w-full bg-sky-500/80 font-bold text-white hover:bg-sky-500"
+                     : "w-full bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
+                 }
+               >
+                 {isScheduled ? (
+                   <>Fechar</>
+                 ) : (
+                   <>
+                     <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
+                   </>
+                 )}
+               </Button>
+             </AccessControl>
+             {isScheduled && (
+               <Button size="sm" onClick={onClose} className="w-full bg-sky-500 font-bold">Fechar</Button>
+             )}
+           </div>
         </div>
       </SheetContent>
     </Sheet>
