@@ -119,12 +119,16 @@ export function ViralNewsPanel() {
           <h3 className="text-lg font-bold tracking-tight">Viral Detector</h3>
         </div>
         <div className="flex items-center gap-3">
-          {(!profile?.is_adapted) && (
+          {profile?.is_adapted ? (
+            <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 h-6">
+              <Target className="size-3" /> PERFIL ADAPTADO
+            </Badge>
+          ) : (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger>
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1">
-                    <AlertCircle className="size-3" /> Diagnósticos Genéricos
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 h-6">
+                    <AlertCircle className="size-3" /> PERFIL INCOMPLETO
                   </Badge>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
@@ -133,7 +137,7 @@ export function ViralNewsPanel() {
               </Tooltip>
             </TooltipProvider>
           )}
-          <Badge variant="outline" className="font-mono text-[10px] uppercase hidden sm:flex">
+          <Badge variant="outline" className="font-mono text-[10px] uppercase hidden sm:flex h-6">
             Live Analysis
           </Badge>
         </div>

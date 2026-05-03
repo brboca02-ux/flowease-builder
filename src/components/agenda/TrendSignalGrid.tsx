@@ -128,30 +128,41 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
               </Tooltip>
             </TooltipProvider>
           )}
-           <div className="flex flex-col items-end gap-1">
-             <button 
-               onClick={handleRefresh}
-               disabled={isRefetching}
-               className={cn(
-                 "text-[10px] font-bold uppercase flex items-center gap-1.5 px-2 py-1 rounded-md transition-all",
-                 isRefetching 
-                   ? "text-indigo-400 bg-indigo-50 animate-pulse cursor-not-allowed" 
-                   : "text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50"
-               )}
-             >
-               {isRefetching ? (
-                 <Loader2 className="size-3 animate-spin" />
-               ) : (
-                 <RefreshCw className="size-3" />
-               )}
-               {isRefetching ? "Buscando novos sinais..." : "Atualizar"}
-             </button>
-             {lastUpdated && (
-               <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
-                 Última atualização: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-               </span>
-             )}
-           </div>
+               <div className="flex flex-col items-end gap-1">
+                 <div className="flex items-center gap-2">
+                   {profile?.is_adapted ? (
+                     <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 h-6">
+                       <Target className="size-3" /> PERFIL ADAPTADO
+                     </Badge>
+                   ) : (
+                     <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 h-6">
+                       <AlertCircle className="size-3" /> PERFIL INCOMPLETO
+                     </Badge>
+                   )}
+                   <button 
+                     onClick={handleRefresh}
+                     disabled={isRefetching}
+                     className={cn(
+                       "text-[10px] font-bold uppercase flex items-center gap-1.5 px-2 py-1 rounded-md transition-all",
+                       isRefetching 
+                         ? "text-indigo-400 bg-indigo-50 animate-pulse cursor-not-allowed" 
+                         : "text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50"
+                     )}
+                   >
+                     {isRefetching ? (
+                       <Loader2 className="size-3 animate-spin" />
+                     ) : (
+                       <RefreshCw className="size-3" />
+                     )}
+                     {isRefetching ? "Buscando..." : "Atualizar"}
+                   </button>
+                 </div>
+                 {lastUpdated && (
+                   <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
+                     Última atualização: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                   </span>
+                 )}
+               </div>
         </div>
       </div>
 
