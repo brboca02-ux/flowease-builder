@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,6 +7,7 @@ import {
   useTrendItems,
   useConsumeTrend,
   useProfile,
+  useContentProfile,
   type TrendItem,
 } from "@/lib/agenda-api";
 import { TrendCard } from "./TrendCard";
@@ -26,6 +27,24 @@ const CHANNEL_TABS: { id: ChannelFilter; label: string }[] = [
 export function TrendHub() {
   const { data: trends, isLoading, refetch, isFetching } = useTrendItems();
   const { data: profile } = useProfile();
+  const { data: contentProfile, isFetching: isProfileFetching } = useContentProfile();
+  const [isReranking, setIsReranking] = useState(false);
+  const lastFingerprintRef = useRef<string>("");
+
+  const currentFingerprint = useMemo(() => {
+    return `${contentProfile?.niche || ""}|${contentProfile?.core_offer || ""}`;
+  }, [contentProfile?.niche, contentProfile?.core_offer]);
+
+  useEffect(() => {
+    if (contentProfile && lastFingerprintRef.current !== "" && lastFingerprintRef.current !== currentFingerprint) {
+      setIsReranking(true);
+      refetch().finally(() => {
+        setTimeout(() => setIsReranking(false), 800);
+      });
+    }
+    lastFingerprintRef.current = currentFingerprint;
+  }, [currentFingerprint, contentProfile, refetch]);
+
   const consume = useConsumeTrend();
 
   const [channel, setChannel] = useState<ChannelFilter>("all");
@@ -85,28 +104,45 @@ export function TrendHub() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <TrendingUp className="size-6 text-primary" />
-            Trend Hub
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Tendências capturadas pelo cérebro de inteligência. Ordenadas por potencial viral.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="gap-1.5"
-        >
-          <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
-          Atualizar
-        </Button>
-      </header>
+      <div className="flex flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+              <TrendingUp className="size-6 text-primary" />
+              Trend Hub
+            </h1>
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">
+                Tendências capturadas pelo cérebro de inteligência. Ordenadas por potencial viral.
+              </p>
+              {contentProfile?.niche && (
+                <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider">
+                  Feed ajustado para: {contentProfile.niche}
+                </p>
+              )}
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="gap-1.5"
+          >
+            <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
+            Atualizar
+          </Button>
+        </header>
+
+        {(isReranking || isProfileFetching) && (
+          <div className="flex items-center gap-2 bg-indigo-50/50 dark:bg-indigo-950/20 p-2.5 rounded-lg border border-indigo-100/50 animate-in fade-in duration-300">
+            <RefreshCw className="size-3 text-indigo-500 animate-spin" />
+            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+              Re-sincronizando tendências para seu novo nicho...
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-3">
@@ -180,42 +216,46 @@ export function TrendHub() {
         </span>
       </div>
 
-      {/* Grid */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-56 rounded-xl" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Sparkles className="size-10 text-muted-foreground/50" />
-          <div>
-            <p className="font-semibold">Nenhuma tendência capturada ainda.</p>
-            <p className="text-sm text-muted-foreground">
-              {trends?.length === 0
-                ? "Configure o cenário de captura no Make.com para começar a receber notícias."
-                : "Nenhuma notícia bate com os filtros selecionados."}
-            </p>
+      <div className={cn(
+        "transition-all duration-300",
+        (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.3] scale-[0.99]" : "opacity-100"
+      )}>
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-56 rounded-xl" />
+            ))}
           </div>
-          {trends?.length === 0 && (
-            <Button asChild variant="outline" size="sm">
-              <button type="button">Configurar Captura de Sinais</button>
-            </Button>
-          )}
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((t) => (
-            <TrendCard
-              key={t.id}
-              trend={t}
-              makeConnected={makeConnected}
-              onTransform={handleTransform}
-            />
-          ))}
-        </div>
-      )}
+        ) : filtered.length === 0 ? (
+          <Card className="flex flex-col items-center gap-3 p-10 text-center">
+            <Sparkles className="size-10 text-muted-foreground/50" />
+            <div>
+              <p className="font-semibold">Nenhuma tendência capturada ainda.</p>
+              <p className="text-sm text-muted-foreground">
+                {trends?.length === 0
+                  ? "Configure o cenário de captura no Make.com para começar a receber notícias."
+                  : "Nenhuma notícia bate com os filtros selecionados."}
+              </p>
+            </div>
+            {trends?.length === 0 && (
+              <Button asChild variant="outline" size="sm">
+                <button type="button">Configurar Captura de Sinais</button>
+              </Button>
+            )}
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((t) => (
+              <TrendCard
+                key={t.id}
+                trend={t}
+                makeConnected={makeConnected}
+                onTransform={handleTransform}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
       <PostEditorPanel
         open={editorOpen}
