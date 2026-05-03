@@ -107,7 +107,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
    // Only include fields that actually change the logic of Trends/Templates
    const fields = [
      profile.niche,
-     profile.core_offer || profile.main_offer,
+     profile.core_offer,
      profile.target_audience,
      profile.communication_tone,
      profile.is_adapted,
