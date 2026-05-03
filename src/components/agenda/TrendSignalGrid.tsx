@@ -1,7 +1,7 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-  import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search } from "lucide-react";
+ import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search, Loader2 } from "lucide-react";
    const getImpactIcon = (level?: string) => {
      switch (level) {
        case 'financeiro': return <Landmark className="size-3 text-emerald-500" />;
@@ -15,14 +15,42 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useEffect, useRef } from "react";
+ import { useEffect, useRef, useState } from "react";
+ import { toast } from "sonner";
 
-export function TrendSignalGrid() {
-  const { data: signals, isLoading, refetch } = useTrendingTermSignals();
+ export function TrendSignalGrid() {
+   const { data: signals, isLoading, refetch, isRefetching } = useTrendingTermSignals();
   const { data: profile } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
-  const loggedSignals = useRef<Set<string>>(new Set());
+   const loggedSignals = useRef<Set<string>>(new Set());
+   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+   const prevSignalsRef = useRef<string>("");
+ 
+   const handleRefresh = async () => {
+     try {
+       const result = await refetch();
+       setLastUpdated(new Date());
+       
+       const currentDataStr = JSON.stringify(result.data || []);
+       if (currentDataStr === prevSignalsRef.current) {
+         toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
+       } else {
+         toast.success("Sinais atualizados com sucesso");
+         prevSignalsRef.current = currentDataStr;
+       }
+     } catch (error) {
+       console.error("[TrendSignalGrid] Erro ao atualizar:", error);
+       toast.error("Não foi possível atualizar os sinais agora. Tente novamente.");
+     }
+   };
+ 
+   useEffect(() => {
+     if (signals) {
+       prevSignalsRef.current = JSON.stringify(signals);
+       if (!lastUpdated) setLastUpdated(new Date());
+     }
+   }, [signals]);
 
   useEffect(() => {
     if (signals) {
@@ -81,12 +109,30 @@ export function TrendSignalGrid() {
               </Tooltip>
             </TooltipProvider>
           )}
-          <button 
-            onClick={() => void refetch()}
-            className="text-[10px] font-bold uppercase text-muted-foreground hover:text-primary flex items-center gap-1"
-          >
-            <RefreshCw className="size-3" /> Atualizar
-          </button>
+           <div className="flex flex-col items-end gap-1">
+             <button 
+               onClick={handleRefresh}
+               disabled={isRefetching}
+               className={cn(
+                 "text-[10px] font-bold uppercase flex items-center gap-1.5 px-2 py-1 rounded-md transition-all",
+                 isRefetching 
+                   ? "text-indigo-400 bg-indigo-50 animate-pulse cursor-not-allowed" 
+                   : "text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50"
+               )}
+             >
+               {isRefetching ? (
+                 <Loader2 className="size-3 animate-spin" />
+               ) : (
+                 <RefreshCw className="size-3" />
+               )}
+               {isRefetching ? "Atualizando..." : "Atualizar"}
+             </button>
+             {lastUpdated && (
+               <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
+                 Última atualização: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+               </span>
+             )}
+           </div>
         </div>
       </div>
 
