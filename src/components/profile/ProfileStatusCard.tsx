@@ -106,19 +106,20 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
             <CardDescription className="flex items-center flex-wrap gap-1 mt-1">
               <span className="font-medium text-foreground">{profile.company_name || "Meu Negócio"}</span>
               <span className="text-muted-foreground">·</span>
-              {isAdapted && (
-                <Badge variant="default" className="bg-emerald-500 text-white border-0">
-                  Adaptado
-                </Badge>
-              )}
-              {!isAdapted && (
-                <Badge variant="outline" className="border-amber-200 text-amber-600 bg-amber-50">
-                  Pendente
-                </Badge>
-              )}
-              <Badge variant="secondary" className="text-[10px] uppercase tracking-wider opacity-70">
-                {profile.profile_source || "manual"}
-              </Badge>
+               {isAdapted ? (
+                 <Badge variant="default" className="bg-emerald-500 text-white border-0">
+                   Adaptado
+                 </Badge>
+               ) : (
+                 <Badge variant="outline" className="border-amber-200 text-amber-600 bg-amber-50">
+                   {profile.profile_source === 'bootstrap' ? 'Bootstrap' : 'Pendente'}
+                 </Badge>
+               )}
+               {profile.profile_source && profile.profile_source !== 'bootstrap' && (
+                 <Badge variant="secondary" className="text-[10px] uppercase tracking-wider opacity-70">
+                   {profile.profile_source}
+                 </Badge>
+               )}
             </CardDescription>
           </div>
           {onEdit && (

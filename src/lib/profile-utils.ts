@@ -70,11 +70,18 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       }
     });
 
-   // Profile is adapted only when ALL critical fields are confirmed and have values.
-   const isAdapted = CRITICAL_FIELDS.every(f => {
+   // Profile is adapted only when ALL critical fields are confirmed and have values,
+   // and it's NOT a bootstrap-only profile in its initial state.
+   const hasBootstrapSource = profile.profile_source === 'bootstrap';
+   const isInitialPending = profile.profile_status === 'pending_review';
+   
+   const allCriticalConfirmed = CRITICAL_FIELDS.every(f => {
      const val = profile[f as keyof ContentProfile];
      return confirmedFields.includes(f) && val && String(val).trim().length > 0;
    });
+
+   // If it's pure bootstrap and still pending_review, it CANNOT be adapted.
+   const isAdapted = allCriticalConfirmed && !(hasBootstrapSource && isInitialPending);
 
     return {
       completeness: Math.floor(Math.min(score, 100)),
