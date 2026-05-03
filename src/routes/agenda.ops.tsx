@@ -51,7 +51,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
-import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+ import { isSafePath } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -81,11 +83,12 @@ const opsSearchSchema = z.object({
    component: OpsPage,
  });
 
-function OpsPage() {
-  const search = useSearch({ from: "/agenda/ops" });
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(search.tab);
-  const [data, setData] = useState<HealthData | null>(null);
+ function OpsPage() {
+   const search = useSearch({ from: "/agenda/ops" });
+   const navigate = useNavigate();
+   const [activeTab, setActiveTab] = useState(search.tab);
+   const [showSuccess, setShowSuccess] = useState(search.success || false);
+   const [data, setData] = useState<HealthData | null>(null);
    const { data: contentProfile } = useContentProfile();
    const { refreshIsAdapted } = useAuth();
 
