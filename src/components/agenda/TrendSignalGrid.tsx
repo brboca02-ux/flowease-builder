@@ -87,9 +87,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+   const [page, setPage] = useState(1);
+   const ITEMS_PER_PAGE = 8;
+   
+   const paginatedSignals = useMemo(() => {
+     if (!signals) return [];
+     return signals.slice(0, page * ITEMS_PER_PAGE);
+   }, [signals, page]);
+ 
+   const hasMore = (signals?.length || 0) > paginatedSignals.length;
+ 
+   return (
+     <div className="space-y-6">
+       <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-5 text-indigo-500" />
           <h3 className="text-sm font-bold uppercase tracking-wider">Sinais de Hype (Real-time)</h3>
@@ -136,9 +146,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {signals?.map((signal, idx) => (
-          <Card key={idx} className="flex flex-col border-indigo-500/10 hover:border-indigo-500/30 transition-all group relative overflow-hidden bg-gradient-to-br from-white to-indigo-50/20 dark:from-slate-950 dark:to-indigo-950/10">
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+         {paginatedSignals.map((signal, idx) => (
+           <Card 
+             key={idx} 
+             className={cn(
+               "flex flex-col border-indigo-500/10 hover:border-indigo-500/40 transition-all group relative overflow-hidden bg-gradient-to-br from-white to-indigo-50/20 dark:from-slate-950 dark:to-indigo-950/10",
+               signal.matchScore && signal.matchScore > 80 && "ring-2 ring-indigo-500/20 border-indigo-500/30 shadow-lg shadow-indigo-500/5"
+             )}
+           >
             <div className="p-4 space-y-3 flex-1">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -336,7 +352,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
             </div>
           </Card>
         ))}
-      </div>
-    </div>
-  );
-}
+       </div>
+ 
+       {hasMore && (
+         <div className="flex justify-center pt-4">
+           <Button 
+             variant="outline" 
+             onClick={() => setPage(p => p + 1)}
+             className="text-xs font-bold uppercase gap-2 px-8 border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+           >
+             Ver mais sinais <ArrowRight className="size-3" />
+           </Button>
+         </div>
+       )}
+     </div>
+   );
+ }
