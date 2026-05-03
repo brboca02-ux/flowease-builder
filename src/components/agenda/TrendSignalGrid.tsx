@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
- import { useEffect, useRef, useState } from "react";
+ import { useEffect, useRef, useState, useMemo } from "react";
  import { toast } from "sonner";
 
  export function TrendSignalGrid() {
