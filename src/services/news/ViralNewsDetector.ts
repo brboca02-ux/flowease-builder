@@ -152,7 +152,7 @@ export interface ViralAnalysis {
      const bizName = profile?.company_name || "seu negócio";
      const offer = profile?.core_offer || "sua oferta";
       const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
  
      let currentProblem = "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.";

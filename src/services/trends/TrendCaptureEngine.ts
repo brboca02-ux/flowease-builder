@@ -217,7 +217,7 @@ export interface RankedTrend {
      const niche = profile?.niche || "seu nicho";
      const offer = profile?.core_offer || "sua oferta principal";
       const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
      
       let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";
