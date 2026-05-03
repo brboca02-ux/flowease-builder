@@ -301,7 +301,12 @@ const opsSearchSchema = z.object({
               </div>
             </TabsContent>
 
-            <TabsContent value="setup" className="m-0 focus-visible:ring-0">
+            <TabsContent value="setup" className="m-0 focus-visible:ring-0 space-y-6">
+              <ProfileStatusCard onEdit={() => {
+                const el = document.getElementById("content-profile-form");
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }} />
+              
               <ProfileConfirmationOverlay />
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -309,10 +314,12 @@ const opsSearchSchema = z.object({
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                 <ContentProfileSection 
-                   onSuccess={() => setShowSuccess(true)} 
-                   redirect={search.redirect}
-                 />
+                <div id="content-profile-form">
+                  <ContentProfileSection 
+                    onSuccess={() => setShowSuccess(true)} 
+                    redirect={search.redirect}
+                  />
+                </div>
               </div>
             </TabsContent>
 
