@@ -734,7 +734,9 @@ function ContentProfileSection() {
           <Label htmlFor="sig">Assinaturas</Label>
           <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
         </div>
-        <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
+         <AccessControl mode="disable">
+           <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
+         </AccessControl>
       </div>
       </Card>
      </div>
