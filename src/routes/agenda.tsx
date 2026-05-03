@@ -32,47 +32,9 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
   import { isSafePath } from "@/lib/utils";
  import { supabase } from "@/integrations/supabase/client";
  
- export const Route = createFileRoute("/agenda")({
-   beforeLoad: async ({ location, context }) => {
-     console.log("[Route:Agenda:beforeLoad] Path:", location.pathname);
-     const { queryClient } = context as any;
-     
-     // 1. Get user session
-     const { data: { user } } = await supabase.auth.getUser();
-     const session = !!user;
-     
-     // 2. Redirect to login if NO session AND not an anonymous user
-     // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
-     if (!user) {
-       console.log("[Route:Agenda:beforeLoad] No session found, redirecting to login");
-       throw redirect({
-         to: "/login",
-         search: {
-           redirect: `${location.pathname}${location.searchStr}${location.hash}`,
-         },
-       });
-     }
- 
-     // 3. If session exists and NOT anonymous, check if profile is validated
-     const userObj = user;
-     if (userObj && !userObj.is_anonymous) {
-       // Fetch profile from cache or DB
-       const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", userObj.id],
-         queryFn: async () => {
-           const { data } = await supabase
-             .from("user_content_profile")
-             .select("*")
-             .eq("user_id", userObj.id)
-             .maybeSingle();
-           return data;
-         },
-       });
- 
-       // Logic removed from beforeLoad to allow more flexible rendering within layout
-       // The reactive guard in AgendaLayout handles navigation for non-adapted users.
-     }
-   },
+  export const Route = createFileRoute("/agenda")({
+    // All /agenda routes are now accessible for viewing by anyone (Anonymous/Visitors or Incomplete users)
+    // AuthProvider ensures anonymous login if no session is present.
   head: () => ({
     meta: [
       { title: "Agenda Instagram — AutoFlow Academy" },
