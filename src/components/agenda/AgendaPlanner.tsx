@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+ import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
