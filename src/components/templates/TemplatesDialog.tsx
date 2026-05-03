@@ -1,18 +1,38 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TEMPLATES } from "./templateDefinitions";
-import { useWorkflowStore } from "@/store/workflowStore";
-import { ArrowRight, Clock } from "lucide-react";
-import { toast } from "sonner";
+ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+ import { TEMPLATES, NICHE_MAPPING } from "./templateDefinitions";
+ import { useWorkflowStore } from "@/store/workflowStore";
+ import { useContentProfile } from "@/lib/agenda-api";
+ import { ArrowRight, Clock, Star, Info } from "lucide-react";
+ import { toast } from "sonner";
+ import { useMemo } from "react";
+ import { Badge } from "@/components/ui/badge";
+ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }
 
-export function TemplatesDialog({ open, onOpenChange }: Props) {
-  const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
-
-  return (
+ export function TemplatesDialog({ open, onOpenChange }: Props) {
+   const loadTemplate = useWorkflowStore((s) => s.loadTemplate);
+   const { data: profile } = useContentProfile();
+ 
+   const rankedTemplates = useMemo(() => {
+     if (!profile) return TEMPLATES.map(t => ({ ...t, matchScore: 0 }));
+ 
+     const userNiche = (profile.niche || "").toLowerCase();
+     const relevantTags = NICHE_MAPPING[userNiche] || [];
+     
+     return TEMPLATES.map(tpl => {
+       let score = 0;
+       if (relevantTags.some(tag => tpl.niche_tags?.includes(tag))) score += 50;
+       if (tpl.niche_tags?.some(tag => userNiche.includes(tag))) score += 30;
+       
+       return { ...tpl, matchScore: score };
+     }).sort((a, b) => b.matchScore - a.matchScore);
+   }, [profile]);
+ 
+   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!max-w-6xl h-[80vh] overflow-y-auto p-0">
         <DialogHeader className="border-b p-6 pb-4">
@@ -21,8 +41,8 @@ export function TemplatesDialog({ open, onOpenChange }: Props) {
             Escolha um fluxo pré-montado e comece a automatizar em minutos.
           </p>
         </DialogHeader>
-        <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
-          {TEMPLATES.map((tpl) => (
+         <div className="grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-3">
+           {rankedTemplates.map((tpl) => (
             <button
               key={tpl.id}
               type="button"
@@ -33,9 +53,32 @@ export function TemplatesDialog({ open, onOpenChange }: Props) {
                   description: "Personalize os módulos no canvas.",
                 });
               }}
-              className="group relative flex flex-col rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
-            >
-              <div className="text-3xl">{tpl.emoji}</div>
+               className="group relative flex flex-col rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg overflow-hidden"
+             >
+               {tpl.matchScore >= 50 && (
+                 <div className="absolute top-0 right-0">
+                   <div className="bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1">
+                     <Star className="size-3 fill-current" /> RECOMENDADO
+                   </div>
+                 </div>
+               )}
+               <div className="flex items-center justify-between">
+                 <div className="text-3xl">{tpl.emoji}</div>
+                 {tpl.matchScore > 0 && (
+                   <TooltipProvider>
+                     <Tooltip>
+                       <TooltipTrigger>
+                         <Badge variant="outline" className="text-[9px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                           {tpl.matchScore}% MATCH
+                         </Badge>
+                       </TooltipTrigger>
+                       <TooltipContent className="text-[10px]">
+                         Este modelo é compatível com seu nicho de {profile?.niche}.
+                       </TooltipContent>
+                     </Tooltip>
+                   </TooltipProvider>
+                 )}
+               </div>
               <h3 className="mt-3 text-lg font-semibold text-foreground">{tpl.title}</h3>
               <p className="mt-1 flex-1 text-sm text-muted-foreground">{tpl.description}</p>
               <div className="mt-4 flex flex-wrap items-center gap-1.5">

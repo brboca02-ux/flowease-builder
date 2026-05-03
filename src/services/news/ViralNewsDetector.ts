@@ -89,7 +89,10 @@ export interface ViralAnalysis {
          
          if (isNicheConfirmed) matchScore += 10;
          
-         if (profile.is_adapted && matchScore < 30) finalScore -= 60;
+          // Penalize news outside niche for confirmed profiles
+          if (profile.is_adapted && matchScore < 20) {
+            finalScore -= 100; // Force non-relevant news to bottom
+          }
        }
       
        finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.6)));

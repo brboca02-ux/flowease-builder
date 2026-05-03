@@ -115,7 +115,11 @@ export interface RankedTrend {
       if (data.sources.has("social")) score += 25;
 
       const lowerTerm = key.toLowerCase();
-      if (["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"].some(w => lowerTerm.includes(w))) score += 20;
+      // Base score now highly dependent on niche coverage to avoid tax/legal bias for everyone
+      const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"];
+      const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
+      
+      if (hasGlobalUrgency) score += 10; // Reduced global weight
       if (sources.length > 1) score += 15;
 
       let matchScore = 0;
@@ -136,8 +140,10 @@ export interface RankedTrend {
          // Bonus for high confidence
          if (isNicheConfirmed) matchScore += 15;
          
-         // Penalty for weak context on adapted profiles
-         if (profile.is_adapted && matchScore < 35) score -= 50;
+          // Strict niche enforcement: if profile is adapted and match is weak, penalize heavily
+          if (profile.is_adapted && matchScore < 30) {
+            score -= 80; // Aggressive bias reduction
+          }
        }
 
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
