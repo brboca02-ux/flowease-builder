@@ -1,5 +1,7 @@
- import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
  import { Suspense, lazy, useState, useEffect } from "react";
+ import { z } from "zod";
+ import { fallback, zodValidator } from "@tanstack/zod-adapter";
   import { useAuth } from "@/lib/auth";
   import { useProfile } from "@/lib/agenda-api";
  import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -24,7 +26,12 @@ const WorkflowCanvas = lazy(() =>
  import { calculateCompleteness } from "@/lib/profile-utils";
  import { supabase } from "@/integrations/supabase/client";
  
+ const fluxosSearchSchema = z.object({
+   mode: z.enum(['new']).optional()
+ });
+ 
  export const Route = createFileRoute("/fluxos")({
+   validateSearch: zodValidator(fluxosSearchSchema),
    beforeLoad: async ({ location, context }) => {
      const { queryClient } = context as any;
      const { data: { user } } = await supabase.auth.getUser();
@@ -83,13 +90,21 @@ const WorkflowCanvas = lazy(() =>
 
    function FluxosEditor() {
      const { user, loading, isAnonymous, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+     const { mode } = useSearch({ from: '/fluxos' });
+     const newWorkflow = useWorkflowStore((s) => s.newWorkflow);
     const { data: profile, isLoading: isProfileLoading } = useProfile();
     const navigate = useNavigate();
     const [templatesOpen, setTemplatesOpen] = useState(false);
    const [dataStoreOpen, setDataStoreOpen] = useState(false);
  
-    // Reactive Guard: If profile becomes un-adapted
      useEffect(() => {
+       if (mode === 'new') {
+         newWorkflow();
+         toast.success("Novo workflow preparado");
+       }
+     }, [mode]);
+ 
+     // Reactive Guard: If profile becomes un-adapted
        // Visitors don't get redirected
        if (isAnonymous) return;
        
