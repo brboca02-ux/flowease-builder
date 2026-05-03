@@ -1,6 +1,7 @@
  import { supabase } from "@/integrations/supabase/client";
  import { ContentProfile } from "@/lib/profile-utils";
- import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+  import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+  import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
  export type TrendSource = "trends" | "news" | "social" | "youtube" | "reddit" | "wikimedia" | "stack_exchange";
  
