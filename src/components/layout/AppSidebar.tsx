@@ -1,4 +1,5 @@
-import { Plus, LayoutTemplate, Database, GripVertical } from "lucide-react";
+ import { Plus, LayoutTemplate, Database, GripVertical, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { Button } from "@/components/ui/button";
 import { NODE_REGISTRY, TRIGGERS, ACTIONS } from "@/components/workflow/nodes/nodeRegistry";
 import type { AppNodeType } from "@/store/workflowStore";
@@ -33,16 +34,18 @@ export function AppSidebar({ onOpenTemplates, onOpenDataStore }: Props) {
             <p className="text-[11px] font-medium text-muted-foreground">Academy</p>
           </div>
         </div>
-        <Button
-          className="mt-3 w-full bg-emerald-600 text-white hover:bg-emerald-700"
-          size="sm"
-          onClick={() => {
-            newWorkflow();
-            toast.success("Novo workflow criado");
-          }}
-        >
-          <Plus className="size-4" /> New Workflow
-        </Button>
+         <AccessControl mode="disable">
+           <Button
+             className="mt-3 w-full bg-emerald-600 text-white hover:bg-emerald-700"
+             size="sm"
+             onClick={() => {
+               newWorkflow();
+               toast.success("Novo workflow criado");
+             }}
+           >
+             <Plus className="size-4" /> New Workflow
+           </Button>
+         </AccessControl>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">
@@ -59,20 +62,21 @@ export function AppSidebar({ onOpenTemplates, onOpenDataStore }: Props) {
         </Section>
 
         <Section title="MODELOS">
-          {TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.id}
-              type="button"
-              onClick={() => {
-                loadTemplate(tpl.nodes, tpl.edges, tpl.title);
-                toast.success(`Template "${tpl.title}" carregado`);
-              }}
-              className="w-full rounded-md border border-sidebar-border bg-card p-2 text-left text-xs transition-colors hover:border-primary hover:bg-accent"
-            >
-              <span className="mr-1">{tpl.emoji}</span>
-              <span className="font-medium">{tpl.title}</span>
-            </button>
-          ))}
+           {TEMPLATES.map((tpl) => (
+             <AccessControl key={tpl.id} mode="disable">
+               <button
+                 type="button"
+                 onClick={() => {
+                   loadTemplate(tpl.nodes, tpl.edges, tpl.title);
+                   toast.success(`Template "${tpl.title}" carregado`);
+                 }}
+                 className="w-full rounded-md border border-sidebar-border bg-card p-2 text-left text-xs transition-colors hover:border-primary hover:bg-accent"
+               >
+                 <span className="mr-1">{tpl.emoji}</span>
+                 <span className="font-medium">{tpl.title}</span>
+               </button>
+             </AccessControl>
+           ))}
           <Button variant="outline" size="sm" className="mt-1 w-full" onClick={onOpenTemplates}>
             <LayoutTemplate className="size-4" /> Ver todos
           </Button>
