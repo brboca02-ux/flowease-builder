@@ -1,16 +1,26 @@
 import type { AppNode } from "@/store/workflowStore";
 import type { Edge } from "@xyflow/react";
 
-export interface Template {
-  id: string;
-  emoji: string;
-  title: string;
-  description: string;
-  setupTime: string;
-  flow: string[];
-  nodes: AppNode[];
-  edges: Edge[];
-}
+ export interface Template {
+   id: string;
+   emoji: string;
+   title: string;
+   description: string;
+   setupTime: string;
+   flow: string[];
+   nodes: AppNode[];
+   edges: Edge[];
+   niche_tags?: string[];
+ }
+ 
+ export const NICHE_MAPPING: Record<string, string[]> = {
+   "recuperacao de credito": ["debt_recovery", "finance"],
+   "direito bancario": ["judicial", "legal"],
+   "tributario": ["tax", "legal"],
+   "holding": ["asset_protection", "legal", "family"],
+   "marketing": ["social_media", "marketing"],
+   "educacao": ["education", "journalist"]
+ };
 
 export const TEMPLATES: Template[] = [
   {
