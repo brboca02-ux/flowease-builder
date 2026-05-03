@@ -28,12 +28,11 @@ export function ProfileCompletionCall() {
   useEffect(() => {
     if (isLoading || !contentProfile) return;
 
-    const { completeness, pendingFields } = calculateCompleteness(contentProfile);
-    const hasCriticalPending = pendingFields.some((f) => CRITICAL_FIELDS.includes(f));
-
-    // Condition: banner and modal ONLY if very incomplete (< 40) or critical fields pending
-    // If > 70, let the Dashboard card handle it.
-    const needsAttention = (contentProfile.profile_completeness ?? completeness) < 50 || hasCriticalPending;
+    const { completeness, pendingFields, isAdapted } = calculateCompleteness(contentProfile);
+    
+    // Banner and modal are shown only if profile is not adapted (meaning missing critical confirmations)
+    // or if the completeness score is very low.
+    const needsAttention = !isAdapted || completeness < 50;
 
     if (!needsAttention) {
       setShowBanner(false);
