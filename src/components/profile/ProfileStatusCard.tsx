@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
  import { useAuth } from "@/lib/auth";
- import { calculateCompleteness } from "@/lib/profile-utils";
+import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
