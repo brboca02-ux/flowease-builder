@@ -87,15 +87,19 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   const isComplete = isAdapted && completeness >= 95;
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className={cn(
+      "overflow-hidden transition-all duration-300",
+      isComplete ? "border-emerald-500/30 shadow-emerald-500/5" : "border-amber-500/30 shadow-amber-500/5"
+    )}>
+      <div className={cn("h-1.5 w-full", isComplete ? "bg-emerald-500" : "bg-amber-500")} />
+      <CardHeader className="pb-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-xl font-black tracking-tight">
               {isComplete ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                <CheckCircle2 className="h-6 w-6 text-emerald-500" />
               ) : (
-                <AlertCircle className="h-5 w-5 text-amber-500" />
+                <AlertCircle className="h-6 w-6 text-amber-500 animate-pulse" />
               )}
               Status do Perfil
             </CardTitle>
