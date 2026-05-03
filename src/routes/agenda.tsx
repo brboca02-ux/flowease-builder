@@ -32,47 +32,9 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
   import { isSafePath } from "@/lib/utils";
  import { supabase } from "@/integrations/supabase/client";
  
- export const Route = createFileRoute("/agenda")({
-   beforeLoad: async ({ location, context }) => {
-     console.log("[Route:Agenda:beforeLoad] Path:", location.pathname);
-     const { queryClient } = context as any;
-     
-     // 1. Get user session
-     const { data: { user } } = await supabase.auth.getUser();
-     const session = !!user;
-     
-     // 2. Redirect to login if NO session AND not an anonymous user
-     // (Anonymous sign-in happens in AuthProvider, but here we enforce protection)
-     if (!user) {
-       console.log("[Route:Agenda:beforeLoad] No session found, redirecting to login");
-       throw redirect({
-         to: "/login",
-         search: {
-           redirect: `${location.pathname}${location.searchStr}${location.hash}`,
-         },
-       });
-     }
- 
-     // 3. If session exists and NOT anonymous, check if profile is validated
-     const userObj = user;
-     if (userObj && !userObj.is_anonymous) {
-       // Fetch profile from cache or DB
-       const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", userObj.id],
-         queryFn: async () => {
-           const { data } = await supabase
-             .from("user_content_profile")
-             .select("*")
-             .eq("user_id", userObj.id)
-             .maybeSingle();
-           return data;
-         },
-       });
- 
-       // Logic removed from beforeLoad to allow more flexible rendering within layout
-       // The reactive guard in AgendaLayout handles navigation for non-adapted users.
-     }
-   },
+  export const Route = createFileRoute("/agenda")({
+    // All /agenda routes are now accessible for viewing by anyone (Anonymous/Visitors or Incomplete users)
+    // AuthProvider ensures anonymous login if no session is present.
   head: () => ({
     meta: [
       { title: "Agenda Instagram — AutoFlow Academy" },
@@ -121,26 +83,10 @@ const WORLDS = [
      const location = useLocation();
      const { data: profile, isLoading: isProfileLoading } = useProfile();
    
-      // Reactive Guard: If profile becomes un-adapted while browsing restricted sub-routes
-      useEffect(() => {
-        // Allow visitors to explore
-        if (isAnonymous) return;
-        
-        if (!user || isProfileLoading || !profile) return;
-        
-        const { isAdapted } = calculateCompleteness(profile);
-        const isSetupPage = location.pathname.startsWith('/agenda/ops');
-        
-        // If incomplete, only allow /agenda and /agenda/ops
-        const isAllowedForIncomplete = location.pathname === '/agenda' || location.pathname.startsWith('/agenda/ops');
-        
-        if (!isAdapted && !isAllowedForIncomplete) {
-          console.warn("[Reactive-Guard] Profile incomplete. Guiding to setup.");
-          const currentPath = `${location.pathname}${location.searchStr}${location.hash}`;
-          const redirectTarget = isSafePath(currentPath) ? currentPath : '/agenda';
-          void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(redirectTarget) } as any, replace: true });
-        }
-      }, [profile, isProfileLoading, location.pathname, user, isAnonymous]);
+       // The reactive guard was causing excessive redirection.
+       // Now, we allow navigation across visual routes (/agenda, /agenda/trends, etc.)
+       // Redirection is only necessary if a specific sub-route requires a full profile and it's not a visual/read-only route.
+       // For now, we allow exploration and block only critical actions via AccessControl.
  
      // Mantém todas as queries da área /agenda em sincronia com o banco em tempo real.
      useGlobalRealtimeSync();

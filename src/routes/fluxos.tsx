@@ -32,47 +32,10 @@ const WorkflowCanvas = lazy(() =>
    mode: z.enum(['new']).optional()
  });
  
- export const Route = createFileRoute("/fluxos")({
-   validateSearch: zodValidator(fluxosSearchSchema),
-   beforeLoad: async ({ location, context }) => {
-     const { queryClient } = context as any;
-     const { data: { user } } = await supabase.auth.getUser();
-     const session = !!user;
-     
-      // Allow visitors to view the editor structure
-      if (!user) {
-        // We don't redirect visitors anymore, but the AuthProvider handles auto-anon-login
-        // if they are not already logged in. 
-      }
- 
-     const userObj = user;
-     if (userObj && !userObj.is_anonymous) {
-       const profile = await queryClient.ensureQueryData({
-         queryKey: ["content-profile", userObj.id],
-         queryFn: async () => {
-           const { data } = await supabase
-             .from("user_content_profile")
-             .select("*")
-             .eq("user_id", userObj.id)
-             .maybeSingle();
-           return data;
-         },
-       });
- 
-        if (profile) {
-          const { isAdapted } = calculateCompleteness(profile);
-          if (!isAdapted) {
-            throw redirect({
-              to: "/agenda/ops",
-              search: { 
-                tab: "setup",
-                redirect: `${location.pathname}${location.searchStr}${location.hash}`
-              } as any,
-            });
-          }
-        }
-     }
-   },
+  export const Route = createFileRoute("/fluxos")({
+    validateSearch: zodValidator(fluxosSearchSchema),
+    // Allow access to view the workflow editor. 
+    // Actions like 'Execute' or 'Save' are protected by AccessControl.
   head: () => ({
     meta: [
       { title: "Fluxos — Editor Visual de Automação" },
@@ -106,18 +69,8 @@ const WorkflowCanvas = lazy(() =>
        }
      }, [mode]);
  
-    // Reactive Guard: If profile becomes un-adapted
-    useEffect(() => {
-      // Visitors don't get redirected
-      if (isAnonymous) return;
-      
-      if (!user || isProfileLoading || !profile) return;
-      const { isAdapted } = calculateCompleteness(profile);
-      if (!isAdapted) {
-        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-        void navigate({ to: '/agenda/ops', search: { tab: 'setup', redirect: String(currentPath) } as any, replace: true });
-      }
-    }, [profile, isProfileLoading, user, isAnonymous, navigate]);
+     // Navigation is now permissive to allow visual exploration.
+     // Critical operational changes remain protected at the action level.
  
     if (loading || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
      return (
