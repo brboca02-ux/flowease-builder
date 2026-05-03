@@ -19,7 +19,8 @@ const BANNER_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours
 const MODAL_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export function ProfileCompletionCall() {
-  const { data: contentProfile, isLoading } = useContentProfile();
+   const { data: contentProfile, isLoading } = useContentProfile();
+   const { accessLevel } = useAuth();
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
@@ -64,7 +65,7 @@ export function ProfileCompletionCall() {
     setShowModal(false);
   };
 
-  if (isLoading || !contentProfile) return null;
+   if (isLoading || !contentProfile || accessLevel === 'guest_readonly') return null;
 
   return (
     <>
