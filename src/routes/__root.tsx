@@ -8,7 +8,8 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/lib/auth";
+ import { AuthProvider } from "@/lib/auth";
+ import { IntentResumption } from "@/components/auth/IntentResumption";
 import { BootstrapOverlay } from "@/components/profile/BootstrapOverlay";
 import { ErrorBoundary } from "react-error-boundary";
 import { AlertCircle } from "lucide-react";
@@ -127,12 +128,13 @@ function RootComponent() {
           }
         }}
       >
-        <AuthProvider>
-          <BootstrapOverlay>
-            <Outlet />
-          </BootstrapOverlay>
-          <Toaster position="top-right" richColors closeButton />
-        </AuthProvider>
+         <AuthProvider>
+           <BootstrapOverlay>
+             <IntentResumption />
+             <Outlet />
+           </BootstrapOverlay>
+           <Toaster position="top-right" richColors closeButton />
+         </AuthProvider>
       </ErrorBoundary>
     </QueryClientProvider>
   );
