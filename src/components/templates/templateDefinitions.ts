@@ -24,12 +24,13 @@ import type { Edge } from "@xyflow/react";
 
 export const TEMPLATES: Template[] = [
   {
-    id: "journalist",
-    emoji: "📰",
-    title: "Jornalista Automático",
-    description: "Lê RSS, resume com IA e publica no Instagram via Buffer.",
-    setupTime: "2 min",
-    flow: ["RSS", "OpenAI", "Sheets", "Instagram"],
+     id: "journalist",
+     emoji: "📰",
+     title: "Jornalista Automático",
+     description: "Lê RSS, resume com IA e publica no Instagram via Buffer.",
+     setupTime: "2 min",
+     flow: ["RSS", "OpenAI", "Sheets", "Instagram"],
+     niche_tags: ["journalist", "education"],
     nodes: [
       {
         id: "j1",
@@ -84,12 +85,13 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    id: "pinterest-repost",
-    emoji: "📌",
-    title: "Repostagem Pinterest",
-    description: "Captura novos pins e cria posts no WordPress automaticamente.",
-    setupTime: "3 min",
-    flow: ["Pinterest", "OpenAI", "WordPress"],
+     id: "pinterest-repost",
+     emoji: "📌",
+     title: "Repostagem Pinterest",
+     description: "Captura novos pins e cria posts no WordPress automaticamente.",
+     setupTime: "3 min",
+     flow: ["Pinterest", "OpenAI", "WordPress"],
+     niche_tags: ["social_media", "marketing"],
     nodes: [
       {
         id: "p1",
@@ -131,12 +133,13 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    id: "weekly-schedule",
-    emoji: "📅",
-    title: "Agenda Semanal",
-    description: "Toda segunda-feira gera um post inspiracional e agenda no Buffer.",
-    setupTime: "1 min",
-    flow: ["Schedule", "OpenAI", "Buffer"],
+     id: "weekly-schedule",
+     emoji: "📅",
+     title: "Agenda Semanal",
+     description: "Toda segunda-feira gera um post inspiracional e agenda no Buffer.",
+     setupTime: "1 min",
+     flow: ["Schedule", "OpenAI", "Buffer"],
+     niche_tags: ["marketing", "social_media"],
     nodes: [
       {
         id: "s1",
