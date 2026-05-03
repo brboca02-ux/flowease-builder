@@ -81,8 +81,8 @@ const WorkflowCanvas = lazy(() =>
   component: FluxosEditor,
 });
 
-  function FluxosEditor() {
-    const { user, loading, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+   function FluxosEditor() {
+     const { user, loading, isAnonymous, signOut, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
     const { data: profile, isLoading: isProfileLoading } = useProfile();
     const navigate = useNavigate();
     const [templatesOpen, setTemplatesOpen] = useState(false);
