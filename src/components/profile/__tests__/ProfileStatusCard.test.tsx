@@ -121,14 +121,15 @@ describe("ProfileStatusCard Integration Tests", () => {
     });
 
     // Deve mostrar 100% de completude (usamos regex ou substring para evitar quebra de elementos)
+    // Como isAdapted=true e score=100, deve mostrar a classe bg-emerald-100 ou similar
     expect(screen.getByText((content) => content.includes("100%"))).toBeInTheDocument();
     
     // NÃO deve mostrar "Bootstrap" ou "Pendente"
     expect(screen.queryByText("Bootstrap")).not.toBeInTheDocument();
     expect(screen.queryByText("Pendente")).not.toBeInTheDocument();
     
-    // Deve mostrar mensagem de perfil blindado
-    expect(screen.getByText(/Perfil Blindado/i)).toBeInTheDocument();
+    // Deve mostrar mensagem de perfil blindado (usando seletor mais flexível)
+    expect(screen.getByText((content) => content.includes("Perfil Blindado"))).toBeInTheDocument();
   });
 
   it("prevents displaying 'Adaptado' if critical fields are filled but NOT confirmed (semantic safety check)", async () => {
