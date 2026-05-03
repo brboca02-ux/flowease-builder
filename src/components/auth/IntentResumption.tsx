@@ -47,8 +47,18 @@
      // Logic for resumption based on type
      switch (intent.type) {
        case 'generate_ia_post':
-         // If we are already in the right route, maybe trigger a store action or just navigate
-         void navigate({ to: '/agenda' as any, search: { mode: 'create', ...intent.payload } as any });
+         // Determine best route
+         if (intent.origin_route.includes('acelera-ia')) {
+            void navigate({ 
+              to: '/agenda/acelera-ia' as any, 
+              search: { 
+                intent: 'generate_ia_post', 
+                payload: encodeURIComponent(JSON.stringify(intent.payload)) 
+              } as any 
+            });
+         } else {
+            void navigate({ to: '/agenda' as any, search: { mode: 'create', ...intent.payload } as any });
+         }
          break;
        case 'generate_week_strategic':
          void navigate({ to: '/agenda' as any, search: { mode: 'generate_week' } as any });
