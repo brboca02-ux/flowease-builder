@@ -31,6 +31,7 @@ const AuthContext = createContext<AuthContextValue>({
   bootstrapStage: 'ready',
   bootstrapError: null,
    retryBootstrap: async () => {},
+   refreshIsAdapted: () => {},
    authStatus: 'loading',
    isAdapted: false,
    accessLevel: 'guest_readonly',
