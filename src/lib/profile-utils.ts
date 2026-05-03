@@ -53,18 +53,22 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      }
    });
 
-   // Other fields: 7.5 points each (Total 30)
-   const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette"];
-   otherFields.forEach(field => {
-     const value = profile[field as keyof ContentProfile];
-     const isFilled = Array.isArray(value) ? value.length > 0 : !!value;
-     
-     if (isFilled) {
-       score += 7.5;
-     } else {
-       pendingFields.push(field);
-     }
-   });
+    // Other fields: 7.5 points each (Total 30) - Only count if filled.
+    const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette"];
+    otherFields.forEach(field => {
+      const value = profile[field as keyof ContentProfile];
+      const isFilled = field === "brand_palette" 
+        ? !!(value as any)?.primary 
+        : Array.isArray(value) 
+          ? value.length > 0 
+          : value && String(value).trim().length > 0;
+      
+      if (isFilled) {
+        score += 7.5;
+      } else {
+        pendingFields.push(field);
+      }
+    });
 
    // Profile is adapted only when ALL critical fields are confirmed and have values.
    const isAdapted = CRITICAL_FIELDS.every(f => {
