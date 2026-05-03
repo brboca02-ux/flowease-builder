@@ -131,27 +131,33 @@ export interface RankedTrend {
       
        if (profile) {
          const niche = (profile.niche || "").toLowerCase();
-         const offer = (profile.core_offer || "").toLowerCase();
-         const audience = (profile.target_audience || "").toLowerCase();
-         const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
-         const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
-         
-         // Base matching (0-100 range for consistency)
-         if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 45 : 20;
-         if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 35 : 15;
-         if (audience && textToMatch.includes(audience)) matchScore += 10;
-         
-         // Semantic coverage multiplier
-         if (coverage.status === "strong") matchScore += 10;
-         
-         // Bonus for high confidence profile
-         if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
-         
-         // Strict niche enforcement: if profile is adapted and match is weak, penalize heavily
-         if (profile.is_adapted && matchScore < 25) {
-           score -= 85; // Aggressive bias reduction to clear irrelevant trends
-         }
-       }
+          const offer = (profile.core_offer || "").toLowerCase();
+          const audience = (profile.target_audience || "").toLowerCase();
+          const tone = (profile.communication_tone || "").toLowerCase();
+          const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
+          const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer');
+          
+          // 1. Niche Match (High weight)
+          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 45 : 20;
+          
+          // 2. Offer Match (Medium weight)
+          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 35 : 15;
+          
+          // 3. Audience & Tone (Contextual)
+          if (audience && textToMatch.includes(audience)) matchScore += 10;
+          if (tone && textToMatch.includes(tone)) matchScore += 5;
+          
+          // 4. Semantic coverage multiplier (System confidence)
+          if (coverage.status === "strong") matchScore += 10;
+          
+          // 5. Bonus for high confidence profile (Confirmed fields)
+          if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
+          
+          // 6. Strict niche enforcement: if profile is adapted and match is weak, demote heavily
+          if (profile.is_adapted && matchScore < 30) {
+            score -= 90; // Strong noise filter
+          }
+        }
 
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
@@ -211,7 +217,7 @@ export interface RankedTrend {
      const niche = profile?.niche || "seu nicho";
      const offer = profile?.core_offer || "sua oferta principal";
       const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
      
       let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";

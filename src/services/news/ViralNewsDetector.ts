@@ -79,21 +79,23 @@ export interface ViralAnalysis {
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
       
        if (profile) {
-         const niche = (profile.niche || "").toLowerCase();
-         const offer = (profile.core_offer || "").toLowerCase();
-         const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
-         const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
-         
-         if (niche && fullText.includes(niche)) matchScore += isNicheConfirmed ? 60 : 30;
-         if (offer && fullText.includes(offer)) matchScore += isOfferConfirmed ? 30 : 15;
-         
-         if (isNicheConfirmed) matchScore += 10;
-         
+          const niche = (profile.niche || "").toLowerCase();
+          const offer = (profile.core_offer || "").toLowerCase();
+          const tone = (profile.communication_tone || "").toLowerCase();
+          const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
+          const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer');
+          
+          if (niche && fullText.includes(niche)) matchScore += isNicheConfirmed ? 60 : 30;
+          if (offer && fullText.includes(offer)) matchScore += isOfferConfirmed ? 30 : 15;
+          if (tone && fullText.includes(tone)) matchScore += 5;
+          
+          if (isNicheConfirmed) matchScore += 10;
+          
           // Penalize news outside niche for confirmed profiles
-          if (profile.is_adapted && matchScore < 20) {
-            finalScore -= 100; // Force non-relevant news to bottom
+          if (profile.is_adapted && matchScore < 30) {
+            finalScore -= 110; // Force non-relevant news to bottom
           }
-       }
+        }
       
        finalScore = Math.max(0, Math.min(100, finalScore + (matchScore * 0.6)));
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
@@ -150,7 +152,7 @@ export interface ViralAnalysis {
      const bizName = profile?.company_name || "seu negócio";
      const offer = profile?.core_offer || "sua oferta";
       const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-      const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer') || profile?.confirmed_fields?.includes('main_offer');
+       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
  
      let currentProblem = "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.";
