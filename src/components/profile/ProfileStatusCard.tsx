@@ -169,16 +169,31 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Você pode usar o app normalmente — complete depois quando quiser.
-            </p>
           </div>
         )}
 
-        {pending.length === 0 && isComplete && (
-          <p className="text-xs text-muted-foreground">
-            Perfil completo. Você pode revisar ou enriquecer importando seu site.
-          </p>
+        {!isComplete && (
+          <div className="rounded-xl bg-amber-500/5 border border-amber-500/10 p-3 mt-4">
+            <div className="flex items-start gap-2 text-amber-800">
+              <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
+              <p className="text-[11px] leading-relaxed">
+                <span className="font-bold">Atenção:</span> Alguns módulos estão com acesso limitado. 
+                Complete os campos marcados para liberar 100% da plataforma.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isComplete && (
+          <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/10 p-3 mt-4">
+            <div className="flex items-start gap-2 text-emerald-800">
+              <CheckCircle2 className="size-3.5 mt-0.5 shrink-0" />
+              <p className="text-[11px] leading-relaxed">
+                <span className="font-bold">Perfil Blindado:</span> Seu contexto está 100% validado. 
+                A IA agora gera conteúdos com máxima precisão para seu negócio.
+              </p>
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>
