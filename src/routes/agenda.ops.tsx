@@ -53,7 +53,7 @@ import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
- import { isSafePath } from "@/lib/utils";
+import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
@@ -170,9 +170,17 @@ const opsSearchSchema = z.object({
         </div>
         
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-600 rounded-full border border-emerald-200">
-            <span className={`size-2 rounded-full ${data ? 'bg-emerald-500 animate-pulse' : 'bg-muted animate-pulse'}`} />
-            <span className="text-[10px] font-bold uppercase tracking-wider">{data ? 'Sistema Online' : 'Conectando...'}</span>
+          <div className={cn(
+            "flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-500",
+            data ? "bg-emerald-500/10 text-emerald-600 border-emerald-200" : "bg-amber-500/10 text-amber-600 border-amber-200"
+          )}>
+            <span className={cn(
+              "size-2 rounded-full animate-pulse",
+              data ? "bg-emerald-500" : "bg-amber-500"
+            )} />
+            <span className="text-[10px] font-bold uppercase tracking-wider">
+              {data ? 'Sistema Online' : 'Conectando...'}
+            </span>
           </div>
           <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="h-8 gap-2">
             <RefreshCcw className="size-3" />
@@ -247,7 +255,9 @@ const opsSearchSchema = z.object({
                 </div>
               </Card>
 
-              <ProfileProgressCard className="max-w-4xl" />
+              <div className="max-w-4xl">
+                <ProfileStatusCard onEdit={() => setActiveTab("setup")} />
+              </div>
 
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="outline" className="gap-2" onClick={() => {
@@ -291,7 +301,12 @@ const opsSearchSchema = z.object({
               </div>
             </TabsContent>
 
-            <TabsContent value="setup" className="m-0 focus-visible:ring-0">
+            <TabsContent value="setup" className="m-0 focus-visible:ring-0 space-y-6">
+              <ProfileStatusCard onEdit={() => {
+                const el = document.getElementById("content-profile-form");
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }} />
+              
               <ProfileConfirmationOverlay />
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -299,10 +314,12 @@ const opsSearchSchema = z.object({
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                 <ContentProfileSection 
-                   onSuccess={() => setShowSuccess(true)} 
-                   redirect={search.redirect}
-                 />
+                <div id="content-profile-form">
+                  <ContentProfileSection 
+                    onSuccess={() => setShowSuccess(true)} 
+                    redirect={search.redirect}
+                  />
+                </div>
               </div>
             </TabsContent>
 
@@ -487,6 +504,8 @@ function GeneralSettingsSection() {
          fields_metadata: nextMetadata
        } as any);
  
+        const wasAdapted = contentProfile?.is_adapted ?? false;
+
         await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
@@ -495,16 +514,6 @@ function GeneralSettingsSection() {
           is_adapted: isAdapted,
           profile_status: isAdapted ? 'active' : 'pending_review',
         });
-         const wasAdapted = contentProfile?.is_adapted ?? false;
-         
-         await updateContent.mutateAsync({
-           ...updatedData,
-           fields_metadata: nextMetadata,
-           profile_completeness: completeness,
-           pending_fields: pendingFields,
-           is_adapted: isAdapted,
-           profile_status: isAdapted ? 'active' : 'pending_review',
-         });
          // Sync with Auth Context immediately using the full updated profile data
          refreshIsAdapted(isAdapted, {
            ...contentProfile,
@@ -540,11 +549,9 @@ function GeneralSettingsSection() {
      }
    }
 
-   return (
-     <div className="space-y-6">
-       <ProfileStatusCard key={refreshKey} />
-       
-       <Card className="p-4">
+    return (
+      <div className="space-y-6">
+        <Card className="p-4">
        <div className="flex items-center justify-between mb-4">
          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Perfil de conteúdo</h3>
          {isNewProfile && (
