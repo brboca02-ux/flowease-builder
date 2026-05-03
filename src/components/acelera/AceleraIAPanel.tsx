@@ -125,12 +125,7 @@ export function AceleraIAPanel({
        // Clean URL after consuming
        void navigate({ 
          to: '/agenda/acelera-ia' as any, 
-         search: (prev: any) => {
-           const next = { ...prev };
-           delete next.intent;
-           delete next.payload;
-           return next;
-         },
+         search: { tab: activeTab } as any,
          replace: true 
        });
      } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
