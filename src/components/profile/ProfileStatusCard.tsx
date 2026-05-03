@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+ import { useAuth } from "@/lib/auth";
+ import { calculateCompleteness } from "@/lib/profile-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -128,7 +129,7 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
               Campos pendentes ({pending.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {pending.map((f) => (
+               {pending.map((f: string) => (
                 <Badge key={f} variant="secondary" className="text-xs">
                   {FIELD_LABELS[f] || f}
                 </Badge>
