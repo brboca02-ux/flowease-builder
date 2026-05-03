@@ -97,16 +97,26 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
   * Generates a context fingerprint for cache invalidation.
   * If this fingerprint changes, modules like Trends and Templates should refetch/rerank.
   */
+ /**
+  * Generates a stable context fingerprint for cache invalidation.
+  * Focuses on semantic fields that impact ranking and personalization.
+  */
  export function getProfileFingerprint(profile: Partial<ContentProfile> | null | undefined): string {
    if (!profile) return "anonymous";
    
+   // Only include fields that actually change the logic of Trends/Templates
    const fields = [
      profile.niche,
-     profile.core_offer,
+     profile.core_offer || profile.main_offer,
      profile.target_audience,
      profile.communication_tone,
      profile.is_adapted,
-     (profile.confirmed_fields || []).join(","),
+     // Using a hash-like string of confirmed critical fields
+     (profile.confirmed_fields || [])
+       .filter(f => CRITICAL_FIELDS.includes(f))
+       .sort()
+       .join(","),
+     // Timestamp ensures freshness but only if real changes happened
      profile.updated_at
    ];
    
