@@ -130,8 +130,10 @@ describe("ProfileStatusCard Integration Tests", () => {
     expect(screen.queryByText("Bootstrap")).not.toBeInTheDocument();
     expect(screen.queryByText("Pendente")).not.toBeInTheDocument();
     
-    // Deve mostrar mensagem de perfil blindado (usando seletor mais flexível)
-    expect(screen.queryByText((content) => content.includes("Perfil Blindado"))).toBeInTheDocument();
+    // Deve mostrar mensagem de perfil blindado
+    // Usamos regex com match parcial pois o texto pode estar quebrado em spans
+    expect(screen.getByText(/Perfil/)).toBeInTheDocument();
+    expect(screen.getByText(/Blindado/)).toBeInTheDocument();
   });
 
   it("prevents displaying 'Adaptado' if critical fields are filled but NOT confirmed (semantic safety check)", async () => {
