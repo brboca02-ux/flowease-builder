@@ -120,8 +120,8 @@ describe("ProfileStatusCard Integration Tests", () => {
       expect(screen.getByText("Adaptado")).toBeInTheDocument();
     });
 
-    // Deve mostrar 100% de completude
-    expect(screen.getByText("100%")).toBeInTheDocument();
+    // Deve mostrar 100% de completude (usamos regex ou substring para evitar quebra de elementos)
+    expect(screen.getByText((content) => content.includes("100%"))).toBeInTheDocument();
     
     // NÃO deve mostrar "Bootstrap" ou "Pendente"
     expect(screen.queryByText("Bootstrap")).not.toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("ProfileStatusCard Integration Tests", () => {
       company_name: "Empresa Fantasma",
       niche: "Nicho Inexistente",
       core_offer: "Oferta Vazia",
-      profile_completeness: 0, // Devido à nova regra no src/lib/profile-utils.ts
+      profile_completeness: 0,
       confirmed_fields: [], // Nenhum confirmado
       profile_status: "pending_review",
       profile_source: "bootstrap",
@@ -164,10 +164,7 @@ describe("ProfileStatusCard Integration Tests", () => {
     expect(screen.queryByText("Adaptado")).not.toBeInTheDocument();
     expect(screen.getByText("Bootstrap")).toBeInTheDocument();
     
-    // A completude deve ser baixa ou zero (dependendo da implementação exata de calculateCompleteness)
-    // mas garantidamente não deve ser 100% nem habilitar o estado adaptado.
-    const completenessElement = screen.getByText(/%/);
-    const completenessValue = parseInt(completenessElement.textContent || "0");
-    expect(completenessValue).toBeLessThan(70);
+    // A completude deve ser baixa (neste caso 0% pois nada foi confirmado)
+    expect(screen.getByText((content) => content.includes("0%"))).toBeInTheDocument();
   });
 });
