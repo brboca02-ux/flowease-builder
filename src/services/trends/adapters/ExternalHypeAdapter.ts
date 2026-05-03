@@ -1,0 +1,73 @@
+import { supabase } from "@/integrations/supabase/client";
+import { ContentProfile, getProfileFingerprint } from "@/lib/profile-utils";
+import { RawTrend } from "../TrendCaptureEngine";
+
+/**
+ * Interface para Adapters de fontes externas.
+ */
+export interface HypeSourceAdapter {
+  id: string;
+  fetch(profile: ContentProfile, keywords: string[]): Promise<RawTrend[]>;
+}
+
+export class ExternalHypeManager {
+  private static CACHE_PREFIX = "external_hype_cache_";
+  private static TTL = 1000 * 60 * 60; // 1 hour
+
+  public static async fetchAll(profile: ContentProfile, keywords: string[]): Promise<RawTrend[]> {
+    const fingerprint = getProfileFingerprint(profile);
+    const cacheKey = `${this.CACHE_PREFIX}${fingerprint}`;
+    
+    // 1. Try local cache
+    const cached = this.getCache(cacheKey);
+    if (cached) {
+      console.log("[ExternalHype] Using cached data for fingerprint:", fingerprint);
+      return cached;
+    }
+
+    try {
+      console.log("[ExternalHype] Calling edge function collect-external-hype...");
+      const { data, error } = await supabase.functions.invoke("collect-external-hype", {
+        body: { 
+          niche: profile.niche,
+          keywords: keywords.slice(0, 5)
+        }
+      });
+
+      if (error) {
+        console.error("[ExternalHype] Edge function error:", error);
+        return [];
+      }
+
+      const results = data as RawTrend[];
+      this.setCache(cacheKey, results);
+      return results;
+    } catch (err) {
+      console.error("[ExternalHype] Critical failure:", err);
+      return [];
+    }
+  }
+
+  private static getCache(key: string): RawTrend[] | null {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const { data, timestamp } = JSON.parse(raw);
+      if (Date.now() - timestamp > this.TTL) {
+        localStorage.removeItem(key);
+        return null;
+      }
+      return data;
+    } catch { return null; }
+  }
+
+  private static setCache(key: string, data: RawTrend[]) {
+    try {
+      // Clear old caches first to save space
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(this.CACHE_PREFIX)) localStorage.removeItem(k);
+      });
+      localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+    } catch { /* ignore quota errors */ }
+  }
+}
