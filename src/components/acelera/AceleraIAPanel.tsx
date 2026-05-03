@@ -23,7 +23,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-  import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe } from "lucide-react";
+   import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -697,24 +698,28 @@ export function AceleraIAPanel({
                     </div>
                   </div>
                 )}
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleSaveDraft}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10 disabled:opacity-50"
-                  >
-                    <Save className="size-4" />
-                    Salvar Rascunho
-                  </button>
-                  <button
-                    onClick={handleOpenPreview}
-                    disabled={!validation.ok || isGenerating || state.isRunning}
-                    className="group relative flex-[2] flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
-                  >
-                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                    {isGenerating || state.isRunning ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
-                    {isGenerating || state.isRunning ? "Gerando..." : "Gerar Criativo Único"}
-                  </button>
-                </div>
+                 <div className="flex gap-2">
+                   <AccessControl mode="disable" className="flex-1">
+                     <button
+                       onClick={handleSaveDraft}
+                       className="w-full flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10 disabled:opacity-50"
+                     >
+                       <Save className="size-4" />
+                       Salvar Rascunho
+                     </button>
+                   </AccessControl>
+                   <AccessControl mode="disable" className="flex-[2]">
+                     <button
+                       onClick={handleOpenPreview}
+                       disabled={!validation.ok || isGenerating || state.isRunning}
+                       className="group relative w-full flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
+                     >
+                       <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
+                       {isGenerating || state.isRunning ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
+                       {isGenerating || state.isRunning ? "Gerando..." : "Gerar Criativo Único"}
+                     </button>
+                   </AccessControl>
+                 </div>
 
                 <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 transition hover:border-amber-500/40">
                   <div className="flex items-center gap-3">
