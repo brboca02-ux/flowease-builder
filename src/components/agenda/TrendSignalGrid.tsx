@@ -144,7 +144,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                ) : (
                  <RefreshCw className="size-3" />
                )}
-               {isRefetching ? "Atualizando..." : "Atualizar"}
+               {isRefetching ? "Buscando novos sinais..." : "Atualizar"}
              </button>
              {lastUpdated && (
                <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
