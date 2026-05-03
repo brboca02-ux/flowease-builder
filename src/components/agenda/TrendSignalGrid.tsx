@@ -162,19 +162,37 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                   )}
                 </div>
                  <div className="flex items-center gap-2">
-                   {signal.contextReliability === "low" && (
-                     <TooltipProvider>
-                       <Tooltip>
-                         <TooltipTrigger>
-                           <Fingerprint className="size-3 text-amber-500 animate-pulse" />
-                         </TooltipTrigger>
-                         <TooltipContent className="text-[10px] max-w-[200px]">
-                           <p className="font-bold mb-1">Contexto Semântico Reduzido</p>
-                           <p>Este sinal pode ser menos assertivo pois seu nicho/oferta possui baixa cobertura no dicionário atual.</p>
-                         </TooltipContent>
-                       </Tooltip>
-                     </TooltipProvider>
-                   )}
+                    {signal.contextReliability === "low" ? (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 px-1.5 py-0.5 rounded border border-amber-200/50">
+                               <Fingerprint className="size-3 text-amber-500 animate-pulse" />
+                               <span className="text-[9px] font-bold text-amber-700 dark:text-amber-400">COBERTURA BAIXA</span>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-[10px] max-w-[200px]">
+                            <p className="font-bold mb-1">Contexto Semântico Reduzido</p>
+                            <p>Este sinal pode ser menos assertivo pois seu nicho/oferta possui baixa cobertura no dicionário de sinais atual.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ) : (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                             <div className="flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950/30 px-1.5 py-0.5 rounded border border-indigo-200/50">
+                               <CheckCircle2 className="size-3 text-indigo-500" />
+                               <span className="text-[9px] font-bold text-indigo-700 dark:text-indigo-400">COBERTURA ALTA</span>
+                             </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-[10px]">
+                            <p className="font-bold">Dicionário Consistente</p>
+                            <p>Alta precisão na identificação de temas para seu nicho.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
                    <div className="flex gap-1">
                      {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
                      {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
@@ -183,10 +201,24 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                  </div>
               </div>
               
-              <div className="space-y-1">
-                <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors">
-                  {signal.termo}
-                </p>
+               <div className="space-y-1.5">
+                 <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors flex-1">
+                      {signal.termo}
+                    </p>
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400">{Math.round(signal.matchScore || 0)}%</span>
+                      <span className="text-[8px] text-muted-foreground font-bold uppercase">Match</span>
+                    </div>
+                 </div>
+                    {signal.reason && (
+                      <div className="mt-2 pt-2 border-t border-indigo-100/50 dark:border-indigo-900/30">
+                        <p className="text-[9px] text-muted-foreground leading-tight italic">
+                          <span className="font-bold uppercase not-italic text-indigo-500/70 mr-1">Explicação:</span>
+                          {signal.reason}
+                        </p>
+                      </div>
+                    )}
                 <div className="space-y-2 py-1">
                   <div className="flex items-start gap-1.5">
                     <AlertCircle className="size-3 text-rose-500 shrink-0 mt-0.5" />
