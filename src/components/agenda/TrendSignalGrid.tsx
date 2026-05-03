@@ -23,11 +23,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
   const { data: profile } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
-   const loggedSignals = useRef<Set<string>>(new Set());
-   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-   const prevSignalsRef = useRef<string>("");
+  const loggedSignals = useRef<Set<string>>(new Set());
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const prevSignalsRef = useRef<string>("");
+  const [page, setPage] = useState(1);
+  const ITEMS_PER_PAGE = 8;
  
-   const handleRefresh = async () => {
+  const handleRefresh = async () => {
      try {
        const result = await refetch();
        
@@ -54,12 +56,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
      }
    };
  
-   useEffect(() => {
-     if (signals) {
-       prevSignalsRef.current = JSON.stringify(signals);
-       if (!lastUpdated) setLastUpdated(new Date());
-     }
-   }, [signals]);
+  useEffect(() => {
+    if (signals) {
+      prevSignalsRef.current = JSON.stringify(signals);
+      if (!lastUpdated) setLastUpdated(new Date());
+    }
+  }, [signals]);
 
   useEffect(() => {
     if (signals) {
@@ -69,22 +71,27 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
             signal_id: signal.termo,
             signal_type: 'trend',
             match_score: signal.matchScore || 0,
-             match_level: signal.matchLevel as any || 'low',
-             problem: signal.problem || '',
-             impact: signal.impact || '',
-             solution: signal.solution || '',
-             action: signal.action || '',
-             action_path: signal.actionPath || '',
-             clicked: false,
-             matched_terms: signal.matchedTerms,
-             semantic_score: signal.semanticCoverage?.score,
-             context_reliability: signal.contextReliability
+            match_level: signal.matchLevel as any || 'low',
+            problem: signal.problem || '',
+            impact: signal.impact || '',
+            solution: signal.solution || '',
+            action: signal.action || '',
+            action_path: signal.actionPath || '',
+            clicked: false,
+            matched_terms: signal.matchedTerms,
+            semantic_score: signal.semanticCoverage?.score,
+            context_reliability: signal.contextReliability
           });
           loggedSignals.current.add(signal.termo);
         }
       });
     }
   }, [signals, logInteraction]);
+
+  const paginatedSignals = useMemo(() => {
+    if (!signals) return [];
+    return signals.slice(0, page * ITEMS_PER_PAGE);
+  }, [signals, page]);
 
   if (isLoading) {
     return (
@@ -96,15 +103,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
     );
   }
 
-   const [page, setPage] = useState(1);
-   const ITEMS_PER_PAGE = 8;
-   
-   const paginatedSignals = useMemo(() => {
-     if (!signals) return [];
-     return signals.slice(0, page * ITEMS_PER_PAGE);
-   }, [signals, page]);
- 
-   const hasMore = (signals?.length || 0) > paginatedSignals.length;
+  const hasMore = (signals?.length || 0) > paginatedSignals.length;
  
    return (
      <div className="space-y-6">
