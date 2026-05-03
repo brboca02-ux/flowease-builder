@@ -1,0 +1,114 @@
+/**
+ * Generation Context — fonte ÚNICA de verdade para toda geração de conteúdo.
+ *
+ * Toda camada (prompts visuais, roteiros, hashtags, templates) deve ler aqui.
+ * Nunca importar identidade fixa de outro cliente (DSV, etc).
+ */
+import type { ContentProfile } from "./profile-utils";
+import { getProfileFingerprint } from "./profile-utils";
+
+export interface BrandPalette {
+  primary: string;
+  secondary: string;
+  accent: string;
+  bg: string;
+  text: string;
+}
+
+export interface GenerationContext {
+  /** true se perfil tem todos os campos críticos confirmados. */
+  is_adapted: boolean;
+  /** Identificador para invalidação de cache derivado do perfil. */
+  fingerprint: string;
+  /** Nome da empresa/marca (fallback: "sua marca"). */
+  company_name: string;
+  /** Nicho de mercado (fallback: "seu mercado"). */
+  niche: string;
+  /** Oferta principal (fallback: "sua oferta principal"). */
+  core_offer: string;
+  /** ICP / público (fallback: "seu público"). */
+  target_audience: string;
+  /** Tom de voz (fallback: "profissional e claro"). */
+  communication_tone: string;
+  /** Paleta da marca (fallback: paleta neutra). */
+  brand_palette: BrandPalette;
+  /** Palavras-chave do nicho. */
+  keywords: string[];
+  /** Bordões / frases-marca. */
+  signature_phrases: string[];
+  /** CTA primário sugerido. */
+  primary_cta: string;
+}
+
+export const NEUTRAL_PALETTE: BrandPalette = {
+  primary: "#1e293b",
+  secondary: "#64748b",
+  accent: "#0ea5e9",
+  bg: "#f8fafc",
+  text: "#0f172a",
+};
+
+const FALLBACK: Omit<GenerationContext, "fingerprint" | "is_adapted"> = {
+  company_name: "sua marca",
+  niche: "seu mercado",
+  core_offer: "sua oferta principal",
+  target_audience: "seu público",
+  communication_tone: "profissional e claro",
+  brand_palette: NEUTRAL_PALETTE,
+  keywords: [],
+  signature_phrases: [],
+  primary_cta: "Chama no Direct para saber mais.",
+};
+
+function val(v: unknown, fallback: string): string {
+  if (typeof v !== "string") return fallback;
+  const t = v.trim();
+  return t.length > 0 ? t : fallback;
+}
+
+function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
+  if (!p || typeof p !== "object") return NEUTRAL_PALETTE;
+  const obj = p as Partial<BrandPalette>;
+  return {
+    primary: obj.primary || NEUTRAL_PALETTE.primary,
+    secondary: obj.secondary || NEUTRAL_PALETTE.secondary,
+    accent: obj.accent || NEUTRAL_PALETTE.accent,
+    bg: obj.bg || NEUTRAL_PALETTE.bg,
+    text: obj.text || NEUTRAL_PALETTE.text,
+  };
+}
+
+/**
+ * Constrói o GenerationContext a partir do ContentProfile.
+ * Sempre retorna um contexto válido — fallback neutro quando perfil é fraco.
+ */
+export function buildGenerationContext(
+  profile: Partial<ContentProfile> | null | undefined,
+): GenerationContext {
+  const fingerprint = getProfileFingerprint(profile ?? null);
+  if (!profile) {
+    return { ...FALLBACK, is_adapted: false, fingerprint };
+  }
+  return {
+    is_adapted: !!profile.is_adapted,
+    fingerprint,
+    company_name: val(profile.company_name, FALLBACK.company_name),
+    niche: val(profile.niche, FALLBACK.niche),
+    core_offer: val(profile.core_offer, FALLBACK.core_offer),
+    target_audience: val(profile.target_audience, FALLBACK.target_audience),
+    communication_tone: val(
+      profile.communication_tone || profile.voice_tone,
+      FALLBACK.communication_tone,
+    ),
+    brand_palette: mergePalette(profile.brand_palette ?? null),
+    keywords: Array.isArray(profile.keywords)
+      ? profile.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+      : [],
+    signature_phrases: Array.isArray(profile.signature_phrases)
+      ? profile.signature_phrases.filter(
+          (k): k is string => typeof k === "string" && k.trim().length > 0,
+        )
+      : [],
+    primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
+  };
+}
