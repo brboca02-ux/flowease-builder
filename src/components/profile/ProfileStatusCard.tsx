@@ -76,9 +76,10 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
     );
   }
 
-  const completeness = profile.profile_completeness ?? 0;
-  const pending = profile.pending_fields ?? [];
-  const isComplete = profile.is_adapted || completeness >= 80;
+  const { completeness, pendingFields, isAdapted } = calculateCompleteness(profile as any);
+  const pending = pendingFields ?? [];
+  // Consistency: use the same rule as accessLevel for "Complete" badge
+  const isComplete = isAdapted && completeness >= 95;
 
   return (
     <Card>
