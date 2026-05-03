@@ -98,14 +98,20 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
               )}
               Status do Perfil
             </CardTitle>
-            <CardDescription>
-              {profile.company_name || "Meu Negócio"} ·{" "}
-              {profile.is_adapted && (
-                <Badge variant="default" className="bg-emerald-500 text-white border-0 mr-1">
+            <CardDescription className="flex items-center flex-wrap gap-1 mt-1">
+              <span className="font-medium text-foreground">{profile.company_name || "Meu Negócio"}</span>
+              <span className="text-muted-foreground">·</span>
+              {isAdapted && (
+                <Badge variant="default" className="bg-emerald-500 text-white border-0">
                   Adaptado
                 </Badge>
               )}
-              <Badge variant="outline" className="ml-1">
+              {!isAdapted && (
+                <Badge variant="outline" className="border-amber-200 text-amber-600 bg-amber-50">
+                  Pendente
+                </Badge>
+              )}
+              <Badge variant="secondary" className="text-[10px] uppercase tracking-wider opacity-70">
                 {profile.profile_source || "manual"}
               </Badge>
             </CardDescription>
