@@ -74,12 +74,13 @@ const opsSearchSchema = z.object({
 
  export const Route = createFileRoute("/agenda/ops")({
    head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
-   validateSearch: (search: Record<string, unknown>) => {
-     return {
-       tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
-       redirect: (search.redirect as string) || undefined
-     } as any;
-   },
+    validateSearch: (search: Record<string, unknown>) => {
+      return {
+        tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
+        redirect: (search.redirect as string) || undefined,
+        success: (search.success as string) === "true" || search.success === true
+      } as any;
+    },
    component: OpsPage,
  });
 
@@ -490,7 +491,29 @@ function GeneralSettingsSection() {
           is_adapted: isAdapted,
           profile_status: isAdapted ? 'active' : 'pending_review',
         });
-        refreshIsAdapted(isAdapted);
+         const wasAdapted = contentProfile?.is_adapted ?? false;
+         
+         await updateContent.mutateAsync({
+           ...updatedData,
+           fields_metadata: nextMetadata,
+           profile_completeness: completeness,
+           pending_fields: pendingFields,
+           is_adapted: isAdapted,
+           profile_status: isAdapted ? 'active' : 'pending_review',
+         });
+         refreshIsAdapted(isAdapted);
+ 
+         // If transition from false -> true, handle redirection or success dialog
+         if (!wasAdapted && isAdapted) {
+           if (search.redirect && isSafePath(search.redirect)) {
+             toast.success("Cadastro concluído! Redirecionando...");
+             setTimeout(() => {
+               void navigate({ to: search.redirect as any });
+             }, 1500);
+           } else {
+             setShowSuccess(true);
+           }
+         }
  
        if (changed) {
          toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
