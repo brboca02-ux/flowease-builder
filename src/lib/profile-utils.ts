@@ -43,14 +43,14 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      const isFilled = value && String(value).trim().length > 0;
      const isConfirmed = confirmedFields.includes(field);
 
-     if (isConfirmed && isFilled) {
-       score += 10;
-     } else if (isFilled) {
-       // score += 0; // Filled but not confirmed doesn't add to real maturity
-       unconfirmedFields.push(field);
-     } else {
-       pendingFields.push(field);
-     }
+      if (isConfirmed && isFilled) {
+        score += 10;
+      } else {
+        pendingFields.push(field);
+        if (isFilled) {
+          unconfirmedFields.push(field);
+        }
+      }
    });
 
     // Other fields: 7.5 points each (Total 30) - Only count if filled.
