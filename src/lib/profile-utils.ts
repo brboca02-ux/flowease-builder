@@ -92,3 +92,23 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
    // We use 95 instead of 100 because brand_palette or some secondary field might be optional.
    return isAdapted && completeness >= 95;
  }
+ 
+ /**
+  * Generates a context fingerprint for cache invalidation.
+  * If this fingerprint changes, modules like Trends and Templates should refetch/rerank.
+  */
+ export function getProfileFingerprint(profile: Partial<ContentProfile> | null | undefined): string {
+   if (!profile) return "anonymous";
+   
+   const fields = [
+     profile.niche,
+     profile.core_offer,
+     profile.target_audience,
+     profile.communication_tone,
+     profile.is_adapted,
+     (profile.confirmed_fields || []).join(","),
+     profile.updated_at
+   ];
+   
+   return fields.map(f => String(f || "")).join("|");
+ }
