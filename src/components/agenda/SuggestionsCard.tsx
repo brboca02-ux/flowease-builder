@@ -18,8 +18,10 @@ import {
   Video,
   LayoutGrid,
   Flame,
-  Zap,
-} from "lucide-react";
+   Zap,
+   Lock as LockIcon
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -173,79 +175,91 @@ export function SuggestionsCard({ post }: { post: Post }) {
         </p>
 
         {/* Bloco condicional por formato */}
-        {isCarousel && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => copyPrompt("carousel")}
-            className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
-          >
-            <LayoutGrid className="mr-1.5 size-3.5" />
-            {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
-          </Button>
-        )}
-        {isReels && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => copyPrompt("reels")}
-            className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
-          >
-            <Video className="mr-1.5 size-3.5" />
-            {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
-          </Button>
-        )}
+         {isCarousel && (
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               onClick={() => copyPrompt("carousel")}
+               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+             >
+               <LayoutGrid className="mr-1.5 size-3.5" />
+               {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
+             </Button>
+           </AccessControl>
+         )}
+         {isReels && (
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               onClick={() => copyPrompt("reels")}
+               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+             >
+               <Video className="mr-1.5 size-3.5" />
+               {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
+             </Button>
+           </AccessControl>
+         )}
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => copyPrompt("image")}
-            className="border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
-          >
-            <Copy className="mr-1.5 size-3.5" />
-            {copied === "image" ? "Copiado!" : "Prompt de imagem"}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => copyPrompt("image_fear")}
-            className="border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
-          >
-            <Flame className="mr-1.5 size-3.5" />
-            {copied === "image_fear" ? "Copiado!" : "Imagem da tensão (Curva do Medo)"}
-          </Button>
-        </div>
+         <div className="grid gap-2 sm:grid-cols-2">
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => copyPrompt("image")}
+               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+             >
+               <Copy className="mr-1.5 size-3.5" />
+               {copied === "image" ? "Copiado!" : "Prompt de imagem"}
+             </Button>
+           </AccessControl>
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => copyPrompt("image_fear")}
+               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+             >
+               <Flame className="mr-1.5 size-3.5" />
+               {copied === "image_fear" ? "Copiado!" : "Imagem da tensão"}
+             </Button>
+           </AccessControl>
+         </div>
 
-        {!isReels && !isCarousel && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => copyPrompt("heygen")}
-            className="mt-2 w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
-          >
-            <Zap className="mr-1.5 size-3.5" />
-            {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
-          </Button>
-        )}
-
-        <Button
-          type="button"
-          size="sm"
-          onClick={generateNow}
-          disabled={generateImage.isPending}
-          className="mt-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
-        >
-          {generateImage.isPending ? (
-            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-          ) : (
-            <Sparkles className="mr-1.5 size-3.5" />
-          )}
-          Gerar imagem agora com IA
-        </Button>
+         {!isReels && !isCarousel && (
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => copyPrompt("heygen")}
+               className="mt-2 w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+             >
+               <Zap className="mr-1.5 size-3.5" />
+               {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
+             </Button>
+           </AccessControl>
+         )}
+ 
+         <AccessControl mode="disable">
+           <Button
+             type="button"
+             size="sm"
+             onClick={generateNow}
+             disabled={generateImage.isPending}
+             className="mt-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+           >
+             {generateImage.isPending ? (
+               <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+             ) : (
+               <Sparkles className="mr-1.5 size-3.5" />
+             )}
+             Gerar imagem agora com IA
+           </Button>
+         </AccessControl>
       </div>
     </div>
   );
