@@ -11,30 +11,42 @@
    const [pendingIntent, setPendingIntent] = useState<UserIntent | null>(null);
    const navigate = useNavigate();
  
+   // Use a ref to track shown toasts and avoid duplicates/loops
+   const hasShownToast = React.useRef<string | null>(null);
+ 
    useEffect(() => {
-     if (authStatus === 'loading') return;
+     if (authStatus === 'loading' || authStatus === 'unauthenticated') return;
  
      const intent = getPendingIntent();
-     if (!intent) return;
+     if (!intent) {
+       setPendingIntent(null);
+       return;
+     }
  
-     // Check if current user meets requirements
+     // Don't show toast if we already showed it for this specific intent ID
+     if (hasShownToast.current === intent.id) return;
+ 
+     // Check if current user meets requirements to actually RESUME
      const isAuthOk = !intent.requires_auth || accessLevel !== 'guest_readonly';
      const isProfileOk = !intent.requires_validated_profile || accessLevel === 'authenticated_validated';
  
      if (isAuthOk && isProfileOk) {
        setPendingIntent(intent);
+       hasShownToast.current = intent.id;
        
-       // Inform the user
        toast("Ação pendente recuperada", {
          description: "Deseja continuar de onde parou?",
-         duration: 10000,
+         duration: 15000,
          action: {
            label: "Continuar",
            onClick: () => handleResume(intent)
          },
          cancel: {
-           label: "Agora não",
-           onClick: () => clearPendingIntent()
+           label: "Limpar",
+           onClick: () => {
+             clearPendingIntent();
+             setPendingIntent(null);
+           }
          }
        });
      }
