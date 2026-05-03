@@ -1051,16 +1051,18 @@ function EditMode(p: EditProps) {
           mediaType={p.mediaType}
           onChange={p.setMedia}
         />
-        {p.imageRetryAvailable && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={p.retryImage}
-          >
-            <RotateCw className="size-4" /> Tentar gerar imagem novamente
-          </Button>
-        )}
+         {p.imageRetryAvailable && (
+           <AccessControl mode="disable">
+             <Button
+               variant="outline"
+               size="sm"
+               className="w-full"
+               onClick={p.retryImage}
+             >
+               <RotateCw className="size-4" /> Tentar gerar imagem novamente
+             </Button>
+           </AccessControl>
+         )}
       </div>
 
       {/* AI generator */}
@@ -1073,12 +1075,14 @@ function EditMode(p: EditProps) {
             placeholder="Sobre o que é o post?"
             disabled={isGenerating}
           />
-          <Button onClick={p.generateAI} disabled={isGenerating} size="sm">
-            <Sparkles className="size-4" />
-            {isGenerating
-              ? `${p.elapsed.toFixed(1)}s`
-              : "Gerar"}
-          </Button>
+           <AccessControl mode="disable">
+             <Button onClick={p.generateAI} disabled={isGenerating} size="sm">
+               <Sparkles className="size-4" />
+               {isGenerating
+                 ? `${p.elapsed.toFixed(1)}s`
+                 : "Gerar"}
+             </Button>
+           </AccessControl>
         </div>
         {(isGenerating || p.genState === "done") && (
           <div className="mt-3 space-y-1">
