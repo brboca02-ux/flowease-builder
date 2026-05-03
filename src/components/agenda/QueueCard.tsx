@@ -7,8 +7,10 @@ import {
   PauseCircle,
   PencilLine,
   Plus,
-  Rocket,
-} from "lucide-react";
+   Rocket,
+   Lock
+ } from "lucide-react";
+ import { AccessControl } from "../auth/AccessControl";
 import { Link } from "@tanstack/react-router";
 import { CATEGORY_META, useResolvedMediaUrl, type ContentCategory, type Post } from "@/lib/agenda-api";
 import { PostStatusBadge } from "./PostStatusBadge";
@@ -124,75 +126,89 @@ export function QueueCard({
 
         {/* Ações */}
         <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">
-          <button
-            type="button"
-            onClick={onMoveUp}
-            disabled={isFirst || busy}
-            className="grid size-7 place-items-center rounded-md border border-white/10 bg-white/5 text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Mover acima (troca horário com o anterior)"
-          >
-            <ArrowUp className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onMoveDown}
-            disabled={isLast || busy}
-            className="grid size-7 place-items-center rounded-md border border-white/10 bg-white/5 text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Mover abaixo (troca horário com o próximo)"
-          >
-            <ArrowDown className="size-3.5" />
-          </button>
-          <span className="mx-1 h-4 w-px bg-white/10" />
-          <button
-            type="button"
-            onClick={() => onShift(-30)}
-            disabled={busy}
-            className="flex h-7 items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Antecipar 30 minutos"
-          >
-            <Minus className="size-3" />
-            30min
-          </button>
-          <button
-            type="button"
-            onClick={() => onShift(30)}
-            disabled={busy}
-            className="flex h-7 items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Adiar 30 minutos"
-          >
-            <Plus className="size-3" />
-            30min
-          </button>
-          <span className="mx-1 h-4 w-px bg-white/10" />
-          <button
-            type="button"
-            onClick={onPublishNow}
-            disabled={busy}
-            className="flex h-7 items-center gap-1 rounded-md border border-[#C9A84C]/40 bg-gradient-to-r from-[#C9A84C]/20 to-[#E8C870]/20 px-2 text-[10px] font-bold text-[#F0D78C] transition hover:from-[#C9A84C]/35 hover:to-[#E8C870]/35 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Publicar imediatamente (próximo minuto cheio)"
-          >
-            <Rocket className="size-3" />
-            Postar agora
-          </button>
-          <Link
-            to="/agenda/aprovacao"
-            search={{ id: post.id }}
-            className="flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-white/30 hover:bg-white/10"
-            title="Editar este post"
-          >
-            <PencilLine className="size-3" />
-            Editar
-          </Link>
-          <button
-            type="button"
-            onClick={onPause}
-            disabled={busy}
-            className="flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/70 transition hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30"
-            title="Pausar (volta para aprovação)"
-          >
-            <PauseCircle className="size-3" />
-            Pausar
-          </button>
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={onMoveUp}
+               disabled={isFirst || busy}
+               className="grid size-7 place-items-center rounded-md border border-white/10 bg-white/5 text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Mover acima (troca horário com o anterior)"
+             >
+               <ArrowUp className="size-3.5" />
+             </button>
+           </AccessControl>
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={onMoveDown}
+               disabled={isLast || busy}
+               className="grid size-7 place-items-center rounded-md border border-white/10 bg-white/5 text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Mover abaixo (troca horário com o próximo)"
+             >
+               <ArrowDown className="size-3.5" />
+             </button>
+           </AccessControl>
+           <span className="mx-1 h-4 w-px bg-white/10" />
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={() => onShift(-30)}
+               disabled={busy}
+               className="flex h-7 items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Antecipar 30 minutos"
+             >
+               <Minus className="size-3" />
+               30min
+             </button>
+           </AccessControl>
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={() => onShift(30)}
+               disabled={busy}
+               className="flex h-7 items-center gap-0.5 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/10 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Adiar 30 minutos"
+             >
+               <Plus className="size-3" />
+               30min
+             </button>
+           </AccessControl>
+           <span className="mx-1 h-4 w-px bg-white/10" />
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={onPublishNow}
+               disabled={busy}
+               className="flex h-7 items-center gap-1 rounded-md border border-[#C9A84C]/40 bg-gradient-to-r from-[#C9A84C]/20 to-[#E8C870]/20 px-2 text-[10px] font-bold text-[#F0D78C] transition hover:from-[#C9A84C]/35 hover:to-[#E8C870]/35 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Publicar imediatamente (próximo minuto cheio)"
+             >
+               <Rocket className="size-3" />
+               Postar agora
+             </button>
+           </AccessControl>
+           <AccessControl mode="disable">
+             <Link
+               to="/agenda/aprovacao"
+               search={{ id: post.id }}
+               className="flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/80 transition hover:border-white/30 hover:bg-white/10"
+               title="Editar este post"
+             >
+               <PencilLine className="size-3" />
+               Editar
+             </Link>
+           </AccessControl>
+           <AccessControl mode="disable">
+             <button
+               type="button"
+               onClick={onPause}
+               disabled={busy}
+               className="flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-white/70 transition hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30"
+               title="Pausar (volta para aprovação)"
+             >
+               <PauseCircle className="size-3" />
+               Pausar
+             </button>
+           </AccessControl>
         </div>
       </div>
     </motion.div>
