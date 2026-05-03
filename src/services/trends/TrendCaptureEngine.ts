@@ -75,6 +75,10 @@ export interface RankedTrend {
 
    private filterByRelevance(trends: RawTrend[]): RawTrend[] {
      const keywords = this.relevantKeywords;
+     // If there are no keywords (dictionary empty or failing), we allow everything as fallback
+     // to avoid empty results, but usually dictionary should have at least core niche terms.
+     if (!keywords || keywords.length === 0) return trends;
+     
      return trends.filter(t => {
        const text = (t.termo + " " + (t.contexto || "")).toLowerCase();
        return keywords.some(kw => text.includes(kw));
