@@ -1,18 +1,4 @@
-    {
-      id: "lawyer_marketing",
-      niche: "advocacia",
-      description: "Marketing e gestão para advogados",
-      keywords: ["marketing juridico", "gestao de escritorio", "oab", "honorarios", "prospeccao de clientes"],
-      priority: 2
-    },
-    {
-      id: "digital_marketing",
-      niche: "marketing digital",
-      description: "Termos gerais de marketing e vendas",
-      keywords: ["vendas", "trafego pago", "anuncios", "conversao", "copywriting", "social media", "conteudo", "lancamento"],
-      priority: 2
-    },
- export interface SemanticTheme {
+export interface SemanticTheme {
    id: string;
    niche: string;
    description: string;
@@ -20,36 +6,50 @@
    priority: number;
  }
  
- export const SEMANTIC_DICTIONARY: SemanticTheme[] = [
-   {
-     id: "debt_recovery",
-     niche: "recuperacao de credito",
-     description: "Termos ligados a dívidas, juros e score",
-     keywords: ["divida", "banco", "juros", "negativacao", "score", "spc", "serasa", "renegociacao", "limpa nome", "superendividamento"],
-     priority: 1
-   },
-   {
-     id: "judicial_defense",
-     niche: "direito bancario",
-     description: "Termos ligados a defesas judiciais e bloqueios",
-     keywords: ["penhora", "bloqueio judicial", "sisbajud", "bacenjud", "abusivo", "revisional"],
-     priority: 1
-   },
-   {
-     id: "tax_protection",
-     niche: "tributario",
-     description: "Termos ligados a impostos e receita federal",
-     keywords: ["imposto", "receita federal", "malha fina", "tributacao", "isencao", "irpf"],
-     priority: 1
-   },
-   {
-     id: "asset_protection",
-     niche: "holding",
-     description: "Termos ligados a holding e sucessão",
-     keywords: ["holding", "heranca", "sucessao", "patrimonio", "inventario", "blindagem"],
-     priority: 1
-   }
- ];
+export const SEMANTIC_DICTIONARY: SemanticTheme[] = [
+  {
+    id: "debt_recovery",
+    niche: "recuperacao de credito",
+    description: "Termos ligados a dívidas, juros e score",
+    keywords: ["divida", "banco", "juros", "negativacao", "score", "spc", "serasa", "renegociacao", "limpa nome", "superendividamento"],
+    priority: 1
+  },
+  {
+    id: "judicial_defense",
+    niche: "direito bancario",
+    description: "Termos ligados a defesas judiciais e bloqueios",
+    keywords: ["penhora", "bloqueio judicial", "sisbajud", "bacenjud", "abusivo", "revisional"],
+    priority: 1
+  },
+  {
+    id: "tax_protection",
+    niche: "tributario",
+    description: "Termos ligados a impostos e receita federal",
+    keywords: ["imposto", "receita federal", "malha fina", "tributacao", "isencao", "irpf"],
+    priority: 1
+  },
+  {
+    id: "asset_protection",
+    niche: "holding",
+    description: "Termos ligados a holding e sucessão",
+    keywords: ["holding", "heranca", "sucessao", "patrimonio", "inventario", "blindagem"],
+    priority: 1
+  },
+  {
+    id: "lawyer_marketing",
+    niche: "advocacia",
+    description: "Marketing e gestão para advogados",
+    keywords: ["marketing juridico", "gestao de escritorio", "oab", "honorarios", "prospeccao de clientes"],
+    priority: 2
+  },
+  {
+    id: "digital_marketing",
+    niche: "marketing digital",
+    description: "Termos gerais de marketing e vendas",
+    keywords: ["vendas", "trafego pago", "anuncios", "conversao", "copywriting", "social media", "conteudo", "lancamento"],
+    priority: 2
+  }
+];
  
  export interface CoverageReport {
    score: number; // 0-100
