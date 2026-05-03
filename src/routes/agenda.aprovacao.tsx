@@ -37,7 +37,9 @@ import {
   type RegenerateHint,
   type RegenerateResult,
 } from "@/lib/agenda-api";
-import { enrichHashtags } from "@/lib/dsv-prompts";
+import { enrichHashtags } from "@/lib/prompt-engine";
+import { buildGenerationContext } from "@/lib/generation-context";
+import { useContentProfile } from "@/lib/agenda-api";
 import { InstagramMockup } from "@/components/agenda/InstagramMockup";
 import { CompareDialog as RegenerateCompareDialog, type CompareDialogData } from "@/components/agenda/CompareDialog";
 import { ModelosNavigation } from "@/components/agenda/ModelosNavigation";
@@ -98,8 +100,11 @@ const PAIN_HINTS: { hint: RegenerateHint; label: string; Icon: typeof Flame; ton
  * Enriquece hashtags do post no banco antes de aprovar.
  * Retorna a lista de tags adicionadas para exibir no toast.
  */
-async function enrichPostHashtags(post: Post): Promise<string[]> {
-  const { final, added } = enrichHashtags(post.hashtags ?? [], post.caption, post.title);
+async function enrichPostHashtags(
+  post: Post,
+  ctx: ReturnType<typeof buildGenerationContext>,
+): Promise<string[]> {
+  const { final, added } = enrichHashtags(post.hashtags ?? [], post.caption, post.title, ctx);
   if (added.length === 0) return [];
   const { error } = await supabase
     .from("instagram_posts")
@@ -111,6 +116,8 @@ async function enrichPostHashtags(post: Post): Promise<string[]> {
 
 function ApprovalPage() {
   const { data: posts = [], isLoading, isError, error, refetch } = usePendingApproval();
+  const { data: profile } = useContentProfile();
+  const ctx = buildGenerationContext(profile ?? null);
   const approve = useApprovePost();
   const bulkApprove = useBulkApprove();
   const bulkReject = useBulkReject();
@@ -153,11 +160,11 @@ function ApprovalPage() {
 
   async function approveOne(p: Post) {
     try {
-      const added = await enrichPostHashtags(p);
+      const added = await enrichPostHashtags(p, ctx);
       await approve.mutateAsync(p.id);
       toast.success(
         added.length > 0
-          ? `Aprovado · ${added.length} hashtag${added.length > 1 ? "s" : ""} DSV adicionada${added.length > 1 ? "s" : ""}`
+          ? `Aprovado · ${added.length} hashtag${added.length > 1 ? "s" : ""} do seu perfil adicionada${added.length > 1 ? "s" : ""}`
           : "Aprovado",
       );
     } catch (e) {
@@ -206,13 +213,13 @@ function ApprovalPage() {
       const targets = posts.filter((p) => ids.includes(p.id));
       let totalAdded = 0;
       for (const p of targets) {
-        const added = await enrichPostHashtags(p);
+        const added = await enrichPostHashtags(p, ctx);
         totalAdded += added.length;
       }
       await bulkApprove.mutateAsync(ids);
       toast.success(
         totalAdded > 0
-          ? `${ids.length} aprovados · ${totalAdded} hashtag${totalAdded > 1 ? "s" : ""} DSV injetada${totalAdded > 1 ? "s" : ""}`
+          ? `${ids.length} aprovados · ${totalAdded} hashtag${totalAdded > 1 ? "s" : ""} do perfil injetada${totalAdded > 1 ? "s" : ""}`
           : `${ids.length} posts aprovados`,
       );
       setSelected(new Set());
@@ -538,11 +545,11 @@ function ApprovalCard({
               </Popover>
             </div>
 
-            {/* === Linha DSV Pain Injection === */}
-            <div className="rounded-lg border border-[#C9A227]/30 bg-gradient-to-r from-[#0A1F44]/5 via-[#C9A227]/5 to-[#0A1F44]/5 p-2">
-              <p className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0A1F44] dark:text-[#C9A227]">
+            {/* === Linha de refino para conversão === */}
+            <div className="rounded-lg border border-border bg-muted/40 p-2">
+              <p className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
                 <Flame className="size-3 text-rose-600" />
-                Refinar para conversão (DSV Pain Injection)
+                Refinar para conversão
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {PAIN_HINTS.map(({ hint, label, Icon, tone }) => {
