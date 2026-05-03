@@ -21,7 +21,7 @@
  */
 
  import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
- import { Link, useSearch } from "@tanstack/react-router";
+ import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
    import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock } from "lucide-react";
  import { AccessControl } from "../auth/AccessControl";
@@ -89,6 +89,7 @@ export function AceleraIAPanel({
    initialTab?: string;
    initialDraftId?: string;
  }) {
+   const navigate = useNavigate();
    const searchParams = useSearch({ from: '__root__' }) as any;
    const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
   const [stage, setStage] = useState<Stage>("setup");
@@ -109,7 +110,30 @@ export function AceleraIAPanel({
   const { data: contentProfile } = useContentProfile();
   const [productInfo, setProductInfo] = useState("");
    useEffect(() => {
-     if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
+     if (searchParams?.intent === 'generate_ia_post' && activeTab === 'setup') {
+       const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
+       if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
+       if (payload.basePrompt) setBasePrompt(payload.basePrompt);
+       if (payload.productInfo) setProductInfo(payload.productInfo);
+       if (payload.variations) setVariations(payload.variations);
+       if (payload.count) setCount(payload.count);
+       if (payload.pain) setPain(payload.pain);
+       if (payload.offer) setOffer(payload.offer);
+       
+       toast.success("Dados da ação anterior recuperados!");
+       
+       // Clean URL after consuming
+       void navigate({ 
+         to: '/agenda/acelera-ia' as any, 
+         search: (prev: any) => {
+           const next = { ...prev };
+           delete next.intent;
+           delete next.payload;
+           return next;
+         },
+         replace: true 
+       });
+     } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
        const info = [
          contentProfile.company_name,
          contentProfile.niche,
@@ -118,7 +142,7 @@ export function AceleraIAPanel({
        ].filter(Boolean).join(" - ");
        if (info) setProductInfo(info);
      }
-   }, [contentProfile]);
+   }, [contentProfile, searchParams, activeTab, navigate]);
 
   const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
   const [variations, setVariations] = useState<string[]>([
@@ -709,7 +733,20 @@ export function AceleraIAPanel({
                        Salvar Rascunho
                      </button>
                    </AccessControl>
-                   <AccessControl mode="disable" className="flex-[2]">
+                   <AccessControl 
+                     mode="disable" 
+                     className="flex-[2]"
+                     intentType="generate_ia_post"
+                     intentPayload={{
+                       referenceImageUrl,
+                       basePrompt,
+                       productInfo,
+                       variations,
+                       count,
+                       pain,
+                       offer
+                     }}
+                   >
                      <button
                        onClick={handleOpenPreview}
                        disabled={!validation.ok || isGenerating || state.isRunning}
