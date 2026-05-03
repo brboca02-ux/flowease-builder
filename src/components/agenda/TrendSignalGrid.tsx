@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
- import { useEffect, useRef, useState } from "react";
+ import { useEffect, useRef, useState, useMemo } from "react";
  import { toast } from "sonner";
 
  export function TrendSignalGrid() {
@@ -87,9 +87,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+   const [page, setPage] = useState(1);
+   const ITEMS_PER_PAGE = 8;
+   
+   const paginatedSignals = useMemo(() => {
+     if (!signals) return [];
+     return signals.slice(0, page * ITEMS_PER_PAGE);
+   }, [signals, page]);
+ 
+   const hasMore = (signals?.length || 0) > paginatedSignals.length;
+ 
+   return (
+     <div className="space-y-6">
+       <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-5 text-indigo-500" />
           <h3 className="text-sm font-bold uppercase tracking-wider">Sinais de Hype (Real-time)</h3>
@@ -136,9 +146,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {signals?.map((signal, idx) => (
-          <Card key={idx} className="flex flex-col border-indigo-500/10 hover:border-indigo-500/30 transition-all group relative overflow-hidden bg-gradient-to-br from-white to-indigo-50/20 dark:from-slate-950 dark:to-indigo-950/10">
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+         {paginatedSignals.map((signal, idx) => (
+           <Card 
+             key={idx} 
+             className={cn(
+               "flex flex-col border-indigo-500/10 hover:border-indigo-500/40 transition-all group relative overflow-hidden bg-gradient-to-br from-white to-indigo-50/20 dark:from-slate-950 dark:to-indigo-950/10",
+               signal.matchScore && signal.matchScore > 80 && "ring-2 ring-indigo-500/20 border-indigo-500/30 shadow-lg shadow-indigo-500/5"
+             )}
+           >
             <div className="p-4 space-y-3 flex-1">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -162,19 +178,37 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                   )}
                 </div>
                  <div className="flex items-center gap-2">
-                   {signal.contextReliability === "low" && (
-                     <TooltipProvider>
-                       <Tooltip>
-                         <TooltipTrigger>
-                           <Fingerprint className="size-3 text-amber-500 animate-pulse" />
-                         </TooltipTrigger>
-                         <TooltipContent className="text-[10px] max-w-[200px]">
-                           <p className="font-bold mb-1">Contexto Semântico Reduzido</p>
-                           <p>Este sinal pode ser menos assertivo pois seu nicho/oferta possui baixa cobertura no dicionário atual.</p>
-                         </TooltipContent>
-                       </Tooltip>
-                     </TooltipProvider>
-                   )}
+                    {signal.contextReliability === "low" ? (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 px-1.5 py-0.5 rounded border border-amber-200/50">
+                               <Fingerprint className="size-3 text-amber-500 animate-pulse" />
+                               <span className="text-[9px] font-bold text-amber-700 dark:text-amber-400">COBERTURA BAIXA</span>
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-[10px] max-w-[200px]">
+                            <p className="font-bold mb-1">Contexto Semântico Reduzido</p>
+                            <p>Este sinal pode ser menos assertivo pois seu nicho/oferta possui baixa cobertura no dicionário de sinais atual.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ) : (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger>
+                             <div className="flex items-center gap-1 bg-indigo-50 dark:bg-indigo-950/30 px-1.5 py-0.5 rounded border border-indigo-200/50">
+                               <CheckCircle2 className="size-3 text-indigo-500" />
+                               <span className="text-[9px] font-bold text-indigo-700 dark:text-indigo-400">COBERTURA ALTA</span>
+                             </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-[10px]">
+                            <p className="font-bold">Dicionário Consistente</p>
+                            <p>Alta precisão na identificação de temas para seu nicho.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
                    <div className="flex gap-1">
                      {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
                      {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
@@ -183,10 +217,24 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                  </div>
               </div>
               
-              <div className="space-y-1">
-                <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors">
-                  {signal.termo}
-                </p>
+               <div className="space-y-1.5">
+                 <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-bold leading-tight group-hover:text-primary transition-colors flex-1">
+                      {signal.termo}
+                    </p>
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400">{Math.round(signal.matchScore || 0)}%</span>
+                      <span className="text-[8px] text-muted-foreground font-bold uppercase">Match</span>
+                    </div>
+                 </div>
+                    {signal.reason && (
+                      <div className="mt-2 pt-2 border-t border-indigo-100/50 dark:border-indigo-900/30">
+                        <p className="text-[9px] text-muted-foreground leading-tight italic">
+                          <span className="font-bold uppercase not-italic text-indigo-500/70 mr-1">Explicação:</span>
+                          {signal.reason}
+                        </p>
+                      </div>
+                    )}
                 <div className="space-y-2 py-1">
                   <div className="flex items-start gap-1.5">
                     <AlertCircle className="size-3 text-rose-500 shrink-0 mt-0.5" />
@@ -304,7 +352,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
             </div>
           </Card>
         ))}
-      </div>
-    </div>
-  );
-}
+       </div>
+ 
+       {hasMore && (
+         <div className="flex justify-center pt-4">
+           <Button 
+             variant="outline" 
+             onClick={() => setPage(p => p + 1)}
+             className="text-xs font-bold uppercase gap-2 px-8 border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+           >
+             Ver mais sinais <ArrowRight className="size-3" />
+           </Button>
+         </div>
+       )}
+     </div>
+   );
+ }

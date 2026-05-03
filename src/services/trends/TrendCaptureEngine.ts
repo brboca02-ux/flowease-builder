@@ -119,7 +119,7 @@ export interface RankedTrend {
       const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto"];
       const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
       
-      if (hasGlobalUrgency) score += 10; // Reduced global weight
+      if (hasGlobalUrgency) score += 12; // Adjusted global weight
       if (sources.length > 1) score += 15;
 
       let matchScore = 0;
@@ -132,18 +132,21 @@ export interface RankedTrend {
          const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
          const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer') || profile.confirmed_fields?.includes('main_offer');
          
-         // Base matching
-         if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 50 : 25;
-         if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 40 : 20;
-         if (audience && textToMatch.includes(audience)) matchScore += 25;
+         // Base matching (0-100 range for consistency)
+         if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 45 : 20;
+         if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 35 : 15;
+         if (audience && textToMatch.includes(audience)) matchScore += 10;
          
-         // Bonus for high confidence
-         if (isNicheConfirmed) matchScore += 15;
+         // Semantic coverage multiplier
+         if (coverage.status === "strong") matchScore += 10;
          
-          // Strict niche enforcement: if profile is adapted and match is weak, penalize heavily
-          if (profile.is_adapted && matchScore < 30) {
-            score -= 80; // Aggressive bias reduction
-          }
+         // Bonus for high confidence profile
+         if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
+         
+         // Strict niche enforcement: if profile is adapted and match is weak, penalize heavily
+         if (profile.is_adapted && matchScore < 25) {
+           score -= 85; // Aggressive bias reduction to clear irrelevant trends
+         }
        }
 
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
@@ -159,6 +162,7 @@ export interface RankedTrend {
        else if (finalScore >= 75) { prioridade = "urgente"; urgency = "imediata"; }
        else if (finalScore >= 60) { prioridade = "alta"; urgency = "alta"; }
        else if (finalScore >= 40) { prioridade = "media"; urgency = "media"; }
+       else { prioridade = "baixa"; urgency = "baixa"; }
 
       ranked.push({
         termo: data.trend.termo,
@@ -176,7 +180,11 @@ export interface RankedTrend {
       });
     });
 
-    return ranked.sort((a, b) => b.score - a.score).slice(0, 20);
+      // Filter out total irrelevance for adapted profiles
+      return ranked
+        .filter(r => !profile?.is_adapted || r.score > 15)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 24);
   }
 
     private generateDiagnosis(
