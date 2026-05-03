@@ -11,7 +11,8 @@ const agendaSearchSchema = z.object({
   year: fallback(z.number().int().min(2024).max(2030), now.getFullYear()).default(
     now.getFullYear(),
   ),
-  status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error"]), "all").default("all"),
+   status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error"]), "all").default("all"),
+   mode: z.enum(['create', 'generate_week']).optional(),
 });
 
 export const Route = createFileRoute("/agenda/")({
