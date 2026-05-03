@@ -123,7 +123,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
     // All semantic fields that impact ranking and personalization logic
     const fingerprintParts = [
       profile.niche || "",
-      profile.core_offer || profile.main_offer || "",
+      profile.core_offer || "",
       profile.target_audience || "",
       profile.communication_tone || "",
       profile.is_adapted ? "adapted" : "partial",

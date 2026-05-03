@@ -24,7 +24,7 @@ interface Props {
       if (!profile) return { rankedTemplates: TEMPLATES.map(t => ({ ...t, matchScore: 0 })), isAdapted: false };
 
       const userNiche = (profile.niche || "").toLowerCase();
-      const userOffer = (profile.core_offer || profile.main_offer || "").toLowerCase();
+      const userOffer = (profile.core_offer || "").toLowerCase();
       const relevantTags = NICHE_MAPPING[userNiche] || [];
       const isProfileAdapted = profile.is_adapted;
       
