@@ -53,7 +53,7 @@ import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
- import { isSafePath } from "@/lib/utils";
+import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
   useProfile, 
