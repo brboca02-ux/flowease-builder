@@ -1,7 +1,7 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-  import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search, Loader2, Target } from "lucide-react";
+  import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search, Loader2, Target, Youtube, MessageSquare, Library, HelpCircle } from "lucide-react";
    const getImpactIcon = (level?: string) => {
      switch (level) {
        case 'financeiro': return <Landmark className="size-3 text-emerald-500" />;
@@ -229,11 +229,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                         </Tooltip>
                       </TooltipProvider>
                     )}
-                   <div className="flex gap-1">
-                     {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
-                     {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
-                     {signal.fontes.includes("social") && <Users className="size-3 text-pink-500" />}
-                   </div>
+                    <div className="flex gap-1.5 items-center">
+                      {signal.fontes.includes("trends") && <Globe className="size-3 text-blue-500" />}
+                      {signal.fontes.includes("news") && <TrendingUp className="size-3 text-emerald-500" />}
+                      {signal.fontes.includes("youtube") && <Youtube className="size-3 text-red-500" />}
+                      {signal.fontes.includes("reddit") && <MessageSquare className="size-3 text-orange-500" />}
+                      {signal.fontes.includes("wikimedia") && <Library className="size-3 text-slate-700" />}
+                      {signal.fontes.includes("stack_exchange") && <HelpCircle className="size-3 text-blue-600" />}
+                      {signal.fontes.includes("social") && <Users className="size-3 text-pink-500" />}
+                    </div>
                  </div>
               </div>
               
