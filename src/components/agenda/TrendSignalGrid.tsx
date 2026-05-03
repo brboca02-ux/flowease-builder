@@ -20,29 +20,35 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
  export function TrendSignalGrid() {
    const { data: signals, isLoading, refetch, isRefetching } = useTrendingTermSignals();
-  const { data: profile } = useContentProfile();
+  const { data: profile, isFetching: isProfileFetching } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
   const loggedSignals = useRef<Set<string>>(new Set());
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [lastExternalUpdate, setLastExternalUpdate] = useState<Date | null>(null);
   const prevSignalsRef = useRef<string>("");
+  const [isReranking, setIsReranking] = useState(false);
+  const lastFingerprintRef = useRef<string>("");
   const [page, setPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
  
-  const handleRefresh = async () => {
+  const handleRefresh = async (isAutoRefresh = false) => {
      try {
        const result = await refetch();
        
        // Only proceed if the refetch was successful (React Query result)
-       if (result.status === 'success' || result.data) {
-         setLastUpdated(new Date());
-         
+      if (result.status === 'success' || result.data) {
+        const now = new Date();
+        setLastUpdated(now);
+        if (!isAutoRefresh) setLastExternalUpdate(now);
+
          const currentDataStr = JSON.stringify(result.data || []);
          const hasChanged = currentDataStr !== prevSignalsRef.current;
          
-         if (!hasChanged && prevSignalsRef.current !== "") {
-           toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
-         } else if (hasChanged) {
+        if (!hasChanged && prevSignalsRef.current !== "" && !isAutoRefresh) {
+          toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
+        } else if (hasChanged) {
+          if (!isAutoRefresh) toast.success("Sinais atualizados com sucesso");
            toast.success("Sinais atualizados com sucesso");
            prevSignalsRef.current = currentDataStr;
            setPage(1); // Reset pagination on real update
@@ -56,10 +62,29 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
      }
    };
  
+  // Detect profile/niche change and trigger reranking UI state
+  const currentFingerprint = useMemo(() => {
+    // Extract just niche/offer for a more stable comparison of intent
+    return `${profile?.niche || ""}|${profile?.core_offer || ""}`;
+  }, [profile?.niche, profile?.core_offer]);
+
+  useEffect(() => {
+    if (profile && lastFingerprintRef.current !== "" && lastFingerprintRef.current !== currentFingerprint) {
+      setIsReranking(true);
+      // Trigger background refresh for new niche
+      handleRefresh(true).finally(() => {
+        setTimeout(() => setIsReranking(false), 800);
+      });
+    }
+    lastFingerprintRef.current = currentFingerprint;
+  }, [currentFingerprint, profile]);
+
   useEffect(() => {
     if (signals) {
       prevSignalsRef.current = JSON.stringify(signals);
-      if (!lastUpdated) setLastUpdated(new Date());
+      const now = new Date();
+      if (!lastUpdated) setLastUpdated(now);
+      if (!lastExternalUpdate) setLastExternalUpdate(now);
     }
   }, [signals]);
 
@@ -105,67 +130,88 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
   const hasMore = (signals?.length || 0) > paginatedSignals.length;
  
-   return (
-     <div className="space-y-6">
-       <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="size-5 text-indigo-500" />
-          <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Hype (Real-time)</h3>
-        </div>
-        <div className="flex items-center gap-3">
-          {(!profile?.is_adapted) && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 hidden md:flex">
-                    <AlertCircle className="size-3" /> Sinais Genéricos
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
+          <div className="flex items-center gap-3">
+            <TrendingUp className="size-5 text-indigo-500" />
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Hype (Real-time)</h3>
+              {profile?.niche && (
+                <p className="text-[9px] text-muted-foreground font-medium uppercase mt-0.5">
+                  Feed ajustado para: <span className="text-indigo-600 dark:text-indigo-400">{profile.niche}</span>
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {(!profile?.is_adapted) && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger>
+                    <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 hidden md:flex">
+                      <AlertCircle className="size-3" /> Sinais Genéricos
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p className="text-xs">Complete e confirme seu perfil para ver diagnósticos mais precisos e personalizados para seu negócio.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            <div className="flex flex-col items-end gap-1">
+              <div className="flex items-center gap-2">
+                {profile?.is_adapted ? (
+                  <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 h-6">
+                    <Target className="size-3" /> PERFIL ADAPTADO
                   </Badge>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  <p className="text-xs">Complete e confirme seu perfil para ver diagnósticos mais precisos e personalizados para seu negócio.</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-               <div className="flex flex-col items-end gap-1">
-                 <div className="flex items-center gap-2">
-                   {profile?.is_adapted ? (
-                     <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 gap-1 h-6">
-                       <Target className="size-3" /> PERFIL ADAPTADO
-                     </Badge>
-                   ) : (
-                     <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 h-6">
-                       <AlertCircle className="size-3" /> PERFIL INCOMPLETO
-                     </Badge>
-                   )}
-                   <button 
-                     onClick={handleRefresh}
-                     disabled={isRefetching}
-                     className={cn(
-                       "text-[10px] font-bold uppercase flex items-center gap-1.5 px-2 py-1 rounded-md transition-all",
-                       isRefetching 
-                         ? "text-indigo-400 bg-indigo-50 animate-pulse cursor-not-allowed" 
-                         : "text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50"
-                     )}
-                   >
-                     {isRefetching ? (
-                       <Loader2 className="size-3 animate-spin" />
-                     ) : (
-                       <RefreshCw className="size-3" />
-                     )}
-                     {isRefetching ? "Buscando..." : "Atualizar"}
-                   </button>
-                 </div>
-                 {lastUpdated && (
-                   <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
-                     Última atualização: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                   </span>
-                 )}
-               </div>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 gap-1 h-6">
+                    <AlertCircle className="size-3" /> PERFIL INCOMPLETO
+                  </Badge>
+                )}
+                <button 
+                  onClick={() => handleRefresh(false)}
+                  disabled={isRefetching}
+                  className={cn(
+                    "text-[10px] font-bold uppercase flex items-center gap-1.5 px-2 py-1 rounded-md transition-all",
+                    isRefetching 
+                      ? "text-indigo-400 bg-indigo-50 animate-pulse cursor-not-allowed" 
+                      : "text-muted-foreground hover:text-indigo-600 hover:bg-indigo-50"
+                  )}
+                >
+                  {isRefetching ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="size-3" />
+                  )}
+                  {isRefetching ? "Buscando..." : "Atualizar"}
+                </button>
+              </div>
+              {lastExternalUpdate && (
+                <span className="text-[8px] text-muted-foreground/60 font-medium uppercase">
+                  Sincronização externa: {lastExternalUpdate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
+
+        {(isReranking || isProfileFetching) && (
+          <div className="flex items-center gap-2 bg-indigo-50/50 dark:bg-indigo-950/20 p-2 rounded-md border border-indigo-100/50 animate-in fade-in duration-300">
+            <Loader2 className="size-3 text-indigo-500 animate-spin" />
+            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+              Ajustando sinais para seu novo nicho...
+            </span>
+          </div>
+        )}
       </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div className={cn(
+        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 transition-opacity duration-300",
+        (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.5]" : "opacity-100"
+      )}>
          {paginatedSignals.map((signal, idx) => (
            <Card 
              key={idx} 
