@@ -47,11 +47,11 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
       setLoading(true);
       const { data } = await supabase
         .from("user_content_profile")
-        .select("user_id, profile_completeness, pending_fields, profile_status, profile_source, site_url, company_name, is_adapted")
+        .select("*")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!cancelled) {
-        setProfile(data as ContentProfileRow | null);
+        setProfile(data as any);
         setLoading(false);
       }
     }
