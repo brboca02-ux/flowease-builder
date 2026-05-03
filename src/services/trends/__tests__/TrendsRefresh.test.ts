@@ -24,19 +24,23 @@
    } as any;
  
   it('should rerank signals when profile changes from A to B', async () => {
+    // We mock the fetchers to ensure predictable data in test environment
+    vi.spyOn(engine, 'fetchNews').mockResolvedValue([
+      { termo: 'Notícia de Tributário', origem: 'news', contexto: 'imposto de renda' },
+      { termo: 'Notícia de Bancário', origem: 'news', contexto: 'serasa e dividas' }
+    ]);
+
     const resultsA = await engine.getRankedTrends(profileA);
     const resultsB = await engine.getRankedTrends(profileB);
 
     const topTermsA = resultsA.map(r => r.termo.toLowerCase());
     const topTermsB = resultsB.map(r => r.termo.toLowerCase());
 
-    // resultsA is 'direito bancario' / 'limpa nome'
-    // Should definitely match debt/serasa related mock terms
-    expect(topTermsA.some(t => t.includes('serasa') || t.includes('judicial'))).toBe(true);
+    // resultsA is 'direito bancario'
+    expect(topTermsA[0]).toContain('bancário');
     
     // resultsB is 'tributario'
-    // Should match 'imposto' which is in our mock list
-    expect(topTermsB.some(t => t.includes('imposto'))).toBe(true);
+    expect(topTermsB[0]).toContain('tributário');
     
     expect(topTermsA[0]).not.toBe(topTermsB[0]);
   });
