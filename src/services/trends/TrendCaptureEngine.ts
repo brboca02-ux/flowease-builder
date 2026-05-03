@@ -240,20 +240,26 @@ export interface RankedTrend {
        const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
       const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
      
-      let currentProblem = "Oportunidade de mercado detectada com base em tendências de busca.";
-      let currentImpact = "Aumento na busca por soluções similares à sua, mas com risco de dispersão da audiência.";
-      let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
-      let currentSolution = "Produzir conteúdo educativo rápido para se posicionar como autoridade no tema.";
-      let currentReason = "Sinal de mercado com volume crescente nas últimas 24 horas.";
-      let currentAction = "Explorar sinal";
-      let currentActionPath = "/acelera-ia";
-      let currentUrgencyScore = 30;
+     let currentProblem = "Oportunidade de mercado detectada com base em tendências externas.";
+     let currentImpact = "Aumento no volume de discussões e buscas por temas ligados ao seu nicho.";
+     let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
+     let currentSolution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
+     let currentReason = "Sinal identificado via inteligência de monitoramento multicanal.";
+     let currentAction = "Explorar sinal";
+     let currentActionPath = "/acelera-ia";
+     let currentUrgencyScore = 30;
+
+     // Custom reasons based on sources
+     if (sources?.includes("youtube")) currentReason = "Este tema está gerando alta tração em vídeo no YouTube agora.";
+     if (sources?.includes("reddit")) currentReason = "Discussões reais de consumidores detectadas no Reddit sobre este tópico.";
+     if (sources?.includes("wikimedia")) currentReason = "Curiosidade pública crescente detectada via tráfego na Wikipedia.";
+     if (sources?.includes("stack_exchange")) currentReason = "Dúvidas técnicas recorrentes sobre este assunto na Stack Exchange.";
  
-      if (matchScore > 45) {
+      if (matchScore > 50) {
         currentReason = isProfileStrong 
           ? `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`
           : `Sinal identificado como relevante para seu nicho de ${niche}, mas a precisão total depende da confirmação da sua oferta.`;
-        currentUrgencyScore = isProfileStrong ? 60 : 45;
+        currentUrgencyScore = isProfileStrong ? 65 : 50;
       }
  
      if (t.includes("bloqueio") || t.includes("sisbajud")) {
