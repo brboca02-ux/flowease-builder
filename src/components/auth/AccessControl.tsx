@@ -4,15 +4,18 @@
  import { toast } from 'sonner';
  import { useNavigate } from '@tanstack/react-router';
  import { Lock } from 'lucide-react';
- import { cn } from '@/lib/utils';
+ import { cn, isSafePath } from '@/lib/utils';
+ import { saveUserIntent, type BlockedActionType } from '@/lib/intent-tracking';
  
  interface AccessControlProps {
    children: React.ReactNode;
    minLevel?: AccessLevel;
    fallback?: React.ReactNode;
    mode?: 'hide' | 'disable' | 'redirect';
-   message?: string;
-   className?: string;
+    message?: string;
+    className?: string;
+    intentType?: BlockedActionType;
+    intentPayload?: any;
  }
  
  export function AccessControl({ 
@@ -20,8 +23,10 @@
    minLevel = 'authenticated_validated', 
    fallback,
    mode = 'disable',
-   message,
-   className
+    message,
+    className,
+    intentType,
+    intentPayload
  }: AccessControlProps) {
    const { accessLevel, isAnonymous } = useAuth();
    const navigate = useNavigate();
@@ -49,19 +54,38 @@
  
    const displayMessage = message || defaultMessage;
  
-   const handleBlockedClick = (e: React.MouseEvent) => {
-     e.preventDefault();
-     e.stopPropagation();
-     toast.info(displayMessage, {
-       action: {
-         label: accessLevel === 'guest_readonly' ? "Entrar" : "Completar",
-         onClick: () => {
-           const target = accessLevel === 'guest_readonly' ? '/login' : '/agenda/ops?tab=setup';
-           navigate({ to: target as any });
-         }
-       }
-     });
-   };
+    const handleBlockedClick = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+ 
+      // Save intent if provided
+      if (intentType) {
+        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        saveUserIntent({
+          type: intentType,
+          payload: intentPayload || {},
+          origin_route: currentPath,
+          requires_auth: accessLevel === 'guest_readonly',
+          requires_validated_profile: accessLevel !== 'authenticated_validated'
+        });
+      }
+ 
+      toast.info(displayMessage, {
+        action: {
+          label: accessLevel === 'guest_readonly' ? "Entrar" : "Completar",
+          onClick: () => {
+            const target = accessLevel === 'guest_readonly' ? '/login' : '/agenda/ops?tab=setup';
+            const currentPath = window.location.pathname + window.location.search + window.location.hash;
+            const safeRedirect = isSafePath(currentPath) ? currentPath : '/';
+            
+            void navigate({ 
+              to: target as any, 
+              search: { redirect: safeRedirect } as any
+            });
+          }
+        }
+      });
+    };
  
    return (
      <TooltipProvider>

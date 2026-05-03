@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+ import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
@@ -42,7 +42,7 @@ export function AgendaPlanner() {
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
   // URL state — survives F5, shareable, back/forward
-  const { month, year } = useSearch({ from: "/agenda/" });
+   const { month, year, mode } = useSearch({ from: "/agenda/" });
   const navigate = useNavigate({ from: "/agenda/" });
   const isNavigating = useIsNavigating();
 
@@ -73,7 +73,7 @@ export function AgendaPlanner() {
   const [expandedYmd, setExpandedYmd] = useState<string | null>(null);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [createSlot, setCreateSlot] = useState<{ ymd: string; hm: string } | null>(null);
-  const [genOpen, setGenOpen] = useState(false);
+   const [genOpen, setGenOpen] = useState(mode === 'generate_week');
 
   const monthStart = startOfMonth(cursor);
   const monthEnd = endOfMonth(cursor);
@@ -121,9 +121,17 @@ export function AgendaPlanner() {
   const monthLabel = MONTH_LABEL.format(cursor);
   const capitalized = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
-  return (
-    <div className="flex h-full overflow-hidden bg-background">
-      <div className="hidden lg:block">
+   useEffect(() => {
+     if (mode === 'generate_week') setGenOpen(true);
+     if (mode === 'create') {
+       setEditingPost(null);
+       setCreateSlot({ ymd: todayYmd, hm: "08:00" });
+     }
+   }, [mode, todayYmd]);
+ 
+   return (
+     <div className="flex h-full overflow-hidden bg-background">
+       <div className="hidden lg:block">
         <SidebarNotes stats={stats} />
       </div>
 
@@ -163,25 +171,25 @@ export function AgendaPlanner() {
             <h1 className="ml-2 text-lg font-bold capitalize">{capitalized}</h1>
           </div>
            <div className="flex items-center gap-2">
-             <AccessControl mode="disable">
-               <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
-                 <Sparkles className="size-4" />
-                 Gerar com IA
-               </Button>
-             </AccessControl>
-             
-             <AccessControl mode="disable">
-               <Button
-                 size="sm"
-                 onClick={() => {
-                   setEditingPost(null);
-                   setCreateSlot({ ymd: todayYmd, hm: "08:00" });
-                 }}
-               >
-                 <Plus className="size-4" />
-                 Novo post
-               </Button>
-             </AccessControl>
+            <AccessControl mode="disable" intentType="generate_week_strategic">
+              <Button variant="outline" size="sm" onClick={() => setGenOpen(true)}>
+                <Sparkles className="size-4" />
+                Gerar com IA
+              </Button>
+            </AccessControl>
+            
+            <AccessControl mode="disable" intentType="generate_ia_post">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setEditingPost(null);
+                  setCreateSlot({ ymd: todayYmd, hm: "08:00" });
+                }}
+              >
+                <Plus className="size-4" />
+                Novo post
+              </Button>
+            </AccessControl>
            </div>
         </div>
 
