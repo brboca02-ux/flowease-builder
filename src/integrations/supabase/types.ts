@@ -2746,6 +2746,7 @@ export type Database = {
         }
         Returns: string
       }
+      calculate_profile_metrics: { Args: { profile_data: Json }; Returns: Json }
       can_read_admin_data: { Args: never; Returns: boolean }
       check_execution_allowed: {
         Args: { p_batch_size?: number }
@@ -2919,6 +2920,10 @@ export type Database = {
       update_provider_health: {
         Args: { p_is_error: boolean; p_name: string; p_status_code: number }
         Returns: undefined
+      }
+      validate_and_upsert_content_profile: {
+        Args: { profile_patch: Json }
+        Returns: Json
       }
       validate_system_integrations: { Args: never; Returns: Json }
       verify_internal_hook_secret: {
