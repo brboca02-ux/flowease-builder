@@ -21,15 +21,29 @@
      if (s && !/^https?:\/\//i.test(s)) s = `https://${s}`;
      return s;
    }, z.string().url("URL do site inválida").or(z.literal("")).optional().nullable()),
-   monitored_keywords: z.preprocess((val) => {
-     if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean);
-     return val;
-   }, z.array(z.string()).min(1, "Adicione pelo menos uma palavra-chave")),
-   services_list: z.preprocess((val) => {
-     if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean);
-     return val;
-   }, z.array(z.string()).min(1, "Adicione pelo menos um tópico de serviço")),
+   monitored_keywords: z.preprocess((val) => 
+     typeof val === 'string' ? val.split(',').map(s => s.trim()).filter(Boolean) : val, 
+     z.array(z.string()).min(1, "Adicione pelo menos uma palavra-chave").transform(arr => [...new Set(arr.map(s => s.toLowerCase()))])
+   ),
+   excluded_keywords: z.preprocess((val) => 
+     typeof val === 'string' ? val.split(',').map(s => s.trim()).filter(Boolean) : val, 
+     z.array(z.string()).default([]).transform(arr => [...new Set(arr.map(s => s.toLowerCase()))])
+   ),
+   competitor_terms: z.preprocess((val) => 
+     typeof val === 'string' ? val.split(',').map(s => s.trim()).filter(Boolean) : val, 
+     z.array(z.string()).default([]).transform(arr => [...new Set(arr.map(s => s.toLowerCase()))])
+   ),
+   services_list: z.preprocess((val) => 
+     typeof val === 'string' ? val.split(',').map(s => s.trim()).filter(Boolean) : val, 
+     z.array(z.string()).min(1, "Adicione pelo menos um tópico de serviço").transform(arr => [...new Set(arr)])
+   ),
+   preferred_sources: z.array(z.string()).default([]).transform(arr => [...new Set(arr)]),
    market_focus: z.enum(["local", "regional", "nacional", "global"]).default("nacional"),
+   brand_palette: z.object({
+     primary: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "HEX inválido").or(z.literal("")).optional().nullable(),
+     secondary: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "HEX inválido").or(z.literal("")).optional().nullable(),
+     accent: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "HEX inválido").or(z.literal("")).optional().nullable(),
+   }).optional().nullable(),
    confirmed_fields: z.array(z.string()).optional(),
    // Protection against ghost fields
    voice_tone: z.any().optional().refine(val => val === undefined, { message: "Campo obsoleto" }),

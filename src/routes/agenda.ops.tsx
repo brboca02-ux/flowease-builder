@@ -33,8 +33,10 @@ import {
    Tag as LabelIcon,
    Sparkles,
     Lock as LockIcon,
-    Info
- } from "lucide-react";
+     Info,
+     CheckCircle,
+     Loader2
+  } from "lucide-react";
  import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
@@ -55,7 +57,17 @@ import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
  import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
  import { normalizeProfilePayload } from "@/lib/profile-schema";
- import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+  } from "@/components/ui/alert-dialog";
 import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
@@ -169,6 +181,8 @@ export const Route = createFileRoute("/agenda/ops")({
    return (
      <div className="flex flex-col h-full overflow-hidden bg-background">
        <RegistrationSuccessDialog open={showSuccess} onOpenChange={setShowSuccess} />
+       
+
        {/* Header Operational */}
       <div className="flex items-center justify-between px-6 py-4 border-b bg-card">
         <div className="flex items-center gap-3">
@@ -531,8 +545,12 @@ function GeneralSettingsSection() {
   const [serviceTopics, setServiceTopics] = useState<string[]>([]);
    const [siteUrl, setSiteUrl] = useState("");
    const [brandPalette, setBrandPalette] = useState({ primary: "", secondary: "", accent: "" });
-    const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
-    const [isNewProfile, setIsNewProfile] = useState(false);
+     const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
+     const [isNewProfile, setIsNewProfile] = useState(false);
+     const [showPresetConfirm, setShowPresetConfirm] = useState(false);
+     const [presetType, setPresetType] = useState<"marketing" | "niche">("marketing");
+     const [pendingPresetNiche, setPendingPresetNiche] = useState("");
+     const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (highlighted.size === 0) return;
@@ -617,27 +635,72 @@ function GeneralSettingsSection() {
      }
    }, [contentProfile]);
 
-   const handleNicheChange = (val: string) => {
-     setNicheCategory(val);
-     const preset = PRESETS_BY_NICHE[val];
-     if (preset) {
-       if (!voice) setVoice(preset.voice);
-       if (!audience) setAudience(preset.audience);
-       if (!coreOffer) setCoreOffer(preset.offer);
-       if (!primaryCta) setPrimaryCta(preset.cta);
-       if (!monitoredKeywords) setMonitoredKeywords(preset.keywords);
-       
-       // Sugestão de Bio mais profissional e contextualizada
-       if (!shortDescription) {
-         const bio = `Especialista em ${preset.offer} para ${preset.audience}. Foco em gerar resultados através de ${preset.keywords.split(',')[0]} e autoridade no nicho de ${val}.`;
-         setShortDescription(bio);
-       }
-       
-       toast.info(`Presets para ${val} aplicados!`, {
-         description: "Ajustamos os campos base para acelerar seu setup."
-       });
-     }
-   };
+    const applyPreset = (type: "marketing" | "niche", nicheVal?: string, mode: "merge" | "replace" = "replace") => {
+      const targetNiche = nicheVal || nicheCategory;
+      const preset = PRESETS_BY_NICHE[targetNiche];
+      
+      if (!preset && type === "niche") {
+        setNicheCategory(targetNiche);
+        return;
+      }
+
+      const updateField = (current: string, next: string) => {
+        if (mode === "replace") return next;
+        return current || next;
+      };
+
+      const updateArrayField = (current: string, next: string) => {
+        if (mode === "replace") return next;
+        const currentArr = current.split(',').map(s => s.trim()).filter(Boolean);
+        const nextArr = next.split(',').map(s => s.trim()).filter(Boolean);
+        return [...new Set([...currentArr, ...nextArr])].join(", ");
+      };
+
+      if (type === "niche" && preset) {
+        setNicheCategory(targetNiche);
+        setVoice(updateField(voice, preset.voice));
+        setAudience(updateField(audience, preset.audience));
+        setCoreOffer(updateField(coreOffer, preset.offer));
+        setPrimaryCta(updateField(primaryCta, preset.cta));
+        setMonitoredKeywords(updateArrayField(monitoredKeywords, preset.keywords));
+        
+        if (!shortDescription || mode === "replace") {
+          const bio = `Especialista em ${preset.offer} para ${preset.audience}. Foco em gerar resultados através de ${preset.keywords.split(',')[0]} e autoridade no nicho de ${targetNiche}.`;
+          setShortDescription(bio);
+        }
+      } else if (type === "marketing") {
+        const marketingKws = "presença digital, site profissional, site lento, site desatualizado, identidade visual fraca, marca sem autoridade, tráfego pago, google ads, meta ads, funil de vendas, automação de marketing, crm, google meu negócio, perfil sem engajamento, baixa conversão, redes sociais desorganizadas, captação de leads, landing page, marketing local, posicionamento digital";
+        const marketingExcluded = "serasa, spc, score de crédito, nome limpo, recuperação de crédito, renegociação de dívida, sisbajud, malha fina, penhora, bloqueio judicial";
+        const marketingServices = ["Marketing Digital", "Presença Digital", "Site Profissional", "Google Meu Negócio", "Funil de Conversão"];
+        const marketingSources = ["google_news", "youtube", "reddit"];
+
+        setMonitoredKeywords(updateArrayField(monitoredKeywords, marketingKws));
+        setExcludedKeywords(updateArrayField(excludedKeywords, marketingExcluded));
+        
+        if (mode === "replace") {
+          setServiceTopics(marketingServices);
+          setPreferredSources(marketingSources);
+        } else {
+          setServiceTopics(prev => [...new Set([...prev, ...marketingServices])]);
+          setPreferredSources(prev => [...new Set([...prev, ...marketingSources])]);
+        }
+      }
+
+      toast.success(type === "niche" ? `Presets para ${targetNiche} aplicados!` : "Presets de Marketing aplicados!");
+      setShowPresetConfirm(false);
+    };
+
+    const handleNicheChange = (val: string) => {
+      const hasData = voice || audience || coreOffer || primaryCta || monitoredKeywords;
+      if (hasData && PRESETS_BY_NICHE[val]) {
+        setPresetType("niche");
+        setPendingPresetNiche(val);
+        setShowPresetConfirm(true);
+      } else {
+        setNicheCategory(val);
+        if (PRESETS_BY_NICHE[val]) applyPreset("niche", val, "replace");
+      }
+    };
 
    const normalizeUrl = (url: string) => {
      if (!url) return null;
@@ -707,16 +770,24 @@ function GeneralSettingsSection() {
 
        const wasAdapted = !!contentProfile?.is_adapted;
 
-       // 4. Upsert via RPC (Central source of truth)
-       const finalProfile = await updateContent.mutateAsync({
-         ...normalizedPatch,
-         fields_metadata: nextMetadata,
-         // Signal intention to confirm ALL filled critical fields on manual save
-         confirmed_fields: Array.from(new Set([
-           ...(contentProfile?.confirmed_fields || []),
-           ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
-         ]))
-       } as any);
+        // 4. Upsert via RPC (Central source of truth) with visual status
+        setSaveStatus("Configurações");
+        const finalProfile = await updateContent.mutateAsync({
+          ...normalizedPatch,
+          fields_metadata: nextMetadata,
+          confirmed_fields: Array.from(new Set([
+            ...(contentProfile?.confirmed_fields || []),
+            ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
+          ]))
+        } as any);
+        
+        setSaveStatus("Contexto");
+        await new Promise(r => setTimeout(r, 600)); // Visual feedback for recalculation
+        
+        setSaveStatus("Trends e Templates");
+        await new Promise(r => setTimeout(r, 600));
+        
+        setSaveStatus(null);
 
        const isAdapted = !!finalProfile.is_adapted;
        const pendingFields = (finalProfile.pending_fields as string[]) || [];
@@ -1192,23 +1263,25 @@ function GeneralSettingsSection() {
               />
             </div>
 
-            <div className="pt-2">
-               <Button 
-                variant="secondary" 
-                size="sm" 
-                className="w-full gap-2 text-xs font-bold uppercase"
-                onClick={() => {
-                  setMonitoredKeywords("presença digital, site profissional, site lento, site desatualizado, identidade visual fraca, marca sem autoridade, tráfego pago, google ads, meta ads, funil de vendas, automação de marketing, crm, google meu negócio, perfil sem engajamento, baixa conversão, redes sociais desorganizadas, captação de leads, landing page, marketing local, posicionamento digital");
-                  setExcludedKeywords("serasa, spc, score de crédito, nome limpo, recuperação de crédito, renegociação de dívida, sisbajud, malha fina, penhora, bloqueio judicial");
-                  setServiceTopics(["Marketing Digital", "Presença Digital", "Site Profissional", "Google Meu Negócio", "Funil de Conversão"]);
-                  setPreferredSources(["google_news", "youtube", "reddit"]);
-                  toast.success("Presets de Marketing aplicados!");
-                }}
-               >
-                 <Sparkles className="size-3" />
-                 Aplicar Presets de Marketing & Presença Digital
-               </Button>
-            </div>
+             <div className="pt-2">
+                <Button 
+                 variant="secondary" 
+                 size="sm" 
+                 className="w-full gap-2 text-xs font-bold uppercase"
+                 onClick={() => {
+                   const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
+                   if (hasKeywords) {
+                     setPresetType("marketing");
+                     setShowPresetConfirm(true);
+                   } else {
+                     applyPreset("marketing", undefined, "replace");
+                   }
+                 }}
+                >
+                  <Sparkles className="size-3" />
+                  Aplicar Presets de Marketing & Presença Digital
+                </Button>
+             </div>
           </div>
           
           <div className="flex flex-col gap-2 p-3 bg-indigo-50/50 rounded-lg border border-indigo-100">
@@ -1340,7 +1413,27 @@ function GeneralSettingsSection() {
             placeholder="Pressione Enter para separar cada frase..."
           />
         </div>
-         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
+         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
+           <AlertDialog open={showPresetConfirm} onOpenChange={setShowPresetConfirm}>
+             <AlertDialogContent>
+               <AlertDialogHeader>
+                 <AlertDialogTitle>Aplicar Configurações Sugeridas?</AlertDialogTitle>
+                 <AlertDialogDescription>
+                   Você já possui dados preenchidos nestes campos. Deseja substituir tudo pelos valores padrão ou apenas mesclar as sugestões com o que você já escreveu?
+                 </AlertDialogDescription>
+               </AlertDialogHeader>
+               <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                 <AlertDialogCancel onClick={() => setShowPresetConfirm(false)}>Cancelar</AlertDialogCancel>
+                 <Button variant="outline" onClick={() => applyPreset(presetType, pendingPresetNiche, "merge")}>
+                   Mesclar Dados
+                 </Button>
+                 <AlertDialogAction onClick={() => applyPreset(presetType, pendingPresetNiche, "replace")}>
+                   Substituir Tudo
+                 </AlertDialogAction>
+               </AlertDialogFooter>
+             </AlertDialogContent>
+           </AlertDialog>
+
            <AccessControl mode="disable">
              <Button 
                onClick={saveContent} 
@@ -1348,9 +1441,14 @@ function GeneralSettingsSection() {
                className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
              >
                {updateContent.isPending ? (
+                 <span className="flex items-center gap-2 animate-pulse">
+                   <Loader2 className="size-4 animate-spin" />
+                   {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
+                 </span>
+               ) : saveStatus === null && updateContent.isSuccess ? (
                  <span className="flex items-center gap-2">
-                   <RefreshCw className="size-4 animate-spin" />
-                   Salvando e Validando...
+                   <CheckCircle className="size-4" />
+                   Configurações Aplicadas!
                  </span>
                ) : (
                  "Salvar & Validar Perfil"
