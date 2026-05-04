@@ -1417,9 +1417,14 @@ function GeneralSettingsSection() {
                className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
              >
                {updateContent.isPending ? (
+                 <span className="flex items-center gap-2 animate-pulse">
+                   <Loader2 className="size-4 animate-spin" />
+                   {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
+                 </span>
+               ) : saveStatus === null && updateContent.isSuccess ? (
                  <span className="flex items-center gap-2">
-                   <RefreshCw className="size-4 animate-spin" />
-                   Salvando e Validando...
+                   <CheckCircle className="size-4" />
+                   Configurações Aplicadas!
                  </span>
                ) : (
                  "Salvar & Validar Perfil"
