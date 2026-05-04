@@ -1,6 +1,7 @@
   import { ContentProfile } from "@/lib/profile-utils";
   import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
- import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
+  import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
+  import { TrendDiagnosisService } from "../trends/TrendDiagnosisService";
 
 export interface RawNews {
   id: string;
@@ -125,16 +126,14 @@ export interface ViralAnalysis {
        const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
        
         const matchedTerms = SemanticGovernance.getExplainability(fullText, ctx);
-       const { TrendDiagnosisService } = TrendDiagnosisService; // TS trick or import
-       
-       const diagnosis = TrendDiagnosisService.generate(
-         news.title,
-         news.summary || "",
-         matchScore,
-         ctx,
-         [news.source],
-         coverage
-       );
+        const diagnosis = TrendDiagnosisService.generate(
+          news.title,
+          news.summary || "",
+          matchScore,
+          ctx,
+          [news.source],
+          coverage
+        );
  
        // Explainability injection
        if (matchedTerms.length > 0) {
