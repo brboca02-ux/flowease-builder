@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { ProfileCompletionCall } from "../ProfileCompletionCall";
 import { useAuth } from "@/lib/auth";
 import { useContentProfile } from "@/lib/agenda-api";
@@ -59,7 +59,7 @@ describe("ProfileCompletionCall Banner System", () => {
     is_adapted: true
   };
 
-  it("renders Priority 1 Alert when profile is incomplete", () => {
+  it("renders Priority 1 Alert when profile is incomplete", async () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_incomplete' });
     (useContentProfile as any).mockReturnValue({
       data: { ...validProfileData, confirmed_fields: [], is_adapted: false },
@@ -68,25 +68,29 @@ describe("ProfileCompletionCall Banner System", () => {
 
     renderWithClient(<ProfileCompletionCall />);
 
-    expect(screen.getByText(/Falta pouco para liberar acesso completo/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Falta pouco para liberar acesso completo/)).toBeInTheDocument();
+    });
   });
 
-  it("renders Priority 2 Optimization Banner when partially complete but NOT 'authenticated_incomplete'", () => {
+  it("renders Priority 2 Optimization Banner when partially complete but NOT 'authenticated_incomplete'", async () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_validated' });
     (useContentProfile as any).mockReturnValue({
       data: { 
         ...validProfileData,
-        target_audience: null // missing secondary field makes it < 100%
+        target_audience: null // missing secondary field makes it < 95%
       },
       isLoading: false,
     });
 
     renderWithClient(<ProfileCompletionCall />);
 
-    expect(screen.getByText(/Otimização IA/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Otimização IA/)).toBeInTheDocument();
+    });
   });
 
-  it("renders nothing when profile is fully validated", () => {
+  it("renders nothing when profile is fully validated", async () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_validated' });
     (useContentProfile as any).mockReturnValue({
       data: validProfileData,
@@ -95,6 +99,8 @@ describe("ProfileCompletionCall Banner System", () => {
 
     renderWithClient(<ProfileCompletionCall />);
 
+    // Wait a bit to ensure useEffect has run and it's still empty
+    await new Promise(r => setTimeout(r, 50));
     expect(screen.queryByText(/Falta pouco para liberar acesso completo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Otimização IA/)).not.toBeInTheDocument();
   });
