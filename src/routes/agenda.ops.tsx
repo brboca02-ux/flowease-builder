@@ -1508,27 +1508,40 @@ function GeneralSettingsSection() {
              </AlertDialogContent>
            </AlertDialog>
 
-           <AccessControl mode="disable">
-             <Button 
-               onClick={saveContent} 
-               disabled={updateContent.isPending} 
-               className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
-             >
-               {updateContent.isPending ? (
-                 <span className="flex items-center gap-2 animate-pulse">
-                   <Loader2 className="size-4 animate-spin" />
-                   {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
-                 </span>
-               ) : saveStatus === null && updateContent.isSuccess ? (
-                 <span className="flex items-center gap-2">
-                   <CheckCircle className="size-4" />
-                   Configurações Aplicadas!
-                 </span>
-               ) : (
-                 "Salvar & Validar Perfil"
-               )}
-             </Button>
-           </AccessControl>
+            <AccessControl mode="disable">
+              <div className="space-y-3">
+                {(!monitoredKeywords || serviceTopics.length === 0) && (
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 animate-in fade-in slide-in-from-bottom-1 duration-300">
+                    <AlertOctagon className="size-4 shrink-0" />
+                    <p className="text-[11px] font-medium leading-tight">
+                      Antes de confirmar, preencha seus <strong>Tópicos de Serviço</strong> e <strong>Palavras-chave Monitoradas</strong>.
+                    </p>
+                  </div>
+                )}
+                <Button 
+                  onClick={saveContent} 
+                  disabled={updateContent.isPending || !monitoredKeywords || serviceTopics.length === 0} 
+                  className={cn(
+                    "w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl",
+                    (!monitoredKeywords || serviceTopics.length === 0) && "opacity-50 grayscale cursor-not-allowed"
+                  )}
+                >
+                  {updateContent.isPending ? (
+                    <span className="flex items-center gap-2 animate-pulse">
+                      <Loader2 className="size-4 animate-spin" />
+                      {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
+                    </span>
+                  ) : saveStatus === null && updateContent.isSuccess ? (
+                    <span className="flex items-center gap-2">
+                      <CheckCircle className="size-4" />
+                      Configurações Aplicadas!
+                    </span>
+                  ) : (
+                    "Salvar & Validar Perfil"
+                  )}
+                </Button>
+              </div>
+            </AccessControl>
          </div>
       </div>
       </Card>
