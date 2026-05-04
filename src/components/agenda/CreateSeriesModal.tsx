@@ -16,22 +16,22 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Layers, Sparkles } from "lucide-react";
 
-const COLOR_PRESETS = [
-  "#C9A227", // gold DSV
-  "#0A1F44", // navy DSV
-  "#EF4444", // red
-  "#10B981", // green
-  "#3B82F6", // blue
-  "#8B5CF6", // purple
-  "#F59E0B", // amber
-  "#EC4899", // pink
-];
+ const COLOR_PRESETS = [
+   "#C9A227", // gold
+   "#0A1F44", // navy
+   "#EF4444", // red
+   "#10B981", // green
+   "#3B82F6", // blue
+   "#8B5CF6", // purple
+   "#F59E0B", // amber
+   "#EC4899", // pink
+ ];
 
-const SUGGESTED = [
-  { emoji: "🔥", name: "30 Dias, 30 Benefícios do Nome Limpo", days: 30 },
-  { emoji: "💎", name: "7 Dias para Sair do Vermelho", days: 7 },
-  { emoji: "💰", name: "21 Dias de Educação Financeira", days: 21 },
-];
+ const SUGGESTED = [
+   { emoji: "🔥", name: "Desafio 30 Dias de Conteúdo", days: 30 },
+   { emoji: "💎", name: "7 Dias de Autoridade", days: 7 },
+   { emoji: "💰", name: "Série Especial: Especialista", days: 21 },
+ ];
 
 export function CreateSeriesModal({
   open,
@@ -108,10 +108,10 @@ export function CreateSeriesModal({
 
         <form onSubmit={handleCreate} className="space-y-4">
           {/* Sugestões DSV */}
-          <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-xs">
-              <Sparkles className="size-3.5 text-[#C9A227]" /> Sugestões DSV
-            </Label>
+           <div className="space-y-1.5">
+             <Label className="flex items-center gap-1.5 text-xs">
+               <Sparkles className="size-3.5 text-amber-500" /> Sugestões Estratégicas
+             </Label>
             <div className="flex flex-wrap gap-1.5">
               {SUGGESTED.map((s) => (
                 <button
@@ -132,9 +132,9 @@ export function CreateSeriesModal({
             <Input
               id="series-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder='Ex.: "30 Dias, 30 Benefícios do Nome Limpo"'
-              maxLength={120}
+               onChange={(e) => setName(e.target.value)}
+               placeholder='Ex.: "Série Especial de Conteúdo"'
+               maxLength={120}
               required
             />
           </div>
