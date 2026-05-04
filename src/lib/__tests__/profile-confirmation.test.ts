@@ -46,9 +46,12 @@
      expect(result.pendingFields).toContain('company_name');
    });
  
-   it('should handle "Other" field in niche correctly', () => {
-     const profileOther = { ...mockProfile, niche: 'Outro', niche_custom: 'My Niche' };
-     const result = calculateCompleteness(profileOther);
-     expect(result.pendingFields).not.toContain('niche');
-   });
+  it('should handle "Other" field in niche as unconfirmed if filled but not confirmed', () => {
+    const profileOther = { ...mockProfile, niche: 'Outro', niche_custom: 'My Niche' };
+    const result = calculateCompleteness(profileOther);
+    // It should be in pending because it is not confirmed
+    expect(result.pendingFields).toContain('niche');
+    // But it should be in unconfirmed because it IS filled
+    expect(result.unconfirmedFields).toContain('niche');
+  });
  });
