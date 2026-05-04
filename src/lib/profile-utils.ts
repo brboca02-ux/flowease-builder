@@ -18,7 +18,9 @@ export interface FieldMetadata {
    "short_description",
    "site_url",
    "primary_cta",
-   "communication_tone",
+    "communication_tone",
+    "service_topics",
+    "monitored_keywords",
  ];
  
  export interface FieldSuggestion {
@@ -139,6 +141,10 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
        profile.market_focus || "",
        // Use last_trends_reset_at to force deep refresh
        profile.last_trends_reset_at || "",
+       (profile.service_topics || []).sort().join(","),
+       (profile.content_angles || []).sort().join(","),
+       (profile.diagnostic_queries || []).sort().join(","),
+       (profile.trend_queries || []).sort().join(","),
        // Use updated_at to force refresh when profile is saved
        profile.updated_at || ""
      ];

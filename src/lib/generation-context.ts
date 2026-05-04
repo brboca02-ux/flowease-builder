@@ -46,10 +46,22 @@ export interface BrandPalette {
   competitor_terms: string[];
   /** Bordões / frases-marca. */
   signature_phrases: string[];
-   /** Tópicos proibidos ou sensíveis. */
-   forbidden_topics: string[];
-   /** CTA primário sugerido. */
-   primary_cta: string;
+  /** Tópicos proibidos ou sensíveis. */
+  forbidden_topics: string[];
+  /** CTA primário sugerido. */
+  primary_cta: string;
+  /** Tópicos de serviço. */
+  service_topics: string[];
+  /** Ângulos de conteúdo. */
+  content_angles: string[];
+  /** Queries de diagnóstico. */
+  diagnostic_queries: string[];
+  /** Queries de tendências. */
+  trend_queries: string[];
+  /** Tópicos de templates. */
+  template_topics: string[];
+  /** Sugestões de CTA (array). */
+  cta_suggestions: string[];
    /** true se perfil tem todos os campos críticos confirmados. */
    is_adapted: boolean;
    /** Versão do motor de prompts. */
@@ -92,8 +104,14 @@ export const NEUTRAL_PALETTE: BrandPalette = {
     market_focus: "nacional",
     competitor_terms: [],
     signature_phrases: [],
-   forbidden_topics: [],
-   primary_cta: "Chama no Direct para saber mais.",
+    forbidden_topics: [],
+    primary_cta: "Chama no Direct para saber mais.",
+    service_topics: [],
+    content_angles: [],
+    diagnostic_queries: [],
+    trend_queries: [],
+    template_topics: [],
+    cta_suggestions: [],
  };
 
 function val(v: unknown, fallback: string): string {
@@ -178,6 +196,24 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
            (k): k is string => typeof k === "string" && k.trim().length > 0,
          )
        : [],
-     primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
+      primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
+      service_topics: Array.isArray(profile.service_topics)
+        ? profile.service_topics.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      content_angles: Array.isArray(profile.content_angles)
+        ? profile.content_angles.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      diagnostic_queries: Array.isArray(profile.diagnostic_queries)
+        ? profile.diagnostic_queries.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      trend_queries: Array.isArray(profile.trend_queries)
+        ? profile.trend_queries.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      template_topics: Array.isArray(profile.template_topics)
+        ? profile.template_topics.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      cta_suggestions: Array.isArray(profile.cta_suggestions)
+        ? profile.cta_suggestions.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
    };
  }
