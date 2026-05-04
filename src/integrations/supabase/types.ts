@@ -1962,6 +1962,63 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_capture_logs: {
+        Row: {
+          accepted: boolean | null
+          created_at: string | null
+          fallback_applied: boolean | null
+          id: string
+          matched_terms: string[] | null
+          profile_id: string | null
+          profile_match_score: number | null
+          raw_payload: Json | null
+          rejection_reason: string | null
+          semantic_score: number | null
+          signal_id: string | null
+          source: string
+          source_confidence: number | null
+          summary: string | null
+          title: string | null
+          url: string | null
+        }
+        Insert: {
+          accepted?: boolean | null
+          created_at?: string | null
+          fallback_applied?: boolean | null
+          id?: string
+          matched_terms?: string[] | null
+          profile_id?: string | null
+          profile_match_score?: number | null
+          raw_payload?: Json | null
+          rejection_reason?: string | null
+          semantic_score?: number | null
+          signal_id?: string | null
+          source: string
+          source_confidence?: number | null
+          summary?: string | null
+          title?: string | null
+          url?: string | null
+        }
+        Update: {
+          accepted?: boolean | null
+          created_at?: string | null
+          fallback_applied?: boolean | null
+          id?: string
+          matched_terms?: string[] | null
+          profile_id?: string | null
+          profile_match_score?: number | null
+          raw_payload?: Json | null
+          rejection_reason?: string | null
+          semantic_score?: number | null
+          signal_id?: string | null
+          source?: string
+          source_confidence?: number | null
+          summary?: string | null
+          title?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
       trend_items: {
         Row: {
           analysis_payload: Json
