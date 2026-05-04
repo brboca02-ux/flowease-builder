@@ -1,3 +1,16 @@
+ export function useTrendAuditLogs() {
+   const { user } = useAuth();
+   return useQuery({
+     queryKey: ["trend-audit-logs", user?.id],
+     queryFn: async () => {
+       if (!user?.id) return [];
+       const { TrendAuditService } = await import("@/services/trends/TrendAuditService");
+       return await TrendAuditService.getLogs(user.id);
+     },
+     enabled: !!user?.id,
+   });
+ }
+ 
  import { buildGenerationContext, type GenerationContext } from "./generation-context";
  
  /**
