@@ -110,15 +110,38 @@
            try {
              // Simulate or call specific source fetchers
              // In a real scenario, the engine would have source-specific fetchers
-             let sourceTrends: RawTrend[] = [];
-             if (source === 'google_news') {
-               sourceTrends = await this.engine.fetchNews(['tendências', 'mercado']);
-             }
-             // Add other sources...
-             
+             const sourceTrends = await this.fetchFromSource(source, profile);
              results.push(...sourceTrends);
-             this.quotas[source].remaining--;
+             
+             const quota = this.quotas[source];
+             quota.remaining = Math.max(0, quota.remaining - 1);
+             
+             // Check if we are near limit (e.g., 5%)
+             if (quota.remaining < quota.limit * 0.05) {
+               quota.cooldownUntil = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(); // 6h cooldown
+             }
+ 
              success = true;
+   private static async fetchFromSource(source: string, profile?: ContentProfile): Promise<RawTrend[]> {
+     const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
+     
+     switch (source) {
+       case 'google_news':
+         return this.engine.fetchNews(keywords);
+       case 'youtube':
+         // Simulate YouTube fetch or call engine method if implemented
+         return []; 
+       case 'reddit':
+         return [];
+       case 'wikimedia':
+         return [];
+       case 'stack_exchange':
+         return [];
+       default:
+         return [];
+     }
+   }
+ 
            } catch (error: any) {
              retryCount++;
              if (retryCount < 3) await this.backoff(retryCount);
