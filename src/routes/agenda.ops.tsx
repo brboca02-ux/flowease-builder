@@ -51,9 +51,10 @@ import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
-import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
-import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
+ import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS, isUserFullyValidated } from "@/lib/profile-utils";
+ import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { normalizeProfilePayload } from "@/lib/profile-schema";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
 import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
@@ -648,103 +649,77 @@ function GeneralSettingsSection() {
      return sanitized;
    };
 
-    async function saveContent() {
-      try {
-        const normalizedSiteUrl = normalizeUrl(siteUrl);
-        if (siteUrl && !normalizedSiteUrl) {
-          toast.error("URL do site inválida");
-          return;
-        }
+   async function saveContent() {
+     try {
+       // 1. Prepare raw data from state
+       const rawData: any = {
+         company_name: companyName,
+         core_offer: coreOffer === "Outro" ? coreOfferCustom : coreOffer,
+         primary_cta: primaryCta === "Outro" ? primaryCtaCustom : primaryCta,
+         short_description: shortDescription,
+         niche: nicheCategory === 'Outro' ? nicheCustom : nicheCategory,
+         niche_category: nicheCategory,
+         niche_custom: nicheCategory === 'Outro' ? nicheCustom : null,
+         communication_tone: voice === "Outro" ? voiceCustom : voice,
+         target_audience: audience === "Outro" ? audienceCustom : audience,
+         site_url: siteUrl,
+         brand_palette: brandPalette.primary ? brandPalette : null,
+         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
+         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+         monitored_keywords: monitoredKeywords,
+         excluded_keywords: excludedKeywords,
+         preferred_sources: preferredSources,
+         market_focus: marketFocus,
+         competitor_terms: competitorTerms,
+         services_list: serviceTopics,
+         last_trends_reset_at: new Date().toISOString()
+       };
 
-        const updatedData: any = {
-          company_name: companyName || null,
-          core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
-          primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),
-          short_description: shortDescription || null,
-          niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
-          niche_category: nicheCategory || null,
-          niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
-          communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
-          target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
-          site_url: normalizedSiteUrl,
-          brand_palette: brandPalette.primary ? brandPalette : null,
-          signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
-          forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
-          monitored_keywords: Array.isArray(monitoredKeywords) 
-            ? monitoredKeywords 
-            : String(monitoredKeywords).split(",").map((s) => s.trim()).filter(Boolean),
-          excluded_keywords: Array.isArray(excludedKeywords)
-            ? excludedKeywords
-            : String(excludedKeywords).split(",").map((s) => s.trim()).filter(Boolean),
-          preferred_sources: preferredSources,
-          market_focus: marketFocus,
-          competitor_terms: Array.isArray(competitorTerms)
-            ? competitorTerms
-            : String(competitorTerms).split(",").map((s) => s.trim()).filter(Boolean),
-          services_list: serviceTopics,
-          last_trends_reset_at: new Date().toISOString()
-        };
- 
+       // 2. Normalize and validate with unified Schema
+       let normalizedPatch;
+       try {
+         normalizedPatch = normalizeProfilePayload(rawData);
+       } catch (err: any) {
+         console.error("[Validation Error]", err);
+         toast.error("Dados inválidos", { description: "Por favor, revise o preenchimento dos campos." });
+         return;
+       }
+
+       // 3. Track metadata changes for audit
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
-   const criticalKeys = ["company_name", "core_offer", "primary_cta", "niche", "communication_tone", "services_list", "monitored_keywords"];
-       let changed = false;
- 
-        criticalKeys.forEach(key => {
-          const newVal = (updatedData as any)[key];
-          const oldVal = (contentProfile as any)?.[key];
-          
-          const isChanged = Array.isArray(newVal) 
-            ? JSON.stringify(newVal) !== JSON.stringify(oldVal)
-            : newVal !== oldVal;
+       const criticalKeys = ["company_name", "core_offer", "primary_cta", "niche", "communication_tone", "services_list", "monitored_keywords"];
+       
+       criticalKeys.forEach(key => {
+         const newVal = (normalizedPatch as any)[key];
+         const oldVal = (contentProfile as any)?.[key];
+         const isChanged = Array.isArray(newVal) 
+           ? JSON.stringify(newVal) !== JSON.stringify(oldVal)
+           : newVal !== oldVal;
 
-          if (isChanged) {
-            nextMetadata[key] = {
-              source: 'user_input',
-              confidence: 'high',
-              last_updated_at: new Date().toISOString()
-            };
-            changed = true;
-          }
-        });
- 
-        // 1. First ensure the updated data is in the profile object for completeness calculation
-        // We also explicitly set confirmed_fields to include everything if it was a manual save
-        // or keep existing if we want to force confirmation via overlay.
-        // Audit: User requested "Salvar perfil" to actually validate.
-        const wasAdapted = contentProfile?.is_adapted ?? false;
+         if (isChanged && newVal) {
+           nextMetadata[key] = {
+             source: 'user_input',
+             confidence: 'high',
+             last_updated_at: new Date().toISOString()
+           };
+         }
+       });
 
-        // The mutation uses the RPC backend which returns the final validated state.
-        // We only send the patch. The backend is the ONLY one allowed to determine
-        // confirmed_fields, completeness, pending_fields and is_adapted.
-        // Envolvemos a chamada da RPC em um bloco de tratamento mais detalhado
-        let finalProfile;
-        try {
-          finalProfile = await updateContent.mutateAsync({
-            ...updatedData,
-            fields_metadata: nextMetadata,
-            // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
-            confirmed_fields: Array.from(new Set([
-              ...(contentProfile?.confirmed_fields || []),
-              ...criticalKeys
-            ]))
-          });
-        } catch (rpcError: any) {
-          console.error("Erro na RPC validate_and_upsert_content_profile:", rpcError);
-          
-          // Tenta extrair detalhes úteis do erro do Supabase
-          const errorMsg = rpcError.message || "Erro interno ao processar perfil";
-          const details = rpcError.details || "";
-          
-          toast.error("Erro ao salvar perfil", {
-            description: `${errorMsg}. ${details ? `Detalhes: ${details}` : 'Verifique se todos os campos estão válidos.'}`,
-            duration: 5000
-          });
-          return;
-        }
+       const wasAdapted = !!contentProfile?.is_adapted;
 
-         const isAdapted = !!finalProfile.is_adapted;
-         const completeness = finalProfile.profile_completeness ?? 0;
-         const pendingFields = (finalProfile.pending_fields as string[]) || [];
+       // 4. Upsert via RPC (Central source of truth)
+       const finalProfile = await updateContent.mutateAsync({
+         ...normalizedPatch,
+         fields_metadata: nextMetadata,
+         // Signal intention to confirm ALL filled critical fields on manual save
+         confirmed_fields: Array.from(new Set([
+           ...(contentProfile?.confirmed_fields || []),
+           ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
+         ]))
+       } as any);
+
+       const isAdapted = !!finalProfile.is_adapted;
+       const pendingFields = (finalProfile.pending_fields as string[]) || [];
 
         // Sync with Auth Context immediately using the source-of-truth from backend
         refreshIsAdapted(isAdapted, finalProfile as any);
