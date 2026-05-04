@@ -715,7 +715,7 @@ function GeneralSettingsSection() {
        )}
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-           <div className="space-y-1.5 group">
+            <div id="field-company_name" className="space-y-1.5 group">
              <Label htmlFor="company" className="flex items-center gap-2">
                Nome do Negócio / Produto
                {(contentProfile?.confirmed_fields || []).includes("company_name") && (
@@ -724,7 +724,7 @@ function GeneralSettingsSection() {
              </Label>
              <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: Nome da sua Empresa" />
            </div>
-           <div className="space-y-1.5 group">
+            <div id="field-site_url" className="space-y-1.5 group">
              <Label htmlFor="site" className="flex items-center gap-2">
                URL do seu site
                {(contentProfile?.confirmed_fields || []).includes("site_url") && (
@@ -735,7 +735,7 @@ function GeneralSettingsSection() {
            </div>
          </div>
  
-         <div className="space-y-1.5">
+          <div id="field-short_description" className="space-y-1.5">
            <Label htmlFor="desc" className="flex items-center gap-2">
              Descrição Curta (Bio/Resumo)
              {(contentProfile?.confirmed_fields || []).includes("short_description") && (
@@ -750,8 +750,8 @@ function GeneralSettingsSection() {
              placeholder="Uma frase que resume o que você faz..." 
            />
          </div>
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-           <div className="space-y-1.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div id="field-niche" className="space-y-1.5">
              <Label htmlFor="niche-category" className="flex items-center gap-2">
                Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
                {(contentProfile?.confirmed_fields || []).includes("niche") && (
@@ -787,7 +787,7 @@ function GeneralSettingsSection() {
              </div>
            )}
          </div>
-        <div className="space-y-1.5">
+        <div id="field-communication_tone" className="space-y-1.5">
           <Label htmlFor="voice" className="flex items-center gap-2">
             Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
             {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
@@ -796,7 +796,7 @@ function GeneralSettingsSection() {
           </Label>
           <Input id="voice" value={voice} onChange={(e) => setVoice(e.target.value)} className={highlighted.has("voice") ? "border-primary" : ""} />
         </div>
-        <div className="space-y-1.5">
+        <div id="field-target_audience" className="space-y-1.5">
           <Label htmlFor="aud" className="flex items-center gap-2">
             Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
             {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
@@ -805,7 +805,7 @@ function GeneralSettingsSection() {
           </Label>
           <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
         </div>
-        <div className="space-y-1.5">
+        <div id="field-core_offer" className="space-y-1.5">
           <Label htmlFor="offer" className="flex items-center gap-2">
             Oferta Principal (O que você vende?)
             {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
@@ -814,7 +814,7 @@ function GeneralSettingsSection() {
           </Label>
           <Textarea id="offer" rows={2} value={coreOffer} onChange={(e) => setCoreOffer(e.target.value)} placeholder="Ex: Consultoria em automação de processos..." />
         </div>
-        <div className="space-y-1.5">
+        <div id="field-primary_cta" className="space-y-1.5">
           <Label htmlFor="cta" className="flex items-center gap-2">
             CTA Primário (Ação desejada)
             {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
