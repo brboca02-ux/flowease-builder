@@ -45,8 +45,9 @@ export interface RankedTrend {
   matchLevel?: "low" | "medium" | "high";
   isGeneric?: boolean;
   semanticCoverage?: CoverageReport;
-  matchedTerms?: string[];
-  contextReliability?: "high" | "low";
+   matchedTerms?: string[];
+   contextReliability?: "high" | "low";
+   fingerprint?: string;
 }
 
 export class TrendCaptureEngine {
@@ -137,10 +138,18 @@ export class TrendCaptureEngine {
     const ranked: ValidatedRankedTrend[] = [];
     const auditPromises: Promise<void>[] = [];
 
-     unique.forEach((data) => {
-        const fingerprint = Buffer.from(data.trend.termo + data.trend.origem + (data.trend.url || "")).toString('base64');
-       
-       if (recentFingerprints.has(fingerprint)) {
+      // Use a more modern way to handle fingerprints for cross-environment stability
+      const generateFingerprint = (trend: RawTrend) => {
+        const payload = `${trend.termo}|${trend.origem}|${trend.url || ''}`;
+        if (typeof btoa !== 'undefined') return btoa(payload);
+        if (typeof Buffer !== 'undefined') return Buffer.from(payload).toString('base64');
+        return payload; // Fallback
+      };
+
+      unique.forEach((data) => {
+        const fingerprint = generateFingerprint(data.trend);
+
+        if (recentFingerprints.has(fingerprint)) {
          // Skip or log as duplicate across executions
          return;
        }
@@ -173,6 +182,7 @@ export class TrendCaptureEngine {
         matchLevel: validation.semanticScore > 80 ? "high" : validation.semanticScore > 40 ? "medium" : "low",
         isGeneric: validation.classification !== "personalizado",
         semanticCoverage: coverage,
+        fingerprint,
         matchedTerms,
         contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
         actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,

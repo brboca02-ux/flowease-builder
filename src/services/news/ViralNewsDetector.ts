@@ -74,7 +74,14 @@ export interface ViralAnalysis {
       const coverage = SemanticGovernance.calculateCoverage(ctx);
       
       const userExclusions = ctx.excluded_keywords || [];
-      const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida", "quitação de dívida", "reabilitação de crédito", "sisbajud", "bloqueio judicial", "penhora", "malha fina", "receita federal", "holding familiar", "direito bancário", "superendividamento", "negativação", "cobrança judicial", "juros abusivos", "execução fiscal"];
+       const globalExcluded = [
+         "serasa", "spc", "score de crédito", "nome limpo", 
+         "recuperação de crédito", "renegociação de dívida", "quitação de dívida", 
+         "reabilitação de crédito", "sisbajud", "bloqueio judicial", "penhora", 
+         "malha fina", "receita federal", "holding familiar", "direito bancário", 
+         "superendividamento", "negativação", "cobrança judicial", "juros abusivos", 
+         "execução fiscal", "limpar nome", "score baixo", "dívida bancária"
+       ];
       const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
      
      const analyzed = newsList.map(news => {

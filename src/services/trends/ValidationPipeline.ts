@@ -60,9 +60,15 @@ export class ValidationPipeline {
     const textToMatch = (trend.termo + " " + (trend.contexto || "")).toLowerCase();
     const reasons: string[] = [];
 
-    // 0. EXPLICIT BLOCKLIST PROTECTION
-    const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida", "sisbajud", "malha fina", "penhora", "bloqueio judicial", "execução fiscal", "holding familiar", "direito bancário"];
-    const userExclusions = ctx.excluded_keywords || [];
+     // 0. EXPLICIT BLOCKLIST PROTECTION - Enhanced Anti-Contamination
+     const globalExcluded = [
+       "serasa", "spc", "score de crédito", "nome limpo", 
+       "recuperação de crédito", "renegociação de dívida", "quitação de dívida",
+       "reabilitação de crédito", "sisbajud", "malha fina", "penhora", 
+       "bloqueio judicial", "execução fiscal", "holding familiar", "direito bancário",
+       "limpar nome", "score baixo", "dívida bancária", "negativado"
+     ];
+     const userExclusions = ctx.excluded_keywords || [];
     const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
     
     const isBlocked = allExclusions.some(term => textToMatch.includes(term.toLowerCase()));
