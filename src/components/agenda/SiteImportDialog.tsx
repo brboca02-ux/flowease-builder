@@ -175,7 +175,7 @@ export function SiteImportDialog({ current, onApplied }: Props) {
        const fieldMap: Record<string, string> = {
          company_name: 'company_name',
          niche: 'niche',
-         voice: 'voice_tone',
+         voice: 'communication_tone',
          audience: 'target_audience',
          core_offer: 'core_offer',
          description: 'description',
