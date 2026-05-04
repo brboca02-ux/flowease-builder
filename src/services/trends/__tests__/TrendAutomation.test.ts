@@ -33,22 +33,22 @@ describe('TrendAutomationService', () => {
   });
 
   it('should create and update a run record', async () => {
-    const stats = await TrendAutomationService.runWeeklyCapture();
-    expect(stats.id).toBe('test-run-id');
+    const stats = await TrendAutomationService.runWeeklyCapture({ niche: 'test' } as any);
+    expect(stats?.id).toBe('test-run-id');
     expect(supabase.from).toHaveBeenCalledWith('trend_automation_runs');
   });
 
   it('should return stats with sources attempted', async () => {
-    const stats = await TrendAutomationService.runWeeklyCapture();
-    expect(stats.sourcesAttempted).toBeDefined();
+    const stats = await TrendAutomationService.runWeeklyCapture({ niche: 'test' } as any);
+    expect(stats?.sourcesAttempted).toBeDefined();
   });
 
   it('should handle partial failures gracefully', async () => {
     // Mock a failure for one source
     (supabase.functions.invoke as any).mockResolvedValueOnce({ data: null, error: new Error('API Down') });
     
-    const stats = await TrendAutomationService.runWeeklyCapture();
-    expect(stats.status).toBeDefined();
+    const stats = await TrendAutomationService.runWeeklyCapture({ niche: 'test' } as any);
+    expect(stats?.status).toBeDefined();
     // Since we mock invoke, and fetchNews uses it, we expect some failure or empty results
   });
 });

@@ -36,6 +36,7 @@ export class TrendDiagnosticTool {
     for (let i = 0; i < iterations; i++) {
       console.log(`[SoakTest] Iteration ${i + 1}/${iterations}`);
       const stats = await TrendAutomationService.runWeeklyCapture(profile);
+      if (!stats) continue;
       
       report.executions++;
       report.totalSignalsCaptured += stats.signalsCaptured;

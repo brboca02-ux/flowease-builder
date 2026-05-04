@@ -1962,6 +1962,47 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_automation_alerts: {
+        Row: {
+          created_at: string | null
+          execution_id: string | null
+          id: string
+          message: string
+          metadata: Json | null
+          resolved: boolean | null
+          severity: string
+          type: string
+        }
+        Insert: {
+          created_at?: string | null
+          execution_id?: string | null
+          id?: string
+          message: string
+          metadata?: Json | null
+          resolved?: boolean | null
+          severity: string
+          type: string
+        }
+        Update: {
+          created_at?: string | null
+          execution_id?: string | null
+          id?: string
+          message?: string
+          metadata?: Json | null
+          resolved?: boolean | null
+          severity?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trend_automation_alerts_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "trend_automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trend_automation_runs: {
         Row: {
           duration_ms: number | null
@@ -2004,6 +2045,30 @@ export type Database = {
           started_at?: string | null
           status?: string
           trigger_type?: string | null
+        }
+        Relationships: []
+      }
+      trend_automation_settings: {
+        Row: {
+          description: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          value: Json
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          value?: Json
         }
         Relationships: []
       }
@@ -2165,9 +2230,54 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_quality_metrics: {
+        Row: {
+          avg_match_score: number | null
+          avg_semantic_score: number | null
+          created_at: string | null
+          execution_id: string | null
+          id: string
+          niche: string
+          noise_ratio: number | null
+          quality_score: number
+          semantic_coverage: number | null
+        }
+        Insert: {
+          avg_match_score?: number | null
+          avg_semantic_score?: number | null
+          created_at?: string | null
+          execution_id?: string | null
+          id?: string
+          niche: string
+          noise_ratio?: number | null
+          quality_score: number
+          semantic_coverage?: number | null
+        }
+        Update: {
+          avg_match_score?: number | null
+          avg_semantic_score?: number | null
+          created_at?: string | null
+          execution_id?: string | null
+          id?: string
+          niche?: string
+          noise_ratio?: number | null
+          quality_score?: number
+          semantic_coverage?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trend_quality_metrics_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "trend_automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trend_source_quotas: {
         Row: {
           cooldown_until: string | null
+          is_active: boolean | null
           limit_count: number
           remaining_count: number
           reset_at: string
@@ -2176,6 +2286,7 @@ export type Database = {
         }
         Insert: {
           cooldown_until?: string | null
+          is_active?: boolean | null
           limit_count: number
           remaining_count: number
           reset_at: string
@@ -2184,6 +2295,7 @@ export type Database = {
         }
         Update: {
           cooldown_until?: string | null
+          is_active?: boolean | null
           limit_count?: number
           remaining_count?: number
           reset_at?: string

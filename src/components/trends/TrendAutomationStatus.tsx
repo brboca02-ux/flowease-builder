@@ -14,10 +14,15 @@ import {
   ChevronDown,
   ChevronUp,
   Globe,
-  Activity
+  Activity,
+  ShieldAlert,
+  TrendingUp
 } from "lucide-react";
+  const [metrics, setMetrics] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<any[]>([]);
 import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useContentProfile } from "@/lib/agenda-api";
@@ -48,12 +53,16 @@ export function TrendAutomationStatus() {
   const { data: profile } = useContentProfile();
 
   const fetchData = async () => {
-    const [runRes, quotaRes] = await Promise.all([
+    const [runRes, quotaRes, metricsRes, alertsRes] = await Promise.all([
       TrendAutomationService.getLastRun(),
-      TrendAutomationService.getQuotasWithStatus()
+      TrendAutomationService.getQuotasWithStatus(),
+      supabase.from('trend_quality_metrics').select('*').order('created_at', { ascending: false }).limit(5),
+      supabase.from('trend_automation_alerts').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(3)
     ]);
     setLastRun(runRes.data);
     setQuotas(quotaRes);
+    setMetrics(metricsRes.data || []);
+    setAlerts(alertsRes.data || []);
   };
 
   useEffect(() => {
@@ -66,7 +75,8 @@ export function TrendAutomationStatus() {
     setLoading(true);
     toast.promise(TrendAutomationService.runWeeklyCapture(profile || undefined), {
       loading: "Iniciando captura de tendências...",
-      success: (stats) => {
+      success: (stats: any) => {
+        if (!stats) return "Captura ignorada (automação global desativada).";
         setLastRun(stats);
         return `Captura finalizada: ${stats.signalsCaptured} sinais encontrados.`;
       },
@@ -153,8 +163,51 @@ export function TrendAutomationStatus() {
           </div>
         </div>
 
+        {/* Alertas Ativos */}
+        {alerts.length > 0 && (
+          <div className="mt-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg animate-pulse">
+            <div className="flex items-center gap-2 text-rose-500 text-xs font-bold mb-2">
+              <ShieldAlert className="size-4" /> INCIDENTES OPERACIONAIS ATIVOS
+            </div>
+            <div className="space-y-1">
+              {alerts.map(alert => (
+                <p key={alert.id} className="text-[10px] text-rose-500/90 leading-tight">
+                  • {alert.message} ({new Date(alert.created_at).toLocaleTimeString()})
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {isExpanding && lastRun && (
           <div className="mt-4 pt-4 border-t border-primary/10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-in fade-in slide-in-from-top-2 duration-300">
+            {/* Stats existentes... */}
+            {/* Matriz de Qualidade */}
+            {metrics.length > 0 && (
+              <div className="col-span-full mt-4 space-y-3 p-3 bg-background/50 rounded-lg border border-primary/10">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                  <TrendingUp className="size-3" /> Matriz de Qualidade (Histórico Recente)
+                </p>
+                <div className="flex items-end gap-2 h-20 px-2 pt-2">
+                  {metrics.slice().reverse().map((m, i) => (
+                    <div key={m.id} className="group relative flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                      <div 
+                        className={cn(
+                          "w-full rounded-t-sm transition-all duration-500 group-hover:opacity-80",
+                          m.quality_score > 80 ? "bg-emerald-500" : m.quality_score > 60 ? "bg-amber-500" : "bg-rose-500"
+                        )}
+                        style={{ height: `${m.quality_score}%` }}
+                      />
+                      <span className="text-[8px] font-mono opacity-50">{m.quality_score}%</span>
+                      {/* Tooltip simplificado */}
+                      <div className="absolute bottom-full mb-1 hidden group-hover:block bg-slate-900 text-white text-[8px] p-1 rounded whitespace-nowrap z-10">
+                        Nicho: {m.niche} | Ruído: {Math.round(m.noise_ratio * 100)}%
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="space-y-1">
               <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
                 <ShieldCheck className="size-3" /> Cobertura Semântica
