@@ -1,12 +1,13 @@
-import type { Post, PostType } from "@/lib/agenda-api";
-import { useGeneratePostImage } from "@/lib/agenda-api";
-import { scoreCaption } from "@/lib/quality-score";
-import {
-  buildImagePrompt,
-  buildHeygenScript,
-  buildReelsScript,
-  buildCarouselScript,
-} from "@/lib/dsv-prompts";
+ import type { Post, PostType } from "@/lib/agenda-api";
+ import { useGeneratePostImage, useGenerationContext } from "@/lib/agenda-api";
+ import { scoreCaption } from "@/lib/quality-score";
+ import { 
+   buildImagePrompt, 
+   buildHeygenScript, 
+   buildReelsScript, 
+   buildCarouselScript 
+ } from "@/lib/prompt-engine";
+ import type { GenerationContext } from "@/lib/generation-context";
 import {
   Lightbulb,
   AlertTriangle,
@@ -26,16 +27,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useState } from "react";
 
-interface Suggestion {
-  icon: "warn" | "tip" | "media";
-  text: string;
-}
-
-const URGENCY_REGEX = /agora|hoje|últim|vagas|limitad|48h|urgente|antes que/i;
-const NEUTRAL_WORDS = /(solução|atendimento|serviço|profissional|qualidade)/gi;
-
-function buildSuggestions(post: Post): Suggestion[] {
-  const out: Suggestion[] = [];
+ function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
+   const out: { icon: "warn" | "tip" | "media"; text: string }[] = [];
   const score = scoreCaption(post.caption, post.hashtags);
   for (const tip of score.tips.slice(0, 3)) {
     out.push({ icon: "tip", text: tip });
@@ -58,58 +51,52 @@ function buildSuggestions(post: Post): Suggestion[] {
       });
     }
   }
-  // Heurística DSV: falta urgência
-  if (!URGENCY_REGEX.test(post.caption)) {
-    out.push({
-      icon: "tip",
-      text: "Faltou gatilho de urgência. Tente 'Vagas limitadas para abril' ou 'Antes que o bloqueio aconteça'.",
-    });
-  }
-  // Heurística DSV: tom institucional demais
-  const neutralCount = (post.caption.match(NEUTRAL_WORDS) ?? []).length;
-  if (neutralCount >= 3) {
-    out.push({
-      icon: "warn",
-      text: "Tom muito institucional. Use 'Aumentar a dor' para reescrever com impacto psicológico.",
-    });
-  }
+   // Heurística de CTA baseada no contexto
+   if (ctx.is_adapted && !post.caption.toLowerCase().includes(ctx.primary_cta.toLowerCase())) {
+     out.push({
+       icon: "tip",
+       text: `Considere incluir seu CTA padrão: "${ctx.primary_cta}"`,
+     });
+   }
+ 
   return out;
 }
 
 type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
 
-export function SuggestionsCard({ post }: { post: Post }) {
-  const suggestions = buildSuggestions(post);
-  const generateImage = useGeneratePostImage();
+ export function SuggestionsCard({ post }: { post: Post }) {
+   const ctx = useGenerationContext();
+   const suggestions = buildSuggestions(post, ctx);
+   const generateImage = useGeneratePostImage();
   const [copied, setCopied] = useState<CopyKind | null>(null);
 
   const formatType = (post.post_type ?? "feed") as PostType;
   const isCarousel = formatType === "carousel";
   const isReels = formatType === "reels";
 
-  async function copyPrompt(kind: CopyKind) {
+   async function copyPrompt(kind: CopyKind, ctx: GenerationContext) {
     let text = "";
     let label = "";
     switch (kind) {
       case "image":
-        text = buildImagePrompt(post);
+         text = buildImagePrompt(post, ctx);
         label = "Prompt de imagem copiado — cole no Nano Banana / Midjourney";
         break;
       case "image_fear":
-        text = buildImagePrompt(post, "fear_curve");
+         text = buildImagePrompt(post, ctx, "fear_curve");
         label = "Prompt da Curva do Medo copiado — cole no Nano Banana / Midjourney";
         break;
       case "heygen":
-        text = buildHeygenScript(post);
+         text = buildHeygenScript(post, ctx);
         label = "Roteiro HeyGen copiado — cole no avatar e ajuste a voz";
         break;
       case "reels":
-        text = buildReelsScript(post);
+         text = buildReelsScript(post, ctx);
         label = "Script de Reels copiado (Hook/Body/CTA — 15-30s)";
         break;
       case "carousel":
-        text = buildCarouselScript(post);
-        label = "Roteiro do Carrossel copiado (7 slides DSV)";
+         text = buildCarouselScript(post, ctx);
+         label = "Roteiro do Carrossel copiado (7 slides)";
         break;
     }
     try {
@@ -122,10 +109,11 @@ export function SuggestionsCard({ post }: { post: Post }) {
     }
   }
 
-  async function generateNow() {
-    try {
-      await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post) });
-      toast.success("Imagem gerada — confira o preview!");
+   async function generateNow() {
+     try {
+       await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post, ctx) });
+       toast.success("Imagem gerada — confira o preview!");
+     } catch (e) {
     } catch (e) {
       toast.error((e as Error).message);
     }
