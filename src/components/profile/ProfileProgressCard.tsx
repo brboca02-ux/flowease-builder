@@ -17,6 +17,8 @@ const MISSION_LABELS: Record<string, { fill: string; confirm: string }> = {
   site_url: { fill: "Adicionar seu site", confirm: "Confirmar link do site" },
   primary_cta: { fill: "Revisar chamada de ação (CTA)", confirm: "Confirmar CTA" },
   communication_tone: { fill: "Confirmar tom de voz", confirm: "Validar tom de voz" },
+  services_list: { fill: "Adicionar serviços", confirm: "Confirmar lista de serviços" },
+  monitored_keywords: { fill: "Adicionar palavras-chave", confirm: "Confirmar palavras-chave" },
   target_audience: { fill: "Mapear público-alvo", confirm: "Confirmar público-alvo" },
    short_description: { fill: "Criar biografia/descrição", confirm: "Validar biografia" },
    brand_palette: { fill: "Definir paleta da marca", confirm: "Revisar paleta da marca" },
