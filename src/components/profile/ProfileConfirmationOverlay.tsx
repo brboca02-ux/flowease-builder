@@ -15,7 +15,10 @@ const FIELD_LABELS: Record<string, string> = {
   niche: "Nicho de Mercado",
   core_offer: "Oferta Principal",
   primary_cta: "Chamada de Ação (CTA)",
-  communication_tone: "Tom de Voz",
+   communication_tone: "Tom de Voz",
+   target_audience: "Público-alvo",
+   short_description: "Descrição Curta",
+   site_url: "URL do Site",
   services_list: "Lista de Serviços",
   monitored_keywords: "Palavras-chave"
 };
@@ -60,7 +63,11 @@ const FIELD_LABELS: Record<string, string> = {
 
   if (isLoading || !profile) return null;
 
-  const { unconfirmedFields, isAdapted } = calculateCompleteness(profile);
+   const { unconfirmedFields, pendingFields, isAdapted } = calculateCompleteness(profile);
+   
+   // Campos críticos que estão realmente vazios (não apenas não confirmados)
+   const criticalPending = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
+   const hasRealPendencies = criticalPending.length > 0;
 
   // Only show if there are unconfirmed critical fields and we aren't yet "adapted"
   if (isAdapted || unconfirmedFields.length === 0) return null;
@@ -69,37 +76,48 @@ const FIELD_LABELS: Record<string, string> = {
     if (!profile) return;
     setConfirming(true);
     setRpcError(null);
-    try {
-      // Normalizamos e limpamos duplicidades como voice_tone
-      const nextConfirmedFields = Array.from(new Set([
-        ...(profile.confirmed_fields || []), 
-        ...CRITICAL_FIELDS
-      ])).filter(f => f !== 'voice_tone');
-      
-      console.log("[ProfileConfirmation] Payload:", { confirmed_fields: nextConfirmedFields });
-
-      const finalProfile = await updateProfile.mutateAsync({
-        confirmed_fields: nextConfirmedFields
-      });
-
-      const isNowAdapted = !!finalProfile.is_adapted;
-
+     try {
+       // Normalizamos e limpamos duplicidades
+       const nextConfirmedFields = Array.from(new Set([
+         ...(profile.confirmed_fields || []), 
+         ...CRITICAL_FIELDS
+       ])).filter(f => f !== 'voice_tone');
+       
+       console.log("[ProfileConfirmation] Tentando confirmar perfil...", { confirmed_fields: nextConfirmedFields });
+ 
+       const result = await updateProfile.mutateAsync({
+         confirmed_fields: nextConfirmedFields
+       }) as any;
+ 
+       if (result.success === false) {
+         const firstError = result.errors?.[0];
+         const errorMsg = firstError 
+           ? `${FIELD_LABELS[firstError.field] || firstError.field}: ${firstError.message}`
+           : "Erro de validação no servidor";
+           
+         setRpcError(errorMsg);
+         toast.error("Pendência encontrada", { description: errorMsg });
+         return;
+       }
+ 
+       const isNowAdapted = !!result.is_adapted;
+ 
        toast.success("Perfil confirmado!", {
          description: isNowAdapted 
            ? "Sua conta agora está totalmente adaptada ao seu negócio."
            : "Algumas informações foram confirmadas com sucesso."
        });
- 
-        if (isNowAdapted) {
-          const rawTarget = search.redirect || "/agenda/trends";
-          const target = (isSafePath(rawTarget) ? String(rawTarget) : "/agenda/trends") as any;
-          
-          console.log("[ProfileConfirmation] Adapted! Redirecting to:", target);
-          void navigate({ to: target, replace: true }).catch(() => {
-            window.location.href = String(target);
-          });
-        }
-    } catch (e: any) {
+  
+       if (isNowAdapted) {
+         const rawTarget = search.redirect || "/agenda/trends";
+         const target = (isSafePath(rawTarget) ? String(rawTarget) : "/agenda/trends") as any;
+         
+         console.log("[ProfileConfirmation] Perfil Adaptado! Redirecionando para:", target);
+         void navigate({ to: target, replace: true }).catch(() => {
+           window.location.href = String(target);
+         });
+       }
+     } catch (e: any) {
       console.error("[ProfileConfirmation] RPC Error:", e);
       const errorMsg = e.message || e.details || "Erro desconhecido ao processar a confirmação";
       setRpcError(errorMsg);
@@ -263,7 +281,13 @@ const FIELD_LABELS: Record<string, string> = {
                  </div>
                )}
 
-               <div className="flex gap-2 shrink-0 justify-end">
+               <div className="flex flex-col sm:flex-row gap-2 shrink-0 justify-end w-full sm:w-auto">
+                 {hasRealPendencies && (
+                   <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded border border-amber-200 animate-pulse">
+                     <AlertCircle className="size-3" />
+                     Faltam {criticalPending.length} campos obrigatórios
+                   </div>
+                 )}
                  <Button 
                    variant="outline" 
                    size="sm" 
@@ -275,8 +299,14 @@ const FIELD_LABELS: Record<string, string> = {
                  </Button>
                  <Button 
                    onClick={handleConfirm} 
-                   disabled={confirming}
-                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+                   disabled={confirming || hasRealPendencies}
+                   className={cn(
+                     "font-bold gap-2 px-6",
+                     hasRealPendencies 
+                       ? "bg-slate-200 text-slate-500 cursor-not-allowed" 
+                       : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                   )}
+                   title={hasRealPendencies ? `Preencha: ${criticalPending.map(f => FIELD_LABELS[f] || f).join(", ")}` : ""}
                  >
                    {confirming ? "Processando..." : "Confirmar Tudo"} <ChevronRight className="size-4" />
                  </Button>
