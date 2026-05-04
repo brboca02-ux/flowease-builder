@@ -105,13 +105,15 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
  export function isUserFullyValidated(profile: Partial<ContentProfile> | null | undefined): boolean {
    if (!profile) return false;
    
-   const { isAdapted, completeness } = calculateCompleteness(profile);
-   
-    // Rule: Must be adapted (all critical fields confirmed) AND reached high completeness.
-     // Rule: Must be adapted (all critical fields confirmed) AND reached high completeness.
-     // We use 85 to allow for two missing optional fields (like brand_palette or signature_phrases) 
-     // while still ensuring a high quality context.
-     return isAdapted && completeness >= 85;
+  const { isAdapted } = calculateCompleteness(profile);
+
+  // Source of truth (sem mascaramento de threshold):
+  // O perfil está blindado SE E SOMENTE SE todos os campos críticos
+  // estão confirmados E preenchidos (isAdapted === true).
+  // Campos secundários (market_focus, signature_phrases, brand_palette,
+  // short_description, site_url, target_audience) contam para a maturidade
+  // exibida (completeness %) mas NÃO bloqueiam a liberação.
+  return isAdapted;
  }
  
  /**
