@@ -95,7 +95,17 @@ export class TrendAutomationService {
 
   public static async runWeeklyCapture(profile?: ContentProfile) {
     const startTime = Date.now();
-    const quotas = await this.getQuotas();
+   const [quotas, settings] = await Promise.all([
+     this.getQuotas(),
+     this.getSettings()
+   ]);
+
+   // Rollback check: Se a automação global estiver desligada, aborta (a menos que seja manual/teste)
+   if (!settings.global_capture_active && !profile) {
+     console.warn("[TrendAutomation] Global capture is disabled. Aborting.");
+     return null;
+   }
+
     const runId = await this.createRun(Object.keys(quotas));
     
     const stats: ExecutionStats = {
@@ -169,6 +179,99 @@ export class TrendAutomationService {
       }
 
       await Promise.all(fetchPromises);
+
+      const ranked = await this.engine.getRankedTrends(profile, runId, results);
+
+      // Quality Matrix & SLAs
+      await this.processSLAsAndMetrics(runId, stats, ranked, profile);
+
+      stats.signalsCaptured = ranked.length;
+      stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
+    } catch (error: any) {
+      stats.status = 'failed';
+      stats.failures.push({ source: 'global', error: error.message });
+      await this.createAlert('critical', 'execution_failure', `Falha global na execução: ${error.message}`, { runId });
+    } finally {
+      stats.endedAt = new Date().toISOString();
+      stats.durationMs = Date.now() - startTime;
+
+      await this.updateRun(runId, {
+        status: stats.status,
+        ended_at: stats.endedAt,
+        signals_captured: stats.signalsCaptured,
+        signals_blocked: stats.signalsBlocked,
+        signals_deduplicated: stats.signalsDeduplicated,
+        failures: stats.failures,
+        duration_ms: stats.durationMs
+      });
+    }
+
+    return stats;
+  }
+
+  private static async getSettings(): Promise<any> {
+    const { data } = await supabase.from('trend_automation_settings').select('key, value');
+    const settings: any = {};
+    data?.forEach(s => {
+      settings[s.key] = s.value;
+    });
+    return settings;
+  }
+
+  private static async createAlert(severity: 'info' | 'warning' | 'critical', type: string, message: string, metadata?: any) {
+    await supabase.from('trend_automation_alerts').insert({
+      severity,
+      type,
+      message,
+      metadata
+    });
+  }
+
+  private static async processSLAsAndMetrics(runId: string, stats: ExecutionStats, ranked: any[], profile?: ContentProfile) {
+    const settings = await this.getSettings();
+    const sla = settings.sla_thresholds || { max_duration_ms: 60000, min_quality_score: 60, max_failure_rate: 0.3 };
+
+    const duration = Date.now() - new Date(stats.startedAt).getTime();
+    const failureRate = stats.failures.length / (stats.sourcesAttempted.length || 1);
+
+    // Alertas de SLA
+    if (duration > sla.max_duration_ms) {
+      await this.createAlert('warning', 'slow_execution', `Execução lenta: ${Math.round(duration / 1000)}s`, { runId, duration });
+    }
+
+    if (failureRate > sla.max_failure_rate) {
+      await this.createAlert('critical', 'source_failure', `Taxa de falha elevada: ${Math.round(failureRate * 100)}%`, { runId, failures: stats.failures });
+    }
+
+    // Matriz de Qualidade
+    const avgSemantic = ranked.reduce((acc, r) => acc + (r.semantic_score || 0), 0) / (ranked.length || 1);
+    const avgMatch = ranked.reduce((acc, r) => acc + (r.profile_match_score || 0), 0) / (ranked.length || 1);
+    const noiseRatio = stats.signalsBlocked / (stats.signalsCaptured + stats.signalsBlocked || 1);
+    const qualityScore = Math.round((avgSemantic * 0.4 + avgMatch * 0.4 + (1 - noiseRatio) * 0.2) * 100);
+
+    await supabase.from('trend_quality_metrics').insert({
+      execution_id: runId,
+      niche: profile?.niche || 'general',
+      quality_score: qualityScore,
+      semantic_coverage: avgSemantic,
+      noise_ratio: noiseRatio,
+      avg_semantic_score: avgSemantic,
+      avg_match_score: avgMatch
+    });
+
+    if (qualityScore < sla.min_quality_score) {
+      await this.createAlert('warning', 'low_quality', `Qualidade abaixo do SLA: ${qualityScore}%`, { runId, qualityScore });
+    }
+  }
+
+  public static async toggleAutomation(active: boolean) {
+    await supabase.from('trend_automation_settings')
+      .upsert({ key: 'global_capture_active', value: JSON.stringify(active) }, { onConflict: 'key' });
+  }
+
+  public static async toggleSource(source: string, active: boolean) {
+    await supabase.from('trend_source_quotas').update({ is_active: active }).eq('source', source);
+  }
 
       const ranked = await this.engine.getRankedTrends(profile, runId, results);
       
