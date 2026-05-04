@@ -628,16 +628,26 @@ export interface InfraStatusResponse {
 // =================== Trend Hub ===================
 
 export function useTrendItems() {
+  const { data: contentProfile } = useContentProfile();
+  
   return useQuery<TrendItem[]>({
-    queryKey: ["trend-items"],
+    queryKey: ["trend-items", contentProfile?.niche_category, contentProfile?.niche_custom],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("trend_items")
         .select("*")
-        .gte("expires_at", new Date().toISOString())
+        .gte("expires_at", new Date().toISOString());
+
+      // Semantic isolation: filter by user niche category
+      if (contentProfile?.niche_category && contentProfile.niche_category !== 'geral') {
+        query = query.eq("niche_category", contentProfile.niche_category);
+      }
+
+      const { data, error } = await query
         .order("dopamine_score", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(60);
+
       if (error) throw error;
       return (data ?? []) as TrendItem[];
     },
