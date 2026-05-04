@@ -516,7 +516,8 @@ function GeneralSettingsSection() {
 }
 
  function ContentProfileSection({ onSuccess, redirect }: { onSuccess: () => void, redirect?: string }) {
-   const { data: contentProfile } = useContentProfile();
+    const { data: contentProfile, isLoading: contentLoading } = useContentProfile();
+    const { data: profile } = useProfile();
    const navigate = useNavigate();
    const { refreshIsAdapted } = useAuth();
   const updateContent = useUpdateContentProfile();
@@ -553,9 +554,14 @@ function GeneralSettingsSection() {
     return () => clearTimeout(t);
   }, [highlighted]);
 
+   // Initial sync and smart fallback for company name
    useEffect(() => {
-     if (contentProfile) {
-        setCompanyName(contentProfile.company_name ?? "");
+     if (contentProfile && !contentLoading) {
+        // Fallback inteligente: se o nome da empresa estiver vazio no perfil de conteúdo,
+        // tenta buscar do perfil global (display_name ou full_name)
+        const fallbackName = profile?.display_name || profile?.full_name || "";
+        setCompanyName(contentProfile.company_name || fallbackName);
+        
         setCoreOffer(contentProfile.core_offer ?? "");
         if (contentProfile.core_offer && !OPTIONS.offer.includes(contentProfile.core_offer)) {
           setCoreOffer("Outro");
@@ -618,7 +624,16 @@ function GeneralSettingsSection() {
        if (!coreOffer) setCoreOffer(preset.offer);
        if (!primaryCta) setPrimaryCta(preset.cta);
        if (!monitoredKeywords) setMonitoredKeywords(preset.keywords);
-       if (!shortDescription) setShortDescription(`Empresa focada em ${preset.offer} para ${preset.audience}.`);
+       
+       // Sugestão de Bio mais profissional e contextualizada
+       if (!shortDescription) {
+         const bio = `Especialista em ${preset.offer} para ${preset.audience}. Foco em gerar resultados através de ${preset.keywords.split(',')[0]} e autoridade no nicho de ${val}.`;
+         setShortDescription(bio);
+       }
+       
+       toast.info(`Presets para ${val} aplicados!`, {
+         description: "Ajustamos os campos base para acelerar seu setup."
+       });
      }
    };
 
@@ -1275,18 +1290,32 @@ function GeneralSettingsSection() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="sig">Assinaturas / Frases (Chips editáveis)</Label>
-            <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase font-bold text-primary" onClick={() => {
-              const suggestions = [
-                "Solicite um diagnóstico gratuito",
-                "Fale com um especialista hoje",
-                "Fortaleça sua presença digital",
-                `Especialista em ${coreOffer === 'Outro' ? coreOfferCustom : coreOffer}`
-              ];
-              const current = signature.split("\n").filter(Boolean);
-              const next = [...new Set([...current, ...suggestions])];
-              setSignature(next.join("\n"));
-              toast.success("Sugestões adicionadas!");
-            }}>
+             <Button 
+               variant="ghost" 
+               size="sm" 
+               className="h-6 text-[10px] uppercase font-bold text-primary gap-1" 
+               onClick={() => {
+                 const offer = coreOffer === 'Outro' ? coreOfferCustom : coreOffer;
+                 const aud = audience === 'Outro' ? audienceCustom : audience;
+                 
+                 const suggestions = [
+                   `Especialista em ${offer || 'seu nicho'}`,
+                   `Focado em resultados para ${aud || 'seus clientes'}`,
+                   "Solicite um diagnóstico gratuito",
+                   "Fale com um especialista hoje",
+                   "Fortaleça sua presença digital",
+                   "Transformando o seu negócio"
+                 ].filter(s => s && !s.includes('null') && !s.includes('undefined'));
+
+                 const current = signature.split("\n").filter(Boolean);
+                 const next = [...new Set([...current, ...suggestions.slice(0, 4)])];
+                 setSignature(next.join("\n"));
+                 toast.success("Sugestões geradas com base no seu perfil!");
+               }}
+             >
+               <Sparkles className="size-3" />
+               Sugerir frases
+             </Button>
               Sugerir frases
             </Button>
           </div>
