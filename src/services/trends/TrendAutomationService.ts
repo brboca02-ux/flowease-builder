@@ -344,14 +344,24 @@ export class TrendAutomationService {
     return this.getQuotas();
   }
 
-  public static async getLastRun() {
-    const { data, error } = await supabase
-      .from('trend_automation_runs')
-      .select('*')
-      .order('started_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    
-    return { data, error };
-  }
+   public static async getLastRun() {
+     const { data, error } = await supabase
+       .from('trend_automation_runs')
+       .select('*')
+       .order('started_at', { ascending: false })
+       .limit(1)
+       .maybeSingle();
+     
+     return { data, error };
+   }
+ 
+   public static async getRecentRuns(limit = 10) {
+     const { data, error } = await supabase
+       .from('trend_automation_runs')
+       .select('*')
+       .order('started_at', { ascending: false })
+       .limit(limit);
+     
+     return { data, error };
+   }
 }
