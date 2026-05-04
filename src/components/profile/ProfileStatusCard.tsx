@@ -60,13 +60,20 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
         });
       } else {
         const pend = ((result as any)?.pending_fields as string[] | undefined) || [];
-        const crit = pend.filter((f) => CRITICAL_FIELDS.includes(f));
-        refreshIsAdapted?.(false, result as any);
-        toast.warning("Ainda há pendências", {
-          description: crit.length
-            ? `Campos críticos: ${crit.map((f) => FIELD_LABELS[f] || f).join(", ")}`
-            : "Apenas campos secundários pendentes.",
-        });
+         const missingCrit = pend.filter((f) => CRITICAL_FIELDS.includes(f));
+         refreshIsAdapted?.(false, result as any);
+         toast.warning(missingCrit.length ? "Perfil Incompleto" : "Perfil para Revisão", {
+           description: missingCrit.length
+             ? `Faltam dados obrigatórios: ${missingCrit.map((f) => FIELD_LABELS[f] || f).join(", ")}.`
+             : "Os campos críticos estão preenchidos, mas falta confirmar a validade de alguns deles.",
+           action: {
+             label: "Corrigir Agora",
+             onClick: () => {
+               const first = missingCrit[0] || pend[0];
+               handleScrollToField(first);
+             }
+           }
+         });
       }
     } catch (e: any) {
       toast.error("Falha ao revalidar perfil", { description: e?.message });
