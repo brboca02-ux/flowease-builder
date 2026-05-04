@@ -117,7 +117,7 @@ export interface RankedTrend {
        ]);
        const allTrends = [...news, ...social, ...gtrends, ...external];
        
-      const unique = this.deduplicate(filtered);
+       const unique = this.deduplicate(allTrends);
 
        const ranked: ValidatedRankedTrend[] = [];
 
