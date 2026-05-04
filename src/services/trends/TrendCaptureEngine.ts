@@ -1,6 +1,15 @@
  import { supabase } from "@/integrations/supabase/client";
-  import { ContentProfile, getProfileFingerprint } from "@/lib/profile-utils";
+  import { ContentProfile } from "@/lib/profile-utils";
   import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
+  import { ValidationPipeline, ValidationResult } from "./ValidationPipeline";
+  export interface ValidatedRankedTrend extends RankedTrend {
+    validation?: {
+      classification: ValidationResult["classification"];
+      matchScore: number;
+      profileScore: number;
+    };
+  }
+
   import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
   import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
@@ -106,116 +115,51 @@ export interface RankedTrend {
          this.fetchGoogleTrends(),
          profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
        ]);
-
-      const allTrends = [...news, ...social, ...gtrends, ...external];
-      const filtered = this.filterByRelevance(allTrends);
-      const unique = this.deduplicate(filtered);
-
-      const ranked: RankedTrend[] = [];
-
-      unique.forEach((data, key) => {
-        let score = 0;
-      const sources = Array.from(data.sources);
-      const isDeepExtract = data.trend.metadata?.is_deep_extract === true;
-  
-        // 1. Source Weight (Base Hype)
-        if (data.sources.has("trends")) score += 35; // Increased trends weight
-        if (data.sources.has("news")) score += 25;
-        if (data.sources.has("youtube")) score += 25;
-        if (data.sources.has("reddit")) score += 20;
-        if (data.sources.has("wikimedia")) score += 15;
-        if (data.sources.has("stack_exchange")) score += 20;
-        if (data.sources.has("social")) score += 20;
-  
-        const lowerTerm = key.toLowerCase();
-      // Base score now highly dependent on niche coverage to avoid tax/legal bias for everyone
-      const baseUrgencyKeywords = ["bloqueio", "penhora", "sujo", "divida", "abusivo", "imposto", "fraude", "golpe", "alerta", "urgente"];
-      const hasGlobalUrgency = baseUrgencyKeywords.some(w => lowerTerm.includes(w));
-      
-      if (hasGlobalUrgency) score += 12; // Adjusted global weight
-      if (sources.length > 1) score += 15;
-
-      let matchScore = 0;
-      const textToMatch = (key + " " + (data.trend.contexto || "")).toLowerCase();
-      
-       if (profile) {
-         const niche = (profile.niche || "").toLowerCase();
-          const offer = (profile.core_offer || "").toLowerCase();
-          const audience = (profile.target_audience || "").toLowerCase();
-          const tone = (profile.communication_tone || "").toLowerCase();
-          const isNicheConfirmed = profile.confirmed_fields?.includes('niche');
-          const isOfferConfirmed = profile.confirmed_fields?.includes('core_offer');
-          
-          // 1. Niche Match (High weight)
-          if (niche && textToMatch.includes(niche)) matchScore += isNicheConfirmed ? 50 : 25;
-          
-          // 2. Offer Match (Medium weight)
-          if (offer && textToMatch.includes(offer)) matchScore += isOfferConfirmed ? 40 : 20;
-          
-          // 3. Recency Bonus (if data is available)
-          if (data.trend.data) {
-            const hours = (Date.now() - new Date(data.trend.data).getTime()) / (1000 * 3600);
-            if (hours < 24) matchScore += 10;
-            else if (hours < 72) matchScore += 5;
-          }
-
-          // 4. Audience & Tone (Contextual)
-          if (audience && textToMatch.includes(audience)) matchScore += 10;
-          if (tone && textToMatch.includes(tone)) matchScore += 5;
-          
-          // 5. Semantic coverage multiplier (System confidence)
-          if (coverage.status === "strong") matchScore += 10;
-          
-          // 6. Bonus for high confidence profile (Confirmed fields)
-          if (isNicheConfirmed && isOfferConfirmed) matchScore += 10;
-          
-          // 7. Strict niche enforcement: if profile is adapted and match is weak, demote heavily.
-          // Only demote if it's NOT a high urgency global signal (like an alert).
-          if (profile.is_adapted && matchScore < 30 && !hasGlobalUrgency) {
-            score -= 120; // Aggressive noise filter
-          }
-          
-          // 8. Global Signal Protection: high urgency signals shouldn't be totally hidden but can be lower ranked.
-          if (hasGlobalUrgency && matchScore < 20) {
-            score += 5; // Slight boost to keep visible as "Generic Market Signal"
-          }
-        }
-
-      const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
-      const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
-      
-        const matchedTerms = SemanticGovernance.getExplainability(textToMatch, ctx);
-        const explanation = matchedTerms.length > 0 
-          ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
-          : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
-
-        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, ctx, sources, coverage);
-        diagnosis.reason = explanation; // Force clear explanation
+       const allTrends = [...news, ...social, ...gtrends, ...external];
        
-       let prioridade: RankedTrend["prioridade"] = "baixa";
-       let urgency: RankedTrend["urgency"] = "baixa";
-       
-       if (finalScore >= 90) { prioridade = "critica"; urgency = "instantanea"; }
-       else if (finalScore >= 75) { prioridade = "urgente"; urgency = "imediata"; }
-       else if (finalScore >= 60) { prioridade = "alta"; urgency = "alta"; }
-       else if (finalScore >= 40) { prioridade = "media"; urgency = "media"; }
-       else { prioridade = "baixa"; urgency = "baixa"; }
+       const unique = this.deduplicate(allTrends);
 
-      ranked.push({
-        termo: data.trend.termo,
-        score: finalScore,
-        fontes: sources,
-        prioridade,
-        urgency,
-         ...diagnosis,
-         matchScore,
-         matchLevel: matchScore > 85 ? "high" : matchScore > 50 ? "medium" : "low",
-         isGeneric,
-         semanticCoverage: coverage,
-         matchedTerms,
-         contextReliability: coverage.status === "strong" ? "high" : "low",
-         actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath
-      });
+       const ranked: ValidatedRankedTrend[] = [];
+
+       unique.forEach((data) => {
+         const validation = ValidationPipeline.validate(data.trend, ctx, ranked.map(r => r.termo));
+         
+         if (!validation.isValid) {
+           console.log(`[TrendCapture] Blocked trend: ${data.trend.termo} (Reason: ${validation.classification})`);
+           return;
+         }
+
+         const sources = Array.from(data.sources);
+         const matchedTerms = validation.metadata.termsDetected;
+         const isDeepExtract = data.trend.metadata?.is_deep_extract === true;
+         
+         const explanation = matchedTerms.length > 0 
+           ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
+           : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
+
+         const diagnosis = this.generateDiagnosis(data.trend.termo, validation.semanticScore, ctx, sources, coverage);
+         diagnosis.reason = explanation;
+
+         ranked.push({
+           termo: data.trend.termo,
+           score: validation.score,
+           fontes: sources,
+           prioridade: validation.score >= 80 ? "urgente" : validation.score >= 50 ? "alta" : "media",
+           urgency: validation.score >= 80 ? "imediata" : "media",
+           ...diagnosis,
+           matchScore: validation.semanticScore,
+           matchLevel: validation.semanticScore > 80 ? "high" : validation.semanticScore > 40 ? "medium" : "low",
+           isGeneric: validation.classification !== "personalizado",
+           semanticCoverage: coverage,
+           matchedTerms,
+           contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
+           actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,
+           validation: {
+             classification: validation.classification,
+             matchScore: validation.semanticScore,
+             profileScore: validation.profileMatchScore
+           }
+         });
     });
 
       // Filter out total irrelevance for adapted profiles
