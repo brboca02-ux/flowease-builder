@@ -31,7 +31,8 @@ import {
   Plus,
    Tag as LabelIcon,
    Sparkles,
-   Lock as LockIcon
+    Lock as LockIcon,
+    Info
  } from "lucide-react";
  import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
