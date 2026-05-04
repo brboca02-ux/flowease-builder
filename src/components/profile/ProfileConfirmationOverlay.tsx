@@ -252,23 +252,35 @@ const FIELD_LABELS: Record<string, string> = {
                 Ao confirmar, todos os módulos (Acelera IA, Agendamentos, Análises) usarão esse contexto como fonte primária.
               </p>
             </div>
-             <div className="flex gap-2 shrink-0">
-               <Button 
-                 variant="outline" 
-                 size="sm" 
-                 onClick={handleExportContext} 
-                 className="h-9 px-3 gap-2"
-               >
-                 <FileDown className="size-4" />
-                 <span className="hidden sm:inline">Exportar</span>
-               </Button>
-               <Button 
-                 onClick={handleConfirm} 
-                 disabled={confirming}
-                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
-               >
-                 Confirmar Tudo <ChevronRight className="size-4" />
-               </Button>
+             <div className="flex flex-col gap-4 w-full">
+               {rpcError && (
+                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2 text-rose-800 text-xs animate-in fade-in slide-in-from-top-1">
+                   <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                   <div className="space-y-1">
+                     <p className="font-bold uppercase tracking-tight">Falha na Sincronização</p>
+                     <p>{rpcError}</p>
+                   </div>
+                 </div>
+               )}
+
+               <div className="flex gap-2 shrink-0 justify-end">
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   onClick={handleExportContext} 
+                   className="h-9 px-3 gap-2"
+                 >
+                   <FileDown className="size-4" />
+                   <span className="hidden sm:inline">Exportar</span>
+                 </Button>
+                 <Button 
+                   onClick={handleConfirm} 
+                   disabled={confirming}
+                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+                 >
+                   {confirming ? "Processando..." : "Confirmar Tudo"} <ChevronRight className="size-4" />
+                 </Button>
+               </div>
              </div>
            </div>
  
