@@ -1,5 +1,6 @@
  import { supabase } from "@/integrations/supabase/client";
- import { ContentProfile } from "@/lib/profile-utils";
+  import { ContentProfile, getProfileFingerprint } from "@/lib/profile-utils";
+  import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
   import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
   import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
@@ -101,14 +102,15 @@ export interface RankedTrend {
   }
 
     public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
-      const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
+      const ctx = buildGenerationContext(profile);
+      const coverage = SemanticGovernance.calculateCoverage(ctx);
       const keywords = this.relevantKeywords;
 
       const [news, social, gtrends, external] = await Promise.all([
         this.fetchNews(),
         this.fetchSocialSignals(),
         this.fetchGoogleTrends(),
-        profile ? ExternalHypeManager.fetchAll(profile, keywords) : Promise.resolve([])
+        profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
       ]);
 
       const allTrends = [...news, ...social, ...gtrends, ...external];
@@ -188,12 +190,12 @@ export interface RankedTrend {
       const isGeneric = !profile || !profile.is_adapted || matchScore < 45;
       const finalScore = Math.max(0, Math.min(100, score + (matchScore * 0.7)));
       
-        const matchedTerms = SemanticGovernance.getExplainability(textToMatch);
+        const matchedTerms = SemanticGovernance.getExplainability(textToMatch, ctx);
         const explanation = matchedTerms.length > 0 
-          ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${profile?.niche || "seu perfil"}.`
+          ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
           : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
 
-        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, profile, sources, coverage);
+        const diagnosis = this.generateDiagnosis(data.trend.termo, matchScore, ctx, sources, coverage);
         diagnosis.reason = explanation; // Force clear explanation
        
        let prioridade: RankedTrend["prioridade"] = "baixa";
@@ -232,7 +234,7 @@ export interface RankedTrend {
     private generateDiagnosis(
       termo: string, 
       matchScore: number, 
-      profile?: ContentProfile, 
+      ctx: GenerationContext, 
       sources?: string[],
       coverage?: CoverageReport
     ): {
@@ -245,12 +247,10 @@ export interface RankedTrend {
      actionPath: string;
      urgencyScore: number;
    } {
-     const t = termo.toLowerCase();
-     const niche = profile?.niche || "seu nicho";
-     const offer = profile?.core_offer || "sua oferta principal";
-      const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
-      const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
+      const t = termo.toLowerCase();
+      const niche = ctx.niche;
+      const offer = ctx.core_offer;
+      const isProfileStrong = ctx.is_adapted;
      
      let currentProblem = "Oportunidade de mercado detectada com base em tendências externas.";
      let currentImpact = "Aumento no volume de discussões e buscas por temas ligados ao seu nicho.";
@@ -301,19 +301,12 @@ export interface RankedTrend {
         currentUrgencyScore = 75;
       }
  
-        if (!isProfileStrong) {
-          if (profile?.is_adapted === false) {
-            currentProblem = "[Genérico] " + currentProblem;
-            currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
-            currentAction = "Confirmar Perfil";
-            currentActionPath = "/perfil";
-          } else if (!isOfferConfirmed) {
-            currentProblem = "[Precisão Parcial] " + currentProblem;
-            currentReason = "Sinal relevante para o nicho, mas sua oferta principal ainda não foi confirmada.";
-            currentAction = "Refinar Oferta";
-            currentActionPath = "/perfil";
-          }
-        }
+         if (!isProfileStrong) {
+           currentProblem = "[Genérico] " + currentProblem;
+           currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+           currentAction = "Confirmar Perfil";
+           currentActionPath = "/perfil";
+         }
  
        if (coverage && coverage.status === "weak") {
          currentReason += " (Contexto semântico reduzido para este nicho)";
