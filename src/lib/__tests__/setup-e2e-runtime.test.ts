@@ -114,14 +114,6 @@
          accent: "#0000ff"
        }
      };
-     const validRaw = {
-       ...baseProfile,
-       brand_palette: {
-         primary: "#ff0000",
-         secondary: "#00ff00",
-         accent: "#0000ff"
-       }
-     };
      const normalized = normalizeProfilePayload(validRaw);
      expect(normalized.brand_palette?.primary).toBe("#ff0000");
    });
