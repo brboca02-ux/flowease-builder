@@ -95,6 +95,43 @@ export class TrendAutomationService {
     return new Promise(resolve => setTimeout(resolve, delay));
   }
 
+  private static async persistRankedTrends(ranked: any[], profile?: ContentProfile) {
+    if (!ranked || ranked.length === 0) return;
+    
+    const itemsToInsert = ranked.map(r => {
+      const url = r.url || "";
+      // Simple hash for url_hash requirement if it still exists in type
+      const url_hash = url ? btoa(url).slice(0, 50) : btoa(r.termo).slice(0, 50);
+      
+      return {
+        user_id: profile?.user_id || null,
+        title: r.termo,
+        summary: r.problem || r.contexto || "",
+        dopamine_score: Math.min(100, Math.round(r.score || 50)),
+        source_name: r.fontes?.[0] || "IA Intelligence",
+        source_url: url,
+        url_hash,
+        niche_category: profile?.niche_category || "geral",
+        niche_custom: profile?.niche_custom || "",
+        suggested_format: "reels", // Default format
+        keywords: r.matchedTerms || [],
+        analysis_payload: {
+          problem: r.problem,
+          impact: r.impact,
+          solution: r.solution,
+          reason: r.reason,
+          action: r.action,
+          urgency: r.urgency
+        },
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+      };
+    });
+
+    // Cast to any to bypass stale type definitions after migration
+    const { error } = await supabase.from('trend_items').insert(itemsToInsert as any[]);
+    if (error) console.error("[TrendAutomation] Error persisting trends:", error);
+  }
+
   public static async runWeeklyCapture(profile?: ContentProfile) {
     const startTime = Date.now();
     const [quotas, settings] = await Promise.all([
@@ -129,7 +166,9 @@ export class TrendAutomationService {
 
     try {
       const results: RawTrend[] = [];
-      const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
+      const keywords = profile?.monitored_keywords && profile.monitored_keywords.length > 0
+        ? profile.monitored_keywords
+        : (profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação']);
 
       // Parallel execution
       const fetchPromises: Promise<void>[] = [];
@@ -197,7 +236,11 @@ export class TrendAutomationService {
        stats.quotaConsumed = quotaConsumed;
  
        // Quality Matrix & SLAs (updates stats.qualityScore)
-       await this.processSLAsAndMetrics(runId, stats, ranked, profile);
+        await this.processSLAsAndMetrics(runId, stats, ranked, profile);
+        
+        // Step 5: Persist top 10 trends to Vitrine (Market Trends)
+        await this.persistRankedTrends(ranked.slice(0, 10), profile);
+
       stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
     } catch (error: any) {
       stats.status = 'failed';

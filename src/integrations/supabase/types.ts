@@ -2179,6 +2179,8 @@ export type Database = {
           hook_idea: string
           id: string
           keywords: string[]
+          niche_category: string | null
+          niche_custom: string | null
           original_content: string | null
           raw_text: string | null
           source_name: string
@@ -2187,8 +2189,8 @@ export type Database = {
           summary: string
           title: string
           updated_at: string
-          url_hash: string
-          user_id: string
+          url_hash: string | null
+          user_id: string | null
         }
         Insert: {
           analysis_payload?: Json
@@ -2207,6 +2209,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          niche_category?: string | null
+          niche_custom?: string | null
           original_content?: string | null
           raw_text?: string | null
           source_name?: string
@@ -2215,8 +2219,8 @@ export type Database = {
           summary?: string
           title: string
           updated_at?: string
-          url_hash: string
-          user_id: string
+          url_hash?: string | null
+          user_id?: string | null
         }
         Update: {
           analysis_payload?: Json
@@ -2235,6 +2239,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          niche_category?: string | null
+          niche_custom?: string | null
           original_content?: string | null
           raw_text?: string | null
           source_name?: string
@@ -2243,8 +2249,8 @@ export type Database = {
           summary?: string
           title?: string
           updated_at?: string
-          url_hash?: string
-          user_id?: string
+          url_hash?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
