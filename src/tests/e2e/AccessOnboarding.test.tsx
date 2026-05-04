@@ -66,9 +66,8 @@ describe('E2E: Access and Onboarding Journey', () => {
       bootstrapStage: 'ready'
     });
 
-    // Mocking a different response for incomplete profile
     const { supabase } = await import('@/integrations/supabase/client');
-    (supabase.from as any).mockReturnValueOnce({
+    (supabase.from as any).mockReturnValue({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
           maybeSingle: vi.fn(() => Promise.resolve({ 
@@ -92,6 +91,22 @@ describe('E2E: Access and Onboarding Journey', () => {
       isAnonymous: false,
       user: { id: 'user-validated' },
       bootstrapStage: 'ready'
+    });
+
+    const { supabase } = await import('@/integrations/supabase/client');
+    (supabase.from as any).mockReturnValue({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(() => Promise.resolve({ 
+            data: { 
+              company_name: 'Test Co',
+              is_adapted: true,
+              confirmed_fields: ['company_name', 'niche', 'core_offer', 'short_description', 'site_url', 'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 'service_groups']
+            }, 
+            error: null 
+          })),
+        })),
+      })),
     });
 
     await act(async () => {
