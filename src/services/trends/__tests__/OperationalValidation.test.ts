@@ -14,6 +14,9 @@ vi.mock('@/integrations/supabase/client', () => ({
     eq: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data: { id: 'test-run-id' }, error: null }),
     maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    functions: {
+      invoke: vi.fn().mockResolvedValue({ data: [], error: null })
+    }
   }
 }));
 
@@ -44,17 +47,13 @@ describe('TrendAutomationService Operational Validation', () => {
     expect(supabase.from).toHaveBeenCalledWith('trend_automation_runs');
     
     // Check if quality score and quota consumed were updated
-    const updateCall = (supabase.from as any)().update.mock.calls.find(call => 
+    const updateCalls = (supabase.from as any)().update.mock.calls;
+    const runUpdateCall = updateCalls.find(call => 
       call[0].quality_score !== undefined
     );
-    expect(updateCall).toBeDefined();
-    expect(updateCall[0]).toHaveProperty('quality_score');
-    expect(updateCall[0]).toHaveProperty('quota_consumed');
-  });
-
-  it('should trigger alert on banned terms in marketing niche', async () => {
-     // This would require mocking TrendCaptureEngine.getRankedTrends to return banned terms
-     // For now, we've implemented the logic, let's just ensure the alert method exists
-     expect(TrendAutomationService.runWeeklyCapture).toBeDefined();
+    
+    expect(runUpdateCall).toBeDefined();
+    expect(runUpdateCall[0]).toHaveProperty('quality_score');
+    expect(runUpdateCall[0]).toHaveProperty('quota_consumed');
   });
 });
