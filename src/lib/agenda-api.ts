@@ -423,9 +423,12 @@ export function useContentProfile() {
         }
         return data as ContentProfile;
       },
-      onSuccess: () => {
-        qc.invalidateQueries({ queryKey: ["content-profile"] });
-      },
+       onSuccess: () => {
+         qc.invalidateQueries({ queryKey: ["content-profile"] });
+         qc.invalidateQueries({ queryKey: ["trend-vitrine"] });
+         qc.invalidateQueries({ queryKey: ["trend-signals"] });
+         qc.invalidateQueries({ queryKey: ["post-templates"] });
+       },
     });
   }
 

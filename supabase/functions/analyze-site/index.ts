@@ -20,16 +20,16 @@ const FALLBACK_PATHS = ["/sobre", "/about", "/servicos", "/services", "/empresa"
 const TTL_BASE_MS = 24 * 60 * 60 * 1000; // 24h
 const TTL_AI_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
-interface AnalyzeResult {
-  niche: string | null;
-  voice_tone: string | null;
-  target_audience: string | null;
-  signature_phrases: string[];
-  suggested_hashtags: string[];
-  local_market: string | null;
-  brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
-  instagram_safe_palette: { bg: string; text: string; cta: string } | null;
-}
+ interface AnalyzeResult {
+   niche: string | null;
+   communication_tone: string | null;
+   target_audience: string | null;
+   signature_phrases: string[];
+   suggested_hashtags: string[];
+   local_market: string | null;
+   brand_palette: { primary: string; secondary: string; accent: string; bg: string; text: string } | null;
+   instagram_safe_palette: { bg: string; text: string; cta: string } | null;
+ }
 
 interface PageContext {
   title: string;
@@ -76,7 +76,7 @@ const TOOL = {
       type: "object",
       properties: {
         niche: { type: "string", description: "Nicho/segmento principal em 1 frase curta." },
-        voice_tone: { type: "string", description: "Tom de voz (ex: educativo, descontraído, autoridade)." },
+         communication_tone: { type: "string", description: "Tom de voz (ex: educativo, descontraído, autoridade)." },
         target_audience: { type: "string", description: "Público-alvo em 1 frase." },
         signature_phrases: { type: "array", items: { type: "string" }, maxItems: 3 },
         suggested_hashtags: { type: "array", items: { type: "string" }, maxItems: 8 },
@@ -102,7 +102,7 @@ const TOOL = {
           required: ["bg", "text", "cta"],
         },
       },
-      required: ["niche", "voice_tone", "target_audience", "signature_phrases", "suggested_hashtags", "local_market", "brand_palette", "instagram_safe_palette"],
+       required: ["niche", "communication_tone", "target_audience", "signature_phrases", "suggested_hashtags", "local_market", "brand_palette", "instagram_safe_palette"],
     },
   },
 } as const;
@@ -282,16 +282,16 @@ serve(async (req) => {
     const { ctx } = gathered;
     const classification = inferLocalClass(ctx.visibleText + " " + ctx.title + " " + ctx.meta);
 
-    const baseResult: AnalyzeResult = {
-      niche: classification.niche,
-      voice_tone: "Profissional",
-      target_audience: classification.audience,
-      signature_phrases: [],
-      suggested_hashtags: [],
-      local_market: null,
-      brand_palette: ctx.themeColor ? { primary: ctx.themeColor, secondary: "#666666", accent: ctx.themeColor, bg: "#ffffff", text: "#333333" } : null,
-      instagram_safe_palette: null,
-    };
+     const baseResult: AnalyzeResult = {
+       niche: classification.niche,
+       communication_tone: "Profissional",
+       target_audience: classification.audience,
+       signature_phrases: [],
+       suggested_hashtags: [],
+       local_market: null,
+       brand_palette: ctx.themeColor ? { primary: ctx.themeColor, secondary: "#666666", accent: ctx.themeColor, bg: "#ffffff", text: "#333333" } : null,
+       instagram_safe_palette: null,
+     };
 
     // Save Base result immediately
     await supabaseClient.from("scan_cache").upsert({
