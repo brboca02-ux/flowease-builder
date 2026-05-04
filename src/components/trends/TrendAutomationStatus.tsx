@@ -13,7 +13,9 @@ import {
   Zap,
   ChevronDown,
   ChevronUp,
-  Globe
+  Globe,
+  Activity
+import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 } from "lucide-react";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
 import { toast } from "sonner";
@@ -24,6 +26,24 @@ export function TrendAutomationStatus() {
   const [lastRun, setLastRun] = useState<any>(null);
   const [quotas, setQuotas] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const handleRunDiagnostic = async () => {
+    if (!profile) {
+      toast.error("Complete seu perfil antes de rodar o diagnóstico.");
+      return;
+    }
+    setDiagnosing(true);
+    toast.promise(TrendDiagnosticTool.runSoakTest(profile as any, 2), {
+      loading: "Iniciando Soak Test operacional (2 rodadas)...",
+      success: (report) => {
+        fetchData();
+        return `Teste concluído! Score de Qualidade: ${report.qualityScore}%`;
+      },
+      error: "Falha no diagnóstico.",
+      finally: () => setDiagnosing(false)
+    });
+  };
+
   const [isExpanding, setIsExpanding] = useState(false);
   const { data: profile } = useContentProfile();
 
@@ -100,16 +120,28 @@ export function TrendAutomationStatus() {
                 {lastRun?.started_at ? new Date(lastRun.started_at).toLocaleString() : 'Nenhuma ainda'}
               </p>
             </div>
-            <Button 
-              size="sm" 
-              variant="outline" 
-              className="h-8 gap-2 bg-background" 
-              onClick={handleRunManual}
-              disabled={loading || lastRun?.status === 'running'}
-            >
-              <RefreshCw className={cn("size-3", loading && "animate-spin")} />
-              Forçar Agora
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                className="h-8 gap-2 hover:bg-primary/10" 
+                onClick={handleRunDiagnostic}
+                disabled={diagnosing || loading || lastRun?.status === 'running'}
+              >
+                <Activity className={cn("size-3", diagnosing && "animate-pulse")} />
+                Diagnóstico
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="h-8 gap-2 bg-background" 
+                onClick={handleRunManual}
+                disabled={loading || diagnosing || lastRun?.status === 'running'}
+              >
+                <RefreshCw className={cn("size-3", loading && "animate-spin")} />
+                Forçar Agora
+              </Button>
+            </div>
             <Button
               size="sm"
               variant="ghost"
