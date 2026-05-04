@@ -8,30 +8,13 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// Palavras-chave para filtragem e tagueamento
-const RELEVANT_KEYWORDS = [
-  "bloqueio judicial", "penhora", "dividas", "inadimplencia", "juros abusivos",
-  "bancos", "cartao de credito", "financiamento", "score", "spc", "serasa",
-  "renegociacao", "superendividamento", "direito do consumidor", "limpa nome",
-  "sisbajud", "bacenjud", "nome sujo"
-];
-
-const TAG_MAPPING: Record<string, string[]> = {
-  "bloqueio_judicial": ["bloqueio", "sisbajud", "bacenjud", "bloqueada"],
-  "penhora": ["penhora", "bens", "imovel", "veiculo"],
-  "juros_abusivos": ["juros", "abusivo", "taxa", "revisional"],
-  "negativacao": ["nome sujo", "negativado", "protesto"],
-  "score": ["score", "pontuacao"],
-  "spc_serasa": ["spc", "serasa", "boavista"],
-  "renegociacao": ["renegociar", "acordo", "desconto"],
-  "limpeza_nome": ["limpar nome", "reabilitacao", "limpa nome"]
-};
-
-/**
- * Coleta notícias do Google News (RSS para scraping leve)
- */
-async function fetchNews() {
-  const query = encodeURIComponent(RELEVANT_KEYWORDS.join(" OR "));
+ /**
+  * Coleta notícias do Google News (RSS para scraping leve)
+  */
+ async function fetchNews(keywords: string[]) {
+   // Use provided keywords or a generic set if none provided
+   const searchTerms = keywords.length > 0 ? keywords : ["notícias", "mercado", "tendências"];
+   const query = encodeURIComponent(searchTerms.join(" OR "));
   const url = `https://news.google.com/rss/search?q=${query}&hl=pt-BR&gl=BR&ceid=BR:pt-150`;
   
   const response = await fetch(url);
@@ -66,42 +49,16 @@ function decodeHtmlEntities(text: string) {
   return text.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
 }
 
-/**
- * Filtra notícias relevantes
- */
-function filterRelevantNews(news: any[]) {
-  return news.filter(n => {
-    const text = (n.title + " " + (n.summary || "")).toLowerCase();
-    return RELEVANT_KEYWORDS.some(kw => text.includes(kw));
-  });
-}
-
-/**
- * Adiciona tags automáticas
- */
-function tagNews(item: any) {
-  const tags = new Set<string>();
-  const text = (item.title + " " + (item.summary || "")).toLowerCase();
-  
-  for (const [tag, keywords] of Object.entries(TAG_MAPPING)) {
-    if (keywords.some(kw => text.includes(kw))) {
-      tags.add(tag);
-    }
-  }
-  
-  return { ...item, tags: Array.from(tags) };
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const rawNews = await fetchNews();
-    const relevantNews = filterRelevantNews(rawNews);
-    const taggedNews = relevantNews.map(tagNews);
+     const { keywords = [] } = await req.json().catch(() => ({}));
+     
+     const rawNews = await fetchNews(keywords);
     
     // Retorna para o fluxo de processamento (ViralNewsDetector no frontend ou próxima etapa)
-    return new Response(JSON.stringify(taggedNews), {
+     return new Response(JSON.stringify(rawNews), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: any) {

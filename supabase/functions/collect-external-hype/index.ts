@@ -148,11 +148,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    const tasks = [
-      fetchYouTube(effectiveKeywords),
-      fetchReddit(effectiveKeywords),
-      fetchWikimedia()
-    ];
+     // Google Trends RSS (Simulated/Scraped via generic endpoint or specific adapter)
+     const tasks = [
+       fetchYouTube(effectiveKeywords),
+       fetchReddit(effectiveKeywords),
+       fetchWikimedia(),
+       // Stack Exchange is selective
+     ];
 
     const techKeywords = ['dev', 'saas', 'automação', 'software', 'codigo', 'python', 'javascript', 'it'];
     if (niche && techKeywords.some(tk => niche.toLowerCase().includes(tk))) {

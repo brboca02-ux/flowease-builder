@@ -43,41 +43,35 @@ export interface RankedTrend {
      return SemanticGovernance.getAllKeywords();
    }
 
-   public async fetchNews(): Promise<RawTrend[]> {
+   public async fetchNews(keywords: string[]): Promise<RawTrend[]> {
      try {
        // Don't call edge function if we are in a test environment
        if (typeof window === 'undefined' && process.env.NODE_ENV === 'test') {
          return [{ termo: "Notícia Teste", origem: "news" as const, contexto: "Contexto news" }];
        }
-       const { data: newsItems, error } = await supabase.functions.invoke("collect-viral-news");
+       const { data: newsItems, error } = await supabase.functions.invoke("collect-viral-news", {
+         body: { keywords: keywords.slice(0, 5) }
+       });
        if (error || !newsItems) return [];
        return (newsItems as any[]).map((item: any) => ({
          termo: item.title,
          origem: "news" as const,
          data: item.publishedAt,
-         contexto: item.summary
+         contexto: item.summary,
+         url: item.url
        }));
      } catch { return []; }
    }
 
-  public async fetchSocialSignals(): Promise<RawTrend[]> {
-    return [
-      { termo: "Como desbloquear conta judicial", origem: "social" as const, contexto: "Reddit: r/investimentos" },
-      { termo: "Juros abusivos nubank 2024", origem: "social" as const, contexto: "YouTube Search" },
-      { termo: "Serasa limpa nome vale a pena", origem: "social" as const, contexto: "Reddit: r/brasil" },
-      { termo: "Penhora de bens conta salario", origem: "social" as const, contexto: "YouTube Autocomplete" },
-      { termo: "Holding familiar para evitar inventario", origem: "social" as const, contexto: "Google Search" }
-    ];
-  }
-
-  public async fetchGoogleTrends(): Promise<RawTrend[]> {
-    return [
-      { termo: "Desenrola Brasil segunda fase", origem: "trends" as const, volume: 50000 },
-      { termo: "Novo score Serasa 2.0", origem: "trends" as const, volume: 20000 },
-      { termo: "Bloqueio judicial via CPF", origem: "trends" as const, volume: 15000 },
-      { termo: "Isencao de imposto de renda 2026", origem: "trends" as const, volume: 80000 }
-    ];
-  }
+   public async fetchSocialSignals(): Promise<RawTrend[]> {
+     // Now integrated into collect-external-hype (YouTube/Reddit)
+     return [];
+   }
+ 
+   public async fetchGoogleTrends(): Promise<RawTrend[]> {
+     // Google Trends signals can be added here or via external adapter
+     return [];
+   }
 
    private filterByRelevance(trends: RawTrend[]): RawTrend[] {
      const keywords = this.relevantKeywords;
@@ -106,12 +100,12 @@ export interface RankedTrend {
       const coverage = SemanticGovernance.calculateCoverage(ctx);
       const keywords = this.relevantKeywords;
 
-      const [news, social, gtrends, external] = await Promise.all([
-        this.fetchNews(),
-        this.fetchSocialSignals(),
-        this.fetchGoogleTrends(),
-        profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
-      ]);
+       const [news, social, gtrends, external] = await Promise.all([
+         this.fetchNews(ctx.keywords),
+         this.fetchSocialSignals(),
+         this.fetchGoogleTrends(),
+         profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
+       ]);
 
       const allTrends = [...news, ...social, ...gtrends, ...external];
       const filtered = this.filterByRelevance(allTrends);
