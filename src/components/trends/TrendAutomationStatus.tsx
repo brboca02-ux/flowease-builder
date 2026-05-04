@@ -183,14 +183,22 @@ export function TrendAutomationStatus() {
               <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
                 <AlertCircle className="size-3" /> Saúde do Motor
               </p>
-              <p className={cn("text-sm font-bold", lastRun.failures?.length > 0 ? "text-amber-500" : "text-emerald-500")}>
-                {lastRun.failures?.length > 0 ? `${lastRun.failures.length} Falhas Parciais` : "100% Operacional"}
+               <p className={cn("text-sm font-bold", 
+                 lastRun.status === 'failed' ? "text-rose-500" :
+                 lastRun.failures?.length > 0 ? "text-amber-500" : 
+                 "text-emerald-500"
+               )}>
+                 {lastRun.status === 'failed' ? "Falha Crítica" :
+                  lastRun.failures?.length > 0 ? `${lastRun.failures.length} Falhas Parciais` : 
+                  "100% Operacional"}
               </p>
-              {lastRun.failures?.length > 0 && (
-                <p className="text-[9px] text-muted-foreground leading-tight">
-                  {lastRun.failures[0].source}: {lastRun.failures[0].error}
-                </p>
-              )}
+               {lastRun.failures?.length > 0 ? (
+                 <p className="text-[9px] text-amber-500/80 leading-tight">
+                   {lastRun.failures[0].source}: {lastRun.failures[0].error.substring(0, 40)}...
+                 </p>
+               ) : (
+                 <p className="text-[9px] text-emerald-500/80">Monitoramento saudável</p>
+               )}
             </div>
 
             {/* Seção de Quotas */}

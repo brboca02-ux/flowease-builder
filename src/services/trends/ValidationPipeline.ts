@@ -65,8 +65,8 @@ export class ValidationPipeline {
     const isDuplicate = existingTrends.some(t => this.isSemanticDuplicate(t, trend.termo));
     
     // 2. Semantic Score Calculation
-    let semanticScore = termsDetected.length * 25; 
-    if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 30;
+     let semanticScore = termsDetected.length * 30; 
+     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 40;
     if (ctx.core_offer && textToMatch.includes(ctx.core_offer.toLowerCase())) semanticScore += 20;
     semanticScore = Math.min(100, semanticScore);
 
@@ -85,14 +85,25 @@ export class ValidationPipeline {
     const globalUrgencyKeywords = ["lei", "regr", "norma", "crise", "queda", "alerta", "urgente", "golpe", "fraude", "mudança"];
     const hasGlobalUrgency = globalUrgencyKeywords.some(kw => textToMatch.includes(kw));
     
-    // Final Score Logic
-    let finalScore = (semanticScore * 0.5) + (profileMatchScore * 0.3) + (confidence * 20);
-    if (hasGlobalUrgency) finalScore += 20;
-    if (isDuplicate) finalScore -= 100;
-
-    // Threshold Adjustment
-    let threshold = ctx.is_adapted ? 35 : 20;
-    if (hasGlobalUrgency) threshold = Math.max(10, threshold - 15);
+     // Final Score Logic - Dynamic balancing
+     let finalScore = (semanticScore * 0.6) + (profileMatchScore * 0.4) + (confidence * 15);
+     
+     if (hasGlobalUrgency) {
+       finalScore += 25;
+       // Protection for local/specific niches
+       if (ctx.keywords.some(kw => textToMatch.includes(kw.toLowerCase()))) {
+         finalScore += 15;
+       }
+     }
+     
+     if (isDuplicate) finalScore -= 150;
+ 
+     // Threshold Adjustment - Adaptive based on niche complexity
+     let threshold = ctx.is_adapted ? 40 : 25;
+     
+     // If we detect strong niche keywords, we can be more lenient on overall semantic score
+     if (termsDetected.length >= 2) threshold -= 10;
+     if (hasGlobalUrgency) threshold = Math.max(15, threshold - 20);
 
     // Classification
     let classification: ValidationResult["classification"] = "fraco";

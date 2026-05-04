@@ -127,7 +127,7 @@ export class TrendCaptureEngine {
     const auditPromises: Promise<void>[] = [];
 
      unique.forEach((data) => {
-       const fingerprint = btoa(data.trend.termo + data.trend.origem + (data.trend.url || ""));
+        const fingerprint = Buffer.from(data.trend.termo + data.trend.origem + (data.trend.url || "")).toString('base64');
        
        if (recentFingerprints.has(fingerprint)) {
          // Skip or log as duplicate across executions
@@ -177,8 +177,8 @@ export class TrendCaptureEngine {
 
     return ranked
       .filter(r => !profile?.is_adapted || r.score > 15)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 24);
+       .sort((a, b) => b.score - a.score)
+       .slice(0, 32); // Slightly more signals for richer feeds
   }
 
   private generateDiagnosis(
