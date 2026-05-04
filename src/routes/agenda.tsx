@@ -28,7 +28,7 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
 
  import { redirect } from "@tanstack/react-router";
-  import { calculateCompleteness } from "@/lib/profile-utils";
+   import { calculateCompleteness, isUserFullyValidated } from "@/lib/profile-utils";
   import { isSafePath } from "@/lib/utils";
  import { supabase } from "@/integrations/supabase/client";
  
@@ -76,12 +76,20 @@ const WORLDS = [
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
-      function AgendaLayout() {
-        const { user, authStatus, signOut, isAnonymous, accessLevel, bootstrapStage, bootstrapError, retryBootstrap } = useAuth();
+   function AgendaLayout() {
+     const { user, authStatus, signOut, isAnonymous, accessLevel, bootstrapStage, bootstrapError, retryBootstrap, refreshIsAdapted } = useAuth();
         const [successOpen, setSuccessOpen] = useState(false);
      const navigate = useNavigate();
      const location = useLocation();
-     const { data: profile, isLoading: isProfileLoading } = useProfile();
+      const { data: profile, isLoading: isProfileLoading } = useProfile();
+      const { data: contentProfile } = useContentProfile();
+
+      // Sync AuthContext with the latest contentProfile state to ensure banners and access levels are consistent
+      useEffect(() => {
+        if (contentProfile) {
+          refreshIsAdapted(contentProfile.is_adapted, contentProfile);
+        }
+      }, [contentProfile, refreshIsAdapted]);
    
        // The reactive guard was causing excessive redirection.
        // Now, we allow navigation across visual routes (/agenda, /agenda/trends, etc.)
@@ -161,12 +169,12 @@ const WORLDS = [
            <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm">Entrar / Criar Conta</Link>
          </div>
        )}
-       {accessLevel === 'authenticated_incomplete' && (
-         <div className="bg-amber-500/10 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-700 shadow-sm border-b border-amber-500/20 animate-in fade-in slide-in-from-top duration-500">
-           ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
-           <Link to="/agenda/ops" search={{ tab: 'setup' } as any} className="ml-2 rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 transition-colors shadow-sm">Concluir Agora</Link>
-         </div>
-       )}
+        {accessLevel === 'authenticated_incomplete' && contentProfile && !isUserFullyValidated(contentProfile) && (
+          <div className="bg-amber-500/10 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-700 shadow-sm border-b border-amber-500/20 animate-in fade-in slide-in-from-top duration-500">
+            ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
+            <Link to="/agenda/ops" search={{ tab: 'setup' } as any} className="ml-2 rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 transition-colors shadow-sm">Concluir Agora</Link>
+          </div>
+        )}
       {/* Header — fixed, never scrolls */}
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
         <div className="flex items-center gap-4">
