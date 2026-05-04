@@ -906,20 +906,20 @@ function GeneralSettingsSection() {
                  <CheckCircle2 className="size-3 text-emerald-500" />
                )}
              </Label>
-             <select 
-               id="niche-category"
-               value={nicheCategory}
-               onChange={(e) => setNicheCategory(e.target.value)}
-               className={cn(
-                 "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                 highlighted.has("niche") ? "border-primary" : ""
-               )}
-             >
-               <option value="" disabled>Selecione um segmento...</option>
-               {["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"].map(opt => (
-                 <option key={opt} value={opt}>{opt}</option>
-               ))}
-             </select>
+              <select 
+                id="niche-category"
+                value={nicheCategory}
+                onChange={(e) => handleNicheChange(e.target.value)}
+                className={cn(
+                  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  highlighted.has("niche") ? "border-primary" : ""
+                )}
+              >
+                <option value="" disabled>Selecione um segmento...</option>
+                {OPTIONS.niche.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
              <p className="text-[10px] text-muted-foreground">Selecione o segmento principal do seu negócio. Se não encontrar, escolha ‘Outro’ e informe manualmente.</p>
            </div>
 
@@ -935,23 +935,77 @@ function GeneralSettingsSection() {
              </div>
            )}
          </div>
-        <div id="field-communication_tone" className="space-y-1.5">
-          <Label htmlFor="voice" className="flex items-center gap-2">
-            Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
-            {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="voice" value={voice} onChange={(e) => setVoice(e.target.value)} className={highlighted.has("voice") ? "border-primary" : ""} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-communication_tone" className="space-y-1.5">
+            <Label htmlFor="voice" className="flex items-center gap-2">
+              Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
+              {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="voice" 
+              value={voice} 
+              onChange={(e) => setVoice(e.target.value)} 
+              className={cn(
+                "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors",
+                highlighted.has("voice") ? "border-primary" : ""
+              )}
+            >
+              <option value="" disabled>Selecione o tom...</option>
+              {OPTIONS.voice.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {voice === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="voice-custom">Especifique o tom</Label>
+              <Input 
+                id="voice-custom" 
+                value={voiceCustom} 
+                onChange={(e) => setVoiceCustom(e.target.value)} 
+                placeholder="Ex: Irônico e provocativo"
+              />
+            </div>
+          )}
         </div>
-        <div id="field-target_audience" className="space-y-1.5">
-          <Label htmlFor="aud" className="flex items-center gap-2">
-            Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
-            {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-target_audience" className="space-y-1.5">
+            <Label htmlFor="aud" className="flex items-center gap-2">
+              Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
+              {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="aud" 
+              value={audience} 
+              onChange={(e) => setAudience(e.target.value)} 
+              className={cn(
+                "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors",
+                highlighted.has("audience") ? "border-primary" : ""
+              )}
+            >
+              <option value="" disabled>Selecione a audiência...</option>
+              {OPTIONS.audience.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {audience === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="aud-custom">Especifique a audiência</Label>
+              <Input 
+                id="aud-custom" 
+                value={audienceCustom} 
+                onChange={(e) => setAudienceCustom(e.target.value)} 
+                placeholder="Ex: Colecionadores de arte"
+              />
+            </div>
+          )}
         </div>
         <div id="field-core_offer" className="space-y-1.5">
           <Label htmlFor="offer" className="flex items-center gap-2">
