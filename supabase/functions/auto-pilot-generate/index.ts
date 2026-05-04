@@ -208,11 +208,11 @@ Deno.serve(async (req) => {
     runId = runRow.id;
 
     // 2. Load config + content profile + profile (timezone)
-    const [cfgRes, { data: cp }, { data: prof }] = await Promise.all([
-      supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
-      supabase.from("user_content_profile").select("*").eq("user_id", user_id).maybeSingle(),
-      supabase.from("profiles").select("timezone").eq("user_id", user_id).maybeSingle(),
-    ]);
+     const [cfgRes, { data: profile }, { data: prof }] = await Promise.all([
+       supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
+       supabase.from("user_content_profile").select("*").eq("user_id", user_id).maybeSingle(),
+       supabase.from("profiles").select("timezone").eq("user_id", user_id).maybeSingle(),
+     ]);
     let cfg = cfgRes.data;
     // Auto-cria config padrão se não existir (primeiro disparo manual / teste)
     if (!cfg) {
@@ -224,9 +224,9 @@ Deno.serve(async (req) => {
       if (insErr) throw new Error(`Falha ao criar config padrão: ${insErr.message}`);
       cfg = newCfg;
     }
-    const tz = prof?.timezone ?? "America/Sao_Paulo";
-    const config = cfg as unknown as AutoConfig;
-    const contentProfile = (cp ?? {}) as ContentProfile;
+     const tz = prof?.timezone ?? "America/Sao_Paulo";
+     const config = cfg as unknown as AutoConfig;
+     const ctx = buildGenerationContext(profile, `autopilot-${user_id}-${Date.now()}`);
 
     // 3. Compute next week date range
     const monday = startOfNextWeek(tz);
