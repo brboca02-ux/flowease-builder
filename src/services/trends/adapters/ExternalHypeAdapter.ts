@@ -14,15 +14,21 @@ export class ExternalHypeManager {
   private static CACHE_PREFIX = "external_hype_cache_";
   private static TTL = 1000 * 60 * 60; // 1 hour
 
-  public static async fetchAll(profile: ContentProfile, keywords: string[]): Promise<RawTrend[]> {
+  public static async fetchAll(
+    profile: ContentProfile, 
+    keywords: string[], 
+    forceRefresh = false
+  ): Promise<RawTrend[]> {
     const fingerprint = getProfileFingerprint(profile);
     const cacheKey = `${this.CACHE_PREFIX}${fingerprint}`;
     
     // 1. Try local cache
-    const cached = this.getCache(cacheKey);
-    if (cached) {
-      console.log("[ExternalHype] Using cached data for fingerprint:", fingerprint);
-      return cached;
+    if (!forceRefresh) {
+      const cached = this.getCache(cacheKey);
+      if (cached) {
+        console.log("[ExternalHype] Using cached data for fingerprint:", fingerprint);
+        return cached;
+      }
     }
 
     try {

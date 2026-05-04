@@ -5,15 +5,18 @@ import { Button } from "@/components/ui/button";
 import { 
   RefreshCw, 
   Calendar, 
-  CheckCircle2, 
+  CheckCircle2,
+  BarChart3,
   AlertCircle, 
   Clock, 
   ShieldCheck,
   Zap,
   ChevronDown,
   ChevronUp,
-  Globe
+  Globe,
+  Activity
 } from "lucide-react";
+import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -21,18 +24,41 @@ import { useContentProfile } from "@/lib/agenda-api";
 
 export function TrendAutomationStatus() {
   const [lastRun, setLastRun] = useState<any>(null);
+  const [quotas, setQuotas] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const handleRunDiagnostic = async () => {
+    if (!profile) {
+      toast.error("Complete seu perfil antes de rodar o diagnóstico.");
+      return;
+    }
+    setDiagnosing(true);
+    toast.promise(TrendDiagnosticTool.runSoakTest(profile as any, 2), {
+      loading: "Iniciando Soak Test operacional (2 rodadas)...",
+      success: (report) => {
+        fetchData();
+        return `Teste concluído! Score de Qualidade: ${report.qualityScore}%`;
+      },
+      error: "Falha no diagnóstico.",
+      finally: () => setDiagnosing(false)
+    });
+  };
+
   const [isExpanding, setIsExpanding] = useState(false);
   const { data: profile } = useContentProfile();
 
-  const fetchStatus = async () => {
-    const { data } = await TrendAutomationService.getLastRun();
-    setLastRun(data);
+  const fetchData = async () => {
+    const [runRes, quotaRes] = await Promise.all([
+      TrendAutomationService.getLastRun(),
+      TrendAutomationService.getQuotasWithStatus()
+    ]);
+    setLastRun(runRes.data);
+    setQuotas(quotaRes);
   };
 
   useEffect(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 30000);
+    fetchData();
+    const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -94,16 +120,28 @@ export function TrendAutomationStatus() {
                 {lastRun?.started_at ? new Date(lastRun.started_at).toLocaleString() : 'Nenhuma ainda'}
               </p>
             </div>
-            <Button 
-              size="sm" 
-              variant="outline" 
-              className="h-8 gap-2 bg-background" 
-              onClick={handleRunManual}
-              disabled={loading || lastRun?.status === 'running'}
-            >
-              <RefreshCw className={cn("size-3", loading && "animate-spin")} />
-              Forçar Agora
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                className="h-8 gap-2 hover:bg-primary/10" 
+                onClick={handleRunDiagnostic}
+                disabled={diagnosing || loading || lastRun?.status === 'running'}
+              >
+                <Activity className={cn("size-3", diagnosing && "animate-pulse")} />
+                Diagnóstico
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="h-8 gap-2 bg-background" 
+                onClick={handleRunManual}
+                disabled={loading || diagnosing || lastRun?.status === 'running'}
+              >
+                <RefreshCw className={cn("size-3", loading && "animate-spin")} />
+                Forçar Agora
+              </Button>
+            </div>
             <Button
               size="sm"
               variant="ghost"
@@ -153,6 +191,51 @@ export function TrendAutomationStatus() {
                   {lastRun.failures[0].source}: {lastRun.failures[0].error}
                 </p>
               )}
+            </div>
+
+            {/* Seção de Quotas */}
+            <div className="col-span-full mt-4 space-y-3 p-3 bg-background/50 rounded-lg border border-primary/10">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                  <BarChart3 className="size-3" /> Status Operacional das Fontes (Quotas/Dia)
+                </p>
+                <span className="text-[9px] text-muted-foreground italic">Reset automático em 24h</span>
+              </div>
+              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                {Object.entries(quotas).map(([source, q]: [string, any]) => {
+                  const percentage = (q.remaining / q.limit) * 100;
+                  const isAtRisk = percentage < 10;
+                  const inCooldown = q.cooldownUntil && new Date(q.cooldownUntil) > new Date();
+                  
+                  return (
+                    <div key={source} className="space-y-1">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold uppercase opacity-80">{source.replace('_', ' ')}</span>
+                        <span className={cn(
+                          "font-mono",
+                          inCooldown ? "text-rose-500" : isAtRisk ? "text-amber-500" : "text-emerald-500"
+                        )}>
+                          {inCooldown ? "COOLDOWN" : `${q.remaining}/${q.limit}`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div 
+                          className={cn(
+                            "h-full transition-all duration-500",
+                            inCooldown ? "bg-rose-500" : isAtRisk ? "bg-amber-500" : "bg-emerald-500"
+                          )} 
+                          style={{ width: `${inCooldown ? 100 : percentage}%` }} 
+                        />
+                      </div>
+                      {inCooldown && (
+                        <p className="text-[8px] text-rose-500 flex items-center gap-1 animate-pulse">
+                          <Clock className="size-2" /> Libera em {new Date(q.cooldownUntil).toLocaleTimeString()}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
