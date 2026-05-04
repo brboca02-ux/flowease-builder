@@ -48,7 +48,7 @@ describe("ProfileCompletionCall Banner System", () => {
     site_url: "https://test.com",
     primary_cta: "Call",
     communication_tone: "Formal",
-    service_topics: ["A"],
+    services_list: ["A"],
     monitored_keywords: ["B"],
     service_groups: { group: [] },
     confirmed_fields: ["company_name", "niche", "core_offer", "primary_cta", "communication_tone", "services_list", "monitored_keywords", "target_audience", "signature_phrases", "main_goal", "brand_palette", "short_description", "site_url"],
