@@ -408,20 +408,20 @@ export const Route = createFileRoute("/agenda/ops")({
 }
 
  const PRESETS_BY_NICHE: Record<string, any> = {
-   "Marketing": {
-     voice: "Profissional",
-     audience: "Empresas locais",
-     offer: "Presença Digital",
-     cta: "Solicite um diagnóstico",
-     keywords: "marketing digital, presença online, estratégia de vendas, conversão"
-   },
-   "Presença Digital": {
-     voice: "Estratégico",
-     audience: "Profissionais autônomos",
-     offer: "Site Profissional",
-     cta: "Fale com um especialista",
-     keywords: "site profissional, autoridade digital, marca pessoal, visibilidade"
-   },
+  "Marketing": {
+    voice: "Profissional",
+    audience: "Empresas locais",
+    offer: "Presença Digital",
+    cta: "Solicite um diagnóstico",
+    keywords: "marketing digital, presença online, estratégia de vendas, conversão, automação de marketing"
+  },
+  "Presença Digital": {
+    voice: "Estratégico",
+    audience: "Profissionais autônomos",
+    offer: "Site Profissional",
+    cta: "Fale com um especialista",
+    keywords: "site profissional, autoridade digital, marca pessoal, visibilidade, google meu negócio"
+  },
    "Jurídico": {
      voice: "Profissional",
      audience: "Pequenas empresas",
@@ -446,11 +446,11 @@ export const Route = createFileRoute("/agenda/ops")({
  };
 
  const OPTIONS = {
-   niche: ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"],
-   voice: ["Profissional", "Consultivo", "Estratégico", "Comercial", "Didático", "Autoritativo", "Próximo/Humano", "Outro"],
-   audience: ["Empresas locais", "Pequenas empresas", "Negócios de serviços", "Profissionais autônomos", "Clínicas e consultórios", "Escritórios", "Comércio local", "Público geral", "Outro"],
-   offer: ["Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Consultoria", "Outro"],
-   cta: ["Solicite um diagnóstico", "Fale com um especialista", "Solicite um orçamento", "Agende uma conversa", "Veja como melhorar", "Descubra os gargalos", "Saiba mais", "Outro"]
+  niche: ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"],
+  voice: ["Profissional", "Consultivo", "Estratégico", "Comercial", "Didático", "Autoritativo", "Próximo/Humano", "Outro"],
+  audience: ["Empresas locais", "Pequenas empresas", "Negócios de serviços", "Profissionais autônomos", "Clínicas e consultórios", "Escritórios", "Comércio local", "Público geral", "Outro"],
+  offer: ["Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Consultoria", "Outro"],
+  cta: ["Solicite um diagnóstico", "Fale com um especialista", "Solicite um orçamento", "Agende uma conversa", "Veja como melhorar", "Descubra os gargalos", "Chama no Direct", "Outro"]
  };
 
 function GeneralSettingsSection() {
@@ -562,33 +562,49 @@ function GeneralSettingsSection() {
          const fallbackName = profile?.display_name || "";
         setCompanyName(contentProfile.company_name || fallbackName);
         
-        setCoreOffer(contentProfile.core_offer ?? "");
-        if (contentProfile.core_offer && !OPTIONS.offer.includes(contentProfile.core_offer)) {
-          setCoreOffer("Outro");
-          setCoreOfferCustom(contentProfile.core_offer);
-        }
+        const mapToCategory = (value: string | null, options: string[]) => {
+          if (!value) return "";
+          // Normalização básica para legados (Geral/Serviços, Público geral, etc)
+          const legacyMap: Record<string, string> = {
+            "geral/serviços": "Serviços",
+            "público geral": "Público geral",
+            "serviço principal": "Serviços",
+            "saiba mais": "Chama no Direct",
+            "geral": "Serviços"
+          };
+          const normalized = value.toLowerCase().trim();
+          if (legacyMap[normalized]) return legacyMap[normalized];
+          
+          const match = options.find(opt => opt.toLowerCase() === normalized);
+          return match || "Outro";
+        };
 
-         setPrimaryCta(contentProfile.primary_cta ?? "");
-         if (contentProfile.primary_cta && !OPTIONS.cta.includes(contentProfile.primary_cta)) {
-           setPrimaryCta("Outro");
-           setPrimaryCtaCustom(contentProfile.primary_cta);
-         }
+        const nicheVal = contentProfile.niche_category || contentProfile.niche;
+        const nicheMapped = mapToCategory(nicheVal, OPTIONS.niche);
+        setNicheCategory(nicheMapped);
+        if (nicheMapped === "Outro") setNicheCustom(nicheVal || "");
 
-         setShortDescription(contentProfile.short_description ?? "");
-         setNicheCategory(contentProfile.niche_category ?? "");
-         setNicheCustom(contentProfile.niche_custom ?? "");
+        const voiceVal = contentProfile.voice_tone || contentProfile.communication_tone;
+        const voiceMapped = mapToCategory(voiceVal, OPTIONS.voice);
+        setVoice(voiceMapped);
+        if (voiceMapped === "Outro") setVoiceCustom(voiceVal || "");
 
-        setVoice(contentProfile.voice_tone ?? "");
-        if (contentProfile.voice_tone && !OPTIONS.voice.includes(contentProfile.voice_tone)) {
-          setVoice("Outro");
-          setVoiceCustom(contentProfile.voice_tone);
-        }
+        const audienceVal = contentProfile.target_audience;
+        const audienceMapped = mapToCategory(audienceVal, OPTIONS.audience);
+        setAudience(audienceMapped);
+        if (audienceMapped === "Outro") setAudienceCustom(audienceVal || "");
 
-        setAudience(contentProfile.target_audience ?? "");
-        if (contentProfile.target_audience && !OPTIONS.audience.includes(contentProfile.target_audience)) {
-          setAudience("Outro");
-          setAudienceCustom(contentProfile.target_audience);
-        }
+        const offerVal = contentProfile.core_offer;
+        const offerMapped = mapToCategory(offerVal, OPTIONS.offer);
+        setCoreOffer(offerMapped);
+        if (offerMapped === "Outro") setCoreOfferCustom(offerVal || "");
+
+        const ctaVal = contentProfile.primary_cta;
+        const ctaMapped = mapToCategory(ctaVal, OPTIONS.cta);
+        setPrimaryCta(ctaMapped);
+        if (ctaMapped === "Outro") setPrimaryCtaCustom(ctaVal || "");
+
+        setShortDescription(contentProfile.short_description ?? "");
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
        setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
        setMonitoredKeywords((contentProfile.monitored_keywords ?? []).join(", "));
@@ -655,7 +671,7 @@ function GeneralSettingsSection() {
           return;
         }
 
-        const updatedData = {
+        const updatedData: any = {
           company_name: companyName || null,
           core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
           primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),

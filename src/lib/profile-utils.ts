@@ -19,6 +19,7 @@ export const CRITICAL_FIELDS = [
   "site_url",
   "primary_cta",
   "voice_tone",
+  "communication_tone",
   "services_list",
   "monitored_keywords"
 ];
@@ -127,7 +128,6 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
   export function getProfileFingerprint(profile: Partial<ContentProfile> | null | undefined): string {
     if (!profile) return "anonymous-v1";
     
-    // All semantic fields that impact ranking and personalization logic
     const fingerprintParts = [
       profile.niche || "",
       profile.niche_category || "",
@@ -135,25 +135,23 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       profile.core_offer || "",
       profile.target_audience || "",
       profile.voice_tone || "",
+      profile.communication_tone || "",
+      profile.primary_cta || "",
       profile.is_adapted ? "adapted" : "partial",
-      // Status of confirmed fields is critical for matching precision
       (profile.confirmed_fields || [])
         .filter(f => CRITICAL_FIELDS.includes(f))
         .sort()
         .join(","),
-      // TRENDS-SPECIFIC: keywords and exclusions directly impact ranking
       (profile.monitored_keywords || []).sort().join(","),
       (profile.excluded_keywords || []).sort().join(","),
       (profile.preferred_sources || []).sort().join(","),
       profile.market_focus || "",
-      // Use last_trends_reset_at to force deep refresh
       profile.last_trends_reset_at || "",
       (profile.services_list || []).sort().join(","),
       (profile.content_angles || []).sort().join(","),
       (profile.diagnostic_queries || []).sort().join(","),
       (profile.trend_queries || []).sort().join(","),
       JSON.stringify(profile.service_groups || {}),
-      // Use updated_at to force refresh when profile is saved
       profile.updated_at || ""
     ];
 

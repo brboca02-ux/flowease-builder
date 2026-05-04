@@ -1,0 +1,1 @@
+ALTER FUNCTION public.calculate_profile_metrics(jsonb) SET search_path TO 'public';
