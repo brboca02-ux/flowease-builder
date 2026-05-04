@@ -95,16 +95,16 @@ export class TrendAutomationService {
 
   public static async runWeeklyCapture(profile?: ContentProfile) {
     const startTime = Date.now();
-   const [quotas, settings] = await Promise.all([
-     this.getQuotas(),
-     this.getSettings()
-   ]);
+    const [quotas, settings] = await Promise.all([
+      this.getQuotas(),
+      this.getSettings()
+    ]);
 
-   // Rollback check: Se a automação global estiver desligada, aborta (a menos que seja manual/teste)
-   if (!settings.global_capture_active && !profile) {
-     console.warn("[TrendAutomation] Global capture is disabled. Aborting.");
-     return null;
-   }
+    // Rollback check: Se a automação global estiver desligada, aborta (a menos que seja manual/teste)
+    if (!settings.global_capture_active && !profile) {
+      console.warn("[TrendAutomation] Global capture is disabled. Aborting.");
+      return null;
+    }
 
     const runId = await this.createRun(Object.keys(quotas));
     
@@ -123,7 +123,7 @@ export class TrendAutomationService {
       const results: RawTrend[] = [];
       const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
 
-      // Parallel execution for group 1 and 2
+      // Parallel execution
       const fetchPromises: Promise<void>[] = [];
 
       const googleNewsQuota = quotas['google_news'] || { limit: 100, remaining: 100, resetAt: new Date().toISOString() };
@@ -147,34 +147,33 @@ export class TrendAutomationService {
       
       if (availableExternal.length > 0 || (typeof window === 'undefined' && process.env.NODE_ENV === 'test')) {
         fetchPromises.push((async () => {
-        try {
-          // Retry logic with backoff for the shared function
-          let retryCount = 0;
-          let externalData: RawTrend[] = [];
-          let success = false;
-          
-          while (retryCount < 3 && !success) {
-            try {
-              externalData = await (profile 
-                ? ExternalHypeManager.fetchAll(profile, keywords, true) 
-                : Promise.resolve([]));
-              success = true;
-            } catch (err) {
-              retryCount++;
-              if (retryCount < 3) await this.backoff(retryCount);
-              else throw err;
+          try {
+            let retryCount = 0;
+            let externalData: RawTrend[] = [];
+            let success = false;
+            
+            while (retryCount < 3 && !success) {
+              try {
+                externalData = await (profile 
+                  ? ExternalHypeManager.fetchAll(profile, keywords, true) 
+                  : Promise.resolve([]));
+                success = true;
+              } catch (err) {
+                retryCount++;
+                if (retryCount < 3) await this.backoff(retryCount);
+                else throw err;
+              }
             }
-          }
 
-          if (externalData.length > 0) {
-            results.push(...externalData);
-            for (const s of availableExternal) {
-              if (quotas[s]) await this.consumeQuota(s, quotas[s]);
+            if (externalData.length > 0) {
+              results.push(...externalData);
+              for (const s of availableExternal) {
+                if (quotas[s]) await this.consumeQuota(s, quotas[s]);
+              }
             }
+          } catch (err: any) {
+            stats.failures.push({ source: 'external_hype_bundle', error: err.message });
           }
-        } catch (err: any) {
-          stats.failures.push({ source: 'external_hype_bundle', error: err.message });
-        }
         })());
       }
 
@@ -271,31 +270,6 @@ export class TrendAutomationService {
 
   public static async toggleSource(source: string, active: boolean) {
     await supabase.from('trend_source_quotas').update({ is_active: active }).eq('source', source);
-  }
-
-      const ranked = await this.engine.getRankedTrends(profile, runId, results);
-      
-      stats.signalsCaptured = ranked.length;
-      stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
-    } catch (error: any) {
-      stats.status = 'failed';
-      stats.failures.push({ source: 'global', error: error.message });
-    } finally {
-      stats.endedAt = new Date().toISOString();
-      stats.durationMs = Date.now() - startTime;
-      
-      await this.updateRun(runId, {
-        status: stats.status,
-        ended_at: stats.endedAt,
-        signals_captured: stats.signalsCaptured,
-        signals_blocked: stats.signalsBlocked,
-        signals_deduplicated: stats.signalsDeduplicated,
-        failures: stats.failures,
-        duration_ms: stats.durationMs
-      });
-    }
-
-    return stats;
   }
 
   private static async consumeQuota(source: string, quota: SourceQuota) {
