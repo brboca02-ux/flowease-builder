@@ -90,7 +90,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
   useEffect(() => {
     if (signals) {
-      signals.forEach(signal => {
+      signals.forEach((signal: any) => {
         if (!loggedSignals.current.has(signal.termo)) {
           logInteraction({
             signal_id: signal.termo,
@@ -212,7 +212,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
         "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 transition-opacity duration-300",
         (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.5]" : "opacity-100"
       )}>
-         {paginatedSignals.map((signal, idx) => (
+         {paginatedSignals.map((signal: any, idx: number) => (
            <Card 
              key={idx} 
              className={cn(
@@ -343,7 +343,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                                <div className="border-t border-indigo-200/30 pt-1 mt-1">
                                  <p className="font-bold text-[9px] uppercase text-indigo-300">Termos detectados:</p>
                                  <div className="flex flex-wrap gap-1 mt-1">
-                                   {signal.matchedTerms.map(term => (
+                                   {signal.matchedTerms.map((term: string) => (
                                      <span key={term} className="bg-indigo-500/20 px-1 rounded text-indigo-200">
                                        {term}
                                      </span>
