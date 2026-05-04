@@ -40,10 +40,29 @@ describe("ProfileCompletionCall Banner System", () => {
     localStorage.clear();
   });
 
+  const validProfileData = {
+    company_name: "Test Co",
+    niche: "Marketing",
+    core_offer: "Service",
+    short_description: "Desc",
+    site_url: "https://test.com",
+    primary_cta: "Call",
+    communication_tone: "Formal",
+    service_topics: ["A"],
+    monitored_keywords: ["B"],
+    service_groups: { group: [] },
+    confirmed_fields: ["company_name", "niche", "core_offer", "short_description", "site_url", "primary_cta", "communication_tone", "service_topics", "monitored_keywords", "service_groups"],
+    target_audience: "SMBs",
+    signature_phrases: ["Test"],
+    main_goal: "Growth",
+    brand_palette: { primary: "#000" },
+    is_adapted: true
+  };
+
   it("renders Priority 1 Alert when profile is incomplete", () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_incomplete' });
     (useContentProfile as any).mockReturnValue({
-      data: { is_adapted: false, confirmed_fields: [] },
+      data: { ...validProfileData, confirmed_fields: [], is_adapted: false },
       isLoading: false,
     });
 
@@ -56,9 +75,8 @@ describe("ProfileCompletionCall Banner System", () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_validated' });
     (useContentProfile as any).mockReturnValue({
       data: { 
-        is_adapted: true, 
-        confirmed_fields: ["company_name", "niche", "core_offer", "short_description", "site_url", "primary_cta", "communication_tone", "service_topics", "monitored_keywords", "service_groups"],
-        target_audience: null 
+        ...validProfileData,
+        target_audience: null // missing secondary field makes it < 100%
       },
       isLoading: false,
     });
@@ -71,14 +89,7 @@ describe("ProfileCompletionCall Banner System", () => {
   it("renders nothing when profile is fully validated", () => {
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_validated' });
     (useContentProfile as any).mockReturnValue({
-      data: { 
-        is_adapted: true, 
-        confirmed_fields: ["company_name", "niche", "core_offer", "short_description", "site_url", "primary_cta", "communication_tone", "service_topics", "monitored_keywords", "service_groups"],
-        target_audience: "SMBs",
-        signature_phrases: ["Test"],
-        main_goal: "Growth",
-        brand_palette: { primary: "#000" }
-      },
+      data: validProfileData,
       isLoading: false,
     });
 
