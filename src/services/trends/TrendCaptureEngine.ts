@@ -96,7 +96,8 @@ export class TrendCaptureEngine {
     public async getRankedTrends(
       profile: ContentProfile | undefined, 
       executionId?: string,
-      providedRawTrends?: RawTrend[]
+      providedRawTrends?: RawTrend[],
+      forceRefresh = false
     ): Promise<RankedTrend[]> {
     const ctx = buildGenerationContext(profile);
     const coverage = SemanticGovernance.calculateCoverage(ctx);
@@ -130,7 +131,7 @@ export class TrendCaptureEngine {
         this.fetchNews(allSearchTerms),
         this.fetchSocialSignals(),
         this.fetchGoogleTrends(),
-        profile ? ExternalHypeManager.fetchAll(profile, allSearchTerms) : Promise.resolve([])
+        profile ? ExternalHypeManager.fetchAll(profile, allSearchTerms, forceRefresh) : Promise.resolve([])
       ]);
       allTrends = [...news, ...social, ...gtrends, ...external];
     }

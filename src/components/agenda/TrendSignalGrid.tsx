@@ -1,4 +1,5 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
+import { getProfileFingerprint } from "@/lib/profile-utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
   import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search, Loader2, Target, Youtube, MessageSquare, Library, HelpCircle } from "lucide-react";
@@ -19,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
  import { toast } from "sonner";
 
  export function TrendSignalGrid() {
-   const { data: signals, isLoading, refetch, isRefetching } = useTrendingTermSignals();
+   const { data: signals, isLoading, refresh, isRefetching } = useTrendingTermSignals();
   const { data: profile, isFetching: isProfileFetching } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
@@ -32,31 +33,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
   const [page, setPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
  
-  const handleRefresh = async (isAutoRefresh = false) => {
-     try {
-       const result = await refetch();
-       
-       // Only proceed if the refetch was successful (React Query result)
-      if (result.status === 'success' || result.data) {
+   const handleRefresh = async (isAutoRefresh = false) => {
+      try {
+        // Using the unified refresh with force=true for manual calls
+        await refresh(!isAutoRefresh);
+        
         const now = new Date();
         setLastUpdated(now);
-        if (!isAutoRefresh) setLastExternalUpdate(now);
-
-         const currentDataStr = JSON.stringify(result.data || []);
-         const hasChanged = currentDataStr !== prevSignalsRef.current;
-         
-        if (!hasChanged && prevSignalsRef.current !== "" && !isAutoRefresh) {
-          toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
-        } else if (hasChanged) {
-          if (!isAutoRefresh) toast.success("Sinais atualizados com sucesso");
-           toast.success("Sinais atualizados com sucesso");
-           prevSignalsRef.current = currentDataStr;
-           setPage(1); // Reset pagination on real update
-         }
-       } else if (result.isError) {
-         throw result.error;
-       }
-     } catch (error) {
+        if (!isAutoRefresh) {
+          setLastExternalUpdate(now);
+          toast.success("Sinais atualizados com sucesso");
+        }
+        setPage(1);
+      } catch (error) {
        console.error("[TrendSignalGrid] Erro ao atualizar:", error);
        toast.error("Não foi possível atualizar os sinais agora. Verifique sua conexão e tente novamente.");
      }
@@ -64,9 +53,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
  
   // Detect profile/niche change and trigger reranking UI state
   const currentFingerprint = useMemo(() => {
-    // Extract just niche/offer for a more stable comparison of intent
-    return `${profile?.niche || ""}|${profile?.core_offer || ""}`;
-  }, [profile?.niche, profile?.core_offer]);
+    return getProfileFingerprint(profile);
+  }, [profile]);
 
   useEffect(() => {
     if (profile && lastFingerprintRef.current !== "" && lastFingerprintRef.current !== currentFingerprint) {
@@ -90,7 +78,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
   useEffect(() => {
     if (signals) {
-      signals.forEach(signal => {
+      signals.forEach((signal: any) => {
         if (!loggedSignals.current.has(signal.termo)) {
           logInteraction({
             signal_id: signal.termo,
@@ -212,7 +200,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
         "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 transition-opacity duration-300",
         (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.5]" : "opacity-100"
       )}>
-         {paginatedSignals.map((signal, idx) => (
+         {paginatedSignals.map((signal: any, idx: number) => (
            <Card 
              key={idx} 
              className={cn(
@@ -343,7 +331,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                                <div className="border-t border-indigo-200/30 pt-1 mt-1">
                                  <p className="font-bold text-[9px] uppercase text-indigo-300">Termos detectados:</p>
                                  <div className="flex flex-wrap gap-1 mt-1">
-                                   {signal.matchedTerms.map(term => (
+                                   {signal.matchedTerms.map((term: string) => (
                                      <span key={term} className="bg-indigo-500/20 px-1 rounded text-indigo-200">
                                        {term}
                                      </span>

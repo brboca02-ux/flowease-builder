@@ -10,6 +10,7 @@ import {
   useContentProfile,
   type TrendItem,
 } from "@/lib/agenda-api";
+import { getProfileFingerprint } from "@/lib/profile-utils";
 import { TrendCard } from "./TrendCard";
 import { PostEditorPanel } from "./PostEditorPanel";
 import { Link } from "@tanstack/react-router";
@@ -32,8 +33,8 @@ export function TrendHub() {
   const lastFingerprintRef = useRef<string>("");
 
   const currentFingerprint = useMemo(() => {
-    return `${contentProfile?.niche || ""}|${contentProfile?.core_offer || ""}`;
-  }, [contentProfile?.niche, contentProfile?.core_offer]);
+    return getProfileFingerprint(contentProfile);
+  }, [contentProfile]);
 
   useEffect(() => {
     if (contentProfile && lastFingerprintRef.current !== "" && lastFingerprintRef.current !== currentFingerprint) {

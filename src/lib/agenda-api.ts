@@ -1,3 +1,33 @@
+ /**
+  * Unified hook for all trends sources.
+  * Ensures semantic synchronization across different UI modules.
+  */
+ export function useTrends() {
+   const signals = useTrendingTermSignals();
+   const vitrine = useTrendItems();
+   const news = useViralNews();
+   const profile = useContentProfile();
+ 
+   const refreshAll = useCallback(async (force = true) => {
+     const promises = [
+       signals.refresh(force),
+       vitrine.refetch(),
+       news.refetch()
+     ];
+     await Promise.all(promises);
+   }, [signals, vitrine, news]);
+ 
+   return {
+     signals,
+     vitrine,
+     news,
+     profile,
+     refreshAll,
+     isLoading: signals.isLoading || vitrine.isLoading || news.isLoading,
+     isRefetching: signals.isRefetching || vitrine.isRefetching || news.isRefetching
+   };
+ }
+ 
  export function useTrendAuditLogs() {
    const { user } = useAuth();
    return useQuery({
@@ -629,10 +659,12 @@ export interface InfraStatusResponse {
 
 export function useTrendItems() {
   const { data: contentProfile } = useContentProfile();
+  const fingerprint = getProfileFingerprint(contentProfile);
   
   return useQuery<TrendItem[]>({
-    queryKey: ["trend-items", contentProfile?.niche_category, contentProfile?.niche_custom],
+    queryKey: ["trend-items", fingerprint],
     queryFn: async () => {
+      console.log("[QA-Trends] Refreshing trend-items for fingerprint:", fingerprint);
       let query = supabase
         .from("trend_items")
         .select("*")
@@ -2158,29 +2190,40 @@ export function useAssignPostToSeries() {
 
 // =================== Trend Capture Engine ===================
 
- export function useTrendingTermSignals() {
-   const { data: profile } = useContentProfile();
-   const qc = useQueryClient();
-   
-   const fingerprint = getProfileFingerprint(profile);
-   const query = useQuery({
-     queryKey: ["trend-capture-signals", profile?.user_id, fingerprint],
-     queryFn: async () => {
-       console.log("[QA-Trends] Invalidação por fingerprint:", fingerprint);
-       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-       const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
-       return results;
-     },
-     staleTime: 10 * 60_000, // 10 minutes cache
-   });
- 
-   const refresh = useCallback(async () => {
-     await qc.invalidateQueries({ queryKey: ["trend-capture-signals", profile?.user_id] });
-     await query.refetch();
-   }, [qc, profile?.user_id, query]);
- 
-   return { ...query, refresh };
- }
+  export function useTrendingTermSignals(options: { forceRefresh?: boolean } = {}) {
+    const { data: profile } = useContentProfile();
+    const qc = useQueryClient();
+    const [localForceRefresh, setLocalForceRefresh] = useState(options.forceRefresh || false);
+    
+    const fingerprint = getProfileFingerprint(profile);
+    const query = useQuery({
+      queryKey: ["trend-capture-signals", profile?.user_id, fingerprint, localForceRefresh],
+      queryFn: async () => {
+        console.log("[QA-Trends] Fetching trends. Force:", localForceRefresh, "Fingerprint:", fingerprint);
+        const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+        
+        // We need to pass forceRefresh to the engine or manager
+        // The engine calls ExternalHypeManager.fetchAll(profile, allSearchTerms)
+        // Let's modify TrendCaptureEngine.getRankedTrends to accept forceRefresh
+        const results = await (trendCaptureEngine as any).getRankedTrends(profile || undefined, undefined, undefined, localForceRefresh);
+        
+        if (localForceRefresh) {
+          setLocalForceRefresh(false);
+        }
+        
+        return results;
+      },
+      staleTime: localForceRefresh ? 0 : 10 * 60_000,
+    });
+  
+    const refresh = useCallback(async (force = true) => {
+      if (force) setLocalForceRefresh(true);
+      await qc.invalidateQueries({ queryKey: ["trend-capture-signals", profile?.user_id] });
+      await query.refetch();
+    }, [qc, profile?.user_id, query]);
+  
+    return { ...query, refresh };
+  }
 
 // =================== Viral News Detector ===================
 
@@ -2249,16 +2292,19 @@ export function useLogSignalInteraction() {
   });
 }
 
- export function useViralNews() {
+ export function useViralNews(options: { forceRefresh?: boolean } = {}) {
    const { data: profile } = useContentProfile();
+   const [localForceRefresh, setLocalForceRefresh] = useState(options.forceRefresh || false);
    const qc = useQueryClient();
    
    const fingerprint = getProfileFingerprint(profile);
    const query = useQuery({
-     queryKey: ["viral-news", profile?.user_id, fingerprint],
+     queryKey: ["viral-news", profile?.user_id, fingerprint, localForceRefresh],
      queryFn: async (): Promise<ViralNewsItem[]> => {
-       console.log("[QA-News] Invalidação por fingerprint:", fingerprint);
-       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+       console.log("[QA-News] Fetching viral news. Force:", localForceRefresh, "Fingerprint:", fingerprint);
+       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news", {
+         body: { forceRefresh: localForceRefresh }
+       });
        if (collectError) throw collectError;
        
        const newsList = rawData as any[];
@@ -2266,13 +2312,17 @@ export function useLogSignalInteraction() {
  
        const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
        const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
+       
+       if (localForceRefresh) setLocalForceRefresh(false);
+       
        return results;
      },
-     staleTime: 10 * 60_000,
+     staleTime: localForceRefresh ? 0 : 10 * 60_000,
      refetchOnWindowFocus: false,
    });
  
-   const refresh = useCallback(async () => {
+   const refresh = useCallback(async (force = true) => {
+     if (force) setLocalForceRefresh(true);
      await qc.invalidateQueries({ queryKey: ["viral-news", profile?.user_id] });
      await query.refetch();
    }, [qc, profile?.user_id, query]);

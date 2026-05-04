@@ -27,7 +27,7 @@ import { useEffect, useRef } from "react";
 
 export function ViralNewsPanel() {
   const { data: news, isLoading, error, refetch } = useViralNews();
-  const { start: startScrape } = useScrapeTrend();
+  const { start: startScrape, state: scrapeState } = useScrapeTrend();
   const { data: profile } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
@@ -58,15 +58,26 @@ export function ViralNewsPanel() {
     }
   }, [news, logInteraction]);
 
-  const handleGeneratePost = (item: any) => {
-    toast.info("Iniciando geração de post para: " + item.title);
-    void startScrape({
-      url: item.url,
-      template: "anunciar",
-      keywords_alvo: ["bloqueio judicial", "penhora", "serasa", "divida"]
-    });
-    // Rola para cima para mostrar o progresso se estiver na mesma página
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleGeneratePost = async (item: any) => {
+    const toastId = toast.loading("Capturando contexto da notícia e preparando gerador...");
+    try {
+      await startScrape({
+        url: item.url,
+        template: "anunciar",
+        keywords_alvo: (profile?.monitored_keywords || []).slice(0, 5)
+      });
+      
+      toast.success("Notícia injetada com sucesso! Redirecionando para o editor...", { id: toastId });
+      
+      // Give a brief moment for the user to see the success message
+      setTimeout(() => {
+        navigate({ to: "/acelera-ia" as any });
+      }, 1000);
+    } catch (err) {
+      // If aborted, don't show error
+      if ((err as any).name === 'AbortError') return;
+      toast.error("Falha ao injetar notícia no gerador.", { id: toastId });
+    }
   };
 
   const handleCopyHook = (hook: string) => {
