@@ -30,7 +30,7 @@ vi.mock('@/integrations/supabase/client', () => ({
             data: { 
               company_name: 'Test Co',
               is_adapted: true,
-              confirmed_fields: ['company_name', 'niche', 'core_offer', 'short_description', 'site_url', 'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 'service_groups']
+              confirmed_fields: ['company_name', 'niche', 'core_offer', 'short_description', 'site_url', 'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 'service_groups', 'target_audience', 'signature_phrases', 'main_goal', 'brand_palette']
             }, 
             error: null 
           })),
@@ -101,7 +101,12 @@ describe('E2E: Access and Onboarding Journey', () => {
             data: { 
               company_name: 'Test Co',
               is_adapted: true,
-              confirmed_fields: ['company_name', 'niche', 'core_offer', 'short_description', 'site_url', 'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 'service_groups']
+              confirmed_fields: [
+                'company_name', 'niche', 'core_offer', 'short_description', 'site_url', 
+                'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 
+                'service_groups', 'target_audience', 'signature_phrases', 'main_goal'
+              ],
+              brand_palette: { primary: '#000' }
             }, 
             error: null 
           })),
