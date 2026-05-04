@@ -559,7 +559,7 @@ function GeneralSettingsSection() {
      if (contentProfile && !contentLoading) {
         // Fallback inteligente: se o nome da empresa estiver vazio no perfil de conteúdo,
         // tenta buscar do perfil global (display_name ou full_name)
-        const fallbackName = profile?.display_name || profile?.full_name || "";
+         const fallbackName = profile?.display_name || "";
         setCompanyName(contentProfile.company_name || fallbackName);
         
         setCoreOffer(contentProfile.core_offer ?? "");
