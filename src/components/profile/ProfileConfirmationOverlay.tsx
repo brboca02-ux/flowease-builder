@@ -181,7 +181,7 @@ const FIELD_LABELS: Record<string, string> = {
                 return (
                   <div 
                     key={fieldKey} 
-                    ref={el => fieldRefs.current[fieldKey] = el}
+                     ref={el => { fieldRefs.current[fieldKey] = el; }}
                     className={cn(
                       "group rounded-xl border p-3 transition-all relative overflow-hidden",
                       confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm ring-2 ring-amber-500/10",
