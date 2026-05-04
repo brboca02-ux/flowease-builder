@@ -1962,11 +1962,58 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_automation_runs: {
+        Row: {
+          duration_ms: number | null
+          ended_at: string | null
+          failures: Json | null
+          id: string
+          metadata: Json | null
+          signals_blocked: number | null
+          signals_captured: number | null
+          signals_deduplicated: number | null
+          sources_attempted: Json | null
+          started_at: string | null
+          status: string
+          trigger_type: string | null
+        }
+        Insert: {
+          duration_ms?: number | null
+          ended_at?: string | null
+          failures?: Json | null
+          id?: string
+          metadata?: Json | null
+          signals_blocked?: number | null
+          signals_captured?: number | null
+          signals_deduplicated?: number | null
+          sources_attempted?: Json | null
+          started_at?: string | null
+          status?: string
+          trigger_type?: string | null
+        }
+        Update: {
+          duration_ms?: number | null
+          ended_at?: string | null
+          failures?: Json | null
+          id?: string
+          metadata?: Json | null
+          signals_blocked?: number | null
+          signals_captured?: number | null
+          signals_deduplicated?: number | null
+          sources_attempted?: Json | null
+          started_at?: string | null
+          status?: string
+          trigger_type?: string | null
+        }
+        Relationships: []
+      }
       trend_capture_logs: {
         Row: {
           accepted: boolean | null
           created_at: string | null
+          execution_id: string | null
           fallback_applied: boolean | null
+          fingerprint: string | null
           id: string
           matched_terms: string[] | null
           profile_id: string | null
@@ -1984,7 +2031,9 @@ export type Database = {
         Insert: {
           accepted?: boolean | null
           created_at?: string | null
+          execution_id?: string | null
           fallback_applied?: boolean | null
+          fingerprint?: string | null
           id?: string
           matched_terms?: string[] | null
           profile_id?: string | null
@@ -2002,7 +2051,9 @@ export type Database = {
         Update: {
           accepted?: boolean | null
           created_at?: string | null
+          execution_id?: string | null
           fallback_applied?: boolean | null
+          fingerprint?: string | null
           id?: string
           matched_terms?: string[] | null
           profile_id?: string | null
@@ -2017,7 +2068,15 @@ export type Database = {
           title?: string | null
           url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "trend_capture_logs_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "trend_automation_runs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       trend_items: {
         Row: {
@@ -2556,6 +2615,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      clean_old_trend_runs: { Args: never; Returns: undefined }
       cleanup_anonymous_data: { Args: never; Returns: number }
       cleanup_expired_creative_drafts: { Args: never; Returns: number }
       cleanup_expired_visitor_data: { Args: never; Returns: undefined }
