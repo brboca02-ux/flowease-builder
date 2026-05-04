@@ -407,6 +407,52 @@ export const Route = createFileRoute("/agenda/ops")({
   );
 }
 
+ const PRESETS_BY_NICHE: Record<string, any> = {
+   "Marketing": {
+     voice: "Profissional",
+     audience: "Empresas locais",
+     offer: "Presença Digital",
+     cta: "Solicite um diagnóstico",
+     keywords: "marketing digital, presença online, estratégia de vendas, conversão"
+   },
+   "Presença Digital": {
+     voice: "Estratégico",
+     audience: "Profissionais autônomos",
+     offer: "Site Profissional",
+     cta: "Fale com um especialista",
+     keywords: "site profissional, autoridade digital, marca pessoal, visibilidade"
+   },
+   "Jurídico": {
+     voice: "Profissional",
+     audience: "Pequenas empresas",
+     offer: "Assessoria Jurídica",
+     cta: "Agende uma consulta",
+     keywords: "compliance, consultoria jurídica, prevenção de riscos, direito empresarial"
+   },
+   "Saúde": {
+     voice: "Didático",
+     audience: "Público geral",
+     offer: "Atendimento Especializado",
+     cta: "Agende sua avaliação",
+     keywords: "bem-estar, saúde preventiva, qualidade de vida, cuidados médicos"
+   },
+   "Tecnologia": {
+     voice: "Estratégico",
+     audience: "Empresas",
+     offer: "Soluções de TI",
+     cta: "Solicite uma demonstração",
+     keywords: "transformação digital, inovação, eficiência, segurança de dados"
+   }
+ };
+
+ const OPTIONS = {
+   niche: ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"],
+   voice: ["Profissional", "Consultivo", "Estratégico", "Comercial", "Didático", "Autoritativo", "Próximo/Humano", "Outro"],
+   audience: ["Empresas locais", "Pequenas empresas", "Negócios de serviços", "Profissionais autônomos", "Clínicas e consultórios", "Escritórios", "Comércio local", "Público geral", "Outro"],
+   offer: ["Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Consultoria", "Outro"],
+   cta: ["Solicite um diagnóstico", "Fale com um especialista", "Solicite um orçamento", "Agende uma conversa", "Veja como melhorar", "Descubra os gargalos", "Saiba mais", "Outro"]
+ };
+
 function GeneralSettingsSection() {
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
@@ -476,14 +522,18 @@ function GeneralSettingsSection() {
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [companyName, setCompanyName] = useState("");
-  const [coreOffer, setCoreOffer] = useState("");
+   const [companyName, setCompanyName] = useState("");
+   const [coreOffer, setCoreOffer] = useState("");
+   const [coreOfferCustom, setCoreOfferCustom] = useState("");
    const [primaryCta, setPrimaryCta] = useState("");
+   const [primaryCtaCustom, setPrimaryCtaCustom] = useState("");
    const [shortDescription, setShortDescription] = useState("");
    const [nicheCategory, setNicheCategory] = useState("");
    const [nicheCustom, setNicheCustom] = useState("");
-  const [voice, setVoice] = useState("");
-  const [audience, setAudience] = useState("");
+   const [voice, setVoice] = useState("");
+   const [voiceCustom, setVoiceCustom] = useState("");
+   const [audience, setAudience] = useState("");
+   const [audienceCustom, setAudienceCustom] = useState("");
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
   const [monitoredKeywords, setMonitoredKeywords] = useState("");
@@ -505,14 +555,34 @@ function GeneralSettingsSection() {
 
    useEffect(() => {
      if (contentProfile) {
-        setCompanyName(contentProfile.company_name ?? "");
+        setCompanyName(contentProfile.company_name ?? contentProfile.profile?.full_name ?? "");
         setCoreOffer(contentProfile.core_offer ?? "");
+        if (contentProfile.core_offer && !OPTIONS.offer.includes(contentProfile.core_offer)) {
+          setCoreOffer("Outro");
+          setCoreOfferCustom(contentProfile.core_offer);
+        }
+
          setPrimaryCta(contentProfile.primary_cta ?? "");
+         if (contentProfile.primary_cta && !OPTIONS.cta.includes(contentProfile.primary_cta)) {
+           setPrimaryCta("Outro");
+           setPrimaryCtaCustom(contentProfile.primary_cta);
+         }
+
          setShortDescription(contentProfile.short_description ?? "");
          setNicheCategory(contentProfile.niche_category ?? "");
          setNicheCustom(contentProfile.niche_custom ?? "");
-       setVoice(contentProfile.voice_tone ?? "");
-       setAudience(contentProfile.target_audience ?? "");
+
+        setVoice(contentProfile.voice_tone ?? "");
+        if (contentProfile.voice_tone && !OPTIONS.voice.includes(contentProfile.voice_tone)) {
+          setVoice("Outro");
+          setVoiceCustom(contentProfile.voice_tone);
+        }
+
+        setAudience(contentProfile.target_audience ?? "");
+        if (contentProfile.target_audience && !OPTIONS.audience.includes(contentProfile.target_audience)) {
+          setAudience("Outro");
+          setAudienceCustom(contentProfile.target_audience);
+        }
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
        setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
        setMonitoredKeywords((contentProfile.monitored_keywords ?? []).join(", "));
@@ -539,20 +609,50 @@ function GeneralSettingsSection() {
      }
    }, [contentProfile]);
 
-   async function saveContent() {
-     try {
-       const updatedData = {
-         company_name: companyName || null,
-         core_offer: coreOffer || null,
-         primary_cta: primaryCta || null,
-         short_description: shortDescription || null,
+   const handleNicheChange = (val: string) => {
+     setNicheCategory(val);
+     const preset = PRESETS_BY_NICHE[val];
+     if (preset) {
+       if (!voice) setVoice(preset.voice);
+       if (!audience) setAudience(preset.audience);
+       if (!coreOffer) setCoreOffer(preset.offer);
+       if (!primaryCta) setPrimaryCta(preset.cta);
+       if (!monitoredKeywords) setMonitoredKeywords(preset.keywords);
+       if (!shortDescription) setShortDescription(`Empresa focada em ${preset.offer} para ${preset.audience}.`);
+     }
+   };
+
+   const normalizeUrl = (url: string) => {
+     if (!url) return null;
+     let sanitized = url.trim();
+     if (!/^https?:\/\//i.test(sanitized)) {
+       sanitized = `https://${sanitized}`;
+     }
+     sanitized = sanitized.replace(/http:\/([^\/])/i, 'http://$1');
+     return sanitized;
+   };
+
+    async function saveContent() {
+      try {
+        const normalizedSiteUrl = normalizeUrl(siteUrl);
+        if (siteUrl && !normalizedSiteUrl) {
+          toast.error("URL do site inválida");
+          return;
+        }
+
+        const updatedData = {
+          company_name: companyName || null,
+          core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
+          primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),
+          short_description: shortDescription || null,
           niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
           niche_category: nicheCategory || null,
           niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
-         voice_tone: voice || null,
-         communication_tone: voice || null,
-         target_audience: audience || null,
-          site_url: siteUrl || null,
+          voice_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
+          communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
+          target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
+          site_url: normalizedSiteUrl,
+          brand_palette: brandPalette.primary ? brandPalette : null,
           brand_palette: brandPalette.primary ? brandPalette : null,
           signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
           forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
