@@ -205,10 +205,10 @@ export function MonitoringTagsPanel({ value, onChange, disabled }: MonitoringTag
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-       Selecione os sinais e insights estratégicos que a IA deve priorizar. 
-       As tags guiam a análise de mercado e a geração de conteúdo para Infinda Digital.
-      </p>
+       <p className="text-xs text-muted-foreground">
+        Selecione os sinais e insights estratégicos que a IA deve priorizar. 
+        As tags guiam a análise de mercado e a geração de conteúdo do seu perfil.
+       </p>
 
       <div className="space-y-2.5">
         {(Object.keys(grouped) as Group[]).map((group) => (
