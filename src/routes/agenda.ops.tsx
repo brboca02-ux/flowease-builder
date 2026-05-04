@@ -1261,23 +1261,25 @@ function GeneralSettingsSection() {
               />
             </div>
 
-            <div className="pt-2">
-               <Button 
-                variant="secondary" 
-                size="sm" 
-                className="w-full gap-2 text-xs font-bold uppercase"
-                onClick={() => {
-                  setMonitoredKeywords("presença digital, site profissional, site lento, site desatualizado, identidade visual fraca, marca sem autoridade, tráfego pago, google ads, meta ads, funil de vendas, automação de marketing, crm, google meu negócio, perfil sem engajamento, baixa conversão, redes sociais desorganizadas, captação de leads, landing page, marketing local, posicionamento digital");
-                  setExcludedKeywords("serasa, spc, score de crédito, nome limpo, recuperação de crédito, renegociação de dívida, sisbajud, malha fina, penhora, bloqueio judicial");
-                  setServiceTopics(["Marketing Digital", "Presença Digital", "Site Profissional", "Google Meu Negócio", "Funil de Conversão"]);
-                  setPreferredSources(["google_news", "youtube", "reddit"]);
-                  toast.success("Presets de Marketing aplicados!");
-                }}
-               >
-                 <Sparkles className="size-3" />
-                 Aplicar Presets de Marketing & Presença Digital
-               </Button>
-            </div>
+             <div className="pt-2">
+                <Button 
+                 variant="secondary" 
+                 size="sm" 
+                 className="w-full gap-2 text-xs font-bold uppercase"
+                 onClick={() => {
+                   const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
+                   if (hasKeywords) {
+                     setPresetType("marketing");
+                     setShowPresetConfirm(true);
+                   } else {
+                     applyPreset("marketing", undefined, "replace");
+                   }
+                 }}
+                >
+                  <Sparkles className="size-3" />
+                  Aplicar Presets de Marketing & Presença Digital
+                </Button>
+             </div>
           </div>
           
           <div className="flex flex-col gap-2 p-3 bg-indigo-50/50 rounded-lg border border-indigo-100">
