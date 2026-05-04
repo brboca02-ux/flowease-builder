@@ -63,9 +63,14 @@
    });
 
    it('should handle communication_tone as the only official tone field', () => {
-     const profile = { ...mockProfile, communication_tone: 'Formal', voice_tone: 'Obsolete' };
+     const profile = { 
+       ...mockProfile, 
+       communication_tone: 'Formal', 
+       voice_tone: 'Obsolete',
+       confirmed_fields: ['communication_tone']
+     };
      const result = calculateCompleteness(profile);
-     // voice_tone should not impact the result if communication_tone is present
+     // communication_tone should not be pending if confirmed and filled
      expect(result.pendingFields).not.toContain('communication_tone');
    });
  });
