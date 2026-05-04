@@ -145,4 +145,3 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      
      return `v1-${fingerprintParts.join("|")}`;
    }
-  }
