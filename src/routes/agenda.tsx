@@ -85,11 +85,11 @@ const WORLDS = [
       const { data: contentProfile } = useContentProfile();
 
       // Sync AuthContext with the latest contentProfile state to ensure banners and access levels are consistent
-      useEffect(() => {
-        if (contentProfile) {
-          refreshIsAdapted(contentProfile.is_adapted, contentProfile);
-        }
-      }, [contentProfile, refreshIsAdapted]);
+       useEffect(() => {
+         if (contentProfile) {
+           refreshIsAdapted(!!contentProfile.is_adapted, contentProfile);
+         }
+       }, [contentProfile, refreshIsAdapted]);
    
        // The reactive guard was causing excessive redirection.
        // Now, we allow navigation across visual routes (/agenda, /agenda/trends, etc.)
