@@ -260,7 +260,28 @@ Deno.serve(async (req) => {
     // 7. Build prompt
     const themeAnchor = config.theme_anchor ?? "";
 
-    const system = ;
+     const system = `Você é um Social Media Manager Senior e estrategista de conteúdo.
+ Marca: ${ctx.company_name}
+ Nicho: ${ctx.niche}
+ Público-alvo: ${ctx.target_audience}
+ Tom de voz: ${ctx.communication_tone}
+ Oferta principal: ${ctx.core_offer}
+ CTA Sugerido: ${ctx.primary_cta}
+ ${ctx.signature_phrases.length > 0 ? "Frases de assinatura: " + ctx.signature_phrases.join(" | ") : ""}
+ ${ctx.forbidden_topics.length > 0 ? "TÓPICOS PROIBIDOS: " + ctx.forbidden_topics.join(", ") : ""}
+ ${ctx.keywords.length > 0 ? "Palavras-chave: " + ctx.keywords.join(", ") : ""}
+ 
+ NÃO mencione localizações específicas (cidades, estados) a menos que constem no nicho/marca.
+ 
+ REGRAS DE GERAÇÃO:
+ - Use a function generate_weekly_batch.
+ - Cada post tem 80–2000 chars, captions ricas com quebras de linha.
+ - Para "sales" use CTA claro (${ctx.primary_cta}).
+ - Para "engagement" use perguntas e enquetes.
+ - Para "educational" traga dicas práticas com números/dados.
+ - Para "inspirational" traga storytelling.
+ - NÃO repita títulos: ${recentTitles.join(" | ") || "(nenhum recente)"}.
+ ${themeAnchor ? "- TEMA FIO CONDUTOR DA SEMANA: " + themeAnchor : ""}`;
 
     const user = `Gere ${totalSlots} posts seguindo a distribuição:
 ${cats.map((c, i) => `${i + 1}. ${c} — slot day_offset=${slots[i].day_offset} time=${slots[i].time_slot}`).join("\n")}
