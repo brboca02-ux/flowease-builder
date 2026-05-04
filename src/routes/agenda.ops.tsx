@@ -77,13 +77,13 @@ const FIELD_LABELS: Record<string, string> = {
   voice_tone: "Tom de voz",
   core_offer: "Oferta principal",
   brand_palette: "Paleta da marca",
-  communication_tone: "Tom de comunicação",
+  voice_tone: "Tom de voz",
   signature_phrases: "Frases de assinatura",
   main_goal: "Objetivo principal",
   short_description: "Descrição Curta",
   target_audience: "Público-alvo",
   primary_cta: "Chamada de Ação",
-  service_topics: "Tópicos de serviço",
+  services_list: "Tópicos de serviço",
   monitored_keywords: "Palavras-chave",
 };
 
@@ -567,22 +567,26 @@ function GeneralSettingsSection() {
         };
  
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
-       const criticalKeys = ["company_name", "core_offer", "primary_cta", "short_description", "niche", "voice_tone", "site_url"];
+   const criticalKeys = ["company_name", "core_offer", "primary_cta", "short_description", "niche", "voice_tone", "site_url", "services_list", "monitored_keywords"];
        let changed = false;
  
-       criticalKeys.forEach(key => {
-         const newVal = (updatedData as any)[key];
-         const oldVal = (contentProfile as any)?.[key];
-         if (newVal !== oldVal) {
-           const metaKey = key === "voice_tone" ? "communication_tone" : key;
-           nextMetadata[metaKey] = {
-             source: 'user_input',
-             confidence: 'high',
-             last_updated_at: new Date().toISOString()
-           };
-           changed = true;
-         }
-       });
+        criticalKeys.forEach(key => {
+          const newVal = (updatedData as any)[key];
+          const oldVal = (contentProfile as any)?.[key];
+          
+          const isChanged = Array.isArray(newVal) 
+            ? JSON.stringify(newVal) !== JSON.stringify(oldVal)
+            : newVal !== oldVal;
+
+          if (isChanged) {
+            nextMetadata[key] = {
+              source: 'user_input',
+              confidence: 'high',
+              last_updated_at: new Date().toISOString()
+            };
+            changed = true;
+          }
+        });
  
         // 1. First ensure the updated data is in the profile object for completeness calculation
         // We also explicitly set confirmed_fields to include everything if it was a manual save
