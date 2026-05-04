@@ -1316,8 +1316,6 @@ function GeneralSettingsSection() {
                <Sparkles className="size-3" />
                Sugerir frases
              </Button>
-              Sugerir frases
-            </Button>
           </div>
           <div className="flex flex-wrap gap-2 mb-2">
             {signature.split("\n").filter(Boolean).map((sig, i) => (
