@@ -2349,6 +2349,8 @@ export type Database = {
           market_focus: string | null
           monitored_keywords: string[] | null
           niche: string | null
+          niche_category: string | null
+          niche_custom: string | null
           pending_fields: string[] | null
           preferred_sources: string[] | null
           primary_cta: string | null
@@ -2398,6 +2400,8 @@ export type Database = {
           market_focus?: string | null
           monitored_keywords?: string[] | null
           niche?: string | null
+          niche_category?: string | null
+          niche_custom?: string | null
           pending_fields?: string[] | null
           preferred_sources?: string[] | null
           primary_cta?: string | null
@@ -2447,6 +2451,8 @@ export type Database = {
           market_focus?: string | null
           monitored_keywords?: string[] | null
           niche?: string | null
+          niche_category?: string | null
+          niche_custom?: string | null
           pending_fields?: string[] | null
           preferred_sources?: string[] | null
           primary_cta?: string | null
