@@ -376,12 +376,15 @@ export const Route = createFileRoute("/agenda/ops")({
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                <div id="content-profile-form">
-                  <ContentProfileSection 
-                    onSuccess={() => setShowSuccess(true)} 
-                    redirect={search.redirect}
-                  />
-                </div>
+         <div id="content-profile-form">
+           <div className="mb-6">
+             <SetupDiagnosticSummary profile={contentProfile} />
+           </div>
+           <ContentProfileSection 
+             onSuccess={() => setShowSuccess(true)} 
+             redirect={search.redirect}
+           />
+         </div>
               </div>
             </TabsContent>
 
@@ -407,6 +410,50 @@ export const Route = createFileRoute("/agenda/ops")({
   );
 }
 
+ function SetupDiagnosticSummary({ profile }: { profile: any }) {
+   if (!profile) return null;
+   const { pendingFields } = calculateCompleteness(profile);
+   const missingCritical = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
+ 
+   if (missingCritical.length === 0) return null;
+ 
+   const handleScrollTo = (id: string) => {
+     const el = document.getElementById(`field-${id}`);
+     if (el) {
+       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+       el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+       setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+       (el.querySelector('input, select, textarea') as HTMLElement)?.focus();
+     }
+   };
+ 
+   return (
+     <Card className="p-4 border-amber-200 bg-amber-50 shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
+       <div className="flex items-start gap-3">
+         <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+         <div className="space-y-2">
+           <p className="text-sm font-bold text-amber-900">
+             Faltam {missingCritical.length} {missingCritical.length === 1 ? 'campo obrigatório' : 'campos obrigatórios'} para liberar seu perfil:
+           </p>
+           <div className="flex flex-wrap gap-2">
+             {missingCritical.map(f => (
+               <Badge 
+                 key={f} 
+                 variant="outline" 
+                 onClick={() => handleScrollTo(f)}
+                 className="cursor-pointer border-amber-300 bg-white text-amber-700 hover:bg-amber-100 transition-colors gap-1.5 py-1"
+               >
+                 {FIELD_LABELS[f] || f}
+                 <ArrowRight className="size-2.5" />
+               </Badge>
+             ))}
+           </div>
+         </div>
+       </div>
+     </Card>
+   );
+ }
+ 
  const PRESETS_BY_NICHE: Record<string, any> = {
   "Marketing": {
     voice: "Profissional",
