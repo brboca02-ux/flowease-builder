@@ -62,7 +62,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
 
     // Other fields: 6 points each (Total 30) - Only count if filled.
     // Removed 'main_goal' as it is a phantom field not present in the UI.
-    const otherFields = ["target_audience", "signature_phrases", "brand_palette", "short_description", "site_url"];
+     const otherFields = ["target_audience", "signature_phrases", "brand_palette", "short_description", "site_url", "market_focus"];
     otherFields.forEach(field => {
       const value = profile[field as keyof ContentProfile];
       const isFilled = field === "brand_palette" 
@@ -108,8 +108,10 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
    const { isAdapted, completeness } = calculateCompleteness(profile);
    
     // Rule: Must be adapted (all critical fields confirmed) AND reached high completeness.
-    // We use 90 instead of 95 to allow for one missing optional field (like brand_palette or signature).
-    return isAdapted && completeness >= 90;
+     // Rule: Must be adapted (all critical fields confirmed) AND reached high completeness.
+     // We use 85 to allow for two missing optional fields (like brand_palette or signature_phrases) 
+     // while still ensuring a high quality context.
+     return isAdapted && completeness >= 85;
  }
  
  /**
