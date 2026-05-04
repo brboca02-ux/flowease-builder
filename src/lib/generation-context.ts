@@ -100,13 +100,10 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
  * Constrói o GenerationContext a partir do ContentProfile.
  * Sempre retorna um contexto válido — fallback neutro quando perfil é fraco.
  */
-export function buildGenerationContext(
-  profile: Partial<ContentProfile> | null | undefined,
-): GenerationContext {
-  const fingerprint = getProfileFingerprint(profile ?? null);
-  if (!profile) {
-    return { ...FALLBACK, is_adapted: false, fingerprint };
-  }
+ export function buildGenerationContext(
+   profile: Partial<ContentProfile> | null | undefined,
+ ): GenerationContext {
+   const fingerprint = getProfileFingerprint(profile ?? null);
    const baseContext = {
      fingerprint,
      prompt_version: CURRENT_VERSIONS.prompt,
@@ -115,13 +112,10 @@ export function buildGenerationContext(
    };
  
    if (!profile) {
-     return { 
-       ...baseContext, 
-       ...FALLBACK, 
+     return {
+       ...baseContext,
+       ...FALLBACK,
        is_adapted: false,
-       prompt_version: CURRENT_VERSIONS.prompt,
-       template_version: CURRENT_VERSIONS.template,
-       context_version: CURRENT_VERSIONS.context
      };
    }
  
@@ -152,4 +146,4 @@ export function buildGenerationContext(
        : [],
      primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
    };
-}
+ }
