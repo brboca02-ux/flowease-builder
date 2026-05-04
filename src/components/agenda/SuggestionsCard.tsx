@@ -27,8 +27,13 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useState } from "react";
 
+ interface Suggestion {
+   icon: "warn" | "tip" | "media";
+   text: string;
+ }
+ 
  function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
-   const out: { icon: "warn" | "tip" | "media"; text: string }[] = [];
+   const out: Suggestion[] = [];
   const score = scoreCaption(post.caption, post.hashtags);
   for (const tip of score.tips.slice(0, 3)) {
     out.push({ icon: "tip", text: tip });
