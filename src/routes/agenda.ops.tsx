@@ -77,7 +77,6 @@ const FIELD_LABELS: Record<string, string> = {
   voice_tone: "Tom de voz",
   core_offer: "Oferta principal",
   brand_palette: "Paleta da marca",
-  voice_tone: "Tom de voz",
   signature_phrases: "Frases de assinatura",
   main_goal: "Objetivo principal",
   short_description: "Descrição Curta",
