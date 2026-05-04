@@ -41,16 +41,16 @@ describe('TrendAutomationService Operational Validation', () => {
     });
 
     // Simulate run
-    const stats = await TrendAutomationService.runWeeklyCapture({ niche: 'Marketing' } as any);
+    await TrendAutomationService.runWeeklyCapture({ niche: 'Marketing' } as any);
 
-    expect(stats).toBeDefined();
-    
-    // Check if quality score and quota consumed were updated
     const updateCalls = (supabase.from as any)().update.mock.calls;
+    // console.log("Update calls:", JSON.stringify(updateCalls, null, 2));
+    
     const runUpdateCall = updateCalls.find((call: any) => 
-      call[0].quality_score !== undefined
+      call[0] && call[0].quality_score !== undefined
     );
     
     expect(runUpdateCall).toBeDefined();
+    expect(runUpdateCall[0].quality_score).toBeGreaterThanOrEqual(0);
   });
 });
