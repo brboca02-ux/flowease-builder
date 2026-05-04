@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
- import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
+import { useContentProfile } from "@/lib/agenda-api";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -37,30 +36,10 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
-  const { user, bootstrapStage } = useAuth();
-  const [profile, setProfile] = useState<ContentProfileRow | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { bootstrapStage } = useAuth();
+  const { data: profile, isLoading } = useContentProfile();
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (!user) return;
-      setLoading(true);
-      const { data } = await supabase
-        .from("user_content_profile")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (!cancelled) {
-        setProfile(data as any);
-        setLoading(false);
-      }
-    }
-    if (bootstrapStage === "ready") void load();
-    return () => { cancelled = true; };
-  }, [user, bootstrapStage]);
-
-  if (loading || bootstrapStage !== "ready") {
+  if (isLoading || bootstrapStage !== "ready") {
     return (
       <Card>
         <CardContent className="flex items-center gap-2 py-6 text-sm text-muted-foreground">

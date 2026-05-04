@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { 
+import { useQuery } from "@tanstack/react-query";
+import {
   LayoutDashboard, 
   Settings, 
   Webhook, 
@@ -88,32 +89,40 @@ const FIELD_LABELS: Record<string, string> = {
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
+  success: z.preprocess((val) => val === "true" || val === true, z.boolean()).optional().catch(false),
+  view: fallback(z.enum(["month", "week"]), "month").default("month"),
+  status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error", "running", "success", "failed"]), "all").default("all"),
+  redirect: z.string().optional(),
 });
 
- export const Route = createFileRoute("/agenda/ops")({
-   head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
-    validateSearch: (search: Record<string, unknown>) => {
-      return {
-        tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
-        redirect: (search.redirect as string) || undefined,
-        success: (search.success as string) === "true" || search.success === true
-      } as any;
-    },
-   component: OpsPage,
- });
+export const Route = createFileRoute("/agenda/ops")({
+  head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
+  validateSearch: zodValidator(opsSearchSchema),
+  component: OpsPage,
+});
 
  function OpsPage() {
    const search = useSearch({ from: "/agenda/ops" });
    const navigate = useNavigate();
    const [activeTab, setActiveTab] = useState(search.tab);
    const [showSuccess, setShowSuccess] = useState(search.success || false);
-   const [data, setData] = useState<HealthData | null>(null);
    const { data: contentProfile } = useContentProfile();
    const { refreshIsAdapted } = useAuth();
 
+  const { data, refetch, isLoading } = useQuery({
+    queryKey: ["health-dashboard"],
+    queryFn: getHealthDashboardData,
+    refetchInterval: 30000, // Refresh every 30s for real-time monitoring
+  });
+
+  // Handle success=false feedback
   useEffect(() => {
-    getHealthDashboardData().then(setData).catch(console.error);
-  }, []);
+    if (search.success === false) {
+      toast.error("Ocorreu um erro no processamento", {
+        description: "Algumas etapas do seu setup não puderam ser concluídas automaticamente.",
+      });
+    }
+  }, [search.success]);
             <TabsContent value="health" className="m-0 focus-visible:ring-0">
                <div className="space-y-6">
                  <HealthDashboardSection />
@@ -162,7 +171,7 @@ const opsSearchSchema = z.object({
     }
   }, [search.tab]);
 
-  const handleTabChange = (value: string) => {
+  const handleTabChange = useCallback((value: string) => {
     const nextTab = value as any;
     setActiveTab(nextTab);
     void navigate({
@@ -170,7 +179,7 @@ const opsSearchSchema = z.object({
       search: (prev: any) => ({ ...prev, tab: nextTab }),
       replace: true,
     });
-  };
+  }, [navigate]);
 
    return (
      <div className="flex flex-col h-full overflow-hidden bg-background">
@@ -188,6 +197,11 @@ const opsSearchSchema = z.object({
         </div>
         
         <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mr-2 px-3 py-1 bg-muted/50 rounded-lg border text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <Clock className="size-3" />
+            Modo: {search.view === 'month' ? 'Mensal' : 'Semanal'}
+          </div>
+
           <div className={cn(
             "flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-500",
             data ? "bg-emerald-500/10 text-emerald-600 border-emerald-200" : "bg-amber-500/10 text-amber-600 border-amber-200"
@@ -200,7 +214,13 @@ const opsSearchSchema = z.object({
               {data ? 'Sistema Online' : 'Conectando...'}
             </span>
           </div>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="h-8 gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => refetch()} 
+            disabled={isLoading}
+            className="h-8 gap-2"
+          >
             <RefreshCcw className="size-3" />
             <span className="text-xs">Recarregar</span>
           </Button>
@@ -238,6 +258,31 @@ const opsSearchSchema = z.object({
 
           <div className="flex-1 overflow-auto min-h-0 pr-2">
             <TabsContent value="overview" className="m-0 focus-visible:ring-0 space-y-6">
+              {/* Banner de Contexto de Roteamento */}
+              {(search.view !== 'month' || search.status !== 'all') && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/10 animate-in fade-in slide-in-from-top-2 duration-500">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1.5 bg-primary/10 rounded-lg">
+                      <Search className="size-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-primary uppercase">Filtros de Contexto Ativos</p>
+                      <p className="text-[10px] text-muted-foreground italic">
+                        Exibindo dados para visualização <span className="font-bold text-foreground">{search.view === 'month' ? 'Mensal' : 'Semanal'}</span> com filtro de status <span className="font-bold text-foreground">"{search.status}"</span>.
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-[10px] uppercase font-bold text-primary hover:text-primary hover:bg-primary/10"
+                    onClick={() => navigate({ to: "/agenda/ops", search: (prev: any) => ({ ...prev, view: 'month', status: 'all' }), replace: true })}
+                  >
+                    Resetar Contexto
+                  </Button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatusCard 
                   title="Backend" 
@@ -1045,13 +1090,24 @@ function GeneralSettingsSection() {
 }
 
 function DebugSection() {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const search = useSearch({ from: "/agenda/ops" });
+  const navigate = useNavigate();
+  const statusFilter = search.status || "all";
+
   const { data: runs = [], isLoading: runsLoading } = useQueryAutopilotRuns();
   
   const filteredRuns = useMemo(
-    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter)),
+    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter || (statusFilter === 'error' && r.status === 'failed'))),
     [runs, statusFilter],
   );
+
+  const handleStatusChange = (value: string) => {
+    void navigate({
+      to: "/agenda/ops",
+      search: (prev: any) => ({ ...prev, status: value }),
+      replace: true,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -1060,13 +1116,14 @@ function DebugSection() {
           <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Auto-Pilot Runs</h3>
           <select 
             value={statusFilter} 
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => handleStatusChange(e.target.value)}
             className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
           >
             <option value="all">Todos</option>
             <option value="running">Executando</option>
             <option value="success">Sucesso</option>
             <option value="failed">Erro</option>
+            <option value="error">Apenas Erros (Mapeado)</option>
           </select>
         </div>
         <div className="space-y-2 max-h-[400px] overflow-auto">
