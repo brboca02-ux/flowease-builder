@@ -269,12 +269,18 @@ export class TrendAutomationService {
 
    public static async toggleAutomation(active: boolean) {
      const value = typeof active === 'boolean' ? active : (active === ('true' as any));
-     await supabase.from('trend_automation_settings')
-       .upsert({ 
-         key: 'global_capture_active', 
-         value: value as any, // Supabase JSONB handles boolean directly or as JSON
-         updated_at: new Date().toISOString()
-       }, { onConflict: 'key' });
+    await supabase.from('trend_automation_settings')
+      .upsert({ 
+        key: 'global_capture_active', 
+        value: value as any, 
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'key' });
+
+    if (value) {
+      await this.createAlert('info', 'automation_enabled', 'Agendamento semanal global ativado.');
+    } else {
+      await this.createAlert('warning', 'automation_disabled', 'Agendamento semanal global desativado pelo administrador.');
+    }
    }
 
   public static async toggleSource(source: string, active: boolean) {
