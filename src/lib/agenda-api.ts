@@ -2148,22 +2148,29 @@ export function useAssignPostToSeries() {
 
 // =================== Trend Capture Engine ===================
 
-export function useTrendingTermSignals() {
-  const { data: profile } = useContentProfile();
-  
-    const fingerprint = getProfileFingerprint(profile);
-    const query = useQuery({
-      queryKey: ["trend-capture-signals", profile?.user_id, fingerprint],
-      queryFn: async () => {
-        console.log("[QA-Trends] Invalidação por fingerprint:", fingerprint);
-        const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-        const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
-        return results;
-      },
-      staleTime: 5 * 60_000,
-    });
-   return query;
-}
+ export function useTrendingTermSignals() {
+   const { data: profile } = useContentProfile();
+   const qc = useQueryClient();
+   
+   const fingerprint = getProfileFingerprint(profile);
+   const query = useQuery({
+     queryKey: ["trend-capture-signals", profile?.user_id, fingerprint],
+     queryFn: async () => {
+       console.log("[QA-Trends] Invalidação por fingerprint:", fingerprint);
+       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+       const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
+       return results;
+     },
+     staleTime: 10 * 60_000, // 10 minutes cache
+   });
+ 
+   const refresh = useCallback(async () => {
+     await qc.invalidateQueries({ queryKey: ["trend-capture-signals", profile?.user_id] });
+     await query.refetch();
+   }, [qc, profile?.user_id, query]);
+ 
+   return { ...query, refresh };
+ }
 
 // =================== Viral News Detector ===================
 
@@ -2232,27 +2239,34 @@ export function useLogSignalInteraction() {
   });
 }
 
-export function useViralNews() {
-  const { data: profile } = useContentProfile();
-  
-    const fingerprint = getProfileFingerprint(profile);
-    const query = useQuery({
-      queryKey: ["viral-news", profile?.user_id, fingerprint],
-      queryFn: async (): Promise<ViralNewsItem[]> => {
-        console.log("[QA-News] Invalidação por fingerprint:", fingerprint);
-        const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
-        if (collectError) throw collectError;
-        
-        const newsList = rawData as any[];
-        if (!newsList || newsList.length === 0) return [];
-  
-        const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
-        const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
-        return results;
-      },
-      staleTime: 5 * 60_000,
-      refetchOnWindowFocus: false,
-    });
-   return query;
-}
+ export function useViralNews() {
+   const { data: profile } = useContentProfile();
+   const qc = useQueryClient();
+   
+   const fingerprint = getProfileFingerprint(profile);
+   const query = useQuery({
+     queryKey: ["viral-news", profile?.user_id, fingerprint],
+     queryFn: async (): Promise<ViralNewsItem[]> => {
+       console.log("[QA-News] Invalidação por fingerprint:", fingerprint);
+       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+       if (collectError) throw collectError;
+       
+       const newsList = rawData as any[];
+       if (!newsList || newsList.length === 0) return [];
+ 
+       const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
+       const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
+       return results;
+     },
+     staleTime: 10 * 60_000,
+     refetchOnWindowFocus: false,
+   });
+ 
+   const refresh = useCallback(async () => {
+     await qc.invalidateQueries({ queryKey: ["viral-news", profile?.user_id] });
+     await query.refetch();
+   }, [qc, profile?.user_id, query]);
+ 
+   return { ...query, refresh };
+ }
 

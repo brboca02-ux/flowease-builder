@@ -29,12 +29,28 @@ export class ExternalHypeManager {
     const fingerprint = getProfileFingerprint(profile);
     const cacheKey = `${this.CACHE_PREFIX}${fingerprint}`;
     
+    // Check for explicit reset requested via profile
+    const lastReset = profile.last_trends_reset_at ? new Date(profile.last_trends_reset_at).getTime() : 0;
+    
     // 1. Try local cache
     if (!forceRefresh) {
-      const cached = this.getCache(cacheKey);
-      if (cached) {
-        console.log("[ExternalHype] Using cached data for fingerprint:", fingerprint);
-        return cached;
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        try {
+          const { data, timestamp } = JSON.parse(cachedRaw);
+          const isExpired = Date.now() - timestamp > this.TTL;
+          const isStaleByReset = timestamp < lastReset;
+          
+          if (!isExpired && !isStaleByReset) {
+            console.log("[ExternalHype] Using valid cached data for fingerprint:", fingerprint);
+            return data;
+          } else {
+            console.log("[ExternalHype] Cache stale or expired, clearing...");
+            localStorage.removeItem(cacheKey);
+          }
+        } catch (e) {
+          localStorage.removeItem(cacheKey);
+        }
       }
     }
 

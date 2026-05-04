@@ -1,6 +1,7 @@
   import { ContentProfile } from "@/lib/profile-utils";
   import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
- import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
+  import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
+  import { TrendDiagnosisService } from "../trends/TrendDiagnosisService";
 
 export interface RawNews {
   id: string;
@@ -125,7 +126,19 @@ export interface ViralAnalysis {
        const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
        
         const matchedTerms = SemanticGovernance.getExplainability(fullText, ctx);
-        const diagnosis = this.generateDiagnosis(news, matchScore, ctx, reasons, coverage);
+        const diagnosis = TrendDiagnosisService.generate(
+          news.title,
+          news.summary || "",
+          matchScore,
+          ctx,
+          [news.source],
+          coverage
+        );
+ 
+       // Explainability injection
+       if (matchedTerms.length > 0) {
+         diagnosis.reason = `Detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que conectam esta notícia ao seu nicho (${ctx.niche}).`;
+       }
 
       const item: ViralAnalysis = {
         id: news.id,
@@ -154,93 +167,6 @@ export interface ViralAnalysis {
     return analyzed.filter(item => item.viralScore >= 40).sort((a, b) => b.viralScore - a.viralScore).slice(0, 10);
   }
 
-    private generateDiagnosis(
-      news: RawNews, 
-      matchScore: number, 
-      ctx: GenerationContext, 
-      reasons?: string[],
-      coverage?: CoverageReport
-    ): {
-     problem: string;
-     impact: string;
-     impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
-     solution: string;
-     reason: string;
-     action: string;
-     actionPath: string;
-     urgencyScore: number;
-   } {
-      const t = news.title.toLowerCase();
-      const niche = ctx.niche;
-      const bizName = ctx.company_name;
-      const offer = ctx.core_offer;
-      const isProfileStrong = ctx.is_adapted;
- 
-     let currentProblem = "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.";
-     let currentImpact = "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.";
-     let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "estrategico";
-     let currentSolution = "Ser o primeiro do seu nicho a explicar tecnicamente o impacto desta notícia.";
-     let currentReason = "Notícia com alto engajamento orgânico detectada pelo sistema.";
-     let currentAction = "Comentar Notícia";
-     let currentActionPath = "/acelera-ia/noticia";
-     let currentUrgencyScore = 40;
- 
-      if (matchScore > 45) {
-        currentReason = isProfileStrong
-          ? `Esta notícia é um match direto com sua expertise em ${niche}.`
-          : `Notícia identificada como relevante para ${niche}. Confirme sua oferta para diagnósticos mais precisos.`;
-        currentUrgencyScore = isProfileStrong ? 70 : 55;
-      }
- 
-     if (t.includes("banco") || t.includes("justiça") || t.includes("stj") || t.includes("stf")) {
-       currentProblem = "Mudança súbita na jurisprudência das cortes superiores sobre contratos bancários.";
-       currentImpact = `Risco de perda de autoridade se você não se posicionar. Sua oferta de ${offer} resolve exatamente a dor gerada por essa decisão.`;
-       currentImpactLevel = "reputacional";
-       currentSolution = "Gerar um carrossel de 'Análise de Especialista' desmistificando a decisão para seus seguidores.";
-       currentAction = "Gerar Análise IA";
-       currentActionPath = `/acelera-ia/gerar?type=analise&ref=${news.id}`;
-       currentUrgencyScore = 85;
-     } else if (t.includes("fraude") || t.includes("golpe") || t.includes("clonagem")) {
-       currentProblem = "Novo método de fraude financeira escalando contra clientes de ${niche}.";
-       currentImpact = "Aumento iminente de prejuízos financeiros para sua audiência alvo.";
-       currentImpactLevel = "financeiro";
-       currentSolution = "Publicar Story de Alerta com 'Tutorial de Segurança' e CTA para sua consultoria preventiva.";
-       currentAction = "Lançar Alerta de Segurança";
-       currentActionPath = "/acelera-ia/gerar?template=alerta-fraude";
-       currentUrgencyScore = 95;
-     } else if (t.includes("taxa") || t.includes("juros") || t.includes("bc") || t.includes("copom")) {
-       currentProblem = "Ajuste na taxa básica de juros reaquecendo o mercado de crédito imobiliário/veicular.";
-       currentImpact = "Janela de oportunidade para renegociações de alto ticket vinculadas a ${offer}.";
-       currentImpactLevel = "financeiro";
-       currentSolution = "Criar rascunho de Reels: 'Por que renegociar HOJE é 20% mais barato'.";
-       currentAction = "Ver Roteiro de Reels";
-       currentActionPath = "/acelera-ia/roteiro?focus=taxa-juros";
-       currentUrgencyScore = 75;
-     }
- 
-         if (!isProfileStrong) {
-           currentProblem = "[Genérico] " + currentProblem;
-           currentReason = "Dica: Confirme seu perfil para tornar este diagnóstico mais cirúrgico.";
-           currentAction = "Ajustar Perfil";
-           currentActionPath = "/perfil";
-         }
- 
-       if (coverage && coverage.status === "weak") {
-         currentReason += " (Cobertura semântica baixa para este nicho)";
-         currentUrgencyScore = Math.max(10, currentUrgencyScore - 10);
-       }
- 
-     return {
-       problem: currentProblem,
-       impact: currentImpact,
-       impactLevel: currentImpactLevel,
-       solution: currentSolution,
-       reason: currentReason,
-       action: currentAction,
-       actionPath: currentActionPath,
-       urgencyScore: currentUrgencyScore
-     };
-   }
 }
 
 export const viralNewsDetector = new ViralNewsDetector();

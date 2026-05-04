@@ -12,7 +12,8 @@ export interface ValidatedRankedTrend extends RankedTrend {
   };
 }
 
-import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+ import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+ import { TrendDiagnosisService } from "./TrendDiagnosisService";
 import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
 export type TrendSource = "trends" | "news" | "social" | "youtube" | "reddit" | "wikimedia" | "stack_exchange";
@@ -168,8 +169,21 @@ export class TrendCaptureEngine {
         ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
         : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
 
-      const diagnosis = this.generateDiagnosis(data.trend.termo, validation.semanticScore, ctx, sources, coverage);
-      diagnosis.reason = explanation;
+       const diagnosis = TrendDiagnosisService.generate(
+         data.trend.termo, 
+         data.trend.contexto || "",
+         validation.semanticScore, 
+         ctx, 
+         sources, 
+         coverage
+       );
+       
+       // Explainability injection
+       if (matchedTerms.length > 0) {
+         diagnosis.reason = `Detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que conectam este sinal ao seu nicho (${ctx.niche}).`;
+       } else if (isDeepExtract) {
+         diagnosis.reason = "Diagnóstico profundo extraído via IA da URL fornecida.";
+       }
 
       ranked.push({
         termo: data.trend.termo,
@@ -202,97 +216,6 @@ export class TrendCaptureEngine {
        .slice(0, 32); // Slightly more signals for richer feeds
   }
 
-  private generateDiagnosis(
-    termo: string, 
-    matchScore: number, 
-    ctx: GenerationContext, 
-    sources?: string[],
-    coverage?: CoverageReport
-  ): {
-    problem: string;
-    impact: string;
-    impactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional";
-    solution: string;
-    reason: string;
-    action: string;
-    actionPath: string;
-    urgencyScore: number;
-  } {
-    const t = termo.toLowerCase();
-    const niche = ctx.niche;
-    const offer = ctx.core_offer;
-    const isProfileStrong = ctx.is_adapted;
-    
-    let currentProblem = "Oportunidade de mercado detectada com base em tendências externas.";
-    let currentImpact = "Aumento no volume de discussões e buscas por temas ligados ao seu nicho.";
-    let currentImpactLevel: "operacional" | "estrategico" | "financeiro" | "reputacional" = "operacional";
-    let currentSolution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
-    let currentReason = "Sinal identificado via inteligência de monitoramento multicanal.";
-    let currentAction = "Explorar sinal";
-    let currentActionPath = "/acelera-ia";
-    let currentUrgencyScore = 30;
-
-    if (sources?.includes("youtube")) currentReason = "Este tema está gerando alta tração em vídeo no YouTube agora.";
-    if (sources?.includes("reddit")) currentReason = "Discussões reais de consumidores detectadas no Reddit sobre este tópico.";
-    if (sources?.includes("wikimedia")) currentReason = "Curiosidade pública crescente detectada via tráfego na Wikipedia.";
-    if (sources?.includes("stack_exchange")) currentReason = "Dúvidas técnicas recorrentes sobre este assunto na Stack Exchange.";
-
-    if (matchScore > 50) {
-      currentReason = isProfileStrong 
-        ? `Este sinal tem forte aderência ao seu nicho (${niche}) e ao que você oferece (${offer}).`
-        : `Sinal identificado como relevante para seu nicho de ${niche}, mas a precisão total depende da confirmação da sua oferta.`;
-      currentUrgencyScore = isProfileStrong ? 65 : 50;
-    }
-
-    if (t.includes("lei") || t.includes("regr") || t.includes("norma")) {
-      currentProblem = `Mudança regulatória ou legislativa impactando diretamente o setor de ${niche}.`;
-      currentImpact = `Novas regras podem exigir adaptação imediata da sua oferta de ${offer}.`;
-      currentImpactLevel = "estrategico";
-      currentSolution = "Lançar conteúdo de 'Alerta de Mudança' para educar sua audiência sobre os novos requisitos.";
-      currentAction = "Gerar Alerta";
-      currentActionPath = "/acelera-ia/gerar?template=alerta-regulatorio";
-      currentUrgencyScore = 85;
-    } else if (t.includes("crise") || t.includes("queda") || t.includes("perda")) {
-      currentProblem = `Sinal de instabilidade detectado no mercado de ${niche}.`;
-      currentImpact = `Aumento da percepção de risco por parte do seu público-alvo.`;
-      currentImpactLevel = "financeiro";
-      currentSolution = `Posicionar a ${offer} como o porto seguro ou solução definitiva contra esta instabilidade.`;
-      currentAction = "Criar Campanha de Proteção";
-      currentActionPath = "/acelera-ia/gerar?template=protecao";
-      currentUrgencyScore = 90;
-    } else if (t.includes("novidad") || t.includes("tendencia") || t.includes("oportunidad")) {
-      currentProblem = `Nova oportunidade de escalonamento identificada para ${niche}.`;
-      currentImpact = `Momento ideal para apresentar a ${offer} como solução inovadora.`;
-      currentImpactLevel = "estrategico";
-      currentSolution = "Publicar uma série de 'Tendências do Setor' para atrair novos leads qualificados.";
-      currentAction = "Explorar Oportunidade";
-      currentActionPath = "/acelera-ia/gerar?template=oportunidade";
-      currentUrgencyScore = 75;
-    }
-
-    if (!isProfileStrong) {
-      currentProblem = "[Genérico] " + currentProblem;
-      currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
-      currentAction = "Confirmar Perfil";
-      currentActionPath = "/perfil";
-    }
-
-    if (coverage && coverage.status === "weak") {
-      currentReason += " (Contexto semântico reduzido para este nicho)";
-      currentUrgencyScore = Math.max(10, currentUrgencyScore - 15);
-    }
-
-    return {
-      problem: currentProblem,
-      impact: currentImpact,
-      impactLevel: currentImpactLevel,
-      solution: currentSolution,
-      reason: currentReason,
-      action: currentAction,
-      actionPath: currentActionPath,
-      urgencyScore: currentUrgencyScore
-    };
-  }
 }
 
 export const trendCaptureEngine = new TrendCaptureEngine();
