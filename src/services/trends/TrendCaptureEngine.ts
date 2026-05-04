@@ -91,7 +91,11 @@ export class TrendCaptureEngine {
     return map;
   }
 
-   public async getRankedTrends(profile: ContentProfile | undefined, executionId?: string): Promise<RankedTrend[]> {
+    public async getRankedTrends(
+      profile: ContentProfile | undefined, 
+      executionId?: string,
+      providedRawTrends?: RawTrend[]
+    ): Promise<RankedTrend[]> {
     const ctx = buildGenerationContext(profile);
     const coverage = SemanticGovernance.calculateCoverage(ctx);
 
@@ -104,13 +108,19 @@ export class TrendCaptureEngine {
     
     const recentFingerprints = new Set(recentLogs?.map(l => l.fingerprint) || []);
 
-    const [news, social, gtrends, external] = await Promise.all([
-      this.fetchNews(ctx.keywords),
-      this.fetchSocialSignals(),
-      this.fetchGoogleTrends(),
-      profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
-    ]);
-    const allTrends = [...news, ...social, ...gtrends, ...external];
+    let allTrends: RawTrend[] = [];
+    
+    if (providedRawTrends && providedRawTrends.length > 0) {
+      allTrends = providedRawTrends;
+    } else {
+      const [news, social, gtrends, external] = await Promise.all([
+        this.fetchNews(ctx.keywords),
+        this.fetchSocialSignals(),
+        this.fetchGoogleTrends(),
+        profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
+      ]);
+      allTrends = [...news, ...social, ...gtrends, ...external];
+    }
     
     const unique = this.deduplicate(allTrends);
     const ranked: ValidatedRankedTrend[] = [];
