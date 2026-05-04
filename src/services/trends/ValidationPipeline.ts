@@ -44,6 +44,14 @@ export class ValidationPipeline {
     return matrix[len1][len2];
   }
 
+  private static CATEGORY_BLOCKS: Record<string, string[]> = {
+    marketing: ["serasa", "spc", "score de credito", "nome limpo", "divida", "negativado", "habeas corpus", "liminar", "peticao"],
+    juridico: ["curso de reels", "dancinha", "engajamento rapido", "seo para iniciantes", "ganhar seguidores"],
+    saude: ["marketing digital", "fique rico", "ganhar dinheiro", "criptomoedas", "day trade"],
+    financas: ["dancinha", "estetica facial", "harmonizacao", "maquiagem"],
+    imobiliario: ["limpar nome", "score baixo", "serasa"],
+  };
+
    public static normalize(text: string): string {
      return text
        .toLowerCase()
@@ -72,17 +80,20 @@ export class ValidationPipeline {
      const reasons: string[] = [];
  
      // 0. EXPLICIT BLOCKLIST PROTECTION - Enhanced Anti-Contamination
-     const globalExcluded = [
-       "serasa", "spc", "score de credito", "nome limpo", 
-       "recuperacao de credito", "renegociacao de divida", "quitacao de divida",
-       "reabilitacao de credito", "sisbajud", "malha fina", "penhora", 
-       "bloqueio judicial", "execucao fiscal", "holding familiar", "direito bancario",
-       "limpar nome", "score baixo", "divida bancaria", "negativado"
-     ];
-     const userExclusions = (ctx.excluded_keywords || []).map(k => this.normalize(k));
-     const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
-     
-     const isBlocked = allExclusions.some(term => normalizedText.includes(term));
+      const globalExcluded = [
+        "bet365", "blaze", "cassino", "tigrinho", "foguetinho", "golpe", "fraude",
+        "fake news", "noticia falsa", "piramide financeira"
+      ];
+      
+      const categoryBlocks = this.CATEGORY_BLOCKS[ctx.niche_category || ""] || [];
+      const userExclusions = (ctx.excluded_keywords || []).map(k => this.normalize(k));
+      const allExclusions = Array.from(new Set([...globalExcluded, ...categoryBlocks, ...userExclusions]));
+      
+      const isBlocked = allExclusions.some(term => {
+        const normTerm = this.normalize(term);
+        return normalizedText.includes(normTerm);
+      });
+
      if (isBlocked) {
        return {
          isValid: false,
