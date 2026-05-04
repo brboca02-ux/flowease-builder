@@ -188,8 +188,12 @@ export function ProfileCompletionCall() {
                 Oferta Principal
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className={cn("size-2 rounded-full", contentProfile.communication_tone ? "bg-emerald-500" : "bg-muted")} />
-                Tom de Comunicação
+                <div className={cn("size-2 rounded-full", contentProfile.voice_tone ? "bg-emerald-500" : "bg-muted")} />
+                Tom de Voz
+              </div>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className={cn("size-2 rounded-full", (contentProfile.services_list?.length || 0) > 0 ? "bg-emerald-500" : "bg-muted")} />
+                Tópicos de Serviço
               </div>
             </div>
           </div>
