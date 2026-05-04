@@ -2312,9 +2312,12 @@ export type Database = {
           company_name: string | null
           competitor_terms: string[] | null
           confirmed_fields: string[] | null
+          content_angles: string[] | null
           core_offer: string | null
           created_at: string
+          cta_suggestions: string[] | null
           custom_sources: string[] | null
+          diagnostic_queries: string[] | null
           excluded_keywords: string[] | null
           field_suggestions: Json | null
           fields_metadata: Json | null
@@ -2334,6 +2337,7 @@ export type Database = {
           profile_completeness: number | null
           profile_source: string | null
           profile_status: string | null
+          service_topics: string[] | null
           services_list: string[] | null
           short_description: string | null
           signature_phrases: string[] | null
@@ -2343,6 +2347,8 @@ export type Database = {
           site_url: string | null
           suggested_cta: string | null
           target_audience: string | null
+          template_topics: string[] | null
+          trend_queries: string[] | null
           updated_at: string
           user_id: string
           voice_tone: string | null
@@ -2354,9 +2360,12 @@ export type Database = {
           company_name?: string | null
           competitor_terms?: string[] | null
           confirmed_fields?: string[] | null
+          content_angles?: string[] | null
           core_offer?: string | null
           created_at?: string
+          cta_suggestions?: string[] | null
           custom_sources?: string[] | null
+          diagnostic_queries?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
@@ -2376,6 +2385,7 @@ export type Database = {
           profile_completeness?: number | null
           profile_source?: string | null
           profile_status?: string | null
+          service_topics?: string[] | null
           services_list?: string[] | null
           short_description?: string | null
           signature_phrases?: string[] | null
@@ -2385,6 +2395,8 @@ export type Database = {
           site_url?: string | null
           suggested_cta?: string | null
           target_audience?: string | null
+          template_topics?: string[] | null
+          trend_queries?: string[] | null
           updated_at?: string
           user_id: string
           voice_tone?: string | null
@@ -2396,9 +2408,12 @@ export type Database = {
           company_name?: string | null
           competitor_terms?: string[] | null
           confirmed_fields?: string[] | null
+          content_angles?: string[] | null
           core_offer?: string | null
           created_at?: string
+          cta_suggestions?: string[] | null
           custom_sources?: string[] | null
+          diagnostic_queries?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
@@ -2418,6 +2433,7 @@ export type Database = {
           profile_completeness?: number | null
           profile_source?: string | null
           profile_status?: string | null
+          service_topics?: string[] | null
           services_list?: string[] | null
           short_description?: string | null
           signature_phrases?: string[] | null
@@ -2427,6 +2443,8 @@ export type Database = {
           site_url?: string | null
           suggested_cta?: string | null
           target_audience?: string | null
+          template_topics?: string[] | null
+          trend_queries?: string[] | null
           updated_at?: string
           user_id?: string
           voice_tone?: string | null
