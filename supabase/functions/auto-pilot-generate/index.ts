@@ -1,8 +1,9 @@
-// Edge function: auto-pilot-generate
-// Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
-// Foco em DSV Soluções.
-
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+ // Edge function: auto-pilot-generate
+ // Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
+ // Gera posts contextualizados via GenerationContext.
+ 
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
+ import { buildGenerationContext } from "../_shared/generation-context.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +47,7 @@ interface GeneratedPost {
 
 type ContentCategory = GeneratedPost["content_category"];
 
-const FIXED_HASHTAGS: string[] = ["RecuperacaoDeCredito", "DSVSolucoes"];
+ const FIXED_HASHTAGS: string[] = [];
 
 const BATCH_TOOL = {
   type: "function",
@@ -108,46 +109,46 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
   return result;
 }
 
-function buildLocalFallbackPosts(params: {
-  slots: { day_offset: number; time_slot: string }[];
-  categories: ContentCategory[];
-  niche: string;
-  audience: string;
-  themeAnchor: string;
-}): GeneratedPost[] {
-  const theme = params.themeAnchor?.trim() || params.niche;
-  const templates: Record<ContentCategory, (i: number) => Omit<GeneratedPost, "day_offset" | "time_slot" | "content_category">> = {
-    educational: (i) => ({
-      title: ["Como começar a limpar seu nome", "Organize sua recuperação de crédito", "O primeiro passo para negociar dívidas"][i % 3],
-      caption: `Muita gente adia a recuperação de crédito porque acredita que precisa resolver tudo de uma vez. Na prática, o primeiro passo é entender quais dívidas estão ativas, separar prioridades e buscar uma negociação segura.\n\nPara ${params.audience}, isso significa sair do improviso e seguir um plano claro: confirmar valores, avaliar condições e evitar promessas sem registro.\n\nTema da semana: ${theme}.`,
-      hashtags: ["EducacaoFinanceira", "NomeLimpo", "NegociacaoDeDividas"],
-    }),
-    engagement: (i) => ({
-      title: ["Qual sua maior dúvida sobre nome limpo?", "Você sabe por onde começar?", "Mito ou verdade sobre dívidas"][i % 3],
-      caption: `Quando o assunto é recuperação de crédito, a maior dificuldade costuma ser saber em quem confiar e qual passo tomar primeiro.\n\nConta aqui: hoje sua maior dúvida é entender a dívida, negociar com segurança ou voltar a ter crédito?\n\nA resposta ajuda a criar um caminho mais simples para quem quer reorganizar a vida financeira.`,
-      hashtags: ["VidaFinanceira", "Credito", "Dividas"],
-    }),
-    inspirational: (i) => ({
-      title: ["Recomeçar também é estratégia", "Nome limpo começa com decisão", "Um passo por vez"][i % 3],
-      caption: `Ter restrição no nome não define a sua história. O que muda o cenário é transformar preocupação em ação: buscar informação, negociar com orientação e acompanhar cada etapa com atenção.\n\nO recomeço financeiro costuma acontecer aos poucos, mas cada passo certo reduz a ansiedade e aumenta o controle sobre o futuro.\n\nTema da semana: ${theme}.`,
-      hashtags: ["Recomeco", "SaudeFinanceira", "Superacao"],
-    }),
-    sales: (i) => ({
-      title: ["Quer ajuda para limpar seu nome?", "Negocie com mais segurança", "Recupere seu crédito com orientação"][i % 3],
-      caption: `Se você quer entender suas opções para regularizar o nome, o caminho começa com uma análise cuidadosa do seu caso.\n\nA DSV Soluções orienta pessoas que buscam recuperação de crédito com clareza, segurança e acompanhamento. Chame no WhatsApp ou envie uma mensagem no Direct para saber o próximo passo.`,
-      hashtags: ["Atendimento", "ConsultoriaFinanceira", "CreditoRecuperado"],
-    }),
-  };
+ function buildLocalFallbackPosts(params: {
+   slots: { day_offset: number; time_slot: string }[];
+   categories: ContentCategory[];
+   ctx: any;
+   themeAnchor: string;
+ }): GeneratedPost[] {
+   const { ctx, themeAnchor } = params;
+   const theme = themeAnchor?.trim() || ctx.niche;
+   const templates: Record<ContentCategory, (i: number) => Omit<GeneratedPost, "day_offset" | "time_slot" | "content_category">> = {
+     educational: (i) => ({
+       title: [`Dica ${i + 1} sobre ${ctx.niche}`, `Como melhorar em ${ctx.niche}`, `O que você precisa saber sobre ${ctx.niche}`][i % 3],
+       caption: `Muitas pessoas buscam evoluir em ${ctx.niche} mas não sabem por onde começar. O segredo está em focar em ${ctx.core_offer} e entender as necessidades de ${ctx.target_audience}.\n\nPara ter resultados reais, é preciso consistência e a estratégia certa.\n\nTema da semana: ${theme}.`,
+       hashtags: ["DicaDoDia", "Estrategia", "Sucesso"],
+     }),
+     engagement: (i) => ({
+       title: [`Qual sua dúvida sobre ${ctx.niche}?`, `Você já pensou nisso?`, `Pergunta do dia`][i % 3],
+       caption: `No mundo de ${ctx.niche}, qual é o seu maior desafio hoje? Queremos saber como ${ctx.core_offer} pode te ajudar a chegar mais longe.\n\nDeixe seu comentário abaixo!`,
+       hashtags: ["Interacao", "Duvidas", "Comunidade"],
+     }),
+     inspirational: (i) => ({
+       title: ["A jornada importa", "Decisão é o primeiro passo", "Evolução constante"][i % 3],
+       caption: `O sucesso em ${ctx.niche} não acontece da noite para o dia. É uma construção baseada em ${ctx.communication_tone}. Cada pequeno passo conta na sua trajetória rumo ao que você deseja conquistar.\n\nTema da semana: ${theme}.`,
+       hashtags: ["Inspiracao", "Foco", "Resultados"],
+     }),
+     sales: (i) => ({
+       title: [`Conheça ${ctx.core_offer}`, `Sua chance de mudar`, `A solução para ${ctx.target_audience}`][i % 3],
+       caption: `Se você busca ${ctx.core_offer}, temos a solução ideal para você. Nossa equipe está pronta para te atender com foco total em ${ctx.niche}.\n\n${ctx.primary_cta}`,
+       hashtags: ["Oferta", "Solucao", "Oportunidade"],
+     }),
+   };
 
-  return params.slots.map((slot, index) => {
-    const content_category = params.categories[index] ?? "educational";
-    return {
-      ...slot,
-      content_category,
-      ...templates[content_category](index),
-    };
-  });
-}
+   return params.slots.map((slot, index) => {
+     const content_category = params.categories[index] ?? "educational";
+     return {
+       ...slot,
+       content_category,
+       ...templates[content_category](index),
+     };
+   });
+ }
 
 async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
   const body: Record<string, unknown> = {
