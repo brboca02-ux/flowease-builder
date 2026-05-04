@@ -301,19 +301,12 @@ export interface RankedTrend {
         currentUrgencyScore = 75;
       }
  
-        if (!isProfileStrong) {
-          if (profile?.is_adapted === false) {
-            currentProblem = "[Genérico] " + currentProblem;
-            currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
-            currentAction = "Confirmar Perfil";
-            currentActionPath = "/perfil";
-          } else if (!isOfferConfirmed) {
-            currentProblem = "[Precisão Parcial] " + currentProblem;
-            currentReason = "Sinal relevante para o nicho, mas sua oferta principal ainda não foi confirmada.";
-            currentAction = "Refinar Oferta";
-            currentActionPath = "/perfil";
-          }
-        }
+         if (!isProfileStrong) {
+           currentProblem = "[Genérico] " + currentProblem;
+           currentReason = "Atenção: Confirme seu perfil para receber diagnósticos 100% personalizados.";
+           currentAction = "Confirmar Perfil";
+           currentActionPath = "/perfil";
+         }
  
        if (coverage && coverage.status === "weak") {
          currentReason += " (Contexto semântico reduzido para este nicho)";

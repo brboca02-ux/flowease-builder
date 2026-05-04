@@ -45,44 +45,21 @@
     expect(topTermsA[0]).not.toBe(topTermsB[0]);
   });
 
-  it('should show missing coverage for unknown niches', async () => {
-    const unknownProfile: ContentProfile = {
-      user_id: 'user_c',
-      niche: 'culinaria vegana',
-      is_adapted: true,
-      confirmed_fields: ['niche'],
-      updated_at: new Date().toISOString()
-    } as any;
-
-    const results = await engine.getRankedTrends(unknownProfile);
-    
-    // Even if empty, the logic for coverage status should be tested
-    const { SemanticGovernance } = await import('../SemanticGovernance');
-    const coverage = SemanticGovernance.calculateCoverage('culinaria vegana');
-    expect(coverage.status).toBe('missing');
-  });
-
-  it('should show strong coverage for known niches', async () => {
-    const knownProfile: ContentProfile = {
-      user_id: 'user_d',
-      niche: 'tributario',
-      is_adapted: true,
-      confirmed_fields: ['niche'],
-      updated_at: new Date().toISOString()
-    } as any;
-
-    const results = await engine.getRankedTrends(knownProfile);
-    
-    // If empty, test coverage directly
-    if (results.length > 0) {
-      expect(results[0].semanticCoverage?.status).toBe('strong');
-      expect(results[0].contextReliability).toBe('high');
-    } else {
-      const { SemanticGovernance } = await import('../SemanticGovernance');
-      const coverage = SemanticGovernance.calculateCoverage('tributario');
-      expect(coverage.status).toBe('strong');
-    }
-  });
+   it('should show missing coverage for incomplete profile', async () => {
+     const { SemanticGovernance } = await import('../SemanticGovernance');
+     const { buildGenerationContext } = await import('@/lib/generation-context');
+     const ctx = buildGenerationContext({ niche: '', is_adapted: false });
+     const coverage = SemanticGovernance.calculateCoverage(ctx);
+     expect(coverage.status).toBe('missing');
+   });
+ 
+   it('should show strong coverage for adapted profile', async () => {
+     const { SemanticGovernance } = await import('../SemanticGovernance');
+     const { buildGenerationContext } = await import('@/lib/generation-context');
+     const ctx = buildGenerationContext({ niche: 'marketing', is_adapted: true });
+     const coverage = SemanticGovernance.calculateCoverage(ctx);
+     expect(coverage.status).toBe('strong');
+   });
 
   it('should detect when results are identical for the same profile', async () => {
      const results1 = await engine.getRankedTrends(profileA);

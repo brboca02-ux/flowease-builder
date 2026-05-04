@@ -198,19 +198,12 @@ export interface ViralAnalysis {
        currentUrgencyScore = 75;
      }
  
-        if (!isProfileStrong) {
-          if (profile?.is_adapted === false) {
-            currentProblem = "[Genérico] " + currentProblem;
-            currentReason = "Dica: Confirme seu nicho no perfil para tornar este diagnóstico mais cirúrgico.";
-            currentAction = "Ajustar Perfil";
-            currentActionPath = "/perfil";
-          } else if (!isOfferConfirmed) {
-            currentProblem = "[Alerta de Mercado] " + currentProblem;
-            currentReason = "Match por nicho detectado. Confirme sua oferta principal para ação personalizada.";
-            currentAction = "Confirmar Oferta";
-            currentActionPath = "/perfil";
-          }
-        }
+         if (!isProfileStrong) {
+           currentProblem = "[Genérico] " + currentProblem;
+           currentReason = "Dica: Confirme seu perfil para tornar este diagnóstico mais cirúrgico.";
+           currentAction = "Ajustar Perfil";
+           currentActionPath = "/perfil";
+         }
  
        if (coverage && coverage.status === "weak") {
          currentReason += " (Cobertura semântica baixa para este nicho)";
