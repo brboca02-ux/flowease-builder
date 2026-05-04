@@ -555,7 +555,7 @@ function GeneralSettingsSection() {
 
    useEffect(() => {
      if (contentProfile) {
-        setCompanyName(contentProfile.company_name ?? contentProfile.profile?.full_name ?? "");
+        setCompanyName(contentProfile.company_name ?? "");
         setCoreOffer(contentProfile.core_offer ?? "");
         if (contentProfile.core_offer && !OPTIONS.offer.includes(contentProfile.core_offer)) {
           setCoreOffer("Outro");
@@ -652,7 +652,6 @@ function GeneralSettingsSection() {
           communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
           target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
           site_url: normalizedSiteUrl,
-          brand_palette: brandPalette.primary ? brandPalette : null,
           brand_palette: brandPalette.primary ? brandPalette : null,
           signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
           forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
