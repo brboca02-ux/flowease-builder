@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
  import { useContentProfile } from "@/lib/agenda-api";
  import { useAuth } from "@/lib/auth";
-import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+ import { calculateCompleteness, isUserFullyValidated } from "@/lib/profile-utils";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, X, Sparkles, ArrowRight } from "lucide-react";
@@ -25,35 +25,33 @@ export function ProfileCompletionCall() {
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
-  useEffect(() => {
-    if (isLoading || !contentProfile) return;
-
-    const { completeness, pendingFields, isAdapted } = calculateCompleteness(contentProfile);
-    
-    // Banner and modal are shown only if profile is not adapted (meaning missing critical confirmations)
-    // or if the completeness score is very low.
-    const needsAttention = !isAdapted || completeness < 50;
-
-    if (!needsAttention) {
-      setShowBanner(false);
-      setShowModal(false);
-      return;
-    }
-
-    // Check cooldowns
-    const now = Date.now();
-    const lastBannerDismiss = Number(localStorage.getItem("profile_banner_dismissed_at") || 0);
-    const lastModalDismiss = Number(localStorage.getItem("profile_modal_dismissed_at") || 0);
-
-    if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
-      setShowBanner(true);
-    }
-
-    // Modal is more restrictive: only if very incomplete (< 40) or after some time
-    if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
-      setShowModal(true);
-    }
-  }, [contentProfile, isLoading]);
+   useEffect(() => {
+     if (isLoading || !contentProfile) return;
+ 
+     // UNIFIED LOGIC: Use isUserFullyValidated as the single source of truth
+     const isFullyValidated = isUserFullyValidated(contentProfile);
+     const { completeness } = calculateCompleteness(contentProfile);
+     
+     if (isFullyValidated) {
+       setShowBanner(false);
+       setShowModal(false);
+       return;
+     }
+ 
+     // Check cooldowns
+     const now = Date.now();
+     const lastBannerDismiss = Number(localStorage.getItem("profile_banner_dismissed_at") || 0);
+     const lastModalDismiss = Number(localStorage.getItem("profile_modal_dismissed_at") || 0);
+ 
+     if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
+       setShowBanner(true);
+     }
+ 
+     // Modal is more restrictive: only if very incomplete (< 40) or after some time
+     if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
+       setShowModal(true);
+     }
+   }, [contentProfile, isLoading]);
 
   const dismissBanner = () => {
     localStorage.setItem("profile_banner_dismissed_at", Date.now().toString());
