@@ -115,7 +115,14 @@ export function buildGenerationContext(
    };
  
    if (!profile) {
-     return { ...baseContext, ...FALLBACK, is_adapted: false };
+     return { 
+       ...baseContext, 
+       ...FALLBACK, 
+       is_adapted: false,
+       prompt_version: CURRENT_VERSIONS.prompt,
+       template_version: CURRENT_VERSIONS.template,
+       context_version: CURRENT_VERSIONS.context
+     };
    }
  
    return {
