@@ -111,7 +111,7 @@ export function PainInjectionBar({
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0A1F44] dark:text-[#C9A227]">
           <Flame className="size-3 text-rose-600" />
-          {compact ? "DSV Pain Injection" : "Refinar para conversão (DSV Pain Injection)"}
+           {compact ? "Impacto de Conversão" : "Refinar para conversão (Impacto de Conversão)"}
         </p>
         {heuristic && (
           <span
@@ -182,9 +182,9 @@ export function PainInjectionBar({
                 onClick={() => applyHeadline(h)}
                 className="w-full rounded-md border border-border bg-muted/30 p-2 text-left text-xs hover:border-[#C9A227] hover:bg-[#C9A227]/10"
               >
-                <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded-full bg-[#C9A227] text-[10px] font-bold text-[#0A1F44]">
-                  {i + 1}
-                </span>
+               <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                 {i + 1}
+               </span>
                 {h}
               </button>
             ))}

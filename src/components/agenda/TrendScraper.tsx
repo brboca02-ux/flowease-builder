@@ -30,12 +30,13 @@ import {
   useScrapeTrend,
   useDeterministicScrape,
   useRegenerateDraft,
-  useGenerateTitleDraft,
-  type DsvEmotion,
-  type DsvInsight,
-  type GenerationInfo,
-  type TitleStyle,
-} from "@/lib/agenda-api";
+   useGenerateTitleDraft,
+   useGenerationContext,
+   type DsvEmotion,
+   type DsvInsight,
+   type GenerationInfo,
+   type TitleStyle,
+ } from "@/lib/agenda-api";
 import { TrendScraperProgress } from "./TrendScraperProgress";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { TitleDraftModal, type TitleDraftCacheEntry } from "./TitleDraftModal";
@@ -103,9 +104,10 @@ export function TrendScraper() {
   const [keywordsAlvo, setKeywordsAlvo] = useState<string[]>([]);
 
   const { scrape: deterministicScrape, loading: deterministicLoading, data: deterministicData, error: deterministicError, reset: resetDeterministic } = useDeterministicScrape();
-  const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
-  const regen = useRegenerateDraft();
-  const titleDraftMut = useGenerateTitleDraft();
+   const ctx = useGenerationContext();
+   const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
+   const regen = useRegenerateDraft();
+   const titleDraftMut = useGenerateTitleDraft();
 
   // Cache local de rascunhos por (titulo + estilo) — chave: `${titulo}::${estilo}`
   const draftCacheRef = useRef<Map<string, TitleDraftCacheEntry>>(new Map());
@@ -283,18 +285,18 @@ export function TrendScraper() {
     toast.success("Rascunho copiado!");
   }
 
-  function applyInsightAsHook(ins: DsvInsight) {
-    const block = [
-      `🚨 ${ins.fato}`,
-      "",
-      `👉 ${ins.por_que_dsv_antes}`,
-      "",
-      "Procure a DSV ANTES de fechar acordo direto com o banco.",
-      "Limpeza de nome, renegociação real, score em recuperação. #DSVSolucoes",
-    ].join("\n");
-    updateGeneration({ rascunho_post: block });
-    toast.success("Insight aplicado como hook do post");
-  }
+   function applyInsightAsHook(ins: DsvInsight) {
+     const block = [
+       `🚨 ${ins.fato}`,
+       "",
+       `👉 ${ins.por_que_dsv_antes}`,
+       "",
+       `Conte com a ${ctx.company_name} para elevar sua estratégia de conteúdo.`,
+       `Foco especializado no nicho de ${ctx.niche}.`,
+     ].join("\n");
+     updateGeneration({ rascunho_post: block });
+     toast.success("Insight aplicado como hook do post");
+   }
 
   return (
     <div className="space-y-4">

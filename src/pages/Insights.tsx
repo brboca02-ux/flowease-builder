@@ -149,7 +149,7 @@
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold uppercase text-muted-foreground">Score Mínimo</label>
+                <label className="text-[10px] font-bold uppercase text-muted-foreground">Relevância Mínima</label>
                 <Input 
                   type="number" 
                   value={filters.minScore} 
@@ -181,7 +181,7 @@
                  <Card key={idx} className="group relative overflow-hidden p-4 transition-all hover:border-primary/50">
                    <div className="flex flex-col gap-2">
                      <div className="flex items-center justify-between">
-                       <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score} pts</Badge>
+                       <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score}%</Badge>
                        <div className="flex gap-1">
                           {item.fontes.map((f: string) => (
                            f === "trends" ? <Globe key={f} className="size-3 text-blue-500" /> :

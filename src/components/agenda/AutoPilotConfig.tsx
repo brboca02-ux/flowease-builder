@@ -127,9 +127,9 @@ export function AutoPilotConfig() {
     <Card className="space-y-5 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            <Bot className="size-4" /> Piloto Automático DSV
-          </h3>
+           <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+             <Bot className="size-4" /> Piloto Automático
+           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             A IA cria posts da semana toda baseado nas suas regras.
           </p>
@@ -226,8 +226,8 @@ export function AutoPilotConfig() {
       {/* Theme anchor */}
       <div className="space-y-1.5">
         <Label htmlFor="theme" className="text-xs">Tema fio condutor (opcional)</Label>
-        <Textarea id="theme" rows={2} value={theme} onChange={(e) => setTheme(e.target.value)}
-          placeholder="Ex.: Black Friday DSV — descontos em limpeza de nome" />
+         <Textarea id="theme" rows={2} value={theme} onChange={(e) => setTheme(e.target.value)}
+           placeholder="Ex.: Campanha de Lançamento — foco em autoridade e provas sociais" />
       </div>
 
       {/* Require approval */}

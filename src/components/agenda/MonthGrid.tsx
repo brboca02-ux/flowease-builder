@@ -35,8 +35,8 @@ import { STATUS_META } from "./StatusChip";
 import { Plus, AlertTriangle, ImageOff, Minus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
-/** Slots de Ouro DSV — horários estratégicos de alta conversão (HH:MM). */
-const GOLDEN_SLOTS = ["08:00", "12:15", "18:30"] as const;
+ /** Horários Estratégicos — horários de alta conversão (HH:MM). */
+ const GOLDEN_SLOTS = ["08:00", "12:15", "18:30"] as const;
 /** Janela de magnetismo: se HH:MM estiver a ≤ N min de um Golden Slot, "snap" para ele. */
 const GOLDEN_MAGNET_MINUTES = 12;
 /** Intervalo mínimo entre dois posts no mesmo dia para evitar canibalização (min). */
@@ -88,7 +88,7 @@ function statusColor(status: PostStatus): string {
     case "publishing":
     case "sent_to_buffer":
     case "awaiting_confirmation":
-      return "#3b82f6"; // azul DSV
+       return "#3b82f6"; // azul agendado
     case "posted":
       return "#10b981"; // verde
     case "error":
@@ -267,11 +267,11 @@ export function MonthGrid({
       setRecentlyMovedId(post.id);
       window.setTimeout(() => setRecentlyMovedId((cur) => (cur === post.id ? null : cur)), 800);
 
-      if (snapped) {
-        toast.success(`✨ Snap em Slot de Ouro — ${hm}`, {
-          description: `Movido para ${targetYmd}. Horário estratégico de alta conversão.`,
-        });
-      } else {
+       if (snapped) {
+         toast.success(`✨ Snap em Horário Estratégico — ${hm}`, {
+           description: `Movido para ${targetYmd}. Horário de alta conversão.`,
+         });
+       } else {
         toast.success(`Movido para ${targetYmd} às ${hm}`, {
           description: "Banco de dados e Vigia sincronizados.",
         });
@@ -425,13 +425,13 @@ export function MonthGrid({
           <span className="size-2 rounded-full" style={{ background: "#ef4444" }} />
           Erro
         </span>
-        <span
-          className="flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-gradient-to-r from-amber-400/10 to-transparent px-2 py-0.5 text-[10px] font-semibold text-amber-700"
-          title="Slots de Ouro DSV — horários estratégicos com magnetismo no drag-and-drop"
-        >
-          <Sparkles className="size-3" />
-          Slots de Ouro: {GOLDEN_SLOTS.join(" • ")}
-        </span>
+         <span
+           className="flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-gradient-to-r from-amber-400/10 to-transparent px-2 py-0.5 text-[10px] font-semibold text-amber-700"
+           title="Horários Estratégicos — alta conversão com magnetismo no drag-and-drop"
+         >
+           <Sparkles className="size-3" />
+           Estratégicos: {GOLDEN_SLOTS.join(" • ")}
+         </span>
         <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
           Quota Auto-Pilot: {quota}/dia
         </span>

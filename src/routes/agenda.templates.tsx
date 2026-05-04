@@ -30,9 +30,9 @@ export const Route = createFileRoute("/agenda/templates")({
 function TemplatesPage() {
   return (
     <div className="h-full overflow-auto p-4">
-      <Tabs defaultValue="dsv" className="space-y-4">
+       <Tabs defaultValue="profile" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="dsv">
+           <TabsTrigger value="profile">
             <Sparkles className="mr-1 size-3.5" /> Modelos do seu perfil
           </TabsTrigger>
           <TabsTrigger value="custom">
@@ -40,8 +40,8 @@ function TemplatesPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="dsv">
-          <DSVTemplatesGrid />
+         <TabsContent value="profile">
+           <ProfileTemplatesGrid />
         </TabsContent>
 
         <TabsContent value="custom">
@@ -52,7 +52,7 @@ function TemplatesPage() {
   );
 }
 
-function DSVTemplatesGrid() {
+ function ProfileTemplatesGrid() {
   const create = useCreatePost();
   const { data: profile } = useContentProfile();
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
@@ -138,16 +138,16 @@ function DSVTemplatesGrid() {
         </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((t) => (
-            <DSVTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
-          ))}
+           {filtered.map((t) => (
+             <ProfileTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
+           ))}
         </div>
       )}
     </div>
   );
 }
 
-function DSVTemplateCard({ template: t, onUse, pending }: { template: DynamicTemplate; onUse: () => void; pending: boolean }) {
+ function ProfileTemplateCard({ template: t, onUse, pending }: { template: DynamicTemplate; onUse: () => void; pending: boolean }) {
   const meta = CATEGORY_META[t.category];
   return (
     <Card className="flex flex-col gap-3 p-4">

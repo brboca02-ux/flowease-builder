@@ -35,7 +35,7 @@ interface DefaultTag {
    { slug: "redes sociais", label: "Gestão de Redes", group: "Presença Digital" },
    { slug: "trafego pago", label: "Tráfego Pago", group: "Presença Digital" },
    { slug: "validação de nicho", label: "Validação de Nicho", group: "Mercado & Oportunidade" },
-   { slug: "TAM SAM SOM", label: "TAM / SAM / SOM", group: "Mercado & Oportunidade" },
+   { slug: "analise de mercado", label: "Análise de Mercado", group: "Mercado & Oportunidade" },
    { slug: "score de oportunidade", label: "Score de Oportunidade", group: "Mercado & Oportunidade" },
    { slug: "projecao de crescimento", label: "Projeção de Crescimento", group: "Mercado & Oportunidade" },
    { slug: "potencial de receita", label: "Potencial de Receita", group: "Mercado & Oportunidade" },
@@ -205,10 +205,10 @@ export function MonitoringTagsPanel({ value, onChange, disabled }: MonitoringTag
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-       Selecione os sinais e insights estratégicos que a IA deve priorizar. 
-       As tags guiam a análise de mercado e a geração de conteúdo para Infinda Digital.
-      </p>
+       <p className="text-xs text-muted-foreground">
+        Selecione os sinais e insights estratégicos que a IA deve priorizar. 
+        As tags guiam a análise de mercado e a geração de conteúdo do seu perfil.
+       </p>
 
       <div className="space-y-2.5">
         {(Object.keys(grouped) as Group[]).map((group) => (

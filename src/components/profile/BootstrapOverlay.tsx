@@ -98,16 +98,13 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                   </div>
                   
                   <div className="space-y-2">
-                    <h3 className="text-xl font-bold tracking-tight">Configurando seu Acesso</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      Estamos blindando seu ambiente e garantindo que seu perfil técnico esteja 100% pronto.
-                    </p>
+                     <h3 className="text-xl font-bold tracking-tight">Configurando sua Experiência</h3>
+                     <p className="text-sm text-muted-foreground leading-relaxed">
+                       Estamos preparando seu ambiente e garantindo que seu perfil estratégico esteja pronto.
+                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                    <Zap className="h-3 w-3" />
-                    Segurança Máxima Ativa
-                  </div>
+                   <div className="flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary" />
 
                   {showLongWaitMessage && (
                     <motion.p 
@@ -194,9 +191,7 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           
-          <p className="mt-6 text-center text-[10px] font-medium uppercase tracking-widest text-muted-foreground/50">
-            DSV Soluções · Ambiente Blindado v1.0
-          </p>
+           <p className="mt-6 text-center text-[10px] font-medium uppercase tracking-widest text-muted-foreground/50" />
         </motion.div>
       </motion.div>
     </AnimatePresence>

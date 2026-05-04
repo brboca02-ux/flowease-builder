@@ -39,13 +39,13 @@ type ScanStep = {
 };
 
 const SCAN_STEPS: ScanStep[] = [
-  { at: 0,  icon: ShieldCheck, label: "Acessando metadados públicos e OG tags…" },
-  { at: 8,  icon: ScanSearch,  label: "Lendo estrutura HTML e rotas internas…" },
-  { at: 18, icon: Radar,       label: "Processando classificação de nicho DSV…" },
-  { at: 26, icon: Sparkles,    label: "Finalizando perfil estratégico…" },
+   { at: 0,  icon: ShieldCheck, label: "Acessando metadados públicos e OG tags…" },
+   { at: 8,  icon: ScanSearch,  label: "Lendo estrutura HTML e rotas internas…" },
+   { at: 18, icon: Radar,       label: "Analisando contexto estratégico do nicho…" },
+   { at: 26, icon: Sparkles,    label: "Finalizando perfil do seu negócio…" },
 ];
 
-const SIGNATURE_AUTHORITY_PHRASE = "Pagamento antes do protocolo";
+ const SIGNATURE_AUTHORITY_PHRASE = "Autoridade confirmada";
 
 export function SiteImportDialog({ current, onApplied }: Props) {
   const [open, setOpen] = useState(false);
