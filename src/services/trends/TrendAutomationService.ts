@@ -101,7 +101,11 @@ export class TrendAutomationService {
     ]);
 
     // Rollback check: Se a automação global estiver desligada, aborta (a menos que seja manual/teste)
-    if (!settings.global_capture_active && !profile) {
+     const isGlobalActive = typeof settings.global_capture_active === 'boolean' 
+       ? settings.global_capture_active 
+       : (settings.global_capture_active === 'true' || settings.global_capture_active === true);
+ 
+     if (!isGlobalActive && !profile) {
       console.warn("[TrendAutomation] Global capture is disabled. Aborting.");
       return null;
     }
