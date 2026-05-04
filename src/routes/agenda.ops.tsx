@@ -1026,12 +1026,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-core_offer" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="offer" className="flex items-center gap-2">
-              Oferta Principal (O que você vende?)
-              {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="offer" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Oferta Central (Produto/Serviço)
+               {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="offer" 
               value={coreOffer} 
@@ -1059,12 +1059,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-primary_cta" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="cta" className="flex items-center gap-2">
-              CTA Primário (Ação desejada)
-              {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="cta" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Chamada para Ação (CTA)
+               {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="cta" 
               value={primaryCta} 
