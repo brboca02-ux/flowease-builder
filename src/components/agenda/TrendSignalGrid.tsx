@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
  import { toast } from "sonner";
 
  export function TrendSignalGrid() {
-   const { data: signals, isLoading, refetch, isRefetching } = useTrendingTermSignals();
+   const { data: signals, isLoading, refresh, isRefetching } = useTrendingTermSignals();
   const { data: profile, isFetching: isProfileFetching } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
@@ -33,31 +33,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
   const [page, setPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
  
-  const handleRefresh = async (isAutoRefresh = false) => {
-     try {
-       const result = await refetch();
-       
-       // Only proceed if the refetch was successful (React Query result)
-      if (result.status === 'success' || result.data) {
+   const handleRefresh = async (isAutoRefresh = false) => {
+      try {
+        // Using the unified refresh with force=true for manual calls
+        await refresh(!isAutoRefresh);
+        
         const now = new Date();
         setLastUpdated(now);
-        if (!isAutoRefresh) setLastExternalUpdate(now);
-
-         const currentDataStr = JSON.stringify(result.data || []);
-         const hasChanged = currentDataStr !== prevSignalsRef.current;
-         
-        if (!hasChanged && prevSignalsRef.current !== "" && !isAutoRefresh) {
-          toast.info("Atualização concluída. Nenhum novo sinal relevante foi encontrado para seu perfil.");
-        } else if (hasChanged) {
-          if (!isAutoRefresh) toast.success("Sinais atualizados com sucesso");
-           toast.success("Sinais atualizados com sucesso");
-           prevSignalsRef.current = currentDataStr;
-           setPage(1); // Reset pagination on real update
-         }
-       } else if (result.isError) {
-         throw result.error;
-       }
-     } catch (error) {
+        if (!isAutoRefresh) {
+          setLastExternalUpdate(now);
+          toast.success("Sinais atualizados com sucesso");
+        }
+        setPage(1);
+      } catch (error) {
        console.error("[TrendSignalGrid] Erro ao atualizar:", error);
        toast.error("Não foi possível atualizar os sinais agora. Verifique sua conexão e tente novamente.");
      }
