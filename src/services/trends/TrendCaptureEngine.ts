@@ -91,7 +91,7 @@ export class TrendCaptureEngine {
     return map;
   }
 
-  public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
+   public async getRankedTrends(profile: ContentProfile | undefined, executionId?: string): Promise<RankedTrend[]> {
     const ctx = buildGenerationContext(profile);
     const coverage = SemanticGovernance.calculateCoverage(ctx);
 
@@ -110,7 +110,7 @@ export class TrendCaptureEngine {
     unique.forEach((data) => {
       const validation = ValidationPipeline.validate(data.trend, ctx, ranked.map(r => r.termo));
       
-      auditPromises.push(TrendAuditService.logSignal(data.trend, validation, profile?.user_id));
+       auditPromises.push(TrendAuditService.logSignal(data.trend, validation, profile?.user_id, executionId));
 
       if (!validation.isValid) return;
 
