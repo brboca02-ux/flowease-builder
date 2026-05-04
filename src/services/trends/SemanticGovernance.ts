@@ -72,9 +72,10 @@ export interface SemanticTheme {
      
       // 1. Check user keywords and topics
      const allKws = Array.from(new Set([
-       ...ctx.keywords, 
+       ...ctx.keywords,
        ...ctx.monitored_keywords,
-       ...ctx.service_topics
+       ...ctx.service_topics,
+       ...this.extractServiceGroupKeywords(ctx.service_groups)
      ]));
      allKws.forEach(kw => {
        if (lowerText.includes(kw.toLowerCase())) {
@@ -86,8 +87,22 @@ export interface SemanticTheme {
      if (ctx.niche && lowerText.includes(ctx.niche.toLowerCase())) foundKeywords.push(ctx.niche);
      if (ctx.core_offer && lowerText.includes(ctx.core_offer.toLowerCase())) foundKeywords.push(ctx.core_offer);
      
-     return Array.from(new Set(foundKeywords));
-   }
+    return Array.from(new Set(foundKeywords));
+  }
+
+  private static extractServiceGroupKeywords(serviceGroups: any): string[] {
+    if (!serviceGroups || typeof serviceGroups !== 'object') return [];
+    const keywords: string[] = [];
+    Object.values(serviceGroups).forEach((group: any) => {
+      if (group && Array.isArray(group.keywords)) {
+        keywords.push(...group.keywords);
+      }
+      if (group && Array.isArray(group.template_topics)) {
+        keywords.push(...group.template_topics);
+      }
+    });
+    return keywords;
+  }
  
    public static getAllKeywords(): string[] {
      return Array.from(new Set(SEMANTIC_DICTIONARY.flatMap(t => t.keywords)));
