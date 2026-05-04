@@ -3,18 +3,20 @@ import { TrendCaptureEngine, RawTrend } from "./TrendCaptureEngine";
 import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 import { ContentProfile } from "@/lib/profile-utils";
 
-export interface ExecutionStats {
-  id: string;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'partial_failure';
-  startedAt: string;
-  endedAt?: string;
-  sourcesAttempted: string[];
-  signalsCaptured: number;
-  signalsBlocked: number;
-  signalsDeduplicated: number;
-  failures: Array<{ source: string; error: string; code?: string }>;
-  durationMs?: number;
-}
+ export interface ExecutionStats {
+   id: string;
+   status: 'pending' | 'running' | 'completed' | 'failed' | 'partial_failure';
+   startedAt: string;
+   endedAt?: string;
+   sourcesAttempted: string[];
+   signalsCaptured: number;
+   signalsBlocked: number;
+   signalsDeduplicated: number;
+   failures: Array<{ source: string; error: string; code?: string }>;
+   durationMs?: number;
+   qualityScore?: number;
+   quotaConsumed?: Record<string, number>;
+ }
 
 export interface SourceQuota {
   limit: number;
@@ -110,18 +112,20 @@ export class TrendAutomationService {
       return null;
     }
 
-    const runId = await this.createRun(Object.keys(quotas));
-    
-    const stats: ExecutionStats = {
-      id: runId,
-      status: 'running',
-      startedAt: new Date().toISOString(),
-      sourcesAttempted: Object.keys(quotas),
-      signalsCaptured: 0,
-      signalsBlocked: 0,
-      signalsDeduplicated: 0,
-      failures: []
-    };
+     const runId = await this.createRun(Object.keys(quotas));
+     const quotaConsumed: Record<string, number> = {};
+     
+     const stats: ExecutionStats = {
+       id: runId,
+       status: 'running',
+       startedAt: new Date().toISOString(),
+       sourcesAttempted: Object.keys(quotas),
+       signalsCaptured: 0,
+       signalsBlocked: 0,
+       signalsDeduplicated: 0,
+       failures: [],
+       quotaConsumed: {}
+     };
 
     try {
       const results: RawTrend[] = [];
@@ -134,9 +138,10 @@ export class TrendAutomationService {
       if (await this.checkQuota('google_news', googleNewsQuota)) {
         fetchPromises.push((async () => {
           try {
-            const news = await this.engine.fetchNews(keywords);
-            results.push(...news);
-            await this.consumeQuota('google_news', googleNewsQuota);
+             const news = await this.engine.fetchNews(keywords);
+             results.push(...news);
+             await this.consumeQuota('google_news', googleNewsQuota);
+             quotaConsumed['google_news'] = (quotaConsumed['google_news'] || 0) + 1;
           } catch (err: any) {
             stats.failures.push({ source: 'google_news', error: err.message });
           }
@@ -169,12 +174,15 @@ export class TrendAutomationService {
               }
             }
 
-            if (externalData.length > 0) {
-              results.push(...externalData);
-              for (const s of availableExternal) {
-                if (quotas[s]) await this.consumeQuota(s, quotas[s]);
-              }
-            }
+             if (externalData.length > 0) {
+               results.push(...externalData);
+               for (const s of availableExternal) {
+                 if (quotas[s]) {
+                   await this.consumeQuota(s, quotas[s]);
+                   quotaConsumed[s] = (quotaConsumed[s] || 0) + 1;
+                 }
+               }
+             }
           } catch (err: any) {
             stats.failures.push({ source: 'external_hype_bundle', error: err.message });
           }
@@ -185,10 +193,11 @@ export class TrendAutomationService {
 
       const ranked = await this.engine.getRankedTrends(profile, runId, results);
 
-      // Quality Matrix & SLAs
-      await this.processSLAsAndMetrics(runId, stats, ranked, profile);
-
-      stats.signalsCaptured = ranked.length;
+       stats.signalsCaptured = ranked.length;
+       stats.quotaConsumed = quotaConsumed;
+ 
+       // Quality Matrix & SLAs (updates stats.qualityScore)
+       await this.processSLAsAndMetrics(runId, stats, ranked, profile);
       stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
     } catch (error: any) {
       stats.status = 'failed';
@@ -198,15 +207,20 @@ export class TrendAutomationService {
       stats.endedAt = new Date().toISOString();
       stats.durationMs = Date.now() - startTime;
 
-      await this.updateRun(runId, {
-        status: stats.status,
-        ended_at: stats.endedAt,
-        signals_captured: stats.signalsCaptured,
-        signals_blocked: stats.signalsBlocked,
-        signals_deduplicated: stats.signalsDeduplicated,
-        failures: stats.failures,
-        duration_ms: stats.durationMs
-      });
+       const nextRun = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+ 
+       await this.updateRun(runId, {
+         status: stats.status,
+         ended_at: stats.endedAt,
+         signals_captured: stats.signalsCaptured,
+         signals_blocked: stats.signalsBlocked,
+         signals_deduplicated: stats.signalsDeduplicated,
+         failures: stats.failures,
+         duration_ms: stats.durationMs,
+         quality_score: stats.qualityScore,
+         quota_consumed: stats.quotaConsumed,
+         next_run_at: nextRun
+       });
     }
 
     return stats;
@@ -250,8 +264,32 @@ export class TrendAutomationService {
      const avgSemantic = ranked.reduce((acc, r) => acc + (r.semantic_score || r.matchScore || 0), 0) / (ranked.length || 1);
      const avgMatch = ranked.reduce((acc, r) => acc + (r.profile_match_score || (r.validation?.profileScore) || 0), 0) / (ranked.length || 1);
     const noiseRatio = stats.signalsBlocked / (stats.signalsCaptured + stats.signalsBlocked || 1);
-    const qualityScore = Math.round((avgSemantic * 0.4 + avgMatch * 0.4 + (1 - noiseRatio) * 0.2) * 100);
-
+     const qualityScore = Math.round((avgSemantic * 0.4 + avgMatch * 0.4 + (1 - noiseRatio) * 0.2) * 100);
+     stats.qualityScore = qualityScore;
+ 
+     // Regression triggers check
+     if (qualityScore < (sla.min_quality_score || 50)) {
+       await this.createAlert('warning', 'regression_detected', `Regressão detectada: Score de qualidade caiu para ${qualityScore}%`, { runId, qualityScore });
+     }
+ 
+     if (noiseRatio > (sla.max_noise_ratio || 0.5)) {
+       await this.createAlert('warning', 'noise_increase', `Aumento de ruído detectado: ${Math.round(noiseRatio * 100)}%`, { runId, noiseRatio });
+     }
+ 
+     // Check for banned terms in marketing niche (Step 4)
+     const bannedInMarketing = ['serasa', 'spc', 'score', 'dívida', 'crédito'];
+     if (profile?.niche?.toLowerCase().includes('marketing')) {
+       const escapedTerms = ranked.filter(r => 
+         bannedInMarketing.some(bt => r.termo.toLowerCase().includes(bt))
+       );
+       if (escapedTerms.length > 0) {
+         await this.createAlert('critical', 'banned_terms_escaped', `Termos proibidos detectados em nicho de marketing!`, { 
+           runId, 
+           terms: escapedTerms.map(e => e.termo) 
+         });
+       }
+     }
+ 
     await supabase.from('trend_quality_metrics').insert({
       execution_id: runId,
       niche: profile?.niche || 'general',
@@ -306,14 +344,24 @@ export class TrendAutomationService {
     return this.getQuotas();
   }
 
-  public static async getLastRun() {
-    const { data, error } = await supabase
-      .from('trend_automation_runs')
-      .select('*')
-      .order('started_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    
-    return { data, error };
-  }
+   public static async getLastRun() {
+     const { data, error } = await supabase
+       .from('trend_automation_runs')
+       .select('*')
+       .order('started_at', { ascending: false })
+       .limit(1)
+       .maybeSingle();
+     
+     return { data, error };
+   }
+ 
+   public static async getRecentRuns(limit = 10) {
+     const { data, error } = await supabase
+       .from('trend_automation_runs')
+       .select('*')
+       .order('started_at', { ascending: false })
+       .limit(limit);
+     
+     return { data, error };
+   }
 }

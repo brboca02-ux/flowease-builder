@@ -2019,6 +2019,9 @@ export type Database = {
           failures: Json | null
           id: string
           metadata: Json | null
+          next_run_at: string | null
+          quality_score: number | null
+          quota_consumed: Json | null
           signals_blocked: number | null
           signals_captured: number | null
           signals_deduplicated: number | null
@@ -2033,6 +2036,9 @@ export type Database = {
           failures?: Json | null
           id?: string
           metadata?: Json | null
+          next_run_at?: string | null
+          quality_score?: number | null
+          quota_consumed?: Json | null
           signals_blocked?: number | null
           signals_captured?: number | null
           signals_deduplicated?: number | null
@@ -2047,6 +2053,9 @@ export type Database = {
           failures?: Json | null
           id?: string
           metadata?: Json | null
+          next_run_at?: string | null
+          quality_score?: number | null
+          quota_consumed?: Json | null
           signals_blocked?: number | null
           signals_captured?: number | null
           signals_deduplicated?: number | null
