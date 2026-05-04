@@ -591,25 +591,19 @@ function GeneralSettingsSection() {
         // We also explicitly set confirmed_fields to include everything if it was a manual save
         // or keep existing if we want to force confirmation via overlay.
         // Audit: User requested "Salvar perfil" to actually validate.
-        const nextConfirmedFields = Array.from(new Set([
-          ...(contentProfile?.confirmed_fields || []),
-          ...criticalKeys
-        ]));
-
-        const fullProfileState = {
-          ...contentProfile,
-          ...updatedData,
-          fields_metadata: nextMetadata,
-          confirmed_fields: nextConfirmedFields
-        };
-
         const wasAdapted = contentProfile?.is_adapted ?? false;
 
-        // The mutation now uses the RPC backend which returns the final validated state
+        // The mutation uses the RPC backend which returns the final validated state.
+        // We only send the patch. The backend is the ONLY one allowed to determine
+        // confirmed_fields, completeness, pending_fields and is_adapted.
         const finalProfile = await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
-          confirmed_fields: nextConfirmedFields,
+          // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
+          confirmed_fields: Array.from(new Set([
+            ...(contentProfile?.confirmed_fields || []),
+            ...criticalKeys
+          ]))
         });
 
         const isAdapted = !!finalProfile.is_adapted;

@@ -42,16 +42,19 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
    // Now: Only Confirmed counts towards real maturity.
     CRITICAL_FIELDS.forEach((field) => {
       const value = profile[field as keyof ContentProfile];
-      const isFilled = Array.isArray(value) 
-        ? value.length > 0 
-        : value && String(value).trim().length > 0;
+      const isFilled = value !== null && value !== undefined && (
+        Array.isArray(value) 
+          ? value.length > 0 
+          : String(value).trim().length > 0
+      );
       const isConfirmed = confirmedFields.includes(field);
 
+      // Only count score if filled AND confirmed
       if (isConfirmed && isFilled) {
         score += 10;
       } else {
         pendingFields.push(field);
-        if (isFilled) {
+        if (isFilled && !isConfirmed) {
           unconfirmedFields.push(field);
         }
       }
