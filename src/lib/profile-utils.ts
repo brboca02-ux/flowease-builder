@@ -11,17 +11,18 @@ export interface FieldMetadata {
   last_updated_at: string;
 }
 
- export const CRITICAL_FIELDS = [
-   "company_name",
-   "niche",
-   "core_offer",
-   "short_description",
-   "site_url",
-   "primary_cta",
-    "communication_tone",
-    "service_topics",
-    "monitored_keywords",
- ];
+export const CRITICAL_FIELDS = [
+  "company_name",
+  "niche",
+  "core_offer",
+  "short_description",
+  "site_url",
+  "primary_cta",
+  "communication_tone",
+  "service_topics",
+  "monitored_keywords",
+  "service_groups",
+];
  
  export interface FieldSuggestion {
    suggestion: string;
@@ -145,9 +146,10 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
        (profile.content_angles || []).sort().join(","),
        (profile.diagnostic_queries || []).sort().join(","),
        (profile.trend_queries || []).sort().join(","),
+       JSON.stringify(profile.service_groups || {}),
        // Use updated_at to force refresh when profile is saved
        profile.updated_at || ""
      ];
-     
+
      return `v1-${fingerprintParts.join("|")}`;
    }
