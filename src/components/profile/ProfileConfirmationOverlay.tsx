@@ -2,7 +2,7 @@
   import { useContentProfile, useUpsertContentProfile, useProfileAuditLog, useTrends } from "@/lib/agenda-api";
   import { useNavigate, useSearch } from "@tanstack/react-router";
   import { isSafePath } from "@/lib/utils";
-import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
 import { ProfilePayloadSchema } from "@/lib/profile-schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,19 +10,6 @@ import { Badge } from "@/components/ui/badge";
    import { CheckCircle2, AlertCircle, Sparkles, ShieldCheck, ChevronRight, Info, RotateCcw, History, Clock, FileDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-
-const FIELD_LABELS: Record<string, string> = {
-  company_name: "Nome do Negócio",
-  niche: "Nicho de Mercado",
-  core_offer: "Oferta Principal",
-  primary_cta: "Chamada de Ação (CTA)",
-  communication_tone: "Tom de Voz",
-   target_audience: "Público-alvo",
-   short_description: "Descrição Curta",
-   site_url: "URL do Site",
-  services_list: "Lista de Serviços",
-  monitored_keywords: "Palavras-chave"
-};
 
  export function ProfileConfirmationOverlay() {
    const { data: profile, isLoading, error: profileError } = useContentProfile();
@@ -68,6 +55,17 @@ const FIELD_LABELS: Record<string, string> = {
 
    const { unconfirmedFields, pendingFields, isAdapted } = calculateCompleteness(profile);
    
+   const handleScrollToField = (fieldId: string) => {
+    const el = document.getElementById(`field-${fieldId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+      const input = el.querySelector('input, select, textarea') as HTMLElement;
+      if (input) input.focus();
+    }
+  };
+
     // Campos críticos que estão realmente vazios (não apenas não confirmados)
     const criticalPending = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
     const hasRealPendencies = criticalPending.length > 0;
@@ -184,6 +182,24 @@ const FIELD_LABELS: Record<string, string> = {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
+          {hasRealPendencies && (
+            <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-3">
+              <div className="flex items-center gap-2 text-amber-700">
+                <AlertCircle className="size-4" />
+                <span className="text-xs font-bold uppercase tracking-wider">Atenção: Perfil Incompleto</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Para validar seu perfil, você precisa preencher os campos críticos abaixo:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {getReadablePendingFields(criticalPending).map(field => (
+                  <Badge key={field.id} variant="outline" className="bg-amber-500/10 text-amber-700 border-amber-200 cursor-pointer hover:bg-amber-500/20" onClick={() => handleScrollToField(field.id)}>
+                    {field.label}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CRITICAL_FIELDS.map((fieldKey) => {
               const val = profile[fieldKey as keyof typeof profile];

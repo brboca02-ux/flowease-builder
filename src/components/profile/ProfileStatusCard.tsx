@@ -1,39 +1,12 @@
 import { useAuth } from "@/lib/auth";
 import { useContentProfile } from "@/lib/agenda-api";
-import { calculateCompleteness, isUserFullyValidated, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { calculateCompleteness, isUserFullyValidated, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
 import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
-
-interface ContentProfileRow {
-  user_id: string;
-  profile_completeness: number | null;
-  pending_fields: string[] | null;
-  profile_status: string | null;
-  profile_source: string | null;
-  site_url: string | null;
-  company_name: string | null;
-  is_adapted: boolean | null;
-}
-
-const FIELD_LABELS: Record<string, string> = {
-  company_name: "Nome do Negócio",
-  niche: "Nicho",
-  core_offer: "Oferta Principal",
-  primary_cta: "Chamada de Ação",
-  communication_tone: "Tom de Voz",
-  services_list: "Lista de Serviços",
-  monitored_keywords: "Palavras-chave",
-  site_url: "URL do site",
-  brand_palette: "Paleta da Marca",
-  signature_phrases: "Frases de Assinatura",
-  main_goal: "Objetivo Principal",
-  short_description: "Descrição Curta",
-  target_audience: "Público-alvo",
-};
+import { Loader2, CheckCircle2, AlertCircle, ChevronRight, Search } from "lucide-react";
 
 export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   const { bootstrapStage } = useAuth();
@@ -63,6 +36,20 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   // Consistency: Use central validation rule from profile-utils
   const isComplete = isUserFullyValidated(profile);
   const { completeness, pendingFields: pending, isAdapted } = calculateCompleteness(profile);
+
+  const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
+  const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pending).slice(0, 5);
+
+  const handleScrollToField = (fieldId: string) => {
+    const el = document.getElementById(`field-${fieldId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+      const input = el.querySelector('input, select, textarea') as HTMLElement;
+      if (input) input.focus();
+    }
+  };
 
   return (
     <Card className={cn(
@@ -115,74 +102,64 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-bold uppercase tracking-widest text-muted-foreground opacity-70">Maturidade do Contexto</span>
-            <span className={cn(
-              "font-black px-2 py-0.5 rounded-full",
-              completeness >= 95 ? "bg-emerald-100 text-emerald-700" : 
-              completeness >= 70 ? "bg-blue-100 text-blue-700" : 
-              "bg-amber-100 text-amber-700"
-            )}>
-              {completeness}%
-            </span>
+      <CardContent className="space-y-6 pb-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <span>Maturidade do Contexto</span>
+            <span className={cn(isComplete ? "text-emerald-600" : "text-amber-600")}>{completeness}%</span>
           </div>
-          <Progress 
-            value={completeness} 
-            className="h-2" 
-          />
+          <Progress value={completeness} className={cn("h-1.5", isComplete ? "[&>div]:bg-emerald-500" : "[&>div]:bg-amber-500")} />
         </div>
 
-        {pending.length > 0 && (
-          <div>
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
-              Campos pendentes ({pending.length})
+        {!isComplete && readablePending.length > 0 && (
+          <div className="space-y-3 p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 animate-in fade-in slide-in-from-top-2 duration-500">
+            <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1.5">
+              <Search className="size-3" />
+              Diagnóstico: Pendências Críticas
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {pending.map((f: string) => {
-                const isCritical = CRITICAL_FIELDS.includes(f);
-                return (
-                  <Badge 
-                    key={f} 
-                    variant={isCritical ? "default" : "secondary"} 
-                    className={cn(
-                      "text-[10px] py-0 h-5",
-                      isCritical ? "bg-amber-100 text-amber-700 hover:bg-amber-200 border-amber-200 shadow-none" : ""
-                    )}
-                  >
-                    {FIELD_LABELS[f] || f}
-                  </Badge>
-                );
-              })}
+              {readablePending.map((field) => (
+                <Badge 
+                  key={field.id} 
+                  variant="outline" 
+                  className={cn(
+                    "text-[10px] py-1 cursor-pointer transition-all hover:scale-105 active:scale-95 group",
+                    CRITICAL_FIELDS.includes(field.id) ? "border-amber-500/30 text-amber-800 bg-amber-500/10 font-bold" : "text-muted-foreground"
+                  )}
+                  onClick={() => handleScrollToField(field.id)}
+                >
+                  {field.label}
+                  <ChevronRight className="size-2.5 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Badge>
+              ))}
             </div>
           </div>
         )}
 
-        {!isComplete && (
-          <div className="rounded-xl bg-amber-500/5 border border-amber-500/10 p-3 mt-4">
-            <div className="flex items-start gap-2 text-amber-800">
-              <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
-              <p className="text-[11px] leading-relaxed">
-                <span className="font-bold">Atenção:</span> Alguns módulos estão com acesso limitado. 
-                Complete os campos marcados para liberar 100% da plataforma.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {isComplete && (
-          <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/10 p-3 mt-4">
-            <div className="flex items-start gap-2 text-emerald-800">
-              <CheckCircle2 className="size-3.5 mt-0.5 shrink-0" />
-              <p className="text-[11px] leading-relaxed">
-                <span className="font-bold">Perfil Blindado:</span> Seu contexto está 100% validado. 
-                A IA agora gera conteúdos com máxima precisão para seu negócio.
-              </p>
-            </div>
-          </div>
-        )}
+        <div className={cn(
+          "p-3 rounded-xl border flex items-start gap-2.5",
+          isComplete ? "bg-emerald-500/5 border-emerald-500/10 text-emerald-800" : "bg-amber-500/5 border-amber-500/10 text-amber-800"
+        )}>
+          {isComplete ? <CheckCircle2 className="size-4 shrink-0 mt-0.5" /> : <AlertCircle className="size-4 shrink-0 mt-0.5" />}
+          <p className="text-[11px] leading-relaxed">
+            {isComplete 
+              ? "Seu perfil está 100% blindado e validado. A IA agora opera com precisão total." 
+              : "Complete os campos acima para liberar o modo de alta performance e automação blindada."}
+          </p>
+        </div>
       </CardContent>
+      <CardFooter className="pt-2 pb-5">
+        <Button 
+          onClick={onEdit}
+          className={cn(
+            "w-full h-10 font-bold gap-2 shadow-sm transition-all active:scale-[0.98]",
+            isComplete ? "variant-outline" : "bg-amber-500 hover:bg-amber-600 text-white border-0 shadow-amber-500/20"
+          )}
+        >
+          {isComplete ? "Revisar Contexto" : "Completar Agora"}
+          <ChevronRight className="size-4" />
+        </Button>
+      </CardFooter>
     </Card>
   );
 }

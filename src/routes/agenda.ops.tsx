@@ -51,7 +51,7 @@ import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
-import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
 import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
@@ -70,20 +70,6 @@ import { AutoPilotConfig } from "@/components/agenda/AutoPilotConfig";
 import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
 import { COMMON_TIMEZONES } from "@/lib/timezone";
 
-const FIELD_LABELS: Record<string, string> = {
-  site_url: "URL do site",
-  company_name: "Nome da empresa",
-  niche: "Nicho",
-  core_offer: "Oferta principal",
-  brand_palette: "Paleta da marca",
-  signature_phrases: "Frases de assinatura",
-  main_goal: "Objetivo principal",
-  short_description: "Descrição Curta",
-  target_audience: "Público-alvo",
-  primary_cta: "Chamada de Ação",
-  services_list: "Tópicos de serviço",
-  monitored_keywords: "Palavras-chave",
-};
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
@@ -777,28 +763,25 @@ function GeneralSettingsSection() {
         } else {
           // Prioriza campos críticos na mensagem
           const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
-          const missingLabels = (missingCritical.length > 0 ? missingCritical : pendingFields)
-            .slice(0, 3)
-            .map(f => FIELD_LABELS[f] || f);
+          const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pendingFields);
+          const missingLabels = readablePending.slice(0, 3).map(f => f.label);
           
           const description = missingCritical.length > 0 
-            ? `Campos obrigatórios pendentes: ${missingLabels.join(", ")}${missingCritical.length > 3 ? '...' : ''}`
-            : `Faltam informações: ${missingLabels.join(", ")}`;
+            ? `Seu perfil ainda não pode ser validado. Complete estes campos: ${missingLabels.join(", ")}${missingCritical.length > 3 ? '...' : ''}`
+            : `Quase lá! Faltam algumas informações: ${missingLabels.join(", ")}`;
 
-          toast.warning("Perfil salvo, mas não confirmado", {
+          toast.warning(missingCritical.length > 0 ? "Perfil Incompleto" : "Informações Pendentes", {
             description,
-            duration: 6000,
+            duration: 8000,
             action: {
-              label: "Corrigir Agora",
+              label: "Ver campos",
               onClick: () => {
                 const firstMissing = missingCritical[0] || pendingFields[0];
                 const el = document.getElementById(`field-${firstMissing}`);
                 if (el) {
                   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2');
-                  setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2'), 4000);
-                  
-                  // Tenta focar no input dentro do div
+                  el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+                  setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
                   const input = el.querySelector('input, select, textarea') as HTMLElement;
                   if (input) input.focus();
                 }
@@ -923,7 +906,7 @@ function GeneralSettingsSection() {
        )}
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div id="field-company_name" className="space-y-1.5 group">
+            <div id="field-company_name" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
              <Label htmlFor="company" className="flex items-center gap-2">
                Nome do Negócio / Produto
                {(contentProfile?.confirmed_fields || []).includes("company_name") && (
@@ -932,7 +915,7 @@ function GeneralSettingsSection() {
              </Label>
              <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: Nome da sua Empresa" />
            </div>
-            <div id="field-site_url" className="space-y-1.5 group">
+            <div id="field-site_url" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
              <Label htmlFor="site" className="flex items-center gap-2">
                URL do seu site
                {(contentProfile?.confirmed_fields || []).includes("site_url") && (
@@ -943,7 +926,7 @@ function GeneralSettingsSection() {
            </div>
          </div>
  
-          <div id="field-short_description" className="space-y-1.5">
+          <div id="field-short_description" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
            <Label htmlFor="desc" className="flex items-center gap-2">
              Descrição Curta (Bio/Resumo)
              {(contentProfile?.confirmed_fields || []).includes("short_description") && (
@@ -959,7 +942,7 @@ function GeneralSettingsSection() {
            />
          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div id="field-niche" className="space-y-1.5">
+            <div id="field-niche" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
              <Label htmlFor="niche-category" className="flex items-center gap-2">
                Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
                {(contentProfile?.confirmed_fields || []).includes("niche") && (
@@ -996,7 +979,7 @@ function GeneralSettingsSection() {
            )}
          </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div id="field-communication_tone" className="space-y-1.5">
+          <div id="field-communication_tone" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
             <Label htmlFor="voice" className="flex items-center gap-2">
               Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
               {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
@@ -1032,7 +1015,7 @@ function GeneralSettingsSection() {
           )}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div id="field-target_audience" className="space-y-1.5">
+          <div id="field-target_audience" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
             <Label htmlFor="aud" className="flex items-center gap-2">
               Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
               {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
@@ -1068,7 +1051,7 @@ function GeneralSettingsSection() {
           )}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div id="field-core_offer" className="space-y-1.5">
+          <div id="field-core_offer" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
             <Label htmlFor="offer" className="flex items-center gap-2">
               Oferta Principal (O que você vende?)
               {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
@@ -1101,7 +1084,7 @@ function GeneralSettingsSection() {
           )}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div id="field-primary_cta" className="space-y-1.5">
+          <div id="field-primary_cta" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
             <Label htmlFor="cta" className="flex items-center gap-2">
               CTA Primário (Ação desejada)
               {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
@@ -1142,7 +1125,7 @@ function GeneralSettingsSection() {
           </div>
           
           <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
-            <div id="field-service_topics" className="space-y-1.5">
+            <div id="field-services_list" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
               <div className="flex items-center justify-between">
                 <Label className="text-xs">Tópicos de Serviço (Multi-select)</Label>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold">Padrões Inteligentes</p>
@@ -1166,7 +1149,7 @@ function GeneralSettingsSection() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div id="field-monitored_keywords" className="space-y-1.5">
+              <div id="field-monitored_keywords" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
                 <Label htmlFor="monitored_kws" className="text-xs">Palavras-chave Monitoradas</Label>
                 <Input 
                   id="monitored_kws" 
