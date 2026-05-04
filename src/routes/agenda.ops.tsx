@@ -543,8 +543,12 @@ function GeneralSettingsSection() {
   const [serviceTopics, setServiceTopics] = useState<string[]>([]);
    const [siteUrl, setSiteUrl] = useState("");
    const [brandPalette, setBrandPalette] = useState({ primary: "", secondary: "", accent: "" });
-    const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
-    const [isNewProfile, setIsNewProfile] = useState(false);
+     const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
+     const [isNewProfile, setIsNewProfile] = useState(false);
+     const [showPresetConfirm, setShowPresetConfirm] = useState(false);
+     const [presetType, setPresetType] = useState<"marketing" | "niche">("marketing");
+     const [pendingPresetNiche, setPendingPresetNiche] = useState("");
+     const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (highlighted.size === 0) return;
