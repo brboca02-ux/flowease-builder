@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { TrendCaptureEngine, RawTrend } from "./TrendCaptureEngine";
+import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 import { ContentProfile } from "@/lib/profile-utils";
 
 export interface ExecutionStats {
