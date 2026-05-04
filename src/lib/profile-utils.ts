@@ -18,8 +18,8 @@ export const CRITICAL_FIELDS = [
   "short_description",
   "site_url",
   "primary_cta",
-  "communication_tone",
-  "service_topics",
+  "voice_tone",
+  "services_list",
   "monitored_keywords"
 ];
  
@@ -40,10 +40,12 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
    // Critical fields: 10 points each (Total 70) - ONLY count if confirmed.
    // Previously: Filled = 5pts, Confirmed = 10pts.
    // Now: Only Confirmed counts towards real maturity.
-  CRITICAL_FIELDS.forEach((field) => {
-     const value = profile[field as keyof ContentProfile];
-     const isFilled = value && String(value).trim().length > 0;
-     const isConfirmed = confirmedFields.includes(field);
+    CRITICAL_FIELDS.forEach((field) => {
+      const value = profile[field as keyof ContentProfile];
+      const isFilled = Array.isArray(value) 
+        ? value.length > 0 
+        : value && String(value).trim().length > 0;
+      const isConfirmed = confirmedFields.includes(field);
 
       if (isConfirmed && isFilled) {
         score += 10;
@@ -53,7 +55,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
           unconfirmedFields.push(field);
         }
       }
-   });
+    });
 
     // Other fields: 7.5 points each (Total 30) - Only count if filled.
     const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette"];
@@ -129,28 +131,28 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       profile.niche_custom || "",
       profile.core_offer || "",
       profile.target_audience || "",
-      profile.communication_tone || "",
+      profile.voice_tone || "",
       profile.is_adapted ? "adapted" : "partial",
       // Status of confirmed fields is critical for matching precision
-       (profile.confirmed_fields || [])
-         .filter(f => CRITICAL_FIELDS.includes(f))
-         .sort()
-         .join(","),
-       // TRENDS-SPECIFIC: keywords and exclusions directly impact ranking
-       (profile.monitored_keywords || []).sort().join(","),
-       (profile.excluded_keywords || []).sort().join(","),
-       (profile.preferred_sources || []).sort().join(","),
-       profile.market_focus || "",
-       // Use last_trends_reset_at to force deep refresh
-       profile.last_trends_reset_at || "",
-       (profile.service_topics || []).sort().join(","),
-       (profile.content_angles || []).sort().join(","),
-       (profile.diagnostic_queries || []).sort().join(","),
-       (profile.trend_queries || []).sort().join(","),
-       JSON.stringify(profile.service_groups || {}),
-       // Use updated_at to force refresh when profile is saved
-       profile.updated_at || ""
-     ];
+      (profile.confirmed_fields || [])
+        .filter(f => CRITICAL_FIELDS.includes(f))
+        .sort()
+        .join(","),
+      // TRENDS-SPECIFIC: keywords and exclusions directly impact ranking
+      (profile.monitored_keywords || []).sort().join(","),
+      (profile.excluded_keywords || []).sort().join(","),
+      (profile.preferred_sources || []).sort().join(","),
+      profile.market_focus || "",
+      // Use last_trends_reset_at to force deep refresh
+      profile.last_trends_reset_at || "",
+      (profile.services_list || []).sort().join(","),
+      (profile.content_angles || []).sort().join(","),
+      (profile.diagnostic_queries || []).sort().join(","),
+      (profile.trend_queries || []).sort().join(","),
+      JSON.stringify(profile.service_groups || {}),
+      // Use updated_at to force refresh when profile is saved
+      profile.updated_at || ""
+    ];
 
      return `v1-${fingerprintParts.join("|")}`;
    }
