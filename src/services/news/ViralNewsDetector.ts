@@ -72,6 +72,10 @@ export interface ViralAnalysis {
     public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
       const ctx = buildGenerationContext(profile);
       const coverage = SemanticGovernance.calculateCoverage(ctx);
+      
+      const userExclusions = ctx.excluded_keywords || [];
+      const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida"];
+      const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
      
      const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
@@ -79,6 +83,12 @@ export interface ViralAnalysis {
       
       let matchScore = 0;
       const fullText = (news.title + " " + (news.summary || "")).toLowerCase();
+      
+      // Block contamination
+      const isBlocked = allExclusions.some(term => fullText.includes(term.toLowerCase()));
+      if (isBlocked && (ctx.niche.includes("marketing") || ctx.niche.includes("presença digital"))) {
+        finalScore = -100;
+      }
       
        if (profile) {
           const niche = (profile.niche || "").toLowerCase();
@@ -93,6 +103,9 @@ export interface ViralAnalysis {
           
           if (isNicheConfirmed) matchScore += 10;
           
+          const monitoredMatches = ctx.monitored_keywords.filter(kw => fullText.includes(kw.toLowerCase()));
+          matchScore += monitoredMatches.length * 25;
+
           // Penalize news outside niche for confirmed profiles, unless it has high urgency/pain markers
           const hasUrgency = this.urgencyKeywords.some(kw => fullText.includes(kw));
           if (profile.is_adapted && matchScore < 25 && !hasUrgency) {
