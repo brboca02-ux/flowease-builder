@@ -28,7 +28,8 @@ import { cn } from "@/lib/utils";
 import { useContentProfile } from "@/lib/agenda-api";
 
 export function TrendAutomationStatus() {
-  const [lastRun, setLastRun] = useState<any>(null);
+   const [lastRun, setLastRun] = useState<any>(null);
+   const [history, setHistory] = useState<any[]>([]);
   const [quotas, setQuotas] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(false);
   const [diagnosing, setDiagnosing] = useState(false);
@@ -52,18 +53,20 @@ export function TrendAutomationStatus() {
   const [isExpanding, setIsExpanding] = useState(false);
   const { data: profile } = useContentProfile();
 
-  const fetchData = async () => {
-    const [runRes, quotaRes, metricsRes, alertsRes] = await Promise.all([
-      TrendAutomationService.getLastRun(),
-      TrendAutomationService.getQuotasWithStatus(),
-      supabase.from('trend_quality_metrics').select('*').order('created_at', { ascending: false }).limit(5),
-      supabase.from('trend_automation_alerts').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(3)
-    ]);
-    setLastRun(runRes.data);
-    setQuotas(quotaRes);
-    setMetrics(metricsRes.data || []);
-    setAlerts(alertsRes.data || []);
-  };
+   const fetchData = async () => {
+     const [runRes, historyRes, quotaRes, metricsRes, alertsRes] = await Promise.all([
+       TrendAutomationService.getLastRun(),
+       TrendAutomationService.getRecentRuns(5),
+       TrendAutomationService.getQuotasWithStatus(),
+       supabase.from('trend_quality_metrics').select('*').order('created_at', { ascending: false }).limit(5),
+       supabase.from('trend_automation_alerts').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(3)
+     ]);
+     setLastRun(runRes.data);
+     setHistory(historyRes.data || []);
+     setQuotas(quotaRes);
+     setMetrics(metricsRes.data || []);
+     setAlerts(alertsRes.data || []);
+   };
 
   useEffect(() => {
     fetchData();
@@ -95,9 +98,11 @@ export function TrendAutomationStatus() {
     }
   };
 
-  const nextCapture = lastRun?.started_at 
-    ? new Date(new Date(lastRun.started_at).getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()
-    : "Agendado p/ breve";
+   const nextCapture = lastRun?.next_run_at 
+     ? new Date(lastRun.next_run_at).toLocaleString()
+     : (lastRun?.started_at 
+         ? new Date(new Date(lastRun.started_at).getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()
+         : "Agendado p/ breve");
 
   return (
     <Card className="border-primary/20 bg-gradient-to-br from-background to-primary/5">
@@ -208,13 +213,23 @@ export function TrendAutomationStatus() {
                 </div>
               </div>
             )}
-            <div className="space-y-1">
-              <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
-                <ShieldCheck className="size-3" /> Cobertura Semântica
-              </p>
-              <p className="text-sm font-bold">{lastRun.signals_captured} Sinais Aceitos</p>
-              <p className="text-[10px] text-muted-foreground">{lastRun.signals_blocked} Bloqueados / {lastRun.signals_deduplicated} Duplicados</p>
-            </div>
+             <div className="space-y-1">
+               <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                 <ShieldCheck className="size-3" /> Cobertura Semântica
+               </p>
+               <div className="flex items-baseline gap-2">
+                 <p className="text-sm font-bold">{lastRun.signals_captured} Sinais Aceitos</p>
+                 {lastRun.quality_score && (
+                   <Badge variant="outline" className={cn(
+                     "text-[9px] py-0 h-4",
+                     lastRun.quality_score > 70 ? "text-emerald-500 border-emerald-500/20" : "text-amber-500 border-amber-500/20"
+                   )}>
+                     Q: {lastRun.quality_score}%
+                   </Badge>
+                 )}
+               </div>
+               <p className="text-[10px] text-muted-foreground">{lastRun.signals_blocked} Bloqueados / {lastRun.signals_deduplicated} Duplicados</p>
+             </div>
             <div className="space-y-1">
               <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
                 <Clock className="size-3" /> Performance
@@ -254,8 +269,35 @@ export function TrendAutomationStatus() {
                )}
             </div>
 
-            {/* Seção de Quotas */}
-            <div className="col-span-full mt-4 space-y-3 p-3 bg-background/50 rounded-lg border border-primary/10">
+             {/* Histórico e Quotas */}
+             <div className="col-span-full grid gap-4 lg:grid-cols-2 mt-2">
+               {/* Histórico de Execuções */}
+               <div className="space-y-3 p-3 bg-background/50 rounded-lg border border-primary/10">
+                 <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                   <Activity className="size-3" /> Histórico de Execuções
+                 </p>
+                 <div className="space-y-2">
+                   {history.map(run => (
+                     <div key={run.id} className="flex items-center justify-between text-[10px] p-1.5 rounded bg-background/30 border border-primary/5">
+                       <div className="flex items-center gap-2">
+                         <div className={cn("w-1.5 h-1.5 rounded-full", 
+                           run.status === 'completed' ? "bg-emerald-500" : 
+                           run.status === 'partial_failure' ? "bg-amber-500" : "bg-rose-500"
+                         )} />
+                         <span className="opacity-70 font-mono">{new Date(run.started_at).toLocaleDateString()}</span>
+                       </div>
+                       <div className="flex items-center gap-3">
+                         <span className="font-medium">{run.signals_captured} sinais</span>
+                         <span className="opacity-50">{(run.duration_ms / 1000).toFixed(1)}s</span>
+                         <Badge variant="outline" className="text-[8px] h-3 px-1">{run.quality_score}%</Badge>
+                       </div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+ 
+               {/* Seção de Quotas */}
+               <div className="space-y-3 p-3 bg-background/50 rounded-lg border border-primary/10">
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
                   <BarChart3 className="size-3" /> Status Operacional das Fontes (Quotas/Dia)
