@@ -193,7 +193,7 @@
         profile_status: 'pending_review',
         profile_source: 'bootstrap',
         profile_completeness: 0,
-        pending_fields: CRITICAL_FIELDS,
+         pending_fields: [...CRITICAL_FIELDS],
         confirmed_fields: [],
         is_adapted: false,
         main_goal: 'gerar presença digital',

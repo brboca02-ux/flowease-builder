@@ -761,7 +761,7 @@ function GeneralSettingsSection() {
            }
          }
  
-        if (isAdapted && completeness >= 95) {
+         if (isAdapted && completeness >= 85) {
           toast.success("Perfil confirmado com sucesso!", {
             description: "Todas as funcionalidades foram liberadas.",
             icon: <CheckCircle2 className="size-5 text-emerald-500" />

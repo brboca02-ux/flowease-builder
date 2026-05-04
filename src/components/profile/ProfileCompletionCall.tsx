@@ -36,7 +36,8 @@ export function ProfileCompletionCall() {
     const { completeness } = calculateCompleteness(contentProfile);
     const now = Date.now();
 
-    if (isFullyValidated) {
+     const isFullyValidatedVal = isUserFullyValidated(contentProfile);
+     if (isFullyValidatedVal) {
       setShowAlert(false);
       setShowBanner(false);
       setShowModal(false);
