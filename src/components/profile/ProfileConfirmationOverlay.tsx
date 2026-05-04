@@ -163,11 +163,11 @@ const FIELD_LABELS: Record<string, string> = {
               const val = profile[fieldKey as keyof typeof profile];
 
               const isList = Array.isArray(val);
-              const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
+               const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
 
-               const metadata = (profile.fields_metadata as any)?.[f] || {};
-               const suggestion = (profile.field_suggestions as any)?.[f];
-               const source = metadata.source || profile.profile_source || "inferred";
+                const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
+                const suggestion = (profile.field_suggestions as any)?.[fieldKey];
+                const source = metadata.source || profile.profile_source || "inferred";
                const confidence = metadata.confidence || "medium";
  
                return (
