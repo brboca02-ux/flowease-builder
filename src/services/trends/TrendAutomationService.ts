@@ -47,7 +47,7 @@
      return data.id;
    }
  
-   private static async updateRun(id: string, updates: Partial<any>) {
+   private static async updateRun(id: string, updates: any) {
      await supabase
        .from('trend_automation_runs')
        .update(updates)
