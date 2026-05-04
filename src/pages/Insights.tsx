@@ -256,7 +256,20 @@
                      <Badge className="bg-amber-500 text-[10px] font-black uppercase tracking-wider">Score {item.viralScore}</Badge>
                      <span className="text-[10px] text-muted-foreground">{item.source}</span>
                    </div>
-                   <h3 className="line-clamp-2 text-sm font-bold leading-snug">{item.title}</h3>
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug flex items-center gap-2">
+                      {item.title}
+                      {item.isGeneric === false && <Zap className="size-3 text-amber-500 fill-amber-500 flex-shrink-0" />}
+                    </h3>
+                    {item.matchedTerms?.length > 0 && (
+                      <p className="text-[10px] text-muted-foreground line-clamp-1 italic mt-1">
+                        Match: {item.matchedTerms.slice(0, 2).join(", ")}
+                      </p>
+                    )}
+                    {item.problem && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2 mt-2 bg-amber-500/5 p-1.5 rounded border border-amber-500/10">
+                        {item.problem}
+                      </p>
+                    )}
                    <div className="mt-4 flex gap-2">
                      <Button size="sm" className="h-8 flex-1 text-[10px] font-bold" onClick={() => handleSendToDraft(item)}>
                        <Instagram className="mr-1 size-3" /> Criar Post
