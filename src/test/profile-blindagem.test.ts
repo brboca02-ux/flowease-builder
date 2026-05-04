@@ -34,8 +34,9 @@ describe("Setup Profile E2E — Blindagem de Backend", () => {
     });
 
     expect(error).toBeNull();
-    expect(data.profile_completeness).toBeLessThan(95);
-    expect(data.is_adapted).toBe(false);
+    const profile = data as any;
+    expect(profile.profile_completeness).toBeLessThan(95);
+    expect(profile.is_adapted).toBe(false);
   });
 
   it("salvar perfil completo: backend deve retornar is_adapted: true e completeness >= 95", async () => {
@@ -64,8 +65,9 @@ describe("Setup Profile E2E — Blindagem de Backend", () => {
     });
 
     expect(error).toBeNull();
-    expect(data.is_adapted).toBe(true);
-    expect(data.profile_completeness).toBeGreaterThanOrEqual(95);
+    const profile = data as any;
+    expect(profile.is_adapted).toBe(true);
+    expect(profile.profile_completeness).toBeGreaterThanOrEqual(95);
   });
 
   it("usuário antigo com cache stale: save força renovação do estado via RPC", async () => {
@@ -85,7 +87,7 @@ describe("Setup Profile E2E — Blindagem de Backend", () => {
       profile_patch: patch
     });
 
-    expect(data.company_name).toBe("Updated Name");
+    expect((data as any).company_name).toBe("Updated Name");
     expect(supabase.rpc).toHaveBeenCalledWith('validate_and_upsert_content_profile', {
       profile_patch: patch
     });
