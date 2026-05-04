@@ -1,3 +1,12 @@
+ import { buildGenerationContext, type GenerationContext } from "./generation-context";
+ 
+ /**
+  * Hook de alto nível para acessar o contexto de geração unificado.
+  */
+ export function useGenerationContext(): GenerationContext {
+   const { data: profile } = useContentProfile();
+   return buildGenerationContext(profile);
+ }
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
