@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { 
+import { useQuery } from "@tanstack/react-query";
+import {
   LayoutDashboard, 
   Settings, 
   Webhook, 
@@ -88,32 +89,40 @@ const FIELD_LABELS: Record<string, string> = {
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
+  success: z.boolean().optional().catch(false),
+  view: fallback(z.enum(["month", "week"]), "month").default("month"),
+  status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error", "running", "success", "failed"]), "all").default("all"),
+  redirect: z.string().optional(),
 });
 
- export const Route = createFileRoute("/agenda/ops")({
-   head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
-    validateSearch: (search: Record<string, unknown>) => {
-      return {
-        tab: (search.tab as "overview" | "setup" | "make" | "debug" | "health" | "ajustes") || "overview",
-        redirect: (search.redirect as string) || undefined,
-        success: (search.success as string) === "true" || search.success === true
-      } as any;
-    },
-   component: OpsPage,
- });
+export const Route = createFileRoute("/agenda/ops")({
+  head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
+  validateSearch: zodValidator(opsSearchSchema),
+  component: OpsPage,
+});
 
  function OpsPage() {
    const search = useSearch({ from: "/agenda/ops" });
    const navigate = useNavigate();
    const [activeTab, setActiveTab] = useState(search.tab);
    const [showSuccess, setShowSuccess] = useState(search.success || false);
-   const [data, setData] = useState<HealthData | null>(null);
    const { data: contentProfile } = useContentProfile();
    const { refreshIsAdapted } = useAuth();
 
+  const { data, refetch, isLoading } = useQuery({
+    queryKey: ["health-dashboard"],
+    queryFn: getHealthDashboardData,
+    refetchInterval: 30000, // Refresh every 30s for real-time monitoring
+  });
+
+  // Handle success=false feedback
   useEffect(() => {
-    getHealthDashboardData().then(setData).catch(console.error);
-  }, []);
+    if (search.success === false) {
+      toast.error("Ocorreu um erro no processamento", {
+        description: "Algumas etapas do seu setup não puderam ser concluídas automaticamente.",
+      });
+    }
+  }, [search.success]);
             <TabsContent value="health" className="m-0 focus-visible:ring-0">
                <div className="space-y-6">
                  <HealthDashboardSection />
