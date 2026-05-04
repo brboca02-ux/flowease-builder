@@ -26,11 +26,12 @@
      profileId?: string,
     executionId?: string,
     rejectionReason?: string
-   ) {
-     try {
-       const fingerprint = Buffer.from(trend.termo + trend.origem + (trend.url || "")).toString('base64');
-      
-       const { error } = await supabase.from("trend_capture_logs").insert({
+    ) {
+      if (typeof window === 'undefined' && process.env.NODE_ENV === 'test') return;
+      try {
+        const fingerprint = Buffer.from(trend.termo + trend.origem + (trend.url || "")).toString('base64');
+       
+        const { error } = await supabase.from("trend_capture_logs").insert({
          profile_id: profileId,
         execution_id: executionId,
         fingerprint: fingerprint,
