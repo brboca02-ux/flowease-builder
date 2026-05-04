@@ -917,12 +917,12 @@ function GeneralSettingsSection() {
          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div id="field-niche" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="niche-category" className="flex items-center gap-2">
-               Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
-               {(contentProfile?.confirmed_fields || []).includes("niche") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
+              <Label htmlFor="niche-category" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                Nicho de Mercado {highlighted.has("niche") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+                {(contentProfile?.confirmed_fields || []).includes("niche") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
               <select 
                 id="niche-category"
                 value={nicheCategory}
@@ -937,7 +937,7 @@ function GeneralSettingsSection() {
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
-             <p className="text-[10px] text-muted-foreground">Selecione o segmento principal do seu negócio. Se não encontrar, escolha ‘Outro’ e informe manualmente.</p>
+             <p className="text-[10px] text-muted-foreground leading-tight">Escolha o segmento principal. Caso não encontre, selecione 'Outro'.</p>
            </div>
 
            {nicheCategory === "Outro" && (
@@ -954,12 +954,12 @@ function GeneralSettingsSection() {
          </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-communication_tone" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="voice" className="flex items-center gap-2">
-              Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
-              {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="voice" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Tom de Voz {highlighted.has("voice") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+               {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="voice" 
               value={voice} 
@@ -990,12 +990,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-target_audience" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="aud" className="flex items-center gap-2">
-              Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
-              {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="aud" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Público-Alvo {highlighted.has("audience") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+               {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="aud" 
               value={audience} 
