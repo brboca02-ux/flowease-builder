@@ -19,7 +19,7 @@ export interface SourceQuota {
   limit: number;
   remaining: number;
   resetAt: string;
-  cooldownUntil?: string;
+  cooldownUntil?: string | null;
 }
 
 export class TrendAutomationService {
@@ -32,8 +32,8 @@ export class TrendAutomationService {
       quotas[q.source] = {
         limit: q.limit_count,
         remaining: q.remaining_count,
-        resetAt: q.reset_at,
-        cooldownUntil: q.cooldown_until
+        resetAt: q.reset_at || new Date().toISOString(),
+        cooldownUntil: q.cooldown_until || null
       };
     });
     return quotas;
@@ -65,11 +65,15 @@ export class TrendAutomationService {
       .eq('id', id);
   }
 
-  private static async checkQuota(source: string, quota: SourceQuota): Promise<boolean> {
-    if (quota.cooldownUntil && new Date(quota.cooldownUntil) > new Date()) return false;
+  private static async checkQuota(source: string, quota: SourceQuota, margin = 0.05): Promise<boolean> {
+    const now = new Date();
+    
+    if (quota.cooldownUntil && new Date(quota.cooldownUntil) > now) return false;
 
-    if (quota.remaining <= 0) {
-      const now = new Date();
+    // Margem de segurança de 5% (ou o configurado)
+    const minSafeCount = Math.ceil(quota.limit * margin);
+    
+    if (quota.remaining <= minSafeCount) {
       if (now > new Date(quota.resetAt)) {
         await this.updateQuota(source, {
           remaining_count: quota.limit,
@@ -86,17 +90,6 @@ export class TrendAutomationService {
   private static async backoff(retryCount: number) {
     const delay = Math.pow(2, retryCount) * 1000;
     return new Promise(resolve => setTimeout(resolve, delay));
-  }
-
-  private static async fetchFromSource(source: string, profile?: ContentProfile): Promise<RawTrend[]> {
-    const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
-    
-    switch (source) {
-      case 'google_news':
-        return this.engine.fetchNews(keywords);
-      default:
-        return [];
-    }
   }
 
   public static async runWeeklyCapture(profile?: ContentProfile) {
@@ -117,39 +110,57 @@ export class TrendAutomationService {
 
     try {
       const results: RawTrend[] = [];
+      const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
 
-      for (const source of Object.keys(quotas)) {
-        const quota = quotas[source];
-        if (!(await this.checkQuota(source, quota))) {
-          stats.failures.push({ source, error: 'Quota exceeded or cooldown active', code: 'QUOTA_EXCEEDED' });
-          continue;
+      // Group 1: Google News (Dedicated Function)
+      if (await this.checkQuota('google_news', quotas['google_news'])) {
+        try {
+          const news = await this.engine.fetchNews(keywords);
+          results.push(...news);
+          await this.consumeQuota('google_news', quotas['google_news']);
+        } catch (err: any) {
+          stats.failures.push({ source: 'google_news', error: err.message });
         }
+      } else {
+        stats.failures.push({ source: 'google_news', error: 'Quota/Cooldown', code: 'QUOTA_EXCEEDED' });
+      }
 
-        let retryCount = 0;
-        let success = false;
-        while (retryCount < 3 && !success) {
-          try {
-            const sourceTrends = await this.fetchFromSource(source, profile);
-            results.push(...sourceTrends);
-            
-            const newRemaining = Math.max(0, quota.remaining - 1);
-            const updates: any = { remaining_count: newRemaining };
-            
-            if (newRemaining < quota.limit * 0.05) {
-              updates.cooldown_until = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+      // Group 2: External Hype (Shared Function: YouTube, Reddit, Wiki, StackExchange)
+      const externalSources = ['youtube', 'reddit', 'wikimedia', 'stack_exchange'];
+      const availableExternal = externalSources.filter(s => quotas[s] && !quotas[s].cooldownUntil);
+      
+      if (availableExternal.length > 0) {
+        try {
+          // Retry logic with backoff for the shared function
+          let retryCount = 0;
+          let externalData: RawTrend[] = [];
+          let success = false;
+          
+          while (retryCount < 3 && !success) {
+            try {
+              externalData = await (profile 
+                ? ExternalHypeManager.fetchAll(profile, keywords) 
+                : Promise.resolve([]));
+              success = true;
+            } catch (err) {
+              retryCount++;
+              if (retryCount < 3) await this.backoff(retryCount);
+              else throw err;
             }
-
-            await this.updateQuota(source, updates);
-            success = true;
-          } catch (error: any) {
-            retryCount++;
-            if (retryCount < 3) await this.backoff(retryCount);
-            else stats.failures.push({ source, error: error.message || 'Unknown error' });
           }
+
+          results.push(...externalData);
+          
+          // Consume quota for all used sources in this call
+          for (const s of availableExternal) {
+            await this.consumeQuota(s, quotas[s]);
+          }
+        } catch (err: any) {
+          stats.failures.push({ source: 'external_hype_bundle', error: err.message });
         }
       }
 
-      const ranked = await this.engine.getRankedTrends(profile, runId);
+      const ranked = await this.engine.getRankedTrends(profile, runId, results);
       
       stats.signalsCaptured = ranked.length;
       stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
@@ -172,6 +183,25 @@ export class TrendAutomationService {
     }
 
     return stats;
+  }
+
+  private static async consumeQuota(source: string, quota: SourceQuota) {
+    const newRemaining = Math.max(0, quota.remaining - 1);
+    const updates: any = { 
+      remaining_count: newRemaining,
+      updated_at: new Date().toISOString()
+    };
+    
+    // Threshold de 5% p/ cooldown automático de 6h
+    if (newRemaining < quota.limit * 0.05) {
+      updates.cooldown_until = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+    }
+
+    await this.updateQuota(source, updates);
+  }
+
+  public static async getQuotasWithStatus() {
+    return this.getQuotas();
   }
 
   public static async getLastRun() {
