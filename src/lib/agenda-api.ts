@@ -2158,29 +2158,40 @@ export function useAssignPostToSeries() {
 
 // =================== Trend Capture Engine ===================
 
- export function useTrendingTermSignals() {
-   const { data: profile } = useContentProfile();
-   const qc = useQueryClient();
-   
-   const fingerprint = getProfileFingerprint(profile);
-   const query = useQuery({
-     queryKey: ["trend-capture-signals", profile?.user_id, fingerprint],
-     queryFn: async () => {
-       console.log("[QA-Trends] Invalidação por fingerprint:", fingerprint);
-       const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
-       const results = await trendCaptureEngine.getRankedTrends(profile || undefined);
-       return results;
-     },
-     staleTime: 10 * 60_000, // 10 minutes cache
-   });
- 
-   const refresh = useCallback(async () => {
-     await qc.invalidateQueries({ queryKey: ["trend-capture-signals", profile?.user_id] });
-     await query.refetch();
-   }, [qc, profile?.user_id, query]);
- 
-   return { ...query, refresh };
- }
+  export function useTrendingTermSignals(options: { forceRefresh?: boolean } = {}) {
+    const { data: profile } = useContentProfile();
+    const qc = useQueryClient();
+    const [localForceRefresh, setLocalForceRefresh] = useState(options.forceRefresh || false);
+    
+    const fingerprint = getProfileFingerprint(profile);
+    const query = useQuery({
+      queryKey: ["trend-capture-signals", profile?.user_id, fingerprint, localForceRefresh],
+      queryFn: async () => {
+        console.log("[QA-Trends] Fetching trends. Force:", localForceRefresh, "Fingerprint:", fingerprint);
+        const { trendCaptureEngine } = await import("@/services/trends/TrendCaptureEngine");
+        
+        // We need to pass forceRefresh to the engine or manager
+        // The engine calls ExternalHypeManager.fetchAll(profile, allSearchTerms)
+        // Let's modify TrendCaptureEngine.getRankedTrends to accept forceRefresh
+        const results = await (trendCaptureEngine as any).getRankedTrends(profile || undefined, undefined, undefined, localForceRefresh);
+        
+        if (localForceRefresh) {
+          setLocalForceRefresh(false);
+        }
+        
+        return results;
+      },
+      staleTime: localForceRefresh ? 0 : 10 * 60_000,
+    });
+  
+    const refresh = useCallback(async (force = true) => {
+      if (force) setLocalForceRefresh(true);
+      await qc.invalidateQueries({ queryKey: ["trend-capture-signals", profile?.user_id] });
+      await query.refetch();
+    }, [qc, profile?.user_id, query]);
+  
+    return { ...query, refresh };
+  }
 
 // =================== Viral News Detector ===================
 
