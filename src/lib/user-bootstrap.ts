@@ -87,27 +87,118 @@
 
    // 2. Ensure 'user_content_profile' exists with safe defaults (idempotente via PK user_id)
    let contentRow;
-   try {
-     const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
-       user_id: user.id,
-       company_name: profileRow?.display_name || "Meu Negócio",
-       niche: "Negócio Local",
-       voice_tone: "Profissional",
-       target_audience: "Público Geral",
-       core_offer: "Serviço Principal",
-       suggested_cta: "Saiba mais",
-       profile_status: 'pending_review',
-       profile_source: 'bootstrap',
+    try {
+      const marketingDefaults = {
+        niche: "Marketing e Presença Digital",
+        core_offer: "Presença digital, posicionamento, autoridade e geração de demanda para negócios locais e empresas de serviços",
+        target_audience: "empresas locais, negócios de serviços, profissionais autônomos, clínicas, escritórios, comércios e pequenas empresas que precisam melhorar presença digital e conversão",
+        communication_tone: "consultivo, estratégico, claro e comercial leve",
+        service_topics: [
+          "Marketing Digital", "Presença Digital", "Site Profissional", "Identidade Visual", 
+          "Tráfego Pago", "Google Ads", "Meta Ads", "Social Media", "Google Meu Negócio", 
+          "SEO Local", "Landing Page", "Funil de Conversão", "Captação de Leads", "CRM", 
+          "Automação de Marketing", "Autoridade de Marca", "Reposicionamento Digital", 
+          "Diagnóstico de Presença Online", "Melhoria de Conversão", "Conteúdo Estratégico"
+        ],
+        monitored_keywords: [
+          "presença digital", "marketing digital", "site profissional", "site desatualizado", 
+          "site lento", "site que não converte", "site fraco", "landing page", "página de vendas", 
+          "funil de vendas", "captação de leads", "geração de leads", "baixa conversão", 
+          "taxa de conversão", "google ads", "meta ads", "tráfego pago", "custo por lead", 
+          "campanha que não converte", "google meu negócio", "perfil sem avaliações", 
+          "perfil sem autoridade", "redes sociais desorganizadas", "instagram profissional", 
+          "bio fraca", "marca fraca", "identidade visual fraca", "autoridade digital", 
+          "posicionamento digital", "seo local", "busca local", "empresa sem site", 
+          "empresa invisível no google", "negócio sem presença online", "automação de marketing", 
+          "crm comercial", "crm para leads", "follow-up comercial", "whatsapp comercial", 
+          "jornada do cliente", "conteúdo estratégico", "conteúdo que vende", "reels para negócio", 
+          "carrossel de autoridade", "anúncio de conversão", "captação no instagram", 
+          "otimização de perfil", "prova social", "oferta digital", "diagnóstico digital"
+        ],
+        excluded_keywords: [
+          "serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", 
+          "renegociação de dívida", "quitação de dívida", "reabilitação de crédito", 
+          "sisbajud", "bloqueio judicial", "penhora", "malha fina", "receita federal", 
+          "holding familiar", "direito bancário", "superendividamento", "negativação", 
+          "cobrança judicial", "juros abusivos", "execução fiscal"
+        ],
+        preferred_sources: [
+          "google_news", "youtube", "reddit", "wikimedia", "blogs_marketing", 
+          "blogs_tecnologia", "blogs_seo", "blogs_ads", "blogs_social_media"
+        ],
+        custom_sources: [
+          "searchengineland.com", "searchenginejournal.com", "ahrefs.com", "semrush.com", 
+          "neilpatel.com", "hubspot.com", "blog.hubspot.com", "buffer.com", "hootsuite.com", 
+          "socialmediaexaminer.com", "later.com", "sproutsocial.com", "wordstream.com", 
+          "moz.com", "backlinko.com", "google.blog", "developers.google.com", 
+          "support.google.com", "business.google.com", "meta.com", "forbusiness.meta.com"
+        ],
+        content_angles: [
+          "empresa invisível no digital", "site ruim derrubando conversão", 
+          "identidade visual fraca reduzindo autoridade", "instagram desorganizado afastando clientes", 
+          "perfil sem posicionamento claro", "tráfego pago sem estrutura desperdiçando verba", 
+          "falta de landing page para captar leads", "google meu negócio mal otimizado", 
+          "falta de prova social", "falta de automação comercial", "crm inexistente ou mal usado", 
+          "follow-up fraco perdendo vendas", "conteúdo sem estratégia", 
+          "negócio local sem presença forte no google", "empresa com marca confusa", 
+          "baixa percepção de valor", "ausência de autoridade digital", "falta de funil", 
+          "campanhas sem conversão", "canal digital sem consistência"
+        ],
+        diagnostic_queries: [
+          "site desatualizado impacto nas vendas", "empresa sem presença digital perde clientes", 
+          "google meu negócio otimização negócios locais", "instagram profissional para empresas locais", 
+          "baixa conversão em landing page", "erro comum em tráfego pago para negócios locais", 
+          "como melhorar autoridade digital", "identidade visual fraca impacto na marca", 
+          "site lento prejudica conversão", "negócio local sem google meu negócio", 
+          "como captar leads com landing page", "empresa de serviços sem site profissional", 
+          "campanha google ads sem conversão", "meta ads baixa performance pequenas empresas", 
+          "crm e automação para negócios de serviços", "conteúdo estratégico para autoridade de marca", 
+          "seo local para pequenas empresas", "presença digital fraca sinais e oportunidades", 
+          "redes sociais desorganizadas impacto comercial", "posicionamento digital para empresas locais"
+        ],
+        trend_queries: [
+          "marketing digital tendências", "seo local tendências", "google ads mudanças", 
+          "meta ads mudanças", "google meu negócio novidades", "instagram para negócios tendências", 
+          "captação de leads tendências", "crm automação tendências", "landing page conversão tendências", 
+          "conteúdo de autoridade tendências", "presença digital empresas locais tendências", 
+          "busca local google tendências", "anúncios para negócios locais tendências", 
+          "identidade visual branding tendências", "site profissional tendências"
+        ],
+        competitor_terms: [
+          "agência de marketing digital", "gestão de tráfego", "criação de site", 
+          "landing page", "seo local", "social media", "identidade visual", 
+          "consultoria de marketing", "automação comercial", "crm para pequenas empresas"
+        ],
+        template_topics: [
+          "erro de presença digital", "sinal de site fraco", "sinal de marca fraca", 
+          "baixa conversão", "falta de autoridade", "empresa invisível no google", 
+          "instagram que não vende", "google meu negócio mal configurado", 
+          "tráfego pago sem estrutura", "landing page que não converte", "crm ausente", 
+          "automação comercial fraca"
+        ],
+        cta_suggestions: [
+          "Solicite um diagnóstico", "Descubra onde sua presença digital está fraca", 
+          "Veja como melhorar sua autoridade online", "Receba uma análise do seu perfil", 
+          "Entenda por que seu site não converte", "Mapeie os gargalos do seu funil", 
+          "Peça uma avaliação da sua presença digital", "Fale com um especialista"
+        ]
+      };
+
+      const contentDefaults: Partial<Database["public"]["Tables"]["user_content_profile"]["Insert"]> = {
+        user_id: user.id,
+        company_name: profileRow?.display_name || "Meu Negócio",
+        ...marketingDefaults,
+        profile_status: 'pending_review',
+        profile_source: 'bootstrap',
         profile_completeness: 0,
         pending_fields: CRITICAL_FIELDS,
         confirmed_fields: [],
         is_adapted: false,
-       main_goal: 'gerar presença digital',
-       short_description: 'Serviços de qualidade para o mercado local.',
-       primary_cta: 'Saiba mais',
-       communication_tone: 'Profissional',
-       updated_at: new Date().toISOString()
-     };
+        main_goal: 'gerar presença digital',
+        short_description: `Serviços especializados em ${marketingDefaults.niche}.`,
+        primary_cta: marketingDefaults.cta_suggestions[0],
+        updated_at: new Date().toISOString()
+      };
 
      // ignoreDuplicates evita sobrescrever campos já enriquecidos pelo usuário
      const contentQuery = supabase
