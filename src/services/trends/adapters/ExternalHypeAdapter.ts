@@ -32,8 +32,11 @@ export class ExternalHypeManager {
     // Check for explicit reset requested via profile
     const lastReset = profile.last_trends_reset_at ? new Date(profile.last_trends_reset_at).getTime() : 0;
     
-    // 1. Try local cache
-    if (!forceRefresh) {
+    // 1. Try local cache - EXPLICIT INVALIDATION IF forceRefresh IS TRUE
+    if (forceRefresh) {
+      console.log("[ExternalHype] Force refresh requested. Invalidating cache for fingerprint:", fingerprint);
+      localStorage.removeItem(cacheKey);
+    } else {
       const cachedRaw = localStorage.getItem(cacheKey);
       if (cachedRaw) {
         try {
