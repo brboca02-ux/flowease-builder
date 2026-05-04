@@ -1,5 +1,5 @@
   import { useState, useEffect } from "react";
- import { TrendingUp, Radio, Zap, ArrowRight, Brain, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
+  import { TrendingUp, Radio, Zap, ArrowRight, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
   import { Card, CardContent } from "@/components/ui/card";
  import { Button } from "@/components/ui/button";
  import { Badge } from "@/components/ui/badge";

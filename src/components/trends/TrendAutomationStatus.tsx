@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   Zap,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Globe
 } from "lucide-react";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
 import { toast } from "sonner";
