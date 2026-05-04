@@ -121,28 +121,28 @@
                quota.cooldownUntil = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(); // 6h cooldown
              }
  
-             success = true;
-   private static async fetchFromSource(source: string, profile?: ContentProfile): Promise<RawTrend[]> {
-     const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
-     
-     switch (source) {
-       case 'google_news':
-         return this.engine.fetchNews(keywords);
-       case 'youtube':
-         // Simulate YouTube fetch or call engine method if implemented
-         return []; 
-       case 'reddit':
-         return [];
-       case 'wikimedia':
-         return [];
-       case 'stack_exchange':
-         return [];
-       default:
-         return [];
-     }
-   }
- 
-           } catch (error: any) {
+              success = true;
+            } catch (error: any) {
+
+  private static async fetchFromSource(source: string, profile?: ContentProfile): Promise<RawTrend[]> {
+    const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
+    
+    switch (source) {
+      case 'google_news':
+        return this.engine.fetchNews(keywords);
+      case 'youtube':
+        // Simulate YouTube fetch
+        return []; 
+      case 'reddit':
+        return [];
+      case 'wikimedia':
+        return [];
+      case 'stack_exchange':
+        return [];
+      default:
+        return [];
+    }
+  }
              retryCount++;
              if (retryCount < 3) await this.backoff(retryCount);
              else stats.failures.push({ source, error: error.message || 'Unknown error' });
