@@ -194,10 +194,9 @@
         profile_source: 'bootstrap',
         profile_completeness: 0,
          pending_fields: [...CRITICAL_FIELDS],
-        confirmed_fields: [],
-        is_adapted: false,
-        main_goal: 'gerar presença digital',
-        short_description: `Serviços especializados em ${marketingDefaults.niche}.`,
+         confirmed_fields: [],
+         is_adapted: false,
+         short_description: `Serviços especializados em ${marketingDefaults.niche}.`,
         primary_cta: marketingDefaults.cta_suggestions[0],
         updated_at: new Date().toISOString()
       };
