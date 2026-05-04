@@ -15,7 +15,8 @@ describe("Profile Audit & Completeness", () => {
       signature_phrases: ["Test phrase"],
       brand_palette: { primary: "#000000" },
       short_description: "A short bio",
-      site_url: "https://test.com",
+       site_url: "https://test.com",
+       market_focus: "Global",
       confirmed_fields: [
         "company_name",
         "niche",
