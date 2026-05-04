@@ -1101,8 +1101,8 @@ function GeneralSettingsSection() {
           <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
             <div id="field-services_list" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
               <div className="flex items-center justify-between">
-                <Label className="text-xs">Tópicos de Serviço (Multi-select)</Label>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold">Padrões Inteligentes</p>
+                <Label className="text-xs font-bold">Especialidades e Tópicos de Serviço</Label>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold">Sugestões Estratégicas</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
@@ -1124,7 +1124,7 @@ function GeneralSettingsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div id="field-monitored_keywords" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-                <Label htmlFor="monitored_kws" className="text-xs">Palavras-chave Monitoradas</Label>
+                <Label htmlFor="monitored_kws" className="text-xs font-bold">Palavras-chave de Monitoramento</Label>
                 <Input 
                   id="monitored_kws" 
                   value={monitoredKeywords} 
@@ -1134,7 +1134,7 @@ function GeneralSettingsSection() {
                 <p className="text-[10px] text-muted-foreground">Separe por vírgula. Direcionam a captura de tendências.</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="excluded_kws" className="text-xs">Termos Excluídos (Filtro Anti-Ruído)</Label>
+                <Label htmlFor="excluded_kws" className="text-xs font-bold">Termos Ignorados (Filtro de Ruído)</Label>
                 <Input 
                   id="excluded_kws" 
                   value={excludedKeywords} 
@@ -1147,7 +1147,7 @@ function GeneralSettingsSection() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs">Fontes Preferidas</Label>
+                <Label className="text-xs font-bold">Fontes de Conteúdo Preferidas</Label>
                 <div className="flex flex-wrap gap-2">
                   {["Google News", "YouTube", "Reddit", "Wikimedia", "Stack Exchange"].map(src => (
                     <Badge 
@@ -1167,7 +1167,7 @@ function GeneralSettingsSection() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="market_focus" className="text-xs">Foco de Mercado</Label>
+                <Label htmlFor="market_focus" className="text-xs font-bold">Abrangência de Mercado</Label>
                 <select 
                   id="market_focus"
                   value={marketFocus}
@@ -1183,7 +1183,7 @@ function GeneralSettingsSection() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="competitors" className="text-xs">Termos de Concorrentes (Opcional)</Label>
+              <Label htmlFor="competitors" className="text-xs font-bold">Monitoramento de Concorrentes (Opcional)</Label>
               <Input 
                 id="competitors" 
                 value={competitorTerms} 
