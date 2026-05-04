@@ -140,7 +140,7 @@ export class TrendAutomationService {
           while (retryCount < 3 && !success) {
             try {
               externalData = await (profile 
-                ? ExternalHypeManager.fetchAll(profile, keywords) 
+                ? ExternalHypeManager.fetchAll(profile, keywords, true) 
                 : Promise.resolve([]));
               success = true;
             } catch (err) {
