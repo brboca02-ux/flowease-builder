@@ -15,30 +15,38 @@ export interface BrandPalette {
   text: string;
 }
 
-export interface GenerationContext {
-  /** true se perfil tem todos os campos críticos confirmados. */
-  is_adapted: boolean;
-  /** Identificador para invalidação de cache derivado do perfil. */
-  fingerprint: string;
-  /** Nome da empresa/marca (fallback: "sua marca"). */
-  company_name: string;
-  /** Nicho de mercado (fallback: "seu mercado"). */
-  niche: string;
-  /** Oferta principal (fallback: "sua oferta principal"). */
-  core_offer: string;
-  /** ICP / público (fallback: "seu público"). */
-  target_audience: string;
-  /** Tom de voz (fallback: "profissional e claro"). */
-  communication_tone: string;
-  /** Paleta da marca (fallback: paleta neutra). */
-  brand_palette: BrandPalette;
-  /** Palavras-chave do nicho. */
-  keywords: string[];
-  /** Bordões / frases-marca. */
-  signature_phrases: string[];
-  /** CTA primário sugerido. */
-  primary_cta: string;
-}
+ export interface GenerationContext {
+   /** Identificador para invalidação de cache derivado do perfil. */
+   fingerprint: string;
+   /** Nome da empresa/marca (fallback: "sua marca"). */
+   company_name: string;
+   /** Nicho de mercado (fallback: "seu mercado"). */
+   niche: string;
+   /** Oferta principal (fallback: "sua oferta principal"). */
+   core_offer: string;
+   /** ICP / público (fallback: "seu público"). */
+   target_audience: string;
+   /** Tom de voz (fallback: "profissional e claro"). */
+   communication_tone: string;
+   /** Paleta da marca (fallback: paleta neutra). */
+   brand_palette: BrandPalette;
+   /** Palavras-chave do nicho. */
+   keywords: string[];
+   /** Bordões / frases-marca. */
+   signature_phrases: string[];
+   /** Tópicos proibidos ou sensíveis. */
+   forbidden_topics: string[];
+   /** CTA primário sugerido. */
+   primary_cta: string;
+   /** true se perfil tem todos os campos críticos confirmados. */
+   is_adapted: boolean;
+   /** Versão do motor de prompts. */
+   prompt_version: string;
+   /** Versão do motor de templates. */
+   template_version: string;
+   /** Versão do motor de contexto. */
+   context_version: string;
+ }
 
 export const NEUTRAL_PALETTE: BrandPalette = {
   primary: "#1e293b",
@@ -48,17 +56,27 @@ export const NEUTRAL_PALETTE: BrandPalette = {
   text: "#0f172a",
 };
 
-const FALLBACK: Omit<GenerationContext, "fingerprint" | "is_adapted"> = {
-  company_name: "sua marca",
-  niche: "seu mercado",
-  core_offer: "sua oferta principal",
-  target_audience: "seu público",
-  communication_tone: "profissional e claro",
-  brand_palette: NEUTRAL_PALETTE,
-  keywords: [],
-  signature_phrases: [],
-  primary_cta: "Chama no Direct para saber mais.",
-};
+ export const CURRENT_VERSIONS = {
+   prompt: "v1.0.0",
+   template: "v1.0.0",
+   context: "v1.0.0",
+ };
+ 
+ const FALLBACK: Omit<
+   GenerationContext,
+   "fingerprint" | "is_adapted" | "prompt_version" | "template_version" | "context_version"
+ > = {
+   company_name: "sua marca",
+   niche: "seu mercado",
+   core_offer: "sua oferta principal",
+   target_audience: "seu público",
+   communication_tone: "profissional e claro",
+   brand_palette: NEUTRAL_PALETTE,
+   keywords: [],
+   signature_phrases: [],
+   forbidden_topics: [],
+   primary_cta: "Chama no Direct para saber mais.",
+ };
 
 function val(v: unknown, fallback: string): string {
   if (typeof v !== "string") return fallback;
@@ -89,26 +107,42 @@ export function buildGenerationContext(
   if (!profile) {
     return { ...FALLBACK, is_adapted: false, fingerprint };
   }
-  return {
-    is_adapted: !!profile.is_adapted,
-    fingerprint,
-    company_name: val(profile.company_name, FALLBACK.company_name),
-    niche: val(profile.niche, FALLBACK.niche),
-    core_offer: val(profile.core_offer, FALLBACK.core_offer),
-    target_audience: val(profile.target_audience, FALLBACK.target_audience),
-    communication_tone: val(
-      profile.communication_tone || profile.voice_tone,
-      FALLBACK.communication_tone,
-    ),
-    brand_palette: mergePalette(profile.brand_palette ?? null),
-    keywords: Array.isArray(profile.keywords)
-      ? profile.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
-      : [],
-    signature_phrases: Array.isArray(profile.signature_phrases)
-      ? profile.signature_phrases.filter(
-          (k): k is string => typeof k === "string" && k.trim().length > 0,
-        )
-      : [],
-    primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
-  };
+   const baseContext = {
+     fingerprint,
+     prompt_version: CURRENT_VERSIONS.prompt,
+     template_version: CURRENT_VERSIONS.template,
+     context_version: CURRENT_VERSIONS.context,
+   };
+ 
+   if (!profile) {
+     return { ...baseContext, ...FALLBACK, is_adapted: false };
+   }
+ 
+   return {
+     ...baseContext,
+     is_adapted: !!profile.is_adapted,
+     company_name: val(profile.company_name, FALLBACK.company_name),
+     niche: val(profile.niche, FALLBACK.niche),
+     core_offer: val(profile.core_offer, FALLBACK.core_offer),
+     target_audience: val(profile.target_audience, FALLBACK.target_audience),
+     communication_tone: val(
+       profile.communication_tone || profile.voice_tone,
+       FALLBACK.communication_tone,
+     ),
+     brand_palette: mergePalette(profile.brand_palette ?? null),
+     keywords: Array.isArray(profile.keywords)
+       ? profile.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+       : [],
+     signature_phrases: Array.isArray(profile.signature_phrases)
+       ? profile.signature_phrases.filter(
+           (k): k is string => typeof k === "string" && k.trim().length > 0,
+         )
+       : [],
+     forbidden_topics: Array.isArray(profile.forbidden_topics)
+       ? profile.forbidden_topics.filter(
+           (k): k is string => typeof k === "string" && k.trim().length > 0,
+         )
+       : [],
+     primary_cta: val(profile.primary_cta || profile.suggested_cta, FALLBACK.primary_cta),
+   };
 }
