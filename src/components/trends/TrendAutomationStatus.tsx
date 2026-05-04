@@ -338,10 +338,14 @@ export function TrendAutomationStatus() {
                     </div>
                   );
                 })}
-              </div>
-            </div>
-          </div>
-        )}
+               </div>
+             </div>
+           </div>
+         )}
+       </CardContent>
+     </Card>
+   );
+ }
       </CardContent>
     </Card>
   );
