@@ -30,15 +30,21 @@ interface Props {
   postType?: "feed" | "reels" | "story" | "carousel";
 }
 
-export function InstagramMockup({
-  username = "dsv.solucao",
-  avatarUrl,
-  imageUrl,
-  imageLoading,
-  caption,
-  hashtags,
-  postType = "feed",
-}: Props) {
+ import { useGenerationContext } from "@/lib/agenda-api";
+ 
+ export function InstagramMockup({
+   username: propUsername,
+   avatarUrl,
+   imageUrl,
+   imageLoading,
+   caption,
+   hashtags,
+   postType = "feed",
+ }: Props) {
+   const ctx = useGenerationContext();
+   const username = propUsername || ctx.company_name.toLowerCase().replace(/\s+/g, ".");
+   const initials = ctx.company_name.slice(0, 2).toUpperCase();
+ 
   const aspectClass =
     postType === "reels" || postType === "story" ? "aspect-[9/16]" : "aspect-[4/5]";
   const truncatedCaption = caption.length > 120 ? caption.slice(0, 120) + "…" : caption;
@@ -51,11 +57,11 @@ export function InstagramMockup({
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <div className="grid size-8 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 p-[2px]">
           <div className="grid size-full place-items-center overflow-hidden rounded-full bg-background">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={username} className="size-full object-cover" />
-            ) : (
-              <span className="text-[10px] font-bold text-foreground">DSV</span>
-            )}
+             {avatarUrl ? (
+               <img src={avatarUrl} alt={username} className="size-full object-cover" />
+             ) : (
+               <span className="text-[10px] font-bold text-foreground">{initials || "IG"}</span>
+             )}
           </div>
         </div>
         <div className="flex-1 leading-tight">
@@ -113,8 +119,8 @@ export function InstagramMockup({
             </div>
             {/* Barra de áudio inferior */}
             <div className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-md bg-black/40 px-2 py-1 text-[10px] text-white backdrop-blur">
-              <Music2 className="size-3 shrink-0" />
-              <span className="truncate">áudio original · @dsv.solucao</span>
+             <Music2 className="size-3 shrink-0" />
+             <span className="truncate">áudio original · @{username}</span>
             </div>
           </>
         )}
