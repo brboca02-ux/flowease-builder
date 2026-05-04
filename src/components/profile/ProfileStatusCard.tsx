@@ -41,9 +41,18 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   const isComplete = isUserFullyValidated(profile);
   const { completeness, pendingFields: pending, isAdapted } = calculateCompleteness(profile);
 
-   const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
-   const missingSecondary = pending.filter(f => !CRITICAL_FIELDS.includes(f));
-   const readablePending = getReadablePendingFields([...missingCritical, ...missingSecondary]).slice(0, 8);
+    const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
+    const missingSecondary = pending.filter(f => !CRITICAL_FIELDS.includes(f));
+    const readablePending = getReadablePendingFields([...missingCritical, ...missingSecondary]).slice(0, 8);
+
+    // Human-friendly description for exactly missing monitored fields
+    const onlyMonitoringMissing = missingCritical.length > 0 && 
+      missingCritical.every(f => ["services_list", "monitored_keywords"].includes(f)) &&
+      missingCritical.length === (pending.filter(f => ["services_list", "monitored_keywords"].includes(f)).length);
+
+    const monitoringPendingLabels = missingCritical
+      .filter(f => ["services_list", "monitored_keywords"].includes(f))
+      .map(f => FIELD_LABELS[f]);
 
   const handleRevalidate = async () => {
     try {
@@ -203,7 +212,9 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
           <p className="text-[11px] leading-relaxed">
             {isComplete 
               ? "Seu perfil está 100% blindado e validado. A IA agora opera com precisão total." 
-              : "Complete os campos acima para liberar o modo de alta performance e automação blindada."}
+              : onlyMonitoringMissing
+                ? `Seu perfil ainda não foi liberado porque faltam seus ${monitoringPendingLabels.join(" e ")}.`
+                : "Complete os campos acima para liberar o modo de alta performance e automação blindada."}
           </p>
         </div>
       </CardContent>
