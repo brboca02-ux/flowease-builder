@@ -22,6 +22,7 @@ import {
   const [alerts, setAlerts] = useState<any[]>([]);
 import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useContentProfile } from "@/lib/agenda-api";
