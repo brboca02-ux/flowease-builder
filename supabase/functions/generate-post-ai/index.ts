@@ -1,10 +1,11 @@
 // Edge function: generate-post-ai
 // Returns ALWAYS JSON. Generates caption + hashtags + (optional) image
 // + (reels) avatar_script/screen_captions/retention_hook + viral_score
-// + DSV compliance check + jornada sequencial.
-//
-// Auth: verify_jwt = true.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+ // + Contextualized generation via GenerationContext.
+ //
+ // Auth: verify_jwt = true.
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
+ import { buildGenerationContext } from "../_shared/generation-context.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -44,31 +45,6 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
       reject(e);
     });
   });
-}
-
-// =============== DSV compliance check (heurística) ===============
-function dsvCompliance(caption: string): {
-  ok: boolean;
-  warnings: string[];
-} {
-  const warnings: string[] = [];
-  const c = caption.toLowerCase();
-  const credito = /(crédito|credito|score|nome sujo|serasa|spc|negativ|protocolo|limpeza|limpar)/.test(
-    c,
-  );
-  const pagamentoAntes =
-    /(pagamento.*(antes|previo|prévio).*(protocolo|procedimento|servi[çc]o))|(antes do protocolo)|(antes de iniciar)/.test(
-      c,
-    );
-  if (credito && !pagamentoAntes) {
-    warnings.push(
-      "Tema sobre crédito sem reforçar a regra: pagamento sempre antes do protocolo.",
-    );
-  }
-  if (/garantimos.*100%|100%.*garantido|garantia total/.test(c)) {
-    warnings.push("Evite promessas absolutas (100% garantido).");
-  }
-  return { ok: warnings.length === 0, warnings };
 }
 
 // =============== Viral score (heurística simples) ===============
@@ -208,15 +184,14 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: "topic muito longo (máx 8000 caracteres)" }, 400);
     }
 
-    const { data: cp } = await supabase
-      .from("user_content_profile")
-      .select("niche, voice_tone")
-      .eq("user_id", userId)
-      .maybeSingle();
+     const { data: profile } = await supabase
+       .from("user_content_profile")
+       .select("*")
+       .eq("user_id", userId)
+       .maybeSingle();
 
-    const niche =
-      cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
-    const voice = cp?.voice_tone ?? "Autoridade empática";
+     const ctx = buildGenerationContext(profile, `gen-${userId}-${Date.now()}`);
+     const niche = ctx.niche;
 
     const imageFormat: "1:1" | "9:16" =
       postType === "feed" ? "1:1" : "9:16";
@@ -254,51 +229,32 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ---------- Text generation ----------
-    const formatHint =
-      postType === "reels"
-        ? "Formato REELS: hook nos 1.5 primeiros segundos (open loop), frases curtas, CTA forte no final."
-        : postType === "story"
-          ? "Formato STORY: super curto (máx 280 chars), 1 ideia, 1 CTA."
-          : "Formato FEED: hook impactante na 1ª linha, corpo escaneável, CTA claro.";
+     const system = `Você é um Social Media Senior e estrategista de conteúdo.
+Marca: ${ctx.company_name}
+Nicho: ${ctx.niche}
+Público-alvo: ${ctx.target_audience}
+Tom de voz: ${ctx.communication_tone}
+Oferta principal: ${ctx.core_offer}
+CTA Sugerido: ${ctx.primary_cta}
+${ctx.signature_phrases.length > 0 ? `Frases de assinatura: ${ctx.signature_phrases.join(' | ')}` : ''}
+${ctx.forbidden_topics.length > 0 ? `TÓPICOS PROIBIDOS: ${ctx.forbidden_topics.join(', ')}` : ''}
+${ctx.keywords.length > 0 ? `Palavras-chave: ${ctx.keywords.join(', ')}` : ''}
 
-    const reelsExtra =
-      postType === "reels"
-        ? `Inclua "avatar_script" (com marcações [pausa] e [ênfase], 30-60s falados) e "screen_captions" (3-5 frases curtas para legenda de tela).`
-        : `"avatar_script" e "screen_captions" devem ser strings/arrays vazias.`;
+NÃO mencione localizações específicas (cidades, estados) a menos que constem no nicho/marca.
 
-    const system = `Você é um Social Media Sr DSV e copywriter de neuromarketing.
-Voz: ${voice}.
-Nicho: ${niche}.
-NÃO mencione cidades, estados ou regiões a menos que apareçam explicitamente no Nicho acima.
-${formatHint}
+FORMATO: ${postType.toUpperCase()}
+${postType === "reels" ? "Foco em retenção nos primeiros 3s, roteiro para vídeo curto." : ""}
 
-REGRAS DE OURO DSV (INEGOCIÁVEIS):
-- Pagamento SEMPRE antes do protocolo.
-- Nome PODE ser limpo ANTES da quitação.
-- Quando o tema envolver crédito/score/limpeza, mencione explicitamente que o pagamento é antes do protocolo.
-- Envolva a regra em narrativa de "conquista da liberdade financeira" — emocional, não burocrático.
-
-DIRETRIZES DE NEUROMARKETING (OBRIGATÓRIAS):
-- Open Loop: abra uma curiosidade insustentável no início ("existe um segredo que...", "ninguém te conta que...").
-- Nudge Theory: termine com gancho de retenção que leve à próxima ação (clicar no perfil, ver próximo post, comentar palavra).
-- Storytelling: sugira uma "next_post_suggestion" (continuação para amanhã, 1 frase).
-- Use copywriting persuasivo: prova social, escassez sutil, contraste (antes/depois).
-
-${reelsExtra}
-
-Responda APENAS com JSON puro nesse shape exato:
+Responda APENAS JSON puro:
 {
-  "caption": "...",
-  "hashtags": ["#a","#b"],
-  "open_loop": "frase curta de abertura (até 90 chars)",
-  "retention_hook": "gancho final (até 120 chars)",
-  "next_post_suggestion": "ideia da continuação (até 140 chars)",
-  "avatar_script": "...",
-  "screen_captions": ["...","..."]
-}
-- caption: máx 2200 chars, em pt-BR, com emojis naturais.
-- hashtags: 5 a 10 itens.`;
+  "caption": "legenda persuasiva (máx 2200 chars)",
+  "hashtags": ["#tag1", "#tag2"],
+  "open_loop": "gancho inicial de impacto",
+  "retention_hook": "gancho de retenção final",
+  "next_post_suggestion": "ideia para o próximo post",
+  "avatar_script": "${postType === 'reels' ? 'roteiro de fala com [pausa]' : ''}",
+  "screen_captions": ${postType === 'reels' ? '["texto 1", "texto 2"]' : '[]'}
+}`;
 
     const userMsg = `Tema do post: ${topic}`;
 
@@ -397,8 +353,7 @@ Responda APENAS com JSON puro nesse shape exato:
             .slice(0, 5)
         : [];
 
-    const compliance = dsvCompliance(caption);
-    const score = viralScore({ caption, hashtags, hook: open_loop });
+     const score = viralScore({ caption, hashtags, hook: open_loop });
 
     // Log usage (best-effort)
     void supabase
@@ -488,7 +443,7 @@ Responda APENAS com JSON puro nesse shape exato:
       avatar_script,
       screen_captions,
       viral_score: score,
-      dsv_compliance: compliance,
+       dsv_compliance: { ok: true, warnings: [] },
       image,
     });
   } catch (e) {

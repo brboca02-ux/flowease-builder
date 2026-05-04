@@ -1,5 +1,6 @@
 // Edge function: regenerate a single post's caption with a hint (tone, compress, category, full, DSV pain hints, headlines)
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
+ import { buildGenerationContext } from "../_shared/generation-context.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -60,28 +61,20 @@ function compactTitle(text: string, fallback = "Ação rápida para recuperar se
   return title.length > 78 ? `${title.slice(0, 75).trim()}...` : title;
 }
 
-function localHashtags(existing: unknown, category: string) {
-  const current = Array.isArray(existing) ? existing.map((h) => String(h)).filter(Boolean).slice(0, 5) : [];
-  const defaults = ["#recuperacaodecredito", "#limpenome", "#negociacaodedivida", "#dsvsolucoes", `#${category.replace(/[^a-z0-9]/gi, "").toLowerCase()}`];
-  return Array.from(new Set([...current, ...defaults])).slice(0, 8);
-}
-
-function buildLocalFallback(params: {
-  post: Record<string, unknown>;
-  safeHint: Hint;
-  targetCategory: string;
-  niche: string;
-}) {
-  const { post, safeHint, targetCategory, niche } = params;
+ function buildLocalFallback(params: {
+   post: Record<string, unknown>;
+   safeHint: Hint;
+   targetCategory: string;
+   ctx: any;
+ }) {
+   const { post, safeHint, targetCategory, ctx } = params;
   const previous = {
     title: (post.title as string | null) ?? null,
     caption: String(post.caption ?? ""),
     hashtags: Array.isArray(post.hashtags) ? post.hashtags.map((h) => String(h)) : [],
   };
-  const subject = compactTitle(previous.title || previous.caption, "Recupere seu fôlego financeiro");
-  const benefit = /cr[eé]dito|d[ií]vida|nome|banco|negocia/i.test(niche)
-    ? "limpar o nome e recuperar poder de negociação"
-    : "resolver o bloqueio principal com uma ação clara";
+   const subject = compactTitle(previous.title || previous.caption, `Foco em ${ctx.niche}`);
+   const benefit = ctx.core_offer;
   const headlines = [
     `Pare de adiar: ${subject}`,
     "Seu nome pode ser limpo antes da quitação",
@@ -99,19 +92,19 @@ function buildLocalFallback(params: {
   }
 
   const current = firstSentence(previous.caption) || subject;
-  const templates: Record<Hint, string> = {
-    tone_shift: `${current}\n\nAgora com mais firmeza: você não precisa continuar refém dessa pendência. A DSV monta o caminho para ${benefit}.\n\nChame agora e veja sua possibilidade real de acordo.`,
-    compress: `${current}\n\nNão espere a dívida crescer. A DSV ajuda você a negociar com estratégia e dar o próximo passo hoje.`,
-    category_change: `Novo foco: ${targetCategory}.\n\n${current}\n\nTransforme esse problema em uma decisão objetiva: fale com a DSV e entenda o melhor caminho.`,
-    full: `Você pode estar mais perto de resolver isso do que imagina.\n\nA DSV analisa seu caso, mostra opções reais de negociação e orienta o próximo passo para ${benefit}.\n\nEnvie uma mensagem agora.`,
-    vary: `${current}\n\nA diferença está em agir antes que a situação pese mais no bolso. Com a DSV, você entende as alternativas e negocia com direção.\n\nVamos conversar?`,
-    aggressive: `A dívida não vai desaparecer sozinha.\n\nCada dia parado pode custar mais caro. A DSV entra para orientar sua negociação e acelerar o caminho para ${benefit}.\n\nChame hoje.`,
-    pain: `Essa pendência não pesa só no bolso — ela tira tranquilidade.\n\nA DSV ajuda você a sair do sufoco, negociar com estratégia e recuperar controle financeiro.\n\nFale conosco agora.`,
-    direct: `Problema: ${current}\n\nSolução DSV: análise objetiva, negociação orientada e próximo passo claro para ${benefit}.\n\nCTA: chame agora.`,
-    seller: `Se você quer resolver, o momento é agora.\n\nA DSV mostra o caminho para negociar melhor, evitar que a pendência cresça e recuperar controle.\n\nClique e fale com nossa equipe hoje.`,
-    fear_curve: `ALERTA: quanto mais você espera, menos controle tem sobre essa dívida.\n\nOs juros e cobranças podem aumentar a pressão rapidamente.\n\nA DSV ajuda você a agir com estratégia antes que piore. Chame agora.`,
-    headlines_only: previous.caption,
-  };
+   const templates: Record<Hint, string> = {
+     tone_shift: `${current}\n\nAgora com mais firmeza: ${ctx.company_name} é a sua melhor escolha. ${ctx.primary_cta}`,
+     compress: `${current}\n\n${ctx.core_offer}. Agir agora faz a diferença.`,
+     category_change: `Novo foco: ${targetCategory}.\n\n${current}\n\nDescubra como podemos te ajudar com ${ctx.niche}.`,
+     full: `O melhor momento para agir em ${ctx.niche} é agora.\n\n${ctx.core_offer}.\n\n${ctx.primary_cta}`,
+     vary: `${current}\n\nA diferença está em escolher a estratégia certa para ${ctx.niche}. Vamos conversar?`,
+     aggressive: `Você não pode esperar mais.\n\nCada dia parado custa caro em ${ctx.niche}. Fale com ${ctx.company_name} hoje.`,
+     pain: `Não deixe que os desafios de ${ctx.niche} tirem sua paz.\n\n${ctx.company_name} ajuda você a ter mais controle e resultados.\n\n${ctx.primary_cta}`,
+     direct: `Desafio: ${current}\n\nSolução: ${ctx.core_offer}.\n\nCTA: ${ctx.primary_cta}`,
+     seller: `Se você quer resultados reais em ${ctx.niche}, fale conosco.\n\nMostramos o caminho para ${ctx.core_offer}.\n\n${ctx.primary_cta}`,
+     fear_curve: `ALERTA: o cenário de ${ctx.niche} muda rápido.\n\nNão fique para trás. A ${ctx.company_name} te protege e orienta.`,
+     headlines_only: previous.caption,
+   };
 
   return {
     ok: true,
@@ -154,24 +147,20 @@ Deno.serve(async (req) => {
       .select("*")
       .eq("user_id", userData.user.id)
       .maybeSingle();
-    const niche = cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
-    const voice = cp?.voice_tone ?? "Autoridade empática";
+     const ctx = buildGenerationContext(cp, `regen-${post_id}-${Date.now()}`);
 
     const targetCategory = new_category ?? post.content_category ?? "educational";
     const safeHint = (HINT_PROMPTS[hint as Hint] ? hint : "vary") as Hint;
     const hintPrompt = HINT_PROMPTS[safeHint];
     const isHeadlinesOnly = safeHint === "headlines_only";
 
-    const system = isHeadlinesOnly
-      ? `Você é um copywriter Sr DSV especializado em hooks de Instagram.
-REGRAS DE OURO DSV: pagamento SEMPRE antes do protocolo. Nome PODE ser limpo ANTES da quitação.
-NÃO mencione cidades, estados ou regiões a menos que apareçam explicitamente no NICHO acima.
-Responda APENAS com JSON puro: {"headlines":["título 1","título 2","título 3"]}`
-      : `Você é um Social Media Sr DSV. Voz: ${voice}. Nicho: ${niche}.
-REGRAS DE OURO DSV: pagamento SEMPRE antes do protocolo. Nome PODE ser limpo ANTES da quitação.
-NÃO mencione cidades, estados ou regiões a menos que apareçam explicitamente no NICHO acima.
-Categoria alvo: ${targetCategory}.
-Responda APENAS com JSON puro: {"title":"...","caption":"...","hashtags":["#a","#b","#c"]}`;
+     const system = `Você é um copywriter sênior e estrategista.
+ Marca: ${ctx.company_name} | Nicho: ${ctx.niche}
+ Público: ${ctx.target_audience} | Tom: ${ctx.communication_tone}
+ Oferta: ${ctx.core_offer} | CTA: ${ctx.primary_cta}
+ 
+ Categoria alvo: ${targetCategory}
+ ${isHeadlinesOnly ? 'Responda APENAS JSON: {"headlines":["t1","t2","t3"]}' : 'Responda APENAS JSON: {"title":"...","caption":"...","hashtags":["#a","#b"]}'}`;
 
     const user = `${hintPrompt}
 
@@ -195,8 +184,8 @@ Hashtags: ${(post.hashtags ?? []).join(" ")}`;
         response_format: { type: "json_object" },
       }),
     });
-    if (aiRes.status === 429 || aiRes.status === 402)
-      return json(buildLocalFallback({ post, safeHint, targetCategory, niche }));
+     if (aiRes.status === 429 || aiRes.status === 402)
+       return json(buildLocalFallback({ post, safeHint, targetCategory, ctx }));
     if (!aiRes.ok)
       return new Response(JSON.stringify({ error: `AI ${aiRes.status}` }), {
         status: 500,

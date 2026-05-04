@@ -1,8 +1,9 @@
-// Edge function: auto-pilot-generate
-// Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
-// Foco em DSV Soluções.
-
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+ // Edge function: auto-pilot-generate
+ // Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
+ // Gera posts contextualizados via GenerationContext.
+ 
+ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
+ import { buildGenerationContext } from "../_shared/generation-context.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +47,7 @@ interface GeneratedPost {
 
 type ContentCategory = GeneratedPost["content_category"];
 
-const FIXED_HASHTAGS: string[] = ["RecuperacaoDeCredito", "DSVSolucoes"];
+ const FIXED_HASHTAGS: string[] = [];
 
 const BATCH_TOOL = {
   type: "function",
@@ -108,46 +109,46 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
   return result;
 }
 
-function buildLocalFallbackPosts(params: {
-  slots: { day_offset: number; time_slot: string }[];
-  categories: ContentCategory[];
-  niche: string;
-  audience: string;
-  themeAnchor: string;
-}): GeneratedPost[] {
-  const theme = params.themeAnchor?.trim() || params.niche;
-  const templates: Record<ContentCategory, (i: number) => Omit<GeneratedPost, "day_offset" | "time_slot" | "content_category">> = {
-    educational: (i) => ({
-      title: ["Como começar a limpar seu nome", "Organize sua recuperação de crédito", "O primeiro passo para negociar dívidas"][i % 3],
-      caption: `Muita gente adia a recuperação de crédito porque acredita que precisa resolver tudo de uma vez. Na prática, o primeiro passo é entender quais dívidas estão ativas, separar prioridades e buscar uma negociação segura.\n\nPara ${params.audience}, isso significa sair do improviso e seguir um plano claro: confirmar valores, avaliar condições e evitar promessas sem registro.\n\nTema da semana: ${theme}.`,
-      hashtags: ["EducacaoFinanceira", "NomeLimpo", "NegociacaoDeDividas"],
-    }),
-    engagement: (i) => ({
-      title: ["Qual sua maior dúvida sobre nome limpo?", "Você sabe por onde começar?", "Mito ou verdade sobre dívidas"][i % 3],
-      caption: `Quando o assunto é recuperação de crédito, a maior dificuldade costuma ser saber em quem confiar e qual passo tomar primeiro.\n\nConta aqui: hoje sua maior dúvida é entender a dívida, negociar com segurança ou voltar a ter crédito?\n\nA resposta ajuda a criar um caminho mais simples para quem quer reorganizar a vida financeira.`,
-      hashtags: ["VidaFinanceira", "Credito", "Dividas"],
-    }),
-    inspirational: (i) => ({
-      title: ["Recomeçar também é estratégia", "Nome limpo começa com decisão", "Um passo por vez"][i % 3],
-      caption: `Ter restrição no nome não define a sua história. O que muda o cenário é transformar preocupação em ação: buscar informação, negociar com orientação e acompanhar cada etapa com atenção.\n\nO recomeço financeiro costuma acontecer aos poucos, mas cada passo certo reduz a ansiedade e aumenta o controle sobre o futuro.\n\nTema da semana: ${theme}.`,
-      hashtags: ["Recomeco", "SaudeFinanceira", "Superacao"],
-    }),
-    sales: (i) => ({
-      title: ["Quer ajuda para limpar seu nome?", "Negocie com mais segurança", "Recupere seu crédito com orientação"][i % 3],
-      caption: `Se você quer entender suas opções para regularizar o nome, o caminho começa com uma análise cuidadosa do seu caso.\n\nA DSV Soluções orienta pessoas que buscam recuperação de crédito com clareza, segurança e acompanhamento. Chame no WhatsApp ou envie uma mensagem no Direct para saber o próximo passo.`,
-      hashtags: ["Atendimento", "ConsultoriaFinanceira", "CreditoRecuperado"],
-    }),
-  };
+ function buildLocalFallbackPosts(params: {
+   slots: { day_offset: number; time_slot: string }[];
+   categories: ContentCategory[];
+   ctx: any;
+   themeAnchor: string;
+ }): GeneratedPost[] {
+   const { ctx, themeAnchor } = params;
+   const theme = themeAnchor?.trim() || ctx.niche;
+   const templates: Record<ContentCategory, (i: number) => Omit<GeneratedPost, "day_offset" | "time_slot" | "content_category">> = {
+     educational: (i) => ({
+       title: [`Dica ${i + 1} sobre ${ctx.niche}`, `Como melhorar em ${ctx.niche}`, `O que você precisa saber sobre ${ctx.niche}`][i % 3],
+       caption: `Muitas pessoas buscam evoluir em ${ctx.niche} mas não sabem por onde começar. O segredo está em focar em ${ctx.core_offer} e entender as necessidades de ${ctx.target_audience}.\n\nPara ter resultados reais, é preciso consistência e a estratégia certa.\n\nTema da semana: ${theme}.`,
+       hashtags: ["DicaDoDia", "Estrategia", "Sucesso"],
+     }),
+     engagement: (i) => ({
+       title: [`Qual sua dúvida sobre ${ctx.niche}?`, `Você já pensou nisso?`, `Pergunta do dia`][i % 3],
+       caption: `No mundo de ${ctx.niche}, qual é o seu maior desafio hoje? Queremos saber como ${ctx.core_offer} pode te ajudar a chegar mais longe.\n\nDeixe seu comentário abaixo!`,
+       hashtags: ["Interacao", "Duvidas", "Comunidade"],
+     }),
+     inspirational: (i) => ({
+       title: ["A jornada importa", "Decisão é o primeiro passo", "Evolução constante"][i % 3],
+       caption: `O sucesso em ${ctx.niche} não acontece da noite para o dia. É uma construção baseada em ${ctx.communication_tone}. Cada pequeno passo conta na sua trajetória rumo ao que você deseja conquistar.\n\nTema da semana: ${theme}.`,
+       hashtags: ["Inspiracao", "Foco", "Resultados"],
+     }),
+     sales: (i) => ({
+       title: [`Conheça ${ctx.core_offer}`, `Sua chance de mudar`, `A solução para ${ctx.target_audience}`][i % 3],
+       caption: `Se você busca ${ctx.core_offer}, temos a solução ideal para você. Nossa equipe está pronta para te atender com foco total em ${ctx.niche}.\n\n${ctx.primary_cta}`,
+       hashtags: ["Oferta", "Solucao", "Oportunidade"],
+     }),
+   };
 
-  return params.slots.map((slot, index) => {
-    const content_category = params.categories[index] ?? "educational";
-    return {
-      ...slot,
-      content_category,
-      ...templates[content_category](index),
-    };
-  });
-}
+   return params.slots.map((slot, index) => {
+     const content_category = params.categories[index] ?? "educational";
+     return {
+       ...slot,
+       content_category,
+       ...templates[content_category](index),
+     };
+   });
+ }
 
 async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
   const body: Record<string, unknown> = {
@@ -207,11 +208,11 @@ Deno.serve(async (req) => {
     runId = runRow.id;
 
     // 2. Load config + content profile + profile (timezone)
-    const [cfgRes, { data: cp }, { data: prof }] = await Promise.all([
-      supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
-      supabase.from("user_content_profile").select("*").eq("user_id", user_id).maybeSingle(),
-      supabase.from("profiles").select("timezone").eq("user_id", user_id).maybeSingle(),
-    ]);
+     const [cfgRes, { data: profile }, { data: prof }] = await Promise.all([
+       supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
+       supabase.from("user_content_profile").select("*").eq("user_id", user_id).maybeSingle(),
+       supabase.from("profiles").select("timezone").eq("user_id", user_id).maybeSingle(),
+     ]);
     let cfg = cfgRes.data;
     // Auto-cria config padrão se não existir (primeiro disparo manual / teste)
     if (!cfg) {
@@ -223,9 +224,9 @@ Deno.serve(async (req) => {
       if (insErr) throw new Error(`Falha ao criar config padrão: ${insErr.message}`);
       cfg = newCfg;
     }
-    const tz = prof?.timezone ?? "America/Sao_Paulo";
-    const config = cfg as unknown as AutoConfig;
-    const contentProfile = (cp ?? {}) as ContentProfile;
+     const tz = prof?.timezone ?? "America/Sao_Paulo";
+     const config = cfg as unknown as AutoConfig;
+     const ctx = buildGenerationContext(profile, `autopilot-${user_id}-${Date.now()}`);
 
     // 3. Compute next week date range
     const monday = startOfNextWeek(tz);
@@ -257,36 +258,30 @@ Deno.serve(async (req) => {
     const cats = distributeCategories(config, totalSlots);
 
     // 7. Build prompt
-    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito";
-    const voice = contentProfile.voice_tone ?? "Autoridade empática";
-    const audience = contentProfile.target_audience ?? "Pessoas com nome sujo querendo recuperar crédito";
-    const forbidden = (contentProfile.forbidden_topics ?? []).join(", ");
-    const signature = (contentProfile.signature_phrases ?? []).join(" | ");
     const themeAnchor = config.theme_anchor ?? "";
 
-    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções.
-
-VOZ: ${voice}.
-NICHO: ${niche}.
-AUDIÊNCIA: ${audience}.
-${signature ? `FRASES-ASSINATURA: ${signature}.` : ""}
-${forbidden ? `EVITE: ${forbidden}.` : ""}
-
-REGRAS DE OURO INVIOLÁVEIS DSV:
-1. O pagamento é SEMPRE antes do protocolo do nome.
-2. O nome PODE ser limpo ANTES da quitação total da dívida.
-3. NÃO mencione cidades, estados ou regiões específicas — a menos que apareçam explicitamente no NICHO ou AUDIÊNCIA acima.
-4. Hashtags fixas (${FIXED_HASHTAGS.join(", ")}) serão adicionadas pelo sistema — você fornece +3 dinâmicas relevantes.
-
-REGRAS DE GERAÇÃO:
-- Use a function generate_weekly_batch.
-- Cada post tem 80–2000 chars, captions ricas com quebras de linha.
-- Para "sales" use CTA claro (WhatsApp/Direct).
-- Para "engagement" use perguntas e enquetes.
-- Para "educational" traga dicas práticas com números/dados.
-- Para "inspirational" use storytelling de superação.
-- NÃO repita títulos: ${recentTitles.join(" | ") || "(nenhum recente)"}.
-${themeAnchor ? `- TEMA FIO CONDUTOR DA SEMANA: "${themeAnchor}"` : ""}`;
+     const system = `Você é um Social Media Manager Senior e estrategista de conteúdo.
+ Marca: ${ctx.company_name}
+ Nicho: ${ctx.niche}
+ Público-alvo: ${ctx.target_audience}
+ Tom de voz: ${ctx.communication_tone}
+ Oferta principal: ${ctx.core_offer}
+ CTA Sugerido: ${ctx.primary_cta}
+ ${ctx.signature_phrases.length > 0 ? "Frases de assinatura: " + ctx.signature_phrases.join(" | ") : ""}
+ ${ctx.forbidden_topics.length > 0 ? "TÓPICOS PROIBIDOS: " + ctx.forbidden_topics.join(", ") : ""}
+ ${ctx.keywords.length > 0 ? "Palavras-chave: " + ctx.keywords.join(", ") : ""}
+ 
+ NÃO mencione localizações específicas (cidades, estados) a menos que constem no nicho/marca.
+ 
+ REGRAS DE GERAÇÃO:
+ - Use a function generate_weekly_batch.
+ - Cada post tem 80–2000 chars, captions ricas com quebras de linha.
+ - Para "sales" use CTA claro (${ctx.primary_cta}).
+ - Para "engagement" use perguntas e enquetes.
+ - Para "educational" traga dicas práticas com números/dados.
+ - Para "inspirational" traga storytelling.
+ - NÃO repita títulos: ${recentTitles.join(" | ") || "(nenhum recente)"}.
+ ${themeAnchor ? "- TEMA FIO CONDUTOR DA SEMANA: " + themeAnchor : ""}`;
 
     const user = `Gere ${totalSlots} posts seguindo a distribuição:
 ${cats.map((c, i) => `${i + 1}. ${c} — slot day_offset=${slots[i].day_offset} time=${slots[i].time_slot}`).join("\n")}
@@ -312,7 +307,7 @@ Cada post deve ter:
         : msg === "CREDITS_EXHAUSTED"
           ? "Créditos da IA esgotados. Posts básicos foram criados sem IA."
           : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
-      generated = buildLocalFallbackPosts({ slots, categories: cats, niche, audience, themeAnchor });
+      generated = buildLocalFallbackPosts({ slots, categories: cats, ctx, themeAnchor });
     }
 
     // 9. Insert posts
