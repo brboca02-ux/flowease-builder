@@ -74,11 +74,13 @@ describe("ProfileCompletionCall Banner System", () => {
   });
 
   it("renders Priority 2 Optimization Banner when partially complete but NOT 'authenticated_incomplete'", async () => {
+    // Force a state where it's NOT fully validated but also NOT in 'incomplete' access level
     (useAuth as any).mockReturnValue({ accessLevel: 'authenticated_validated' });
     (useContentProfile as any).mockReturnValue({
       data: { 
         ...validProfileData,
-        target_audience: null // missing secondary field makes it < 95%
+        confirmed_fields: ["company_name"], // Only one confirmed = Not Adapted = Not Fully Validated
+        is_adapted: false
       },
       isLoading: false,
     });
@@ -99,8 +101,8 @@ describe("ProfileCompletionCall Banner System", () => {
 
     renderWithClient(<ProfileCompletionCall />);
 
-    // Wait a bit to ensure useEffect has run and it's still empty
-    await new Promise(r => setTimeout(r, 50));
+    // Wait a bit to ensure useEffect has run
+    await new Promise(r => setTimeout(r, 100));
     expect(screen.queryByText(/Falta pouco para liberar acesso completo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Otimização IA/)).not.toBeInTheDocument();
   });
