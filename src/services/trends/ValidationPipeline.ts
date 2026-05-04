@@ -1,3 +1,65 @@
+   public static validate(trend: RawTrend, ctx: GenerationContext, existingTrends: string[] = []): ValidationResult {
+     const textToMatch = (trend.termo + " " + (trend.contexto || "")).toLowerCase();
+     const reasons: string[] = [];
+     const termsDetected = SemanticGovernance.getExplainability(textToMatch, ctx);
+     
+     // 1. Semantic Deduplication Check
+     const isDuplicate = existingTrends.some(t => this.isSemanticDuplicate(t, trend.termo));
+     
+     // 2. Semantic Score Calculation
+     let semanticScore = termsDetected.length * 25; 
+     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 30;
+     if (ctx.core_offer && textToMatch.includes(ctx.core_offer.toLowerCase())) semanticScore += 20;
+     semanticScore = Math.min(100, semanticScore);
+ 
+     // 3. Profile Match Score
+     let profileMatchScore = 0;
+     if (ctx.is_adapted) {
+       if (ctx.target_audience && textToMatch.includes(ctx.target_audience.toLowerCase())) profileMatchScore += 40;
+       if (ctx.communication_tone && textToMatch.includes(ctx.communication_tone.toLowerCase())) profileMatchScore += 40;
+       if (ctx.keywords.some(kw => textToMatch.includes(kw.toLowerCase()))) profileMatchScore += 20;
+     }
+ 
+     // 4. Source Confidence
+     const confidence = this.SOURCE_CONFIDENCE[trend.origem] || 0.5;
+ 
+     // 5. Global Urgency Protection
+     const globalUrgencyKeywords = ["lei", "regr", "norma", "crise", "queda", "alerta", "urgente", "golpe", "fraude", "mudança"];
+     const hasGlobalUrgency = globalUrgencyKeywords.some(kw => textToMatch.includes(kw));
+     
+     // Final Score Logic
+     let finalScore = (semanticScore * 0.5) + (profileMatchScore * 0.3) + (confidence * 20);
+     if (hasGlobalUrgency) finalScore += 20;
+     if (isDuplicate) finalScore -= 100;
+ 
+     // Threshold Adjustment
+     let threshold = ctx.is_adapted ? 35 : 20;
+     if (hasGlobalUrgency) threshold = Math.max(10, threshold - 15);
+ 
+     // Classification
+     let classification: ValidationResult["classification"] = "fraco";
+     if (finalScore >= 75) classification = "personalizado";
+     else if (finalScore >= 45 || (hasGlobalUrgency && finalScore >= 20)) classification = "mercado";
+     
+     const isValid = finalScore >= threshold && !isDuplicate;
+     if (!isValid && !isDuplicate) classification = "bloqueado";
+ 
+     return {
+       isValid,
+       score: Math.max(0, Math.min(100, finalScore)),
+       semanticScore,
+       profileMatchScore,
+       classification,
+       reasons,
+       isDuplicate,
+       metadata: {
+         origin: trend.origem,
+         termsDetected,
+         fallbackApplied: !ctx.is_adapted,
+         confidenceScore: confidence
+       }
+     };
+   }
  import { RawTrend, RankedTrend } from "./TrendCaptureEngine";
  import { GenerationContext } from "@/lib/generation-context";
  import { SemanticGovernance } from "./SemanticGovernance";
