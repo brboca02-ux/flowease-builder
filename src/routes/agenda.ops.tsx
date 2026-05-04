@@ -721,58 +721,50 @@ function GeneralSettingsSection() {
        const isAdapted = !!finalProfile.is_adapted;
        const pendingFields = (finalProfile.pending_fields as string[]) || [];
 
-        // Sync with Auth Context immediately using the source-of-truth from backend
-        refreshIsAdapted(isAdapted, finalProfile as any);
- 
-         // If transition from false -> true, handle redirection or success dialog
-         if (!wasAdapted && isAdapted) {
-           if (redirect && isSafePath(redirect)) {
-             toast.success("Cadastro concluído! Redirecionando...");
-             setTimeout(() => {
-               void navigate({ to: redirect as any });
-             }, 1500);
-           } else {
-             onSuccess();
-           }
-         }
- 
-          if (isAdapted) {
-          toast.success("Perfil confirmado com sucesso!", {
-            description: "Todas as funcionalidades foram liberadas.",
-            icon: <CheckCircle2 className="size-5 text-emerald-500" />
-          });
-        } else {
-          // Prioriza campos críticos na mensagem
-          const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
-          const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pendingFields);
-          const missingLabels = readablePending.slice(0, 3).map(f => f.label);
-          
-          const description = missingCritical.length > 0 
-            ? `Seu perfil ainda não pode ser validado. Complete estes campos: ${missingLabels.join(", ")}${missingCritical.length > 3 ? '...' : ''}`
-            : `Quase lá! Faltam algumas informações: ${missingLabels.join(", ")}`;
+       // 5. Sync Auth Context
+       refreshIsAdapted(isAdapted, finalProfile as any);
 
-          toast.warning(missingCritical.length > 0 ? "Perfil Incompleto" : "Informações Pendentes", {
-            description,
-            duration: 8000,
-            action: {
-              label: "Ver campos",
-              onClick: () => {
-                const firstMissing = missingCritical[0] || pendingFields[0];
-                const el = document.getElementById(`field-${firstMissing}`);
-                if (el) {
-                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
-                  setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
-                  const input = el.querySelector('input, select, textarea') as HTMLElement;
-                  if (input) input.focus();
-                }
-              }
-            }
-          });
-        }
+       if (!wasAdapted && isAdapted) {
+         if (redirect && isSafePath(redirect)) {
+           toast.success("Perfil blindado! Redirecionando...");
+           setTimeout(() => navigate({ to: redirect as any }), 1500);
+         } else {
+           onSuccess();
+         }
+       }
+
+       if (isAdapted) {
+         toast.success("Perfil salvo e validado", {
+           description: "Contexto blindado com sucesso.",
+           icon: <CheckCircle2 className="size-5 text-emerald-500" />
+         });
+       } else {
+         const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
+         const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pendingFields);
+         
+         toast.warning(missingCritical.length > 0 ? "Perfil Incompleto" : "Quase Pronto", {
+           description: missingCritical.length > 0 
+             ? `Faltam ${missingCritical.length} campos obrigatórios.` 
+             : "Apenas campos secundários pendentes.",
+           action: {
+             label: "Corrigir Agora",
+             onClick: () => {
+               const first = missingCritical[0] || pendingFields[0];
+               const el = document.getElementById(`field-${first}`);
+               if (el) {
+                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                 el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+                 setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+                 (el.querySelector('input, select, textarea') as HTMLElement)?.focus();
+               }
+             }
+           }
+         });
+       }
        setRefreshKey(prev => prev + 1);
-     } catch (e) {
-       toast.error((e as Error).message);
+     } catch (e: any) {
+       console.error("[Save Error]", e);
+       toast.error("Erro ao salvar perfil", { description: e.message });
      }
    }
 
