@@ -52,6 +52,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       if (isConfirmed && isFilled) {
         score += 10;
       } else {
+        // Only add to pending if it's actually empty OR if it's filled but not confirmed
         pendingFields.push(field);
         if (isFilled && !isConfirmed) {
           unconfirmedFields.push(field);
