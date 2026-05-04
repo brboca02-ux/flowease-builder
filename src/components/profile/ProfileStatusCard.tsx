@@ -1,16 +1,20 @@
 import { useAuth } from "@/lib/auth";
-import { useContentProfile } from "@/lib/agenda-api";
+import { useContentProfile, useUpsertContentProfile } from "@/lib/agenda-api";
 import { calculateCompleteness, isUserFullyValidated, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle2, AlertCircle, ChevronRight, Search } from "lucide-react";
+import { Loader2, CheckCircle2, AlertCircle, ChevronRight, Search, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
-  const { bootstrapStage } = useAuth();
+  const { bootstrapStage, refreshIsAdapted } = useAuth();
   const { data: profile, isLoading } = useContentProfile();
+  const upsert = useUpsertContentProfile();
+  const qc = useQueryClient();
 
   if (isLoading || bootstrapStage !== "ready") {
     return (
@@ -39,6 +43,34 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
 
   const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
   const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pending).slice(0, 5);
+
+  const handleRevalidate = async () => {
+    try {
+      // Força recálculo no backend re-enviando os mesmos confirmed_fields.
+      // A RPC sanitiza e recomputa is_adapted/pending_fields/completeness.
+      const result = await upsert.mutateAsync({
+        confirmed_fields: profile.confirmed_fields || [],
+      } as any);
+      await qc.invalidateQueries({ queryKey: ["content-profile"] });
+      if (result?.is_adapted) {
+        refreshIsAdapted?.(true, result as any);
+        toast.success("Perfil revalidado", {
+          description: "Tudo certo: contexto blindado.",
+        });
+      } else {
+        const pend = ((result as any)?.pending_fields as string[] | undefined) || [];
+        const crit = pend.filter((f) => CRITICAL_FIELDS.includes(f));
+        refreshIsAdapted?.(false, result as any);
+        toast.warning("Ainda há pendências", {
+          description: crit.length
+            ? `Campos críticos: ${crit.map((f) => FIELD_LABELS[f] || f).join(", ")}`
+            : "Apenas campos secundários pendentes.",
+        });
+      }
+    } catch (e: any) {
+      toast.error("Falha ao revalidar perfil", { description: e?.message });
+    }
+  };
 
   const handleScrollToField = (fieldId: string) => {
     const el = document.getElementById(`field-${fieldId}`);
@@ -149,16 +181,29 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
         </div>
       </CardContent>
       <CardFooter className="pt-2 pb-5">
-        <Button 
-          onClick={onEdit}
-          className={cn(
-            "w-full h-10 font-bold gap-2 shadow-sm transition-all active:scale-[0.98]",
-            isComplete ? "variant-outline" : "bg-amber-500 hover:bg-amber-600 text-white border-0 shadow-amber-500/20"
-          )}
-        >
-          {isComplete ? "Revisar Contexto" : "Completar Agora"}
-          <ChevronRight className="size-4" />
-        </Button>
+        <div className="w-full flex flex-col gap-2">
+          <Button
+            onClick={onEdit}
+            className={cn(
+              "w-full h-10 font-bold gap-2 shadow-sm transition-all active:scale-[0.98]",
+              isComplete ? "variant-outline" : "bg-amber-500 hover:bg-amber-600 text-white border-0 shadow-amber-500/20"
+            )}
+          >
+            {isComplete ? "Revisar Contexto" : "Completar Agora"}
+            <ChevronRight className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleRevalidate}
+            disabled={upsert.isPending}
+            className="w-full h-8 gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          >
+            <RefreshCw className={cn("size-3", upsert.isPending && "animate-spin")} />
+            {upsert.isPending ? "Revalidando..." : "Revalidar perfil"}
+          </Button>
+        </div>
       </CardFooter>
     </Card>
   );
