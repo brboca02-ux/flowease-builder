@@ -880,39 +880,40 @@ function GeneralSettingsSection() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div id="field-company_name" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="company" className="flex items-center gap-2">
-               Nome do Negócio / Produto
-               {(contentProfile?.confirmed_fields || []).includes("company_name") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
-             <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: Nome da sua Empresa" />
+              <Label htmlFor="company" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                Nome do Negócio ou Marca
+                {(contentProfile?.confirmed_fields || []).includes("company_name") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
+              <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: AutoFlow Academy" className="h-10 shadow-sm" />
            </div>
             <div id="field-site_url" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="site" className="flex items-center gap-2">
-               URL do seu site
-               {(contentProfile?.confirmed_fields || []).includes("site_url") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
-             <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://seu-site.com.br" />
+              <Label htmlFor="site" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                URL do Site ou Landing Page
+                {(contentProfile?.confirmed_fields || []).includes("site_url") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
+              <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://www.exemplo.com.br" className="h-10 shadow-sm" />
            </div>
          </div>
  
           <div id="field-short_description" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-           <Label htmlFor="desc" className="flex items-center gap-2">
-             Descrição Curta (Bio/Resumo)
-             {(contentProfile?.confirmed_fields || []).includes("short_description") && (
-               <CheckCircle2 className="size-3 text-emerald-500" />
-             )}
-           </Label>
-           <Textarea 
-             id="desc" 
-             rows={2} 
-             value={shortDescription} 
-             onChange={(e) => setShortDescription(e.target.value)} 
-             placeholder="Uma frase que resume o que você faz..." 
-           />
+            <Label htmlFor="desc" className="flex items-center gap-2 text-xs font-bold text-foreground">
+              Bio e Descrição Estratégica
+              {(contentProfile?.confirmed_fields || []).includes("short_description") && (
+                <CheckCircle2 className="size-3.5 text-emerald-500" />
+              )}
+            </Label>
+            <Textarea 
+              id="desc" 
+              rows={3} 
+              value={shortDescription} 
+              onChange={(e) => setShortDescription(e.target.value)} 
+              placeholder="Resuma em poucas palavras o propósito do seu negócio..." 
+              className="shadow-sm resize-none"
+            />
          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div id="field-niche" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
