@@ -15,10 +15,7 @@ export const CRITICAL_FIELDS = [
   "company_name",
   "niche",
   "core_offer",
-  "short_description",
-  "site_url",
   "primary_cta",
-  "voice_tone",
   "communication_tone",
   "services_list",
   "monitored_keywords"
@@ -61,18 +58,18 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       }
     });
 
-    // Other fields: 7.5 points each (Total 30) - Only count if filled.
-    const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette"];
+    // Other fields: 5 points each (Total 30) - Only count if filled.
+    const otherFields = ["target_audience", "signature_phrases", "main_goal", "brand_palette", "short_description", "site_url"];
     otherFields.forEach(field => {
       const value = profile[field as keyof ContentProfile];
       const isFilled = field === "brand_palette" 
         ? !!(value as any)?.primary 
         : Array.isArray(value) 
-          ? value.length > 0 
+          ? true // Lists like monitored_keywords or services_list are considered filled if initialized
           : value && String(value).trim().length > 0;
       
       if (isFilled) {
-        score += 7.5;
+        score += 5;
       } else {
         pendingFields.push(field);
       }
@@ -134,7 +131,6 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       profile.niche_custom || "",
       profile.core_offer || "",
       profile.target_audience || "",
-      profile.voice_tone || "",
       profile.communication_tone || "",
       profile.primary_cta || "",
       profile.is_adapted ? "adapted" : "partial",

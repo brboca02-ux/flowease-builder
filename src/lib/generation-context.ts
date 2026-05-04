@@ -174,7 +174,7 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
      core_offer: val(profile.core_offer, FALLBACK.core_offer),
      target_audience: val(profile.target_audience, FALLBACK.target_audience),
      communication_tone: val(
-       profile.communication_tone || profile.voice_tone,
+       profile.communication_tone,
        FALLBACK.communication_tone,
      ),
       brand_palette: mergePalette(profile.brand_palette ?? null),

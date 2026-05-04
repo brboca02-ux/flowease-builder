@@ -20,20 +20,19 @@ interface ContentProfileRow {
 }
 
 const FIELD_LABELS: Record<string, string> = {
-  site_url: "URL do site",
-  description: "Descrição",
-  company_name: "Nome da empresa",
+  company_name: "Nome do Negócio",
   niche: "Nicho",
-  voice_tone: "Tom de voz",
-  core_offer: "Oferta principal",
-  brand_palette: "Paleta da marca",
-  services_list: "Serviços",
+  core_offer: "Oferta Principal",
+  primary_cta: "Chamada de Ação",
+  communication_tone: "Tom de Voz",
+  services_list: "Lista de Serviços",
   monitored_keywords: "Palavras-chave",
-  signature_phrases: "Frases de assinatura",
-  main_goal: "Objetivo principal",
+  site_url: "URL do site",
+  brand_palette: "Paleta da Marca",
+  signature_phrases: "Frases de Assinatura",
+  main_goal: "Objetivo Principal",
   short_description: "Descrição Curta",
   target_audience: "Público-alvo",
-  primary_cta: "Chamada de Ação",
 };
 
 export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
