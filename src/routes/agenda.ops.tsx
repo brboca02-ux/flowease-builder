@@ -33,8 +33,10 @@ import {
    Tag as LabelIcon,
    Sparkles,
     Lock as LockIcon,
-    Info
- } from "lucide-react";
+     Info,
+     CheckCircle,
+     Loader2
+  } from "lucide-react";
  import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
