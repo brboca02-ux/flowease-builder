@@ -26,19 +26,19 @@ export interface SourceQuota {
 export class TrendAutomationService {
   private static engine = new TrendCaptureEngine();
 
-  private static async getQuotas(): Promise<Record<string, SourceQuota>> {
-    const { data } = await supabase.from('trend_source_quotas').select('*');
-    const quotas: Record<string, SourceQuota> = {};
-    data?.forEach(q => {
-      quotas[q.source] = {
-        limit: q.limit_count,
-        remaining: q.remaining_count,
-        resetAt: q.reset_at || new Date().toISOString(),
-        cooldownUntil: q.cooldown_until || null
-      };
-    });
-    return quotas;
-  }
+   private static async getQuotas(): Promise<Record<string, SourceQuota>> {
+     const { data } = await supabase.from('trend_source_quotas').select('*');
+     const quotas: Record<string, SourceQuota> = {};
+     data?.forEach((q: any) => {
+       quotas[q.source] = {
+         limit: q.limit_count || 100,
+         remaining: q.remaining_count || 0,
+         resetAt: q.reset_at || new Date().toISOString(),
+         cooldownUntil: q.cooldown_until || null
+       };
+     });
+     return quotas;
+   }
 
   private static async updateQuota(source: string, updates: any) {
     await supabase.from('trend_source_quotas').update(updates).eq('source', source);
@@ -212,14 +212,14 @@ export class TrendAutomationService {
     return stats;
   }
 
-  private static async getSettings(): Promise<any> {
-    const { data } = await supabase.from('trend_automation_settings').select('key, value');
-    const settings: any = {};
-    data?.forEach(s => {
-      settings[s.key] = s.value;
-    });
-    return settings;
-  }
+   private static async getSettings(): Promise<any> {
+     const { data } = await supabase.from('trend_automation_settings').select('key, value') as { data: any[] | null };
+     const settings: any = {};
+     data?.forEach(s => {
+       settings[s.key] = s.value;
+     });
+     return settings;
+   }
 
   private static async createAlert(severity: 'info' | 'warning' | 'critical', type: string, message: string, metadata?: any) {
     await supabase.from('trend_automation_alerts').insert({
@@ -246,9 +246,9 @@ export class TrendAutomationService {
       await this.createAlert('critical', 'source_failure', `Taxa de falha elevada: ${Math.round(failureRate * 100)}%`, { runId, failures: stats.failures });
     }
 
-    // Matriz de Qualidade
-    const avgSemantic = ranked.reduce((acc, r) => acc + (r.semantic_score || 0), 0) / (ranked.length || 1);
-    const avgMatch = ranked.reduce((acc, r) => acc + (r.profile_match_score || 0), 0) / (ranked.length || 1);
+     // Matriz de Qualidade - handle both snake_case (DB) and camelCase (Engine)
+     const avgSemantic = ranked.reduce((acc, r) => acc + (r.semantic_score || r.matchScore || 0), 0) / (ranked.length || 1);
+     const avgMatch = ranked.reduce((acc, r) => acc + (r.profile_match_score || (r.validation?.profileScore) || 0), 0) / (ranked.length || 1);
     const noiseRatio = stats.signalsBlocked / (stats.signalsCaptured + stats.signalsBlocked || 1);
     const qualityScore = Math.round((avgSemantic * 0.4 + avgMatch * 0.4 + (1 - noiseRatio) * 0.2) * 100);
 
