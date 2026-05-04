@@ -15,26 +15,30 @@
      profile_status: 'pending_review'
    };
  
-   it('should not be adapted if critical fields are not confirmed', () => {
-     const result = calculateCompleteness(mockProfile);
-     expect(result.isAdapted).toBe(false);
-     expect(result.completeness).toBe(30); // Other fields + filled critical
-   });
- 
-   it('should be adapted and validated when all critical are confirmed', () => {
-     const fullProfile = {
-       ...mockProfile,
-       confirmed_fields: ['company_name', 'niche', 'core_offer', 'primary_cta', 'communication_tone', 'services_list', 'monitored_keywords'],
-       target_audience: 'Engineers',
-       brand_palette: { primary: '#000' },
-       short_description: 'Desc',
-       site_url: 'https://site.com'
-     };
-     const result = calculateCompleteness(fullProfile);
-     expect(result.isAdapted).toBe(true);
-     expect(result.completeness).toBe(100);
-     expect(isUserFullyValidated(fullProfile)).toBe(true);
-   });
+  it('should not be adapted if critical fields are not confirmed', () => {
+    const result = calculateCompleteness(mockProfile);
+    expect(result.isAdapted).toBe(false);
+    // Now in mockProfile only critical fields are filled, but none confirmed.
+    // completeness only counts confirmed for critical.
+    expect(result.completeness).toBe(0); 
+  });
+
+  it('should be adapted and validated when all critical are confirmed', () => {
+    const fullProfile = {
+      ...mockProfile,
+      confirmed_fields: ['company_name', 'niche', 'core_offer', 'primary_cta', 'communication_tone', 'services_list', 'monitored_keywords'],
+      target_audience: 'Engineers',
+      brand_palette: { primary: '#000' },
+      short_description: 'Desc',
+      site_url: 'https://site.com',
+      signature_phrases: ['test'],
+      main_goal: 'Growth'
+    };
+    const result = calculateCompleteness(fullProfile);
+    expect(result.isAdapted).toBe(true);
+    expect(result.completeness).toBe(100);
+    expect(isUserFullyValidated(fullProfile)).toBe(true);
+  });
  
    it('should detect real pendencies when critical fields are empty', () => {
      const profileWithEmpty = { ...mockProfile, company_name: '' };
