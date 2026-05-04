@@ -69,9 +69,9 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/agenda/aprovacao")({
-  head: () => ({ meta: [{ title: "Publicar Post — Infinda Digital" }] }),
-  component: ApprovalPage,
+ export const Route = createFileRoute("/agenda/aprovacao")({
+   head: () => ({ meta: [{ title: "Fila de Aprovação — Agenda de Conteúdo" }] }),
+   component: ApprovalPage,
   errorComponent: ({ error }) => (
     <QueryErrorState
       title="Erro ao carregar aprovação"
