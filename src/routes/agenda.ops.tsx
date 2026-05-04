@@ -636,7 +636,7 @@ function GeneralSettingsSection() {
                  <CheckCircle2 className="size-3 text-emerald-500" />
                )}
              </Label>
-             <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: DSV Soluções" />
+             <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: Nome da sua Empresa" />
            </div>
            <div className="space-y-1.5 group">
              <Label htmlFor="site" className="flex items-center gap-2">
@@ -645,7 +645,7 @@ function GeneralSettingsSection() {
                  <CheckCircle2 className="size-3 text-emerald-500" />
                )}
              </Label>
-             <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://dsvsolucoes.com.br" />
+             <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://seu-site.com.br" />
            </div>
          </div>
  
