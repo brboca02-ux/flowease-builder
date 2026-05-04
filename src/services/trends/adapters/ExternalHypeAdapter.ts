@@ -54,9 +54,10 @@ export class ExternalHypeManager {
     }
   }
 
-  private static getCache(key: string): RawTrend[] | null {
-    try {
-      const raw = localStorage.getItem(key);
+   private static getCache(key: string): RawTrend[] | null {
+     try {
+       if (typeof localStorage === 'undefined') return null;
+       const raw = localStorage.getItem(key);
       if (!raw) return null;
       const { data, timestamp } = JSON.parse(raw);
       if (Date.now() - timestamp > this.TTL) {
@@ -67,10 +68,11 @@ export class ExternalHypeManager {
     } catch { return null; }
   }
 
-  private static setCache(key: string, data: RawTrend[]) {
-    try {
-      // Clear old caches first to save space
-      Object.keys(localStorage).forEach(k => {
+   private static setCache(key: string, data: RawTrend[]) {
+     try {
+       if (typeof localStorage === 'undefined') return;
+       // Clear old caches first to save space
+       Object.keys(localStorage).forEach(k => {
         if (k.startsWith(this.CACHE_PREFIX)) localStorage.removeItem(k);
       });
       localStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
