@@ -404,53 +404,23 @@ export function useContentProfile() {
 }
 
   /**
-   * Hook para atualizar o perfil de conteúdo do usuário.
-   * Inclui recálculo automático de completude e persistência de campos pendentes.
+   * Hook para atualizar o perfil de conteúdo do usuário via RPC blindado no backend.
+   * Isso garante que a validação, completude e o estado de adaptação sejam calculados
+   * exclusivamente pelo banco de dados, atuando como fonte única de verdade.
    */
   export function useUpsertContentProfile() {
     const qc = useQueryClient();
     return useMutation({
       mutationFn: async (patch: Partial<ContentProfile>) => {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error("Não autenticado");
-        
-        // 1. Buscar estado atual para garantir cálculo incremental correto
-        const { data: current } = await supabase
-          .from("user_content_profile")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        // 2. Mesclar patch com dados atuais para o cálculo
-        const merged = { ...(current || {}), ...patch };
-        const { completeness, pendingFields, isAdapted } = calculateCompleteness(merged as any);
-
-        // 3. Preparar payload final com metadados de sistema sincronizados
-        const upsertData = { 
-          ...patch, 
-          user_id: user.id,
-          profile_completeness: completeness,
-          pending_fields: pendingFields,
-          is_adapted: isAdapted,
-          updated_at: new Date().toISOString()
-        };
-  
-        const query = supabase
-          .from("user_content_profile")
-          .upsert(upsertData, { onConflict: 'user_id' })
-          .select("*")
-          .maybeSingle();
-  
-        const data = await handleSingleQuery<ContentProfile>(query, {
-          table: "user_content_profile",
-          operation: "upsert",
-          filter: `user_id=${user.id}`,
-          origin: "useUpsertContentProfile"
+        // Usamos RPC para garantir blindagem total no backend
+        const { data, error } = await supabase.rpc('validate_and_upsert_content_profile', {
+          profile_patch: patch
         });
-  
+
+        if (error) throw error;
         return data as ContentProfile;
       },
-      onSuccess: (data) => {
+      onSuccess: () => {
         qc.invalidateQueries({ queryKey: ["content-profile"] });
       },
     });
