@@ -1217,41 +1217,55 @@ function GeneralSettingsSection() {
           </div>
           
           <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
-            <div id="field-services_list" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold">Especialidades e Tópicos de Serviço</Label>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold">Sugestões Estratégicas</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
-                  <Badge 
-                    key={topic}
-                    variant={serviceTopics.includes(topic) ? "default" : "outline"}
-                    className="cursor-pointer transition-all hover:scale-105"
-                    onClick={() => {
-                      setServiceTopics(prev => 
-                        prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic]
-                      );
-                    }}
-                  >
-                    {topic}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+               <div id="field-services_list" className={cn(
+                 "space-y-2 p-3 rounded-lg border transition-all duration-500 scroll-mt-32",
+                 serviceTopics.length === 0 ? "border-amber-200 bg-amber-50/30" : "border-border/50"
+               )}>
+                 <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-2">
+                     <Label className="text-xs font-bold">Especialidades e Tópicos de Serviço</Label>
+                     <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter bg-amber-100 text-amber-700 border-amber-200">Obrigatório</Badge>
+                   </div>
+                   <p className="text-[10px] text-muted-foreground uppercase font-bold">Sugestões Estratégicas</p>
+                 </div>
+                 <p className="text-[10px] text-amber-700/80 leading-tight">Este campo é necessário para validar seu perfil e personalizar o motor de Trends.</p>
+                 <div className="flex flex-wrap gap-2">
+                   {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
+                     <Badge 
+                       key={topic}
+                       variant={serviceTopics.includes(topic) ? "default" : "outline"}
+                       className="cursor-pointer transition-all hover:scale-105"
+                       onClick={() => {
+                         setServiceTopics(prev => 
+                           prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic]
+                         );
+                       }}
+                     >
+                       {topic}
+                     </Badge>
+                   ))}
+                 </div>
+               </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div id="field-monitored_keywords" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-                <Label htmlFor="monitored_kws" className="text-xs font-bold">Palavras-chave de Monitoramento</Label>
-                <Input 
-                  id="monitored_kws" 
-                  value={monitoredKeywords} 
-                  onChange={(e) => setMonitoredKeywords(e.target.value)} 
-                  placeholder="presença digital, site lento, google ads..."
-                />
-                <p className="text-[10px] text-muted-foreground">Separe por vírgula. Direcionam a captura de tendências.</p>
-              </div>
-              <div className="space-y-1.5">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div id="field-monitored_keywords" className={cn(
+                   "space-y-2 p-3 rounded-lg border transition-all duration-500 scroll-mt-32",
+                   !monitoredKeywords ? "border-amber-200 bg-amber-50/30" : "border-border/50"
+                 )}>
+                   <div className="flex items-center gap-2">
+                     <Label htmlFor="monitored_kws" className="text-xs font-bold">Palavras-chave de Monitoramento</Label>
+                     <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter bg-amber-100 text-amber-700 border-amber-200">Obrigatório</Badge>
+                   </div>
+                   <Input 
+                     id="monitored_kws" 
+                     value={monitoredKeywords} 
+                     onChange={(e) => setMonitoredKeywords(e.target.value)} 
+                     placeholder="presença digital, site lento, google ads..."
+                     className={cn("h-8 text-xs", !monitoredKeywords && "border-amber-300 focus-visible:ring-amber-500")}
+                   />
+                   <p className="text-[10px] text-amber-700/80 leading-tight">Separe por vírgula. Direcionam a captura de tendências e são essenciais para validação.</p>
+                 </div>
+                 <div className="space-y-1.5 p-3">
                 <Label htmlFor="excluded_kws" className="text-xs font-bold">Termos Ignorados (Filtro de Ruído)</Label>
                 <Input 
                   id="excluded_kws" 
