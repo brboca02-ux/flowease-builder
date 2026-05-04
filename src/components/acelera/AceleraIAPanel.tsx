@@ -133,7 +133,7 @@ export function AceleraIAPanel({
          contentProfile.company_name,
          contentProfile.niche,
          contentProfile.target_audience,
-         contentProfile.voice_tone
+         contentProfile.communication_tone
        ].filter(Boolean).join(" - ");
        if (info) setProductInfo(info);
      }
@@ -609,7 +609,7 @@ export function AceleraIAPanel({
                           current={{ 
                             company_name: contentProfile?.company_name || "",
                             niche: contentProfile?.niche || "", 
-                            voice: contentProfile?.voice_tone || "", 
+                            voice: contentProfile?.communication_tone || "", 
                             audience: contentProfile?.target_audience || "",
                             core_offer: contentProfile?.core_offer || ""
                           }}

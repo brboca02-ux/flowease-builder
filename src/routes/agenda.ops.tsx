@@ -74,7 +74,6 @@ const FIELD_LABELS: Record<string, string> = {
   site_url: "URL do site",
   company_name: "Nome da empresa",
   niche: "Nicho",
-  voice_tone: "Tom de voz",
   core_offer: "Oferta principal",
   brand_palette: "Paleta da marca",
   signature_phrases: "Frases de assinatura",
@@ -584,7 +583,7 @@ function GeneralSettingsSection() {
         setNicheCategory(nicheMapped);
         if (nicheMapped === "Outro") setNicheCustom(nicheVal || "");
 
-        const voiceVal = contentProfile.voice_tone || contentProfile.communication_tone;
+        const voiceVal = contentProfile.communication_tone;
         const voiceMapped = mapToCategory(voiceVal, OPTIONS.voice);
         setVoice(voiceMapped);
         if (voiceMapped === "Outro") setVoiceCustom(voiceVal || "");
@@ -626,7 +625,7 @@ function GeneralSettingsSection() {
         // Detecta se é um perfil recém auto-provisionado
        const isFresh = !contentProfile.site_url && 
                       contentProfile.niche === "Negócio Local" && 
-                      contentProfile.voice_tone === "Profissional";
+                      contentProfile.communication_tone === "Profissional";
        setIsNewProfile(isFresh);
      }
    }, [contentProfile]);
@@ -679,7 +678,6 @@ function GeneralSettingsSection() {
           niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
           niche_category: nicheCategory || null,
           niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
-          voice_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
           communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
           target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
           site_url: normalizedSiteUrl,
@@ -696,7 +694,7 @@ function GeneralSettingsSection() {
         };
  
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
-   const criticalKeys = ["company_name", "core_offer", "primary_cta", "short_description", "niche", "voice_tone", "site_url", "services_list", "monitored_keywords"];
+   const criticalKeys = ["company_name", "core_offer", "primary_cta", "niche", "communication_tone", "services_list", "monitored_keywords"];
        let changed = false;
  
         criticalKeys.forEach(key => {
