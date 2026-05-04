@@ -60,7 +60,8 @@ describe("Profile Audit & Completeness", () => {
     // 7 critical * 10 = 70. 0 other fields = 0. Total 70.
     expect(result.completeness).toBe(70);
     expect(result.isAdapted).toBe(true);
-     expect(isUserFullyValidated(profile as any)).toBe(false); // Threshold is 85%
+    // Sem mascaramento: críticos confirmados liberam acesso, mesmo com 70%.
+    expect(isUserFullyValidated(profile as any)).toBe(true);
   });
 
   it("should reach 94% if only one other field is missing", () => {
