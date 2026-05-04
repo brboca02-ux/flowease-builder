@@ -24,20 +24,31 @@ export interface SourceQuota {
 
 export class TrendAutomationService {
   private static engine = new TrendCaptureEngine();
-  private static quotas: Record<string, SourceQuota> = {
-    'google_news': { limit: 100, remaining: 100, resetAt: new Date().toISOString() },
-    'youtube': { limit: 50, remaining: 50, resetAt: new Date().toISOString() },
-    'reddit': { limit: 60, remaining: 60, resetAt: new Date().toISOString() },
-    'wikimedia': { limit: 200, remaining: 200, resetAt: new Date().toISOString() },
-    'stack_exchange': { limit: 30, remaining: 30, resetAt: new Date().toISOString() }
-  };
 
-  private static async createRun(): Promise<string> {
+  private static async getQuotas(): Promise<Record<string, SourceQuota>> {
+    const { data } = await supabase.from('trend_source_quotas').select('*');
+    const quotas: Record<string, SourceQuota> = {};
+    data?.forEach(q => {
+      quotas[q.source] = {
+        limit: q.limit_count,
+        remaining: q.remaining_count,
+        resetAt: q.reset_at,
+        cooldownUntil: q.cooldown_until
+      };
+    });
+    return quotas;
+  }
+
+  private static async updateQuota(source: string, updates: any) {
+    await supabase.from('trend_source_quotas').update(updates).eq('source', source);
+  }
+
+  private static async createRun(sources: string[]): Promise<string> {
     const { data, error } = await supabase
       .from('trend_automation_runs')
       .insert([{ 
         status: 'running', 
-        sources_attempted: Object.keys(this.quotas),
+        sources_attempted: sources,
         trigger_type: 'scheduled'
       }])
       .select('id')
@@ -54,19 +65,16 @@ export class TrendAutomationService {
       .eq('id', id);
   }
 
-  private static async checkQuota(source: string): Promise<boolean> {
-    const quota = this.quotas[source];
-    if (!quota) return true;
-
-    if (quota.cooldownUntil && new Date(quota.cooldownUntil) > new Date()) {
-      return false;
-    }
+  private static async checkQuota(source: string, quota: SourceQuota): Promise<boolean> {
+    if (quota.cooldownUntil && new Date(quota.cooldownUntil) > new Date()) return false;
 
     if (quota.remaining <= 0) {
       const now = new Date();
       if (now > new Date(quota.resetAt)) {
-        quota.remaining = quota.limit;
-        quota.resetAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+        await this.updateQuota(source, {
+          remaining_count: quota.limit,
+          reset_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
+        });
         return true;
       }
       return false;
@@ -86,14 +94,6 @@ export class TrendAutomationService {
     switch (source) {
       case 'google_news':
         return this.engine.fetchNews(keywords);
-      case 'youtube':
-        return []; 
-      case 'reddit':
-        return [];
-      case 'wikimedia':
-        return [];
-      case 'stack_exchange':
-        return [];
       default:
         return [];
     }
@@ -101,12 +101,14 @@ export class TrendAutomationService {
 
   public static async runWeeklyCapture(profile?: ContentProfile) {
     const startTime = Date.now();
-    const runId = await this.createRun();
+    const quotas = await this.getQuotas();
+    const runId = await this.createRun(Object.keys(quotas));
+    
     const stats: ExecutionStats = {
       id: runId,
       status: 'running',
       startedAt: new Date().toISOString(),
-      sourcesAttempted: Object.keys(this.quotas),
+      sourcesAttempted: Object.keys(quotas),
       signalsCaptured: 0,
       signalsBlocked: 0,
       signalsDeduplicated: 0,
@@ -114,11 +116,11 @@ export class TrendAutomationService {
     };
 
     try {
-      const sources = Object.keys(this.quotas);
       const results: RawTrend[] = [];
 
-      for (const source of sources) {
-        if (!(await this.checkQuota(source))) {
+      for (const source of Object.keys(quotas)) {
+        const quota = quotas[source];
+        if (!(await this.checkQuota(source, quota))) {
           stats.failures.push({ source, error: 'Quota exceeded or cooldown active', code: 'QUOTA_EXCEEDED' });
           continue;
         }
@@ -130,13 +132,14 @@ export class TrendAutomationService {
             const sourceTrends = await this.fetchFromSource(source, profile);
             results.push(...sourceTrends);
             
-            const quota = this.quotas[source];
-            quota.remaining = Math.max(0, quota.remaining - 1);
+            const newRemaining = Math.max(0, quota.remaining - 1);
+            const updates: any = { remaining_count: newRemaining };
             
-            if (quota.remaining < quota.limit * 0.05) {
-              quota.cooldownUntil = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+            if (newRemaining < quota.limit * 0.05) {
+              updates.cooldown_until = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
             }
 
+            await this.updateQuota(source, updates);
             success = true;
           } catch (error: any) {
             retryCount++;
