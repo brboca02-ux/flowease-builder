@@ -12,7 +12,8 @@ export interface ValidatedRankedTrend extends RankedTrend {
   };
 }
 
-import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+ import { SemanticGovernance, CoverageReport } from "./SemanticGovernance";
+ import { TrendDiagnosisService } from "./TrendDiagnosisService";
 import { ExternalHypeManager } from "./adapters/ExternalHypeAdapter";
 
 export type TrendSource = "trends" | "news" | "social" | "youtube" | "reddit" | "wikimedia" | "stack_exchange";
@@ -168,7 +169,6 @@ export class TrendCaptureEngine {
         ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
         : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
 
-       const { TrendDiagnosisService } = await import("./TrendDiagnosisService");
        const diagnosis = TrendDiagnosisService.generate(
          data.trend.termo, 
          data.trend.contexto || "",
