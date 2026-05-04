@@ -52,6 +52,20 @@
     // It should be in pending because it is not confirmed
     expect(result.pendingFields).toContain('niche');
     // But it should be in unconfirmed because it IS filled
-    expect(result.unconfirmedFields).toContain('niche');
-  });
+     expect(result.unconfirmedFields).toContain('niche');
+   });
+
+   it('should block validation if critical list fields are empty', () => {
+     const profileWithEmptyList = { ...mockProfile, services_list: [], confirmed_fields: ['services_list'] };
+     const result = calculateCompleteness(profileWithEmptyList);
+     // isAdapted should be false because services_list is empty even if in confirmed_fields
+     expect(result.isAdapted).toBe(false);
+   });
+
+   it('should handle communication_tone as the only official tone field', () => {
+     const profile = { ...mockProfile, communication_tone: 'Formal', voice_tone: 'Obsolete' };
+     const result = calculateCompleteness(profile);
+     // voice_tone should not impact the result if communication_tone is present
+     expect(result.pendingFields).not.toContain('communication_tone');
+   });
  });
