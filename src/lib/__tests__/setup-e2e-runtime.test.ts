@@ -1,6 +1,6 @@
- import { describe, it, expect, vi } from "vitest";
+ import { describe, it, expect } from "vitest";
  import { normalizeProfilePayload } from "../profile-schema";
- import { calculateCompleteness, getProfileFingerprint } from "../profile-utils";
+ import { calculateCompleteness, getProfileFingerprint, CRITICAL_FIELDS } from "../profile-utils";
  
  describe("Setup & Monitoramento E2E Runtime Simulation", () => {
    const baseProfile = {
@@ -114,7 +114,55 @@
          accent: "#0000ff"
        }
      };
+     const validRaw = {
+       ...baseProfile,
+       brand_palette: {
+         primary: "#ff0000",
+         secondary: "#00ff00",
+         accent: "#0000ff"
+       }
+     };
      const normalized = normalizeProfilePayload(validRaw);
      expect(normalized.brand_palette?.primary).toBe("#ff0000");
+   });
+ 
+   it("should simulate persistence and context propagation scenarios", () => {
+     // Scenario: User changes market_focus and preferred_sources
+     const initialProfile = { ...baseProfile, market_focus: "local", preferred_sources: ["youtube"] };
+     const initialFingerprint = getProfileFingerprint(initialProfile as any);
+ 
+     const updatedProfile = { ...initialProfile, market_focus: "global", preferred_sources: ["google_news", "youtube"] };
+     const updatedFingerprint = getProfileFingerprint(updatedProfile as any);
+ 
+     // Fingerprint MUST change to trigger Trends/Templates recalculation
+     expect(initialFingerprint).not.toBe(updatedFingerprint);
+     expect(updatedFingerprint).toContain("global");
+     expect(updatedFingerprint).toContain("google_news");
+   });
+ 
+   it("should simulate preset logic (Merge vs Replace)", () => {
+     const manualKeywords = ["seo", "marketing"];
+     const presetKeywords = ["growth", "vendas", "marketing"];
+ 
+     // Merge
+     const merged = [...new Set([...manualKeywords, ...presetKeywords])];
+     expect(merged).toEqual(["seo", "marketing", "growth", "vendas"]);
+ 
+     // Replace
+     const replaced = [...presetKeywords];
+     expect(replaced).toEqual(["growth", "vendas", "marketing"]);
+   });
+ 
+   it("should simulate full validation state transition", () => {
+     const incompleteProfile = { ...baseProfile, services_list: [], confirmed_fields: ["company_name"] };
+     expect(calculateCompleteness(incompleteProfile as any).isAdapted).toBe(false);
+ 
+     const completedProfile = { 
+       ...baseProfile, 
+       services_list: ["S1"], 
+       monitored_keywords: ["K1"],
+       confirmed_fields: CRITICAL_FIELDS 
+     };
+     expect(calculateCompleteness(completedProfile as any).isAdapted).toBe(true);
    });
  });
