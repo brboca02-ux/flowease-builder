@@ -44,8 +44,8 @@
     expect(coverage.status).toBe('weak');
    });
 
-   it('should normalize and detect duplicates correctly', () => {
-     const { ValidationPipeline } = require('../ValidationPipeline');
+   it('should normalize and detect duplicates correctly', async () => {
+     const { ValidationPipeline } = await import('../ValidationPipeline');
      const term1 = "Crédito Bancário";
      const term2 = "credito bancario";
      expect(ValidationPipeline.normalize(term1)).toBe(ValidationPipeline.normalize(term2));
