@@ -43,31 +43,44 @@ export function ProfileCompletionCall() {
       return;
     }
 
-    // 1. Mandatory Alert (Priority 1)
-    if (accessLevel === 'authenticated_incomplete') {
-      const lastAlertDismiss = Number(localStorage.getItem(ALERT_DISMISS_KEY) || 0);
-      if (now - lastAlertDismiss > 4 * 60 * 60 * 1000) {
-        setShowAlert(true);
-        setShowBanner(false);
+    // Only show messages if NOT fully validated
+    if (!isFullyValidated) {
+      // 1. Mandatory Alert (Priority 1)
+      if (accessLevel === 'authenticated_incomplete') {
+        const lastAlertDismiss = Number(localStorage.getItem(ALERT_DISMISS_KEY) || 0);
+        if (now - lastAlertDismiss > 4 * 60 * 60 * 1000) {
+          setShowAlert(true);
+        } else {
+          setShowAlert(false);
+        }
       } else {
         setShowAlert(false);
       }
-    } else {
-      setShowAlert(false);
-    }
 
-    // 2. Optimization Banner (Priority 2)
-    if (!isFullyValidated && !showAlert) {
-      const lastBannerDismiss = Number(localStorage.getItem(BANNER_DISMISS_KEY) || 0);
-      if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
-        setShowBanner(true);
+      // 2. Optimization Banner (Priority 2) - Only show if alert is not visible
+      if (!showAlert) {
+        const lastBannerDismiss = Number(localStorage.getItem(BANNER_DISMISS_KEY) || 0);
+        if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
+          setShowBanner(true);
+        } else {
+          setShowBanner(false);
+        }
+      } else {
+        setShowBanner(false);
       }
-    }
 
-    // 3. Modal logic
-    const lastModalDismiss = Number(localStorage.getItem(MODAL_DISMISS_KEY) || 0);
-    if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
-      setShowModal(true);
+      // 3. Modal logic (Priority 3)
+      const lastModalDismiss = Number(localStorage.getItem(MODAL_DISMISS_KEY) || 0);
+      if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
+        setShowModal(true);
+      } else {
+        setShowModal(false);
+      }
+    } else {
+      // If fully validated, ensure everything is closed immediately
+      setShowAlert(false);
+      setShowBanner(false);
+      setShowModal(false);
     }
   }, [contentProfile, isLoading, accessLevel, showAlert]);
 

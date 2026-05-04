@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { useContentProfile } from "@/lib/agenda-api";
-import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { calculateCompleteness, isUserFullyValidated, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -60,12 +60,9 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
     );
   }
 
-  // Consistency: Use values directly from profile (now source of truth from backend)
-  // Fallback to local calculation only if backend values are missing (stale records)
-  const completeness = profile.profile_completeness ?? 0;
-  const pending = (profile.pending_fields as string[]) || [];
-  const isAdapted = !!profile.is_adapted;
-  const isComplete = isAdapted && completeness >= 95;
+  // Consistency: Use central validation rule from profile-utils
+  const isComplete = isUserFullyValidated(profile);
+  const { completeness, pendingFields: pending, isAdapted } = calculateCompleteness(profile);
 
   return (
     <Card className={cn(
