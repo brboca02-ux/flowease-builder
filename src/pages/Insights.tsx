@@ -218,7 +218,7 @@
                      </div>
                       <h3 className="text-sm font-bold leading-tight flex items-center gap-2">
                         {item.termo}
-                        {item.isGeneric === false && <Zap className="size-3 text-amber-500 fill-amber-500" title="Personalizado para seu perfil" />}
+                         {item.isGeneric === false && <Zap className="size-3 text-amber-500 fill-amber-500" />}
                       </h3>
                       {item.matchedTerms?.length > 0 && (
                         <p className="text-[10px] text-muted-foreground line-clamp-1 italic">
