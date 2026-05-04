@@ -726,15 +726,31 @@ function GeneralSettingsSection() {
         // The mutation uses the RPC backend which returns the final validated state.
         // We only send the patch. The backend is the ONLY one allowed to determine
         // confirmed_fields, completeness, pending_fields and is_adapted.
-        const finalProfile = await updateContent.mutateAsync({
-          ...updatedData,
-          fields_metadata: nextMetadata,
-          // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
-          confirmed_fields: Array.from(new Set([
-            ...(contentProfile?.confirmed_fields || []),
-            ...criticalKeys
-          ]))
-        });
+        // Envolvemos a chamada da RPC em um bloco de tratamento mais detalhado
+        let finalProfile;
+        try {
+          finalProfile = await updateContent.mutateAsync({
+            ...updatedData,
+            fields_metadata: nextMetadata,
+            // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
+            confirmed_fields: Array.from(new Set([
+              ...(contentProfile?.confirmed_fields || []),
+              ...criticalKeys
+            ]))
+          });
+        } catch (rpcError: any) {
+          console.error("Erro na RPC validate_and_upsert_content_profile:", rpcError);
+          
+          // Tenta extrair detalhes úteis do erro do Supabase
+          const errorMsg = rpcError.message || "Erro interno ao processar perfil";
+          const details = rpcError.details || "";
+          
+          toast.error("Erro ao salvar perfil", {
+            description: `${errorMsg}. ${details ? `Detalhes: ${details}` : 'Verifique se todos os campos estão válidos.'}`,
+            duration: 5000
+          });
+          return;
+        }
 
         const isAdapted = !!finalProfile.is_adapted;
         const completeness = finalProfile.profile_completeness ?? 0;
