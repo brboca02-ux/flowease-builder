@@ -522,17 +522,28 @@ function GeneralSettingsSection() {
          }
        });
  
-       const { completeness, pendingFields, isAdapted } = calculateCompleteness({
-         ...contentProfile,
-         ...updatedData,
-         fields_metadata: nextMetadata
-       } as any);
+        // 1. First ensure the updated data is in the profile object for completeness calculation
+        // We also explicitly set confirmed_fields to include everything if it was a manual save
+        // or keep existing if we want to force confirmation via overlay.
+        // Audit: User requested "Salvar perfil" to actually validate.
+        const nextConfirmedFields = Array.from(new Set([
+          ...(contentProfile?.confirmed_fields || []),
+          ...criticalKeys
+        ]));
+
+        const { completeness, pendingFields, isAdapted } = calculateCompleteness({
+          ...contentProfile,
+          ...updatedData,
+          fields_metadata: nextMetadata,
+          confirmed_fields: nextConfirmedFields
+        } as any);
  
         const wasAdapted = contentProfile?.is_adapted ?? false;
 
         await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
+          confirmed_fields: nextConfirmedFields,
           profile_completeness: completeness,
           pending_fields: pendingFields,
           is_adapted: isAdapted,
