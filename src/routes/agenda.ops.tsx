@@ -643,13 +643,28 @@ function GeneralSettingsSection() {
 
        {!isNewProfile && (
          <div className="mb-4">
-           <SiteImportDialog
-              current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
-             onApplied={(next) => {
-               if (next.niche !== undefined) setNiche(next.niche);
-               if (next.voice !== undefined) setVoice(next.voice);
-               if (next.audience !== undefined) setAudience(next.audience);
-                if (next.signature?.length) {
+          <SiteImportDialog 
+            current={{ 
+              niche: nicheCategory === 'Outro' ? nicheCustom : nicheCategory, 
+              voice, 
+              audience, 
+              company_name: contentProfile?.company_name || "" 
+            }}
+            onApplied={(next) => {
+              if (next.niche !== undefined) {
+                const standardNiches = ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria"];
+                const match = standardNiches.find(n => n.toLowerCase() === next.niche?.toLowerCase());
+                if (match) {
+                  setNicheCategory(match);
+                  setNicheCustom("");
+                } else {
+                  setNicheCategory("Outro");
+                  setNicheCustom(next.niche || "");
+                }
+              }
+              if (next.voice !== undefined) setVoice(next.voice);
+              if (next.audience !== undefined) setAudience(next.audience);
+              if (next.signature?.length) {
                   const currentSig = signature.split("\n").map((s) => s.trim()).filter(Boolean);
                   const seen = new Set(currentSig.map((s) => s.toLowerCase()));
                   const merged = [...currentSig];
