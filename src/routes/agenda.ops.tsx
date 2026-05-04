@@ -609,14 +609,12 @@ function GeneralSettingsSection() {
           confirmed_fields: nextConfirmedFields,
         });
 
-        const { 
-          is_adapted: isAdapted, 
-          profile_completeness: completeness, 
-          pending_fields: pendingFields 
-        } = finalProfile;
+        const isAdapted = !!finalProfile.is_adapted;
+        const completeness = finalProfile.profile_completeness ?? 0;
+        const pendingFields = (finalProfile.pending_fields as string[]) || [];
 
         // Sync with Auth Context immediately using the source-of-truth from backend
-        refreshIsAdapted(isAdapted, finalProfile);
+        refreshIsAdapted(isAdapted, finalProfile as any);
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
