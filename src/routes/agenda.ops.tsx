@@ -600,26 +600,21 @@ function GeneralSettingsSection() {
           confirmed_fields: nextConfirmedFields
         };
 
-        const { completeness, pendingFields, isAdapted } = calculateCompleteness(fullProfileState as any);
- 
         const wasAdapted = contentProfile?.is_adapted ?? false;
 
-        await updateContent.mutateAsync({
+        // The mutation now uses the RPC backend which returns the final validated state
+        const finalProfile = await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
           confirmed_fields: nextConfirmedFields,
-          profile_completeness: completeness,
-          pending_fields: pendingFields,
-          is_adapted: isAdapted,
-          profile_status: isAdapted ? 'active' : 'pending_review',
         });
-         // Sync with Auth Context immediately using the full updated profile data
-          refreshIsAdapted(isAdapted, {
-            ...fullProfileState,
-            profile_completeness: completeness,
-            pending_fields: pendingFields,
-            is_adapted: isAdapted
-          });
+
+        const isAdapted = !!finalProfile.is_adapted;
+        const completeness = finalProfile.profile_completeness ?? 0;
+        const pendingFields = (finalProfile.pending_fields as string[]) || [];
+
+        // Sync with Auth Context immediately using the source-of-truth from backend
+        refreshIsAdapted(isAdapted, finalProfile as any);
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
@@ -1080,9 +1075,24 @@ function GeneralSettingsSection() {
           <Label htmlFor="sig">Assinaturas</Label>
           <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
         </div>
-         <AccessControl mode="disable">
-           <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
-         </AccessControl>
+         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
+           <AccessControl mode="disable">
+             <Button 
+               onClick={saveContent} 
+               disabled={updateContent.isPending} 
+               className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
+             >
+               {updateContent.isPending ? (
+                 <span className="flex items-center gap-2">
+                   <RefreshCw className="size-4 animate-spin" />
+                   Salvando e Validando...
+                 </span>
+               ) : (
+                 "Salvar & Validar Perfil"
+               )}
+             </Button>
+           </AccessControl>
+         </div>
       </div>
       </Card>
      </div>

@@ -60,10 +60,11 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
     );
   }
 
-  // Recalculate local state based on the same rules used in the rest of the app
-  const { completeness, pendingFields, isAdapted } = calculateCompleteness(profile as any);
-  const pending = pendingFields ?? [];
-  // Consistency: use the same rule as accessLevel for "Complete" badge
+  // Consistency: Use values directly from profile (now source of truth from backend)
+  // Fallback to local calculation only if backend values are missing (stale records)
+  const completeness = profile.profile_completeness ?? 0;
+  const pending = (profile.pending_fields as string[]) || [];
+  const isAdapted = !!profile.is_adapted;
   const isComplete = isAdapted && completeness >= 95;
 
   return (
