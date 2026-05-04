@@ -113,15 +113,22 @@ export class TrendCaptureEngine {
     if (providedRawTrends && providedRawTrends.length > 0) {
       allTrends = providedRawTrends;
     } else {
-      const keywords = ctx.monitored_keywords.length > 0 
+      const baseKeywords = ctx.monitored_keywords.length > 0 
         ? ctx.monitored_keywords 
-        : ctx.keywords;
-        
+        : (ctx.keywords.length > 0 ? ctx.keywords : ["marketing digital", "presença digital"]);
+      
+      // Enrich keywords with specialized queries
+      const allSearchTerms = Array.from(new Set([
+        ...baseKeywords,
+        ...ctx.diagnostic_queries.slice(0, 3),
+        ...ctx.trend_queries.slice(0, 3)
+      ]));
+
       const [news, social, gtrends, external] = await Promise.all([
-        this.fetchNews(keywords),
+        this.fetchNews(allSearchTerms),
         this.fetchSocialSignals(),
         this.fetchGoogleTrends(),
-        profile ? ExternalHypeManager.fetchAll(profile, keywords) : Promise.resolve([])
+        profile ? ExternalHypeManager.fetchAll(profile, allSearchTerms) : Promise.resolve([])
       ]);
       allTrends = [...news, ...social, ...gtrends, ...external];
     }

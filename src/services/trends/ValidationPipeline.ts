@@ -61,19 +61,19 @@ export class ValidationPipeline {
     const reasons: string[] = [];
 
     // 0. EXPLICIT BLOCKLIST PROTECTION
-    const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida", "sisbajud", "malha fina", "penhora", "bloqueio judicial"];
+    const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida", "sisbajud", "malha fina", "penhora", "bloqueio judicial", "execução fiscal", "holding familiar", "direito bancário"];
     const userExclusions = ctx.excluded_keywords || [];
     const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
     
     const isBlocked = allExclusions.some(term => textToMatch.includes(term.toLowerCase()));
-    if (isBlocked && (ctx.niche.includes("marketing") || ctx.niche.includes("presença digital"))) {
+    if (isBlocked) {
        return {
          isValid: false,
          score: 0,
          semanticScore: 0,
          profileMatchScore: 0,
          classification: "bloqueado",
-         reasons: ["Sinal bloqueado por filtro de exclusão (contaminação de nicho evitada)"],
+         reasons: ["Sinal bloqueado por filtro de exclusão (proteção de nicho)"],
          isDuplicate: false,
          metadata: {
            origin: trend.origem,
@@ -94,11 +94,19 @@ export class ValidationPipeline {
      
      // Bonus for monitored keywords
      const monitoredMatches = ctx.monitored_keywords.filter(kw => textToMatch.includes(kw.toLowerCase()));
-     semanticScore += monitoredMatches.length * 20;
+     semanticScore += monitoredMatches.length * 25;
+     
+     // Bonus for service topics
+     const serviceMatches = ctx.service_topics.filter(topic => textToMatch.includes(topic.toLowerCase()));
+     semanticScore += serviceMatches.length * 15;
 
-     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 45;
-    if (ctx.core_offer && textToMatch.includes(ctx.core_offer.toLowerCase())) semanticScore += 20;
-    semanticScore = Math.min(100, semanticScore);
+     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 50;
+     if (ctx.core_offer && textToMatch.includes(ctx.core_offer.toLowerCase())) semanticScore += 25;
+     
+     // Boost for diagnostic queries
+     if (ctx.diagnostic_queries.some(q => textToMatch.includes(q.toLowerCase()))) semanticScore += 30;
+     
+     semanticScore = Math.min(100, semanticScore);
 
     // 3. Profile Match Score
     let profileMatchScore = 0;

@@ -70,9 +70,13 @@ export interface SemanticTheme {
      const lowerText = text.toLowerCase();
      const foundKeywords: string[] = [];
      
-     // 1. Check user keywords
-    const allKws = Array.from(new Set([...ctx.keywords, ...ctx.monitored_keywords]));
-    allKws.forEach(kw => {
+      // 1. Check user keywords and topics
+     const allKws = Array.from(new Set([
+       ...ctx.keywords, 
+       ...ctx.monitored_keywords,
+       ...ctx.service_topics
+     ]));
+     allKws.forEach(kw => {
        if (lowerText.includes(kw.toLowerCase())) {
          foundKeywords.push(kw);
        }
