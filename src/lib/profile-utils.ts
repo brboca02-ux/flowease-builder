@@ -153,5 +153,48 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       profile.updated_at || ""
     ];
 
-     return `v1-${fingerprintParts.filter(Boolean).join("|")}`;
+   return `v1-${fingerprintParts.filter(Boolean).join("|")}`;
    }
+
+export const FIELD_GROUPS = {
+  "Perfil de Conteúdo": ["company_name", "site_url", "short_description", "niche"],
+  "Voz & Oferta": ["communication_tone", "target_audience", "core_offer", "primary_cta"],
+  "Monitoramento": ["services_list", "monitored_keywords", "excluded_keywords", "preferred_sources", "market_focus", "competitor_terms"],
+  "Identidade Visual": ["brand_palette"],
+  "Assinaturas": ["signature_phrases"]
+};
+
+export const FIELD_LABELS: Record<string, string> = {
+  company_name: "Nome do Negócio",
+  site_url: "URL do Site",
+  short_description: "Descrição Curta (Bio)",
+  niche: "Nicho de Mercado",
+  communication_tone: "Tom de Voz",
+  target_audience: "Público-alvo",
+  core_offer: "Oferta Principal",
+  primary_cta: "Chamada de Ação (CTA)",
+  services_list: "Tópicos de Serviço",
+  monitored_keywords: "Palavras-chave Monitoradas",
+  excluded_keywords: "Termos Excluídos",
+  preferred_sources: "Fontes Preferidas",
+  market_focus: "Foco de Mercado",
+  competitor_terms: "Termos de Concorrentes",
+  brand_palette: "Paleta da Marca",
+  signature_phrases: "Frases de Assinatura",
+  main_goal: "Objetivo Principal",
+};
+
+export function getFieldSection(field: string): string {
+  for (const [section, fields] of Object.entries(FIELD_GROUPS)) {
+    if (fields.includes(field)) return section;
+  }
+  return "Geral";
+}
+
+export function getReadablePendingFields(pendingFields: string[]) {
+  return pendingFields.map(f => ({
+    id: f,
+    label: FIELD_LABELS[f] || f,
+    section: getFieldSection(f)
+  }));
+}
