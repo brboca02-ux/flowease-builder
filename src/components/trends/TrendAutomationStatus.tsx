@@ -15,8 +15,8 @@ import {
   ChevronUp,
   Globe,
   Activity
-import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 } from "lucide-react";
+import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
