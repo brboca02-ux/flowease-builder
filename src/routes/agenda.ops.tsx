@@ -1065,13 +1065,24 @@ function GeneralSettingsSection() {
 }
 
 function DebugSection() {
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const search = useSearch({ from: "/agenda/ops" });
+  const navigate = useNavigate();
+  const statusFilter = search.status || "all";
+
   const { data: runs = [], isLoading: runsLoading } = useQueryAutopilotRuns();
   
   const filteredRuns = useMemo(
-    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter)),
+    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter || (statusFilter === 'error' && r.status === 'failed'))),
     [runs, statusFilter],
   );
+
+  const handleStatusChange = (value: string) => {
+    void navigate({
+      to: "/agenda/ops",
+      search: (prev: any) => ({ ...prev, status: value }),
+      replace: true,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -1080,13 +1091,14 @@ function DebugSection() {
           <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Auto-Pilot Runs</h3>
           <select 
             value={statusFilter} 
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => handleStatusChange(e.target.value)}
             className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
           >
             <option value="all">Todos</option>
             <option value="running">Executando</option>
             <option value="success">Sucesso</option>
             <option value="failed">Erro</option>
+            <option value="error">Apenas Erros (Mapeado)</option>
           </select>
         </div>
         <div className="space-y-2 max-h-[400px] overflow-auto">
