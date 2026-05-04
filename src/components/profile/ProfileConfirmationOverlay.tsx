@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-  import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
+ import { useState, useEffect, useRef } from "react";
+ import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
   import { useNavigate, useSearch } from "@tanstack/react-router";
   import { isSafePath } from "@/lib/utils";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
@@ -27,7 +27,8 @@ const FIELD_LABELS: Record<string, string> = {
    const { data: profile, isLoading, error: profileError } = useContentProfile();
    const updateProfile = useUpsertContentProfile();
     const [confirming, setConfirming] = useState(false);
-    const [rpcError, setRpcError] = useState<string | null>(null);
+     const [rpcError, setRpcError] = useState<{ field?: string; message: string } | null>(null);
+     const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const { data: auditLogs } = useProfileAuditLog();
     const navigate = useNavigate();
     const search = useSearch({ strict: false }) as any;
@@ -96,16 +97,21 @@ const FIELD_LABELS: Record<string, string> = {
          confirmed_fields: nextConfirmedFields
        }) as any;
  
-       if (result.success === false) {
-         const firstError = result.errors?.[0];
-         const errorMsg = firstError 
-           ? `${FIELD_LABELS[firstError.field] || firstError.field}: ${firstError.message}`
-           : "Erro de validação no servidor";
-           
-         setRpcError(errorMsg);
-         toast.error("Pendência encontrada", { description: errorMsg });
-         return;
-       }
+        if (result.success === false) {
+          const firstError = result.errors?.[0];
+          setRpcError(firstError || { message: "Erro de validação no servidor" });
+          
+          if (firstError?.field) {
+            fieldRefs.current[firstError.field]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+
+          const errorMsg = firstError 
+            ? `${FIELD_LABELS[firstError.field] || firstError.field}: ${firstError.message}`
+            : "Erro de validação no servidor";
+
+          toast.error("Pendência encontrada", { description: errorMsg });
+          return;
+        }
  
        const isNowAdapted = !!result.is_adapted;
  
@@ -170,14 +176,18 @@ const FIELD_LABELS: Record<string, string> = {
                 const source = metadata.source || profile.profile_source || "inferred";
                const confidence = metadata.confidence || "medium";
  
-               return (
-                 <div 
-                   key={fieldKey} 
-                   className={cn(
-                     "group rounded-xl border p-3 transition-all relative overflow-hidden",
-                     confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm ring-2 ring-amber-500/10"
-                   )}
-                 >
+                const hasError = rpcError?.field === fieldKey;
+
+                return (
+                  <div 
+                    key={fieldKey} 
+                    ref={el => fieldRefs.current[fieldKey] = el}
+                    className={cn(
+                      "group rounded-xl border p-3 transition-all relative overflow-hidden",
+                      confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm ring-2 ring-amber-500/10",
+                      hasError && "border-rose-500 ring-2 ring-rose-500/20 shadow-md"
+                    )}
+                  >
                    {!confirmed && (
                      <div className="absolute top-0 left-0 w-1 h-full bg-amber-500" />
                    )}
@@ -272,15 +282,18 @@ const FIELD_LABELS: Record<string, string> = {
               </p>
             </div>
              <div className="flex flex-col gap-4 w-full">
-               {rpcError && (
-                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2 text-rose-800 text-xs animate-in fade-in slide-in-from-top-1">
-                   <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                   <div className="space-y-1">
-                     <p className="font-bold uppercase tracking-tight">Falha na Sincronização</p>
-                     <p>{rpcError}</p>
-                   </div>
-                 </div>
-               )}
+                {rpcError && (
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2 text-rose-800 text-xs animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold uppercase tracking-tight">Falha na Sincronização</p>
+                      <p>
+                        {rpcError.field ? `${FIELD_LABELS[rpcError.field] || rpcError.field}: ` : ""}
+                        {rpcError.message}
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                <div className="flex flex-col sm:flex-row gap-2 shrink-0 justify-end w-full sm:w-auto">
                  {hasRealPendencies && (
