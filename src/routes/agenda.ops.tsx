@@ -726,15 +726,31 @@ function GeneralSettingsSection() {
         // The mutation uses the RPC backend which returns the final validated state.
         // We only send the patch. The backend is the ONLY one allowed to determine
         // confirmed_fields, completeness, pending_fields and is_adapted.
-        const finalProfile = await updateContent.mutateAsync({
-          ...updatedData,
-          fields_metadata: nextMetadata,
-          // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
-          confirmed_fields: Array.from(new Set([
-            ...(contentProfile?.confirmed_fields || []),
-            ...criticalKeys
-          ]))
-        });
+        // Envolvemos a chamada da RPC em um bloco de tratamento mais detalhado
+        let finalProfile;
+        try {
+          finalProfile = await updateContent.mutateAsync({
+            ...updatedData,
+            fields_metadata: nextMetadata,
+            // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
+            confirmed_fields: Array.from(new Set([
+              ...(contentProfile?.confirmed_fields || []),
+              ...criticalKeys
+            ]))
+          });
+        } catch (rpcError: any) {
+          console.error("Erro na RPC validate_and_upsert_content_profile:", rpcError);
+          
+          // Tenta extrair detalhes úteis do erro do Supabase
+          const errorMsg = rpcError.message || "Erro interno ao processar perfil";
+          const details = rpcError.details || "";
+          
+          toast.error("Erro ao salvar perfil", {
+            description: `${errorMsg}. ${details ? `Detalhes: ${details}` : 'Verifique se todos os campos estão válidos.'}`,
+            duration: 5000
+          });
+          return;
+        }
 
         const isAdapted = !!finalProfile.is_adapted;
         const completeness = finalProfile.profile_completeness ?? 0;
@@ -756,22 +772,37 @@ function GeneralSettingsSection() {
          }
  
         if (isAdapted && completeness >= 95) {
-          toast.success("Perfil salvo e validado com sucesso!", {
-            description: "Todos os módulos da plataforma foram liberados."
+          toast.success("Perfil confirmado com sucesso!", {
+            description: "Todas as funcionalidades foram liberadas.",
+            icon: <CheckCircle2 className="size-5 text-emerald-500" />
           });
         } else {
-          const missing = pendingFields.map(f => FIELD_LABELS[f] || f).join(", ");
-          toast.warning("Perfil salvo, mas ainda incompleto", {
-            description: `Faltam: ${missing}`,
+          // Prioriza campos críticos na mensagem
+          const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
+          const missingLabels = (missingCritical.length > 0 ? missingCritical : pendingFields)
+            .slice(0, 3)
+            .map(f => FIELD_LABELS[f] || f);
+          
+          const description = missingCritical.length > 0 
+            ? `Campos obrigatórios pendentes: ${missingLabels.join(", ")}${missingCritical.length > 3 ? '...' : ''}`
+            : `Faltam informações: ${missingLabels.join(", ")}`;
+
+          toast.warning("Perfil salvo, mas não confirmado", {
+            description,
+            duration: 6000,
             action: {
-              label: "Ver campos",
+              label: "Corrigir Agora",
               onClick: () => {
-                const firstMissing = pendingFields[0];
+                const firstMissing = missingCritical[0] || pendingFields[0];
                 const el = document.getElementById(`field-${firstMissing}`);
                 if (el) {
                   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  el.classList.add('ring-2', 'ring-amber-500', 'ring-offset-2');
-                  setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500', 'ring-offset-2'), 3000);
+                  el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2');
+                  setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2'), 4000);
+                  
+                  // Tenta focar no input dentro do div
+                  const input = el.querySelector('input, select, textarea') as HTMLElement;
+                  if (input) input.focus();
                 }
               }
             }
