@@ -163,16 +163,10 @@ const WORLDS = [
        {/* Chamada inteligente para completar perfil (Banner + Modal) */}
        <ProfileCompletionCall />
 
-       {accessLevel === 'guest_readonly' && (
-         <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20 animate-in fade-in slide-in-from-top duration-500">
-           ✨ Você está em modo visitante. Explore a plataforma, mas faça login e conclua seu cadastro para usar todas as funções.
-           <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm">Entrar / Criar Conta</Link>
-         </div>
-       )}
-        {accessLevel === 'authenticated_incomplete' && contentProfile && !isUserFullyValidated(contentProfile) && (
-          <div className="bg-amber-500/10 px-4 py-1.5 text-center text-[11px] font-semibold text-amber-700 shadow-sm border-b border-amber-500/20 animate-in fade-in slide-in-from-top duration-500">
-            ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
-            <Link to="/agenda/ops" search={{ tab: 'setup' } as any} className="ml-2 rounded-md bg-amber-600 px-2 py-0.5 text-white hover:bg-amber-700 transition-colors shadow-sm">Concluir Agora</Link>
+        {accessLevel === 'guest_readonly' && (
+          <div className="bg-primary/10 px-4 py-1.5 text-center text-[11px] font-semibold text-primary shadow-sm border-b border-primary/20 animate-in fade-in slide-in-from-top duration-500">
+            ✨ Você está em modo visitante. Explore a plataforma, mas faça login e conclua seu cadastro para usar todas as funções.
+            <Link to="/login" className="ml-2 rounded-md bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm">Entrar / Criar Conta</Link>
           </div>
         )}
       {/* Header — fixed, never scrolls */}

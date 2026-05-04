@@ -16,50 +16,73 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-const BANNER_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours
-const MODAL_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
+ const BANNER_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+ const MODAL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+ const ALERT_DISMISS_KEY = "profile_alert_dismissed_at";
+ const BANNER_DISMISS_KEY = "profile_banner_dismissed_at";
+ const MODAL_DISMISS_KEY = "profile_modal_dismissed_at";
 
 export function ProfileCompletionCall() {
-   const { data: contentProfile, isLoading } = useContentProfile();
-   const { accessLevel } = useAuth();
+  const { data: contentProfile, isLoading } = useContentProfile();
+  const { accessLevel } = useAuth();
+  const [showAlert, setShowAlert] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
    useEffect(() => {
      if (isLoading || !contentProfile) return;
- 
-     // UNIFIED LOGIC: Use isUserFullyValidated as the single source of truth
-     const isFullyValidated = isUserFullyValidated(contentProfile);
-     const { completeness } = calculateCompleteness(contentProfile);
-     
-     if (isFullyValidated) {
-       setShowBanner(false);
-       setShowModal(false);
-       return;
-     }
- 
-     // Check cooldowns
-     const now = Date.now();
-     const lastBannerDismiss = Number(localStorage.getItem("profile_banner_dismissed_at") || 0);
-     const lastModalDismiss = Number(localStorage.getItem("profile_modal_dismissed_at") || 0);
- 
-     if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
-       setShowBanner(true);
-     }
- 
-     // Modal is more restrictive: only if very incomplete (< 40) or after some time
-     if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
-       setShowModal(true);
-     }
-   }, [contentProfile, isLoading]);
+
+    const isFullyValidated = isUserFullyValidated(contentProfile);
+    const { completeness } = calculateCompleteness(contentProfile);
+    const now = Date.now();
+
+    if (isFullyValidated) {
+      setShowAlert(false);
+      setShowBanner(false);
+      setShowModal(false);
+      return;
+    }
+
+    // 1. Mandatory Alert (Priority 1)
+    if (accessLevel === 'authenticated_incomplete') {
+      const lastAlertDismiss = Number(localStorage.getItem(ALERT_DISMISS_KEY) || 0);
+      if (now - lastAlertDismiss > 4 * 60 * 60 * 1000) {
+        setShowAlert(true);
+        setShowBanner(false);
+      } else {
+        setShowAlert(false);
+      }
+    } else {
+      setShowAlert(false);
+    }
+
+    // 2. Optimization Banner (Priority 2)
+    if (!isFullyValidated && !showAlert) {
+      const lastBannerDismiss = Number(localStorage.getItem(BANNER_DISMISS_KEY) || 0);
+      if (now - lastBannerDismiss > BANNER_COOLDOWN_MS) {
+        setShowBanner(true);
+      }
+    }
+
+    // 3. Modal logic
+    const lastModalDismiss = Number(localStorage.getItem(MODAL_DISMISS_KEY) || 0);
+    if (now - lastModalDismiss > MODAL_COOLDOWN_MS && (completeness < 40 || now % 3 === 0)) {
+      setShowModal(true);
+    }
+  }, [contentProfile, isLoading, accessLevel, showAlert]);
+
+  const dismissAlert = () => {
+    localStorage.setItem(ALERT_DISMISS_KEY, Date.now().toString());
+    setShowAlert(false);
+  };
 
   const dismissBanner = () => {
-    localStorage.setItem("profile_banner_dismissed_at", Date.now().toString());
+    localStorage.setItem(BANNER_DISMISS_KEY, Date.now().toString());
     setShowBanner(false);
   };
 
   const dismissModal = () => {
-    localStorage.setItem("profile_modal_dismissed_at", Date.now().toString());
+    localStorage.setItem(MODAL_DISMISS_KEY, Date.now().toString());
     setShowModal(false);
   };
 
@@ -67,9 +90,43 @@ export function ProfileCompletionCall() {
 
   return (
     <>
-      {/* Top Banner Alerta */}
+      {/* Priority 1: Mandatory Alert */}
       <AnimatePresence>
-        {showBanner && (
+        {showAlert && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden border-b border-amber-500/20 bg-amber-500/10"
+          >
+            <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-2 text-[11px] font-semibold">
+              <div className="flex items-center gap-2 text-amber-700">
+                <AlertCircle className="size-3.5" />
+                <p>
+                  ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button asChild variant="link" size="sm" className="h-auto p-0 font-bold text-amber-700">
+                  <Link to="/agenda/ops" search={{ tab: "setup" }}>
+                    Concluir Agora
+                  </Link>
+                </Button>
+                <button
+                  onClick={dismissAlert}
+                  className="rounded-full p-1 text-amber-600/50 hover:bg-amber-500/10 hover:text-amber-600"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+       {/* Priority 2: Optimization Banner */}
+      <AnimatePresence>
+        {showBanner && !showAlert && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
