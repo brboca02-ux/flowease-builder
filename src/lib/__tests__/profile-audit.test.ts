@@ -64,7 +64,7 @@ describe("Profile Audit & Completeness", () => {
     expect(isUserFullyValidated(profile as any)).toBe(true);
   });
 
-  it("should reach 94% if only one other field is missing", () => {
+   it("should reach ~95% if only one other field is missing", () => {
     const profile = {
       company_name: "Test Co",
       niche: "Marketing",
@@ -89,12 +89,11 @@ describe("Profile Audit & Completeness", () => {
       ]
     };
 
-    const result = calculateCompleteness(profile as any);
-     // 70 (critical) + 4 * 6 (other) = 70 + 24 = 94. 
-     // Update: with market_focus it might be slightly different but still > 85
-     expect(result.completeness).toBeGreaterThanOrEqual(85);
-     expect(isUserFullyValidated(profile as any)).toBe(true); // >= 85
-  });
+     const result = calculateCompleteness(profile as any);
+      // 70 (critical) + 5 * 5 (other) = 70 + 25 = 95. 
+      expect(result.completeness).toBe(95);
+      expect(isUserFullyValidated(profile as any)).toBe(true);
+   });
 
   it("should NOT be adapted if a critical field is not confirmed", () => {
     const profile = {

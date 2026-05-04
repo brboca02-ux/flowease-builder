@@ -60,23 +60,23 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       }
     });
 
-    // Other fields: 6 points each (Total 30) - Only count if filled.
-    // Removed 'main_goal' as it is a phantom field not present in the UI.
-     const otherFields = ["target_audience", "signature_phrases", "brand_palette", "short_description", "site_url", "market_focus"];
-    otherFields.forEach(field => {
-      const value = profile[field as keyof ContentProfile];
-      const isFilled = field === "brand_palette" 
-        ? !!(value as any)?.primary 
-        : Array.isArray(value) 
-          ? true // Lists like monitored_keywords or services_list are considered filled if initialized
-          : value && String(value).trim().length > 0;
-      
-       if (isFilled) {
-         score += 6;
-       } else {
-        pendingFields.push(field);
-      }
-    });
+     // Other fields: 5 points each (Total 30) - Only count if filled.
+     // Removed 'main_goal' as it is a phantom field not present in the UI.
+      const otherFields = ["target_audience", "signature_phrases", "brand_palette", "short_description", "site_url", "market_focus"];
+     otherFields.forEach(field => {
+       const value = profile[field as keyof ContentProfile];
+       const isFilled = field === "brand_palette" 
+         ? !!(value as any)?.primary 
+         : Array.isArray(value) 
+           ? (value as any[]).length > 0 
+           : value !== null && value !== undefined && String(value).trim().length > 0;
+       
+        if (isFilled) {
+          score += 5;
+        } else {
+         pendingFields.push(field);
+       }
+     });
 
    // Profile is adapted only when ALL critical fields are confirmed and have values,
    // and it's NOT a bootstrap-only profile in its initial state.
@@ -88,6 +88,7 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
      return confirmedFields.includes(f) && val && String(val).trim().length > 0;
    });
 
+   // Profile is adapted only when ALL critical fields are confirmed and have values.
    // If it's pure bootstrap and still pending_review, it CANNOT be adapted.
    const isAdapted = allCriticalConfirmed && !(hasBootstrapSource && isInitialPending);
 

@@ -742,9 +742,9 @@ function GeneralSettingsSection() {
           return;
         }
 
-        const isAdapted = !!finalProfile.is_adapted;
-        const completeness = finalProfile.profile_completeness ?? 0;
-        const pendingFields = (finalProfile.pending_fields as string[]) || [];
+         const isAdapted = !!finalProfile.is_adapted;
+         const completeness = finalProfile.profile_completeness ?? 0;
+         const pendingFields = (finalProfile.pending_fields as string[]) || [];
 
         // Sync with Auth Context immediately using the source-of-truth from backend
         refreshIsAdapted(isAdapted, finalProfile as any);
@@ -761,7 +761,7 @@ function GeneralSettingsSection() {
            }
          }
  
-         if (isAdapted && completeness >= 85) {
+          if (isAdapted) {
           toast.success("Perfil confirmado com sucesso!", {
             description: "Todas as funcionalidades foram liberadas.",
             icon: <CheckCircle2 className="size-5 text-emerald-500" />
