@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useMatches, useLocation } f
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
-import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync } from "@/lib/agenda-api";
+ import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync, useContentProfile } from "@/lib/agenda-api";
 import { Button } from "@/components/ui/button";
 import {
   Calendar,
