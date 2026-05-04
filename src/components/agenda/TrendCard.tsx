@@ -6,7 +6,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ExternalLink, Image as ImageIcon, Film, Sparkles, Zap } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, Film, Sparkles, Zap, AlertCircle, Info, Landmark, UserCheck, TrendingUp as TrendingUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TrendItem } from "@/lib/agenda-api";
 
@@ -44,6 +44,15 @@ const FORMAT_LABEL = {
   reels: "Reels (9:16)",
   story: "Story",
 } as const;
+
+const getImpactIcon = (level?: string) => {
+  switch (level) {
+    case 'financeiro': return <Landmark className="size-3 text-emerald-500" />;
+    case 'reputacional': return <UserCheck className="size-3 text-purple-500" />;
+    case 'estrategico': return <TrendingUpIcon className="size-3 text-indigo-500" />;
+    default: return <Zap className="size-3 text-amber-500" />;
+  }
+};
 
 export function TrendCard({ trend, makeConnected, onTransform }: Props) {
   const isHype = trend.dopamine_score >= 90;
@@ -105,7 +114,36 @@ export function TrendCard({ trend, makeConnected, onTransform }: Props) {
         </div>
       </div>
 
-      {trend.hook_idea && (
+      {/* Diagnóstico Consistente */}
+      {(trend as any).analysis_payload && (
+        <div className="mt-4 pt-3 border-t border-border/50 space-y-2.5">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="size-3.5 text-rose-500 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold leading-tight">{(trend as any).analysis_payload.problem}</p>
+              <div className="flex items-start gap-1 bg-muted/30 p-1.5 rounded-sm border border-muted/50">
+                <div className="mt-0.5">{getImpactIcon((trend as any).analysis_payload.impactLevel)}</div>
+                <p className="text-[10px] text-muted-foreground leading-tight italic">
+                  <span className="font-bold text-[9px] uppercase not-italic">Impacto:</span> {(trend as any).analysis_payload.impact}
+                </p>
+              </div>
+            </div>
+          </div>
+          
+          {(trend as any).analysis_payload.reason && (
+            <div className="bg-indigo-50/30 dark:bg-indigo-950/20 p-2 rounded border border-indigo-100/30">
+              <p className="text-[10px] text-muted-foreground leading-tight italic">
+                <span className="font-bold uppercase not-italic text-indigo-500/70 mr-1 flex items-center gap-1">
+                  <Info className="size-3" /> Explicação:
+                </span>
+                {(trend as any).analysis_payload.reason}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {trend.hook_idea && !((trend as any).analysis_payload) && (
         <p className="mt-3 rounded-md border-l-2 border-primary/60 bg-primary/5 px-2 py-1.5 text-xs italic text-foreground/80">
           💡 {trend.hook_idea}
         </p>
