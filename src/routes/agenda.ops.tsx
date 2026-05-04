@@ -595,7 +595,19 @@ function GeneralSettingsSection() {
         } else {
           const missing = pendingFields.map(f => FIELD_LABELS[f] || f).join(", ");
           toast.warning("Perfil salvo, mas ainda incompleto", {
-            description: `Faltam: ${missing}`
+            description: `Faltam: ${missing}`,
+            action: {
+              label: "Ver campos",
+              onClick: () => {
+                const firstMissing = pendingFields[0];
+                const el = document.getElementById(`field-${firstMissing}`);
+                if (el) {
+                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  el.classList.add('ring-2', 'ring-amber-500', 'ring-offset-2');
+                  setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500', 'ring-offset-2'), 3000);
+                }
+              }
+            }
           });
         }
        setRefreshKey(prev => prev + 1);
