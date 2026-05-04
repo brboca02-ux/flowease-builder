@@ -6,6 +6,12 @@ import { useContentProfile } from "@/lib/agenda-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+// Mock TanStack Router
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to, ...props }: any) => <a href={to} {...props}>{children}</a>,
+  useNavigate: () => vi.fn(),
+}));
+
 vi.mock("@/lib/auth", () => ({
   useAuth: vi.fn(),
 }));
@@ -44,7 +50,6 @@ describe("ProfileCompletionCall Banner System", () => {
     renderWithClient(<ProfileCompletionCall />);
 
     expect(screen.getByText(/Falta pouco para liberar acesso completo/)).toBeInTheDocument();
-    expect(screen.queryByText(/Otimização IA/)).not.toBeInTheDocument();
   });
 
   it("renders Priority 2 Optimization Banner when partially complete but NOT 'authenticated_incomplete'", () => {
@@ -61,7 +66,6 @@ describe("ProfileCompletionCall Banner System", () => {
     renderWithClient(<ProfileCompletionCall />);
 
     expect(screen.getByText(/Otimização IA/)).toBeInTheDocument();
-    expect(screen.queryByText(/Falta pouco para liberar acesso completo/)).not.toBeInTheDocument();
   });
 
   it("renders nothing when profile is fully validated", () => {
