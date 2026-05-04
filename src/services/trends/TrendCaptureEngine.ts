@@ -166,8 +166,8 @@ export class TrendCaptureEngine {
       const isDeepExtract = data.trend.metadata?.is_deep_extract === true;
       
       const explanation = matchedTerms.length > 0 
-        ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche}.`
-        : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || "Sinal de mercado relevante.");
+        ? `Este sinal apareceu pois detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que são relevantes para ${ctx.niche} (${ctx.niche_category}).`
+        : (isDeepExtract ? "Diagnóstico extraído diretamente da URL informada." : data.trend.contexto || `Sinal de mercado relevante para ${ctx.niche_category}.`);
 
        const diagnosis = TrendDiagnosisService.generate(
          data.trend.termo, 
@@ -180,7 +180,7 @@ export class TrendCaptureEngine {
        
        // Explainability injection
        if (matchedTerms.length > 0) {
-         diagnosis.reason = `Detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que conectam este sinal ao seu nicho (${ctx.niche}).`;
+        diagnosis.reason = `Detectamos termos como "${matchedTerms.slice(0, 2).join(", ")}" que conectam este sinal ao seu nicho de ${ctx.niche} (${ctx.niche_category}).`;
        } else if (isDeepExtract) {
          diagnosis.reason = "Diagnóstico profundo extraído via IA da URL fornecida.";
        }
