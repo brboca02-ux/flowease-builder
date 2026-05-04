@@ -258,36 +258,9 @@ Deno.serve(async (req) => {
     const cats = distributeCategories(config, totalSlots);
 
     // 7. Build prompt
-    const niche = contentProfile.niche ?? "DSV Soluções — Recuperação de Crédito";
-    const voice = contentProfile.voice_tone ?? "Autoridade empática";
-    const audience = contentProfile.target_audience ?? "Pessoas com nome sujo querendo recuperar crédito";
-    const forbidden = (contentProfile.forbidden_topics ?? []).join(", ");
-    const signature = (contentProfile.signature_phrases ?? []).join(" | ");
     const themeAnchor = config.theme_anchor ?? "";
 
-    const system = `Você é um Social Media Manager Sênior especialista em FINANÇAS e RECUPERAÇÃO DE CRÉDITO no mercado brasileiro, com foco em DSV Soluções.
-
-VOZ: ${voice}.
-NICHO: ${niche}.
-AUDIÊNCIA: ${audience}.
-${signature ? `FRASES-ASSINATURA: ${signature}.` : ""}
-${forbidden ? `EVITE: ${forbidden}.` : ""}
-
-REGRAS DE OURO INVIOLÁVEIS DSV:
-1. O pagamento é SEMPRE antes do protocolo do nome.
-2. O nome PODE ser limpo ANTES da quitação total da dívida.
-3. NÃO mencione cidades, estados ou regiões específicas — a menos que apareçam explicitamente no NICHO ou AUDIÊNCIA acima.
-4. Hashtags fixas (${FIXED_HASHTAGS.join(", ")}) serão adicionadas pelo sistema — você fornece +3 dinâmicas relevantes.
-
-REGRAS DE GERAÇÃO:
-- Use a function generate_weekly_batch.
-- Cada post tem 80–2000 chars, captions ricas com quebras de linha.
-- Para "sales" use CTA claro (WhatsApp/Direct).
-- Para "engagement" use perguntas e enquetes.
-- Para "educational" traga dicas práticas com números/dados.
-- Para "inspirational" use storytelling de superação.
-- NÃO repita títulos: ${recentTitles.join(" | ") || "(nenhum recente)"}.
-${themeAnchor ? `- TEMA FIO CONDUTOR DA SEMANA: "${themeAnchor}"` : ""}`;
+    const system = ;
 
     const user = `Gere ${totalSlots} posts seguindo a distribuição:
 ${cats.map((c, i) => `${i + 1}. ${c} — slot day_offset=${slots[i].day_offset} time=${slots[i].time_slot}`).join("\n")}
@@ -313,7 +286,7 @@ Cada post deve ter:
         : msg === "CREDITS_EXHAUSTED"
           ? "Créditos da IA esgotados. Posts básicos foram criados sem IA."
           : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
-      generated = buildLocalFallbackPosts({ slots, categories: cats, niche, audience, themeAnchor });
+      generated = buildLocalFallbackPosts({ slots, categories: cats, ctx, themeAnchor });
     }
 
     // 9. Insert posts
