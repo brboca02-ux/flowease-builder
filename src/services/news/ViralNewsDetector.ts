@@ -1,4 +1,5 @@
- import { ContentProfile } from "@/lib/profile-utils";
+  import { ContentProfile } from "@/lib/profile-utils";
+  import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
  import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
 
 export interface RawNews {
@@ -68,8 +69,9 @@ export interface ViralAnalysis {
     return "post_estatico";
   }
 
-   public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
-     const coverage = SemanticGovernance.calculateCoverage(profile?.niche || undefined, profile?.core_offer || undefined);
+    public rankViralNews(newsList: RawNews[], profile: ContentProfile | undefined): ViralAnalysis[] {
+      const ctx = buildGenerationContext(profile);
+      const coverage = SemanticGovernance.calculateCoverage(ctx);
      
      const analyzed = newsList.map(news => {
       const { score, reasons } = this.calculateViralScore(news);
@@ -102,8 +104,8 @@ export interface ViralAnalysis {
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
        const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
        
-        const matchedTerms = SemanticGovernance.getExplainability(fullText);
-        const diagnosis = this.generateDiagnosis(news, matchScore, profile, reasons, coverage);
+        const matchedTerms = SemanticGovernance.getExplainability(fullText, ctx);
+        const diagnosis = this.generateDiagnosis(news, matchScore, ctx, reasons, coverage);
 
       const item: ViralAnalysis = {
         id: news.id,
@@ -135,7 +137,7 @@ export interface ViralAnalysis {
     private generateDiagnosis(
       news: RawNews, 
       matchScore: number, 
-      profile?: ContentProfile, 
+      ctx: GenerationContext, 
       reasons?: string[],
       coverage?: CoverageReport
     ): {
@@ -148,13 +150,11 @@ export interface ViralAnalysis {
      actionPath: string;
      urgencyScore: number;
    } {
-     const t = news.title.toLowerCase();
-     const niche = profile?.niche || "seu nicho";
-     const bizName = profile?.company_name || "seu negócio";
-     const offer = profile?.core_offer || "sua oferta";
-      const isNicheConfirmed = profile?.confirmed_fields?.includes('niche');
-       const isOfferConfirmed = profile?.confirmed_fields?.includes('core_offer');
-      const isProfileStrong = isNicheConfirmed && isOfferConfirmed;
+      const t = news.title.toLowerCase();
+      const niche = ctx.niche;
+      const bizName = ctx.company_name;
+      const offer = ctx.core_offer;
+      const isProfileStrong = ctx.is_adapted;
  
      let currentProblem = "Notícia de alto impacto circulando no mercado jurídico-financeiro agora.";
      let currentImpact = "Pode gerar insegurança na sua base de clientes, mas também curiosidade em novos leads.";
