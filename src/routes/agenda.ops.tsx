@@ -1413,7 +1413,27 @@ function GeneralSettingsSection() {
             placeholder="Pressione Enter para separar cada frase..."
           />
         </div>
-         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
+         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm space-y-4">
+           <AlertDialog open={showPresetConfirm} onOpenChange={setShowPresetConfirm}>
+             <AlertDialogContent>
+               <AlertDialogHeader>
+                 <AlertDialogTitle>Aplicar Configurações Sugeridas?</AlertDialogTitle>
+                 <AlertDialogDescription>
+                   Você já possui dados preenchidos nestes campos. Deseja substituir tudo pelos valores padrão ou apenas mesclar as sugestões com o que você já escreveu?
+                 </AlertDialogDescription>
+               </AlertDialogHeader>
+               <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                 <AlertDialogCancel onClick={() => setShowPresetConfirm(false)}>Cancelar</AlertDialogCancel>
+                 <Button variant="outline" onClick={() => applyPreset(presetType, pendingPresetNiche, "merge")}>
+                   Mesclar Dados
+                 </Button>
+                 <AlertDialogAction onClick={() => applyPreset(presetType, pendingPresetNiche, "replace")}>
+                   Substituir Tudo
+                 </AlertDialogAction>
+               </AlertDialogFooter>
+             </AlertDialogContent>
+           </AlertDialog>
+
            <AccessControl mode="disable">
              <Button 
                onClick={saveContent} 
