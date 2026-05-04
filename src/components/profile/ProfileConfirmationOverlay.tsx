@@ -71,12 +71,7 @@ const FIELD_LABELS: Record<string, string> = {
       const now = new Date().toISOString();
       const nextConfirmedFields = Array.from(new Set([...(profile.confirmed_fields || []), ...CRITICAL_FIELDS]));
       
-      // Only confirm fields that actually have values
-      const actuallyConfirmed = nextConfirmedFields.filter(f => !!profile[f as keyof typeof profile]);
-      
-      const isNowAdapted = CRITICAL_FIELDS.every(f => actuallyConfirmed.includes(f));
-
-      // Centralizamos toda a lógica no backend via RPC. 
+      // Centralizamos toda a lógica no backend via RPC.
       // Enviamos apenas a intenção de confirmação dos campos críticos.
       const finalProfile = await updateProfile.mutateAsync({
         confirmed_fields: nextConfirmedFields
