@@ -1,4 +1,25 @@
- import { describe, it, expect, vi } from 'vitest';
+  import { describe, it, expect, vi, beforeEach } from 'vitest';
+  // Mock Supabase
+  vi.mock('@/integrations/supabase/client', () => ({
+    supabase: {
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            gt: vi.fn(() => Promise.resolve({ data: [], error: null }))
+          }))
+        })),
+        insert: vi.fn(() => ({
+          select: vi.fn(() => ({
+            single: vi.fn(() => Promise.resolve({ data: { id: 'test-run-id' }, error: null }))
+          }))
+        }))
+      })),
+      functions: {
+        invoke: vi.fn(() => Promise.resolve({ data: [], error: null }))
+      }
+    }
+  }));
+
  import { TrendCaptureEngine } from '../TrendCaptureEngine';
  import { ContentProfile } from '@/lib/profile-utils';
  
