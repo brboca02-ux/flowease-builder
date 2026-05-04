@@ -76,12 +76,13 @@ const FIELD_LABELS: Record<string, string> = {
       
       const isNowAdapted = CRITICAL_FIELDS.every(f => actuallyConfirmed.includes(f));
 
-      await updateProfile.mutateAsync({
-        confirmed_fields: actuallyConfirmed,
-        is_adapted: isNowAdapted,
-        adapted_at: isNowAdapted ? now : profile.adapted_at,
-        profile_status: isNowAdapted ? 'active' : 'pending_review'
+      // Centralizamos toda a lógica no backend via RPC. 
+      // Enviamos apenas a intenção de confirmação dos campos críticos.
+      const finalProfile = await updateProfile.mutateAsync({
+        confirmed_fields: nextConfirmedFields
       });
+
+      const isNowAdapted = !!finalProfile.is_adapted;
 
        toast.success("Perfil confirmado!", {
          description: isNowAdapted 
