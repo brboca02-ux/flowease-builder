@@ -1,4 +1,5 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
+import { getProfileFingerprint } from "@/lib/profile-utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
   import { TrendingUp, RefreshCw, BarChart3, Users, Globe, Flame, AlertCircle, CheckCircle2, ArrowRight, Zap, Info, ShieldAlert, TrendingDown, Landmark, UserCheck, BookOpen, Fingerprint, Search, Loader2, Target, Youtube, MessageSquare, Library, HelpCircle } from "lucide-react";
@@ -64,9 +65,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
  
   // Detect profile/niche change and trigger reranking UI state
   const currentFingerprint = useMemo(() => {
-    // Extract just niche/offer for a more stable comparison of intent
-    return `${profile?.niche || ""}|${profile?.core_offer || ""}`;
-  }, [profile?.niche, profile?.core_offer]);
+    return getProfileFingerprint(profile);
+  }, [profile]);
 
   useEffect(() => {
     if (profile && lastFingerprintRef.current !== "" && lastFingerprintRef.current !== currentFingerprint) {
