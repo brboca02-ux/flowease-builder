@@ -20,8 +20,7 @@ export const CRITICAL_FIELDS = [
   "primary_cta",
   "communication_tone",
   "service_topics",
-  "monitored_keywords",
-  "service_groups",
+  "monitored_keywords"
 ];
  
  export interface FieldSuggestion {
