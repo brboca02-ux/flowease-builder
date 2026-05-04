@@ -89,7 +89,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
-  success: z.boolean().optional().catch(false),
+  success: z.preprocess((val) => val === "true" || val === true, z.boolean()).optional().catch(false),
   view: fallback(z.enum(["month", "week"]), "month").default("month"),
   status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error", "running", "success", "failed"]), "all").default("all"),
   redirect: z.string().optional(),
