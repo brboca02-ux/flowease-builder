@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<string, string> = {
   niche: "Nicho de Mercado",
   core_offer: "Oferta Principal",
   primary_cta: "Chamada de Ação (CTA)",
-   communication_tone: "Tom de Voz",
+  communication_tone: "Tom de Voz",
    target_audience: "Público-alvo",
    short_description: "Descrição Curta",
    site_url: "URL do Site",
@@ -65,9 +65,9 @@ const FIELD_LABELS: Record<string, string> = {
 
    const { unconfirmedFields, pendingFields, isAdapted } = calculateCompleteness(profile);
    
-   // Campos críticos que estão realmente vazios (não apenas não confirmados)
-   const criticalPending = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
-   const hasRealPendencies = criticalPending.length > 0;
+    // Campos críticos que estão realmente vazios (não apenas não confirmados)
+    const criticalPending = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
+    const hasRealPendencies = criticalPending.length > 0;
 
   // Only show if there are unconfirmed critical fields and we aren't yet "adapted"
   if (isAdapted || unconfirmedFields.length === 0) return null;
@@ -78,10 +78,17 @@ const FIELD_LABELS: Record<string, string> = {
     setRpcError(null);
      try {
        // Normalizamos e limpamos duplicidades
-       const nextConfirmedFields = Array.from(new Set([
-         ...(profile.confirmed_fields || []), 
-         ...CRITICAL_FIELDS
-       ])).filter(f => f !== 'voice_tone');
+        // Só permitimos confirmar o que está preenchido
+        const filledCriticalFields = CRITICAL_FIELDS.filter(f => {
+          const val = profile[f as keyof typeof profile];
+          return val !== null && val !== undefined && 
+            (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0);
+        });
+
+        const nextConfirmedFields = Array.from(new Set([
+          ...(profile.confirmed_fields || []), 
+          ...filledCriticalFields
+        ]));
        
        console.log("[ProfileConfirmation] Tentando confirmar perfil...", { confirmed_fields: nextConfirmedFields });
  
@@ -152,25 +159,20 @@ const FIELD_LABELS: Record<string, string> = {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CRITICAL_FIELDS.map((f) => {
-              // Normalizamos voice_tone -> communication_tone para o card
-              const fieldKey = f === 'voice_tone' ? 'communication_tone' : f;
+            {CRITICAL_FIELDS.map((fieldKey) => {
               const val = profile[fieldKey as keyof typeof profile];
-              
-              // Se f era voice_tone e já temos communication_tone, não mostramos o card duplicado
-              if (f === 'voice_tone') return null;
 
               const isList = Array.isArray(val);
-              const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
+               const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
 
-               const metadata = (profile.fields_metadata as any)?.[f] || {};
-               const suggestion = (profile.field_suggestions as any)?.[f];
-               const source = metadata.source || profile.profile_source || "inferred";
+                const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
+                const suggestion = (profile.field_suggestions as any)?.[fieldKey];
+                const source = metadata.source || profile.profile_source || "inferred";
                const confidence = metadata.confidence || "medium";
  
                return (
                  <div 
-                   key={f} 
+                   key={fieldKey} 
                    className={cn(
                      "group rounded-xl border p-3 transition-all relative overflow-hidden",
                      confirmed ? "bg-emerald-50/50 border-emerald-100" : "bg-white border-amber-200 shadow-sm ring-2 ring-amber-500/10"
@@ -181,9 +183,9 @@ const FIELD_LABELS: Record<string, string> = {
                    )}
                    
                    <div className="flex items-center justify-between mb-2">
-                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                       {FIELD_LABELS[f] || f}
-                     </span>
+                       <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        {FIELD_LABELS[fieldKey] || fieldKey}
+                      </span>
                      {confirmed ? (
                        <CheckCircle2 className="size-3 text-emerald-500" />
                      ) : (
@@ -216,44 +218,43 @@ const FIELD_LABELS: Record<string, string> = {
                        </Badge>
                      </div>
  
-                     {suggestion && !confirmed && (
-                       <div className="mt-2 p-2 rounded bg-blue-50 border border-blue-100 space-y-1">
-                         <div className="flex items-center gap-1 text-[8px] font-bold text-blue-700 uppercase">
-                           <Sparkles className="size-2.5" /> Sugestão da IA
-                         </div>
-                         <p className="text-[10px] text-blue-900 leading-tight italic">
-                           "{suggestion.suggestion}"
-                         </p>
-                         <Button 
-                           variant="ghost" 
-                           size="sm" 
-                           className="h-5 px-1.5 text-[8px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50 w-full justify-start"
-                           onClick={async () => {
-                             try {
-                                await updateProfile.mutateAsync({
-                                  [f]: suggestion.suggestion,
-                                  fields_metadata: {
-                                    ...(profile.fields_metadata as any),
-                                    [f]: {
-                                      source: 'inferred',
-                                      confidence: suggestion.confidence || 'medium',
-                                      last_updated_at: new Date().toISOString()
-                                    }
-                                  },
-                                  // Explicitly ensure it stays unconfirmed and not adapted
-                                  confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== f),
-                                  is_adapted: false
-                                });
-                                toast.success("Sugestão aplicada! Por favor, revise e confirme.");
-                             } catch (e) {
-                               toast.error("Erro ao aplicar sugestão");
-                             }
-                           }}
-                         >
-                           Aplicar melhoria
-                         </Button>
-                       </div>
-                     )}
+                      {suggestion && !confirmed && (
+                        <div className="mt-2 p-2 rounded bg-blue-50 border border-blue-100 space-y-1">
+                          <div className="flex items-center gap-1 text-[8px] font-bold text-blue-700 uppercase">
+                            <Sparkles className="size-2.5" /> Sugestão da IA
+                          </div>
+                          <p className="text-[10px] text-blue-900 leading-tight italic">
+                            "{suggestion.suggestion}"
+                          </p>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-5 px-1.5 text-[8px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50 w-full justify-start"
+                            onClick={async () => {
+                              try {
+                                 await updateProfile.mutateAsync({
+                                   [fieldKey]: suggestion.suggestion,
+                                   fields_metadata: {
+                                     ...(profile.fields_metadata as any),
+                                     [fieldKey]: {
+                                       source: 'inferred',
+                                       confidence: suggestion.confidence || 'medium',
+                                       last_updated_at: new Date().toISOString()
+                                     }
+                                   },
+                                   confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== fieldKey),
+                                   is_adapted: false
+                                 });
+                                 toast.success("Sugestão aplicada! Por favor, revise e confirme.");
+                              } catch (e) {
+                                toast.error("Erro ao aplicar sugestão");
+                              }
+                            }}
+                          >
+                            Aplicar melhoria
+                          </Button>
+                        </div>
+                      )}
                    </div>
                  </div>
                );

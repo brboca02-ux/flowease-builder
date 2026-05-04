@@ -1,0 +1,57 @@
+ import { describe, it, expect, vi } from 'vitest';
+ import { calculateCompleteness, isUserFullyValidated } from '../profile-utils';
+ 
+ describe('Profile Confirmation Logic', () => {
+   const mockProfile: any = {
+     user_id: 'user123',
+     company_name: 'Test Co',
+     niche: 'SaaS',
+     core_offer: 'Productivity',
+     primary_cta: 'Sign Up',
+     communication_tone: 'Professional',
+     services_list: ['Consulting'],
+     monitored_keywords: ['AI'],
+     confirmed_fields: [],
+     profile_status: 'pending_review'
+   };
+ 
+  it('should not be adapted if critical fields are not confirmed', () => {
+    const result = calculateCompleteness(mockProfile);
+    expect(result.isAdapted).toBe(false);
+    // Now in mockProfile only critical fields are filled, but none confirmed.
+    // completeness only counts confirmed for critical.
+    expect(result.completeness).toBe(0); 
+  });
+
+  it('should be adapted and validated when all critical are confirmed', () => {
+    const fullProfile = {
+      ...mockProfile,
+      confirmed_fields: ['company_name', 'niche', 'core_offer', 'primary_cta', 'communication_tone', 'services_list', 'monitored_keywords'],
+      target_audience: 'Engineers',
+      brand_palette: { primary: '#000' },
+      short_description: 'Desc',
+      site_url: 'https://site.com',
+      signature_phrases: ['test'],
+      main_goal: 'Growth'
+    };
+    const result = calculateCompleteness(fullProfile);
+    expect(result.isAdapted).toBe(true);
+    expect(result.completeness).toBe(100);
+    expect(isUserFullyValidated(fullProfile)).toBe(true);
+  });
+ 
+   it('should detect real pendencies when critical fields are empty', () => {
+     const profileWithEmpty = { ...mockProfile, company_name: '' };
+     const result = calculateCompleteness(profileWithEmpty);
+     expect(result.pendingFields).toContain('company_name');
+   });
+ 
+  it('should handle "Other" field in niche as unconfirmed if filled but not confirmed', () => {
+    const profileOther = { ...mockProfile, niche: 'Outro', niche_custom: 'My Niche' };
+    const result = calculateCompleteness(profileOther);
+    // It should be in pending because it is not confirmed
+    expect(result.pendingFields).toContain('niche');
+    // But it should be in unconfirmed because it IS filled
+    expect(result.unconfirmedFields).toContain('niche');
+  });
+ });

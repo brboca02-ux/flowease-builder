@@ -2417,7 +2417,6 @@ export type Database = {
           trend_queries: string[] | null
           updated_at: string
           user_id: string
-          voice_tone: string | null
         }
         Insert: {
           adapted_at?: string | null
@@ -2468,7 +2467,6 @@ export type Database = {
           trend_queries?: string[] | null
           updated_at?: string
           user_id: string
-          voice_tone?: string | null
         }
         Update: {
           adapted_at?: string | null
@@ -2519,7 +2517,6 @@ export type Database = {
           trend_queries?: string[] | null
           updated_at?: string
           user_id?: string
-          voice_tone?: string | null
         }
         Relationships: []
       }
