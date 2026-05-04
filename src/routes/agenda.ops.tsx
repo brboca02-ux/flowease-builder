@@ -181,6 +181,27 @@ export const Route = createFileRoute("/agenda/ops")({
    return (
      <div className="flex flex-col h-full overflow-hidden bg-background">
        <RegistrationSuccessDialog open={showSuccess} onOpenChange={setShowSuccess} />
+       
+       <AlertDialog open={showPresetConfirm} onOpenChange={setShowPresetConfirm}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+             <AlertDialogTitle>Aplicar Configurações Sugeridas?</AlertDialogTitle>
+             <AlertDialogDescription>
+               Você já possui dados preenchidos nestes campos. Deseja substituir tudo pelos valores padrão ou apenas mesclar as sugestões com o que você já escreveu?
+             </AlertDialogDescription>
+           </AlertDialogHeader>
+           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+             <AlertDialogCancel onClick={() => setShowPresetConfirm(false)}>Cancelar</AlertDialogCancel>
+             <Button variant="outline" onClick={() => applyPreset(presetType, pendingPresetNiche, "merge")}>
+               Mesclar Dados
+             </Button>
+             <AlertDialogAction onClick={() => applyPreset(presetType, pendingPresetNiche, "replace")}>
+               Substituir Tudo
+             </AlertDialogAction>
+           </AlertDialogFooter>
+         </AlertDialogContent>
+       </AlertDialog>
+
        {/* Header Operational */}
       <div className="flex items-center justify-between px-6 py-4 border-b bg-card">
         <div className="flex items-center gap-3">
