@@ -24,12 +24,17 @@
      trend: RawTrend,
      validation: ValidationResult,
      profileId?: string,
-     rejectionReason?: string
+    executionId?: string,
+    rejectionReason?: string
    ) {
      try {
+      const fingerprint = btoa(trend.termo + trend.origem + (trend.url || ""));
+      
        const { error } = await supabase.from("trend_capture_logs").insert({
          profile_id: profileId,
-         signal_id: trend.termo + "_" + trend.origem + "_" + (trend.data || ""),
+        execution_id: executionId,
+        fingerprint: fingerprint,
+        signal_id: trend.termo + "_" + trend.origem + "_" + (trend.data || ""),
          source: trend.origem,
          title: trend.termo,
          summary: trend.contexto,

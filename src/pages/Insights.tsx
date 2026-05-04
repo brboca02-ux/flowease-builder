@@ -1,5 +1,5 @@
   import { useState, useEffect } from "react";
- import { TrendingUp, Radio, Zap, ArrowRight, Brain, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
+  import { TrendingUp, Radio, Zap, ArrowRight, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
   import { Card, CardContent } from "@/components/ui/card";
  import { Button } from "@/components/ui/button";
  import { Badge } from "@/components/ui/badge";
@@ -9,8 +9,9 @@
  import { useNavigate } from "@tanstack/react-router";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { X, Filter } from "lucide-react";
+   import { X, Filter, Brain } from "lucide-react";
   import { QueryFallback } from "@/components/ui/query-fallback";
+   import { TrendAutomationStatus } from "@/components/trends/TrendAutomationStatus";
  
  type InsightType = "educational" | "strategic" | "opportunity" | "authority";
 
@@ -101,12 +102,14 @@
            <div className="rounded-xl bg-primary/10 p-2 text-primary">
              <Brain className="size-6" />
            </div>
-           <h1 className="text-3xl font-bold tracking-tight">Centro de Insights</h1>
-         </div>
-         <p className="text-muted-foreground">Sinais estratégicos capturados para guiar sua produção de conteúdo.</p>
-       </header>
- 
-        {/* Seção de Filtros */}
+            <h1 className="text-3xl font-bold tracking-tight">Centro de Insights</h1>
+          </div>
+          <p className="text-muted-foreground">Sinais estratégicos capturados para guiar sua produção de conteúdo.</p>
+        </header>
+
+        <TrendAutomationStatus />
+  
+         {/* Seção de Filtros */}
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">

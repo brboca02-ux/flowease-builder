@@ -1,0 +1,187 @@
+import { supabase } from "@/integrations/supabase/client";
+import { TrendCaptureEngine, RawTrend } from "./TrendCaptureEngine";
+import { ContentProfile } from "@/lib/profile-utils";
+
+export interface ExecutionStats {
+  id: string;
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'partial_failure';
+  startedAt: string;
+  endedAt?: string;
+  sourcesAttempted: string[];
+  signalsCaptured: number;
+  signalsBlocked: number;
+  signalsDeduplicated: number;
+  failures: Array<{ source: string; error: string; code?: string }>;
+  durationMs?: number;
+}
+
+export interface SourceQuota {
+  limit: number;
+  remaining: number;
+  resetAt: string;
+  cooldownUntil?: string;
+}
+
+export class TrendAutomationService {
+  private static engine = new TrendCaptureEngine();
+
+  private static async getQuotas(): Promise<Record<string, SourceQuota>> {
+    const { data } = await supabase.from('trend_source_quotas').select('*');
+    const quotas: Record<string, SourceQuota> = {};
+    data?.forEach(q => {
+      quotas[q.source] = {
+        limit: q.limit_count,
+        remaining: q.remaining_count,
+        resetAt: q.reset_at,
+        cooldownUntil: q.cooldown_until
+      };
+    });
+    return quotas;
+  }
+
+  private static async updateQuota(source: string, updates: any) {
+    await supabase.from('trend_source_quotas').update(updates).eq('source', source);
+  }
+
+  private static async createRun(sources: string[]): Promise<string> {
+    const { data, error } = await supabase
+      .from('trend_automation_runs')
+      .insert([{ 
+        status: 'running', 
+        sources_attempted: sources,
+        trigger_type: 'scheduled'
+      }])
+      .select('id')
+      .single();
+    
+    if (error) throw error;
+    return data.id;
+  }
+
+  private static async updateRun(id: string, updates: any) {
+    await supabase
+      .from('trend_automation_runs')
+      .update(updates)
+      .eq('id', id);
+  }
+
+  private static async checkQuota(source: string, quota: SourceQuota): Promise<boolean> {
+    if (quota.cooldownUntil && new Date(quota.cooldownUntil) > new Date()) return false;
+
+    if (quota.remaining <= 0) {
+      const now = new Date();
+      if (now > new Date(quota.resetAt)) {
+        await this.updateQuota(source, {
+          remaining_count: quota.limit,
+          reset_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
+        });
+        return true;
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  private static async backoff(retryCount: number) {
+    const delay = Math.pow(2, retryCount) * 1000;
+    return new Promise(resolve => setTimeout(resolve, delay));
+  }
+
+  private static async fetchFromSource(source: string, profile?: ContentProfile): Promise<RawTrend[]> {
+    const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
+    
+    switch (source) {
+      case 'google_news':
+        return this.engine.fetchNews(keywords);
+      default:
+        return [];
+    }
+  }
+
+  public static async runWeeklyCapture(profile?: ContentProfile) {
+    const startTime = Date.now();
+    const quotas = await this.getQuotas();
+    const runId = await this.createRun(Object.keys(quotas));
+    
+    const stats: ExecutionStats = {
+      id: runId,
+      status: 'running',
+      startedAt: new Date().toISOString(),
+      sourcesAttempted: Object.keys(quotas),
+      signalsCaptured: 0,
+      signalsBlocked: 0,
+      signalsDeduplicated: 0,
+      failures: []
+    };
+
+    try {
+      const results: RawTrend[] = [];
+
+      for (const source of Object.keys(quotas)) {
+        const quota = quotas[source];
+        if (!(await this.checkQuota(source, quota))) {
+          stats.failures.push({ source, error: 'Quota exceeded or cooldown active', code: 'QUOTA_EXCEEDED' });
+          continue;
+        }
+
+        let retryCount = 0;
+        let success = false;
+        while (retryCount < 3 && !success) {
+          try {
+            const sourceTrends = await this.fetchFromSource(source, profile);
+            results.push(...sourceTrends);
+            
+            const newRemaining = Math.max(0, quota.remaining - 1);
+            const updates: any = { remaining_count: newRemaining };
+            
+            if (newRemaining < quota.limit * 0.05) {
+              updates.cooldown_until = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+            }
+
+            await this.updateQuota(source, updates);
+            success = true;
+          } catch (error: any) {
+            retryCount++;
+            if (retryCount < 3) await this.backoff(retryCount);
+            else stats.failures.push({ source, error: error.message || 'Unknown error' });
+          }
+        }
+      }
+
+      const ranked = await this.engine.getRankedTrends(profile, runId);
+      
+      stats.signalsCaptured = ranked.length;
+      stats.status = stats.failures.length > 0 ? 'partial_failure' : 'completed';
+    } catch (error: any) {
+      stats.status = 'failed';
+      stats.failures.push({ source: 'global', error: error.message });
+    } finally {
+      stats.endedAt = new Date().toISOString();
+      stats.durationMs = Date.now() - startTime;
+      
+      await this.updateRun(runId, {
+        status: stats.status,
+        ended_at: stats.endedAt,
+        signals_captured: stats.signalsCaptured,
+        signals_blocked: stats.signalsBlocked,
+        signals_deduplicated: stats.signalsDeduplicated,
+        failures: stats.failures,
+        duration_ms: stats.durationMs
+      });
+    }
+
+    return stats;
+  }
+
+  public static async getLastRun() {
+    const { data, error } = await supabase
+      .from('trend_automation_runs')
+      .select('*')
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    
+    return { data, error };
+  }
+}

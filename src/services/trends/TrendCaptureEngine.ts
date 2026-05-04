@@ -91,9 +91,18 @@ export class TrendCaptureEngine {
     return map;
   }
 
-  public async getRankedTrends(profile: ContentProfile | undefined): Promise<RankedTrend[]> {
+   public async getRankedTrends(profile: ContentProfile | undefined, executionId?: string): Promise<RankedTrend[]> {
     const ctx = buildGenerationContext(profile);
     const coverage = SemanticGovernance.calculateCoverage(ctx);
+
+    // Get recent fingerprints to avoid duplication across executions
+    const { data: recentLogs } = await supabase
+      .from("trend_capture_logs")
+      .select("fingerprint")
+      .eq("accepted", true)
+      .gt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    
+    const recentFingerprints = new Set(recentLogs?.map(l => l.fingerprint) || []);
 
     const [news, social, gtrends, external] = await Promise.all([
       this.fetchNews(ctx.keywords),
@@ -107,10 +116,17 @@ export class TrendCaptureEngine {
     const ranked: ValidatedRankedTrend[] = [];
     const auditPromises: Promise<void>[] = [];
 
-    unique.forEach((data) => {
-      const validation = ValidationPipeline.validate(data.trend, ctx, ranked.map(r => r.termo));
+     unique.forEach((data) => {
+       const fingerprint = btoa(data.trend.termo + data.trend.origem + (data.trend.url || ""));
+       
+       if (recentFingerprints.has(fingerprint)) {
+         // Skip or log as duplicate across executions
+         return;
+       }
+
+       const validation = ValidationPipeline.validate(data.trend, ctx, ranked.map(r => r.termo));
       
-      auditPromises.push(TrendAuditService.logSignal(data.trend, validation, profile?.user_id));
+       auditPromises.push(TrendAuditService.logSignal(data.trend, validation, profile?.user_id, executionId));
 
       if (!validation.isValid) return;
 
