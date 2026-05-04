@@ -341,12 +341,9 @@ export function TrendAutomationStatus() {
                </div>
              </div>
            </div>
-         )}
-       </CardContent>
-     </Card>
-   );
+         </div>
+       )}
+     </CardContent>
+   </Card>
+ );
  }
-      </CardContent>
-    </Card>
-  );
-}
