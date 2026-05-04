@@ -181,6 +181,7 @@ export class TrendCaptureEngine {
         matchLevel: validation.semanticScore > 80 ? "high" : validation.semanticScore > 40 ? "medium" : "low",
         isGeneric: validation.classification !== "personalizado",
         semanticCoverage: coverage,
+        fingerprint,
         matchedTerms,
         contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
         actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,
