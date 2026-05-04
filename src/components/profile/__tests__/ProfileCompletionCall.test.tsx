@@ -51,7 +51,7 @@ describe("ProfileCompletionCall Banner System", () => {
     service_topics: ["A"],
     monitored_keywords: ["B"],
     service_groups: { group: [] },
-    confirmed_fields: ["company_name", "niche", "core_offer", "short_description", "site_url", "primary_cta", "communication_tone", "service_topics", "monitored_keywords", "service_groups"],
+    confirmed_fields: ["company_name", "niche", "core_offer", "primary_cta", "communication_tone", "services_list", "monitored_keywords", "target_audience", "signature_phrases", "main_goal", "brand_palette", "short_description", "site_url"],
     target_audience: "SMBs",
     signature_phrases: ["Test"],
     main_goal: "Growth",
