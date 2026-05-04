@@ -21,9 +21,10 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
  export function ProfileConfirmationOverlay() {
-   const { data: profile, isLoading } = useContentProfile();
+   const { data: profile, isLoading, error: profileError } = useContentProfile();
    const updateProfile = useUpsertContentProfile();
     const [confirming, setConfirming] = useState(false);
+    const [rpcError, setRpcError] = useState<string | null>(null);
     const { data: auditLogs } = useProfileAuditLog();
     const navigate = useNavigate();
     const search = useSearch({ strict: false }) as any;
@@ -67,12 +68,16 @@ const FIELD_LABELS: Record<string, string> = {
   async function handleConfirm() {
     if (!profile) return;
     setConfirming(true);
+    setRpcError(null);
     try {
-      const now = new Date().toISOString();
-      const nextConfirmedFields = Array.from(new Set([...(profile.confirmed_fields || []), ...CRITICAL_FIELDS]));
+      // Normalizamos e limpamos duplicidades como voice_tone
+      const nextConfirmedFields = Array.from(new Set([
+        ...(profile.confirmed_fields || []), 
+        ...CRITICAL_FIELDS
+      ])).filter(f => f !== 'voice_tone');
       
-      // Centralizamos toda a lógica no backend via RPC.
-      // Enviamos apenas a intenção de confirmação dos campos críticos.
+      console.log("[ProfileConfirmation] Payload:", { confirmed_fields: nextConfirmedFields });
+
       const finalProfile = await updateProfile.mutateAsync({
         confirmed_fields: nextConfirmedFields
       });
@@ -86,7 +91,6 @@ const FIELD_LABELS: Record<string, string> = {
        });
  
         if (isNowAdapted) {
-          // After confirmation, ALWAYS redirect if there's a target, or default to trends
           const rawTarget = search.redirect || "/agenda/trends";
           const target = (isSafePath(rawTarget) ? String(rawTarget) : "/agenda/trends") as any;
           
@@ -96,8 +100,9 @@ const FIELD_LABELS: Record<string, string> = {
           });
         }
     } catch (e: any) {
-      console.error("[ProfileConfirmation] Error:", e);
-      const errorMsg = e.message || e.details || "Erro desconhecido";
+      console.error("[ProfileConfirmation] RPC Error:", e);
+      const errorMsg = e.message || e.details || "Erro desconhecido ao processar a confirmação";
+      setRpcError(errorMsg);
       toast.error("Erro ao confirmar perfil", {
         description: `Detalhes: ${errorMsg}`
       });
@@ -130,12 +135,15 @@ const FIELD_LABELS: Record<string, string> = {
         <CardContent className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CRITICAL_FIELDS.map((f) => {
-              const val = profile[f as keyof typeof profile];
-              // Mostramos o card se houver valor OU se for um campo crítico que precisa de atenção
+              // Normalizamos voice_tone -> communication_tone para o card
+              const fieldKey = f === 'voice_tone' ? 'communication_tone' : f;
+              const val = profile[fieldKey as keyof typeof profile];
+              
+              // Se f era voice_tone e já temos communication_tone, não mostramos o card duplicado
+              if (f === 'voice_tone') return null;
+
               const isList = Array.isArray(val);
-              const hasValue = isList ? true : !!val; 
-              if (!hasValue && !CRITICAL_FIELDS.includes(f)) return null;
-              const confirmed = (profile.confirmed_fields || []).includes(f);
+              const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
 
                const metadata = (profile.fields_metadata as any)?.[f] || {};
                const suggestion = (profile.field_suggestions as any)?.[f];
@@ -244,23 +252,35 @@ const FIELD_LABELS: Record<string, string> = {
                 Ao confirmar, todos os módulos (Acelera IA, Agendamentos, Análises) usarão esse contexto como fonte primária.
               </p>
             </div>
-             <div className="flex gap-2 shrink-0">
-               <Button 
-                 variant="outline" 
-                 size="sm" 
-                 onClick={handleExportContext} 
-                 className="h-9 px-3 gap-2"
-               >
-                 <FileDown className="size-4" />
-                 <span className="hidden sm:inline">Exportar</span>
-               </Button>
-               <Button 
-                 onClick={handleConfirm} 
-                 disabled={confirming}
-                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
-               >
-                 Confirmar Tudo <ChevronRight className="size-4" />
-               </Button>
+             <div className="flex flex-col gap-4 w-full">
+               {rpcError && (
+                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-start gap-2 text-rose-800 text-xs animate-in fade-in slide-in-from-top-1">
+                   <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                   <div className="space-y-1">
+                     <p className="font-bold uppercase tracking-tight">Falha na Sincronização</p>
+                     <p>{rpcError}</p>
+                   </div>
+                 </div>
+               )}
+
+               <div className="flex gap-2 shrink-0 justify-end">
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   onClick={handleExportContext} 
+                   className="h-9 px-3 gap-2"
+                 >
+                   <FileDown className="size-4" />
+                   <span className="hidden sm:inline">Exportar</span>
+                 </Button>
+                 <Button 
+                   onClick={handleConfirm} 
+                   disabled={confirming}
+                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 px-6"
+                 >
+                   {confirming ? "Processando..." : "Confirmar Tudo"} <ChevronRight className="size-4" />
+                 </Button>
+               </div>
              </div>
            </div>
  
