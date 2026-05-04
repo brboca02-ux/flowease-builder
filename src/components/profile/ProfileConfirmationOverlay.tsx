@@ -1,8 +1,9 @@
  import { useState, useEffect, useRef } from "react";
- import { useContentProfile, useUpsertContentProfile, useProfileAuditLog } from "@/lib/agenda-api";
+  import { useContentProfile, useUpsertContentProfile, useProfileAuditLog, useTrends } from "@/lib/agenda-api";
   import { useNavigate, useSearch } from "@tanstack/react-router";
   import { isSafePath } from "@/lib/utils";
 import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { ProfilePayloadSchema } from "@/lib/profile-schema";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
      const [rpcError, setRpcError] = useState<{ field?: string; message: string } | null>(null);
      const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const { data: auditLogs } = useProfileAuditLog();
+    const { refreshAll: refreshTrends } = useTrends();
     const navigate = useNavigate();
     const search = useSearch({ strict: false }) as any;
    const [showAudit, setShowAudit] = useState(false);
@@ -78,13 +80,27 @@ const FIELD_LABELS: Record<string, string> = {
     setConfirming(true);
     setRpcError(null);
      try {
-       // Normalizamos e limpamos duplicidades
-        // Só permitimos confirmar o que está preenchido
+        // 1. Local Validation with Schema before RPC
         const filledCriticalFields = CRITICAL_FIELDS.filter(f => {
           const val = profile[f as keyof typeof profile];
           return val !== null && val !== undefined && 
             (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0);
         });
+
+        // Validate each field that is being confirmed
+        for (const field of filledCriticalFields) {
+          const val = profile[field as keyof typeof profile];
+          const result = ProfilePayloadSchema.safeParse({ [field]: val });
+          if (!result.success) {
+            const error = result.error.errors[0];
+            const errorMsg = `${FIELD_LABELS[field] || field}: ${error.message}`;
+            setRpcError({ field, message: error.message });
+            toast.error("Erro de validação", { description: errorMsg });
+            fieldRefs.current[field]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setConfirming(false);
+            return;
+          }
+        }
 
         const nextConfirmedFields = Array.from(new Set([
           ...(profile.confirmed_fields || []), 
@@ -97,7 +113,7 @@ const FIELD_LABELS: Record<string, string> = {
          confirmed_fields: nextConfirmedFields
        }) as any;
  
-        if (result.success === false) {
+        if (result?.success === false) {
           const firstError = result.errors?.[0];
           setRpcError(firstError || { message: "Erro de validação no servidor" });
           
@@ -115,6 +131,10 @@ const FIELD_LABELS: Record<string, string> = {
  
        const isNowAdapted = !!result.is_adapted;
  
+       // 2. Invalidate Caches and Trigger Refresh for dependent modules
+       console.log("[ProfileConfirmation] Sincronizando módulos dependentes...");
+       await refreshTrends();
+
        toast.success("Perfil confirmado!", {
          description: isNowAdapted 
            ? "Sua conta agora está totalmente adaptada ao seu negócio."
