@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { useContentProfile } from "@/lib/agenda-api";
-import { calculateCompleteness, CRITICAL_FIELDS } from "@/lib/profile-utils";
+import { calculateCompleteness, isUserFullyValidated, CRITICAL_FIELDS } from "@/lib/profile-utils";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
