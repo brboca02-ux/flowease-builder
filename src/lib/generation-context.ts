@@ -24,6 +24,10 @@ export interface BrandPalette {
    niche: string;
    /** Oferta principal (fallback: "sua oferta principal"). */
    core_offer: string;
+   /** Categoria padronizada do nicho. */
+   niche_category: string;
+   /** Valor customizado para nicho 'outro'. */
+   niche_custom: string;
    /** ICP / público (fallback: "seu público"). */
    target_audience: string;
    /** Tom de voz (fallback: "profissional e claro"). */
@@ -95,6 +99,8 @@ export const NEUTRAL_PALETTE: BrandPalette = {
    company_name: "sua marca",
    niche: "seu mercado",
    core_offer: "sua oferta principal",
+     niche_category: "geral",
+     niche_custom: "",
    target_audience: "seu público",
    communication_tone: "profissional e claro",
    brand_palette: NEUTRAL_PALETTE,
@@ -162,7 +168,9 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
      ...baseContext,
      is_adapted: !!profile.is_adapted,
      company_name: val(profile.company_name, FALLBACK.company_name),
-     niche: val(profile.niche, FALLBACK.niche),
+      niche: val(profile.niche, FALLBACK.niche),
+      niche_category: val(profile.niche_category, FALLBACK.niche_category),
+      niche_custom: val(profile.niche_custom, FALLBACK.niche_custom),
      core_offer: val(profile.core_offer, FALLBACK.core_offer),
      target_audience: val(profile.target_audience, FALLBACK.target_audience),
      communication_tone: val(
