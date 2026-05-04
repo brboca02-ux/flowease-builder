@@ -166,7 +166,9 @@ export class TrendAutomationService {
 
     try {
       const results: RawTrend[] = [];
-      const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
+      const keywords = profile?.monitored_keywords && profile.monitored_keywords.length > 0
+        ? profile.monitored_keywords
+        : (profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação']);
 
       // Parallel execution
       const fetchPromises: Promise<void>[] = [];
