@@ -94,7 +94,7 @@
         niche_custom: null,
         core_offer: "Presença digital, posicionamento, autoridade e geração de demanda para negócios locais e empresas de serviços",
         target_audience: "empresas locais, negócios de serviços, profissionais autônomos, clínicas, escritórios, comércios e pequenas empresas que precisam melhorar presença digital e conversão",
-        communication_tone: "consultivo, estratégico, claro e comercial leve",
+         communication_tone: "consultivo, estratégico e claro",
         services_list: [
           "Marketing Digital", "Presença Digital", "Site Profissional", "Identidade Visual", 
           "Tráfego Pago", "Google Ads", "Meta Ads", "Social Media", "Google Meu Negócio", 
