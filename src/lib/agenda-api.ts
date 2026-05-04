@@ -1,3 +1,33 @@
+ /**
+  * Unified hook for all trends sources.
+  * Ensures semantic synchronization across different UI modules.
+  */
+ export function useTrends() {
+   const signals = useTrendingTermSignals();
+   const vitrine = useTrendItems();
+   const news = useViralNews();
+   const profile = useContentProfile();
+ 
+   const refreshAll = useCallback(async (force = true) => {
+     const promises = [
+       signals.refresh(force),
+       vitrine.refetch(),
+       news.refetch()
+     ];
+     await Promise.all(promises);
+   }, [signals, vitrine, news]);
+ 
+   return {
+     signals,
+     vitrine,
+     news,
+     profile,
+     refreshAll,
+     isLoading: signals.isLoading || vitrine.isLoading || news.isLoading,
+     isRefetching: signals.isRefetching || vitrine.isRefetching || news.isRefetching
+   };
+ }
+ 
  export function useTrendAuditLogs() {
    const { user } = useAuth();
    return useQuery({
