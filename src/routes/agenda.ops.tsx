@@ -1075,9 +1075,24 @@ function GeneralSettingsSection() {
           <Label htmlFor="sig">Assinaturas</Label>
           <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
         </div>
-         <AccessControl mode="disable">
-           <Button onClick={saveContent} disabled={updateContent.isPending} className="w-full">Salvar perfil</Button>
-         </AccessControl>
+         <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
+           <AccessControl mode="disable">
+             <Button 
+               onClick={saveContent} 
+               disabled={updateContent.isPending} 
+               className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
+             >
+               {updateContent.isPending ? (
+                 <span className="flex items-center gap-2">
+                   <RefreshCw className="size-4 animate-spin" />
+                   Salvando e Validando...
+                 </span>
+               ) : (
+                 "Salvar & Validar Perfil"
+               )}
+             </Button>
+           </AccessControl>
+         </div>
       </div>
       </Card>
      </div>
