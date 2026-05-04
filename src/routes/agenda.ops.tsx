@@ -258,6 +258,31 @@ export const Route = createFileRoute("/agenda/ops")({
 
           <div className="flex-1 overflow-auto min-h-0 pr-2">
             <TabsContent value="overview" className="m-0 focus-visible:ring-0 space-y-6">
+              {/* Banner de Contexto de Roteamento */}
+              {(search.view !== 'month' || search.status !== 'all') && (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/10 animate-in fade-in slide-in-from-top-2 duration-500">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1.5 bg-primary/10 rounded-lg">
+                      <Search className="size-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-primary uppercase">Filtros de Contexto Ativos</p>
+                      <p className="text-[10px] text-muted-foreground italic">
+                        Exibindo dados para visualização <span className="font-bold text-foreground">{search.view === 'month' ? 'Mensal' : 'Semanal'}</span> com filtro de status <span className="font-bold text-foreground">"{search.status}"</span>.
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-[10px] uppercase font-bold text-primary hover:text-primary hover:bg-primary/10"
+                    onClick={() => navigate({ to: "/agenda/ops", search: (prev: any) => ({ ...prev, view: 'month', status: 'all' }), replace: true })}
+                  >
+                    Resetar Contexto
+                  </Button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatusCard 
                   title="Backend" 
