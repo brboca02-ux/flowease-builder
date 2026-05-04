@@ -2337,6 +2337,7 @@ export type Database = {
           profile_completeness: number | null
           profile_source: string | null
           profile_status: string | null
+          service_groups: Json | null
           service_topics: string[] | null
           services_list: string[] | null
           short_description: string | null
@@ -2385,6 +2386,7 @@ export type Database = {
           profile_completeness?: number | null
           profile_source?: string | null
           profile_status?: string | null
+          service_groups?: Json | null
           service_topics?: string[] | null
           services_list?: string[] | null
           short_description?: string | null
@@ -2433,6 +2435,7 @@ export type Database = {
           profile_completeness?: number | null
           profile_source?: string | null
           profile_status?: string | null
+          service_groups?: Json | null
           service_topics?: string[] | null
           services_list?: string[] | null
           short_description?: string | null
