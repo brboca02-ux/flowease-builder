@@ -209,6 +209,8 @@ export class TrendAutomationService {
 
        const nextRun = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
  
+     console.log("[TrendAutomation] Final stats update for run:", runId);
+ 
        await this.updateRun(runId, {
          status: stats.status,
          ended_at: stats.endedAt,
