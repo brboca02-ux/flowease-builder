@@ -13,14 +13,24 @@ import type { Edge } from "@xyflow/react";
    niche_tags?: string[];
  }
  
- export const NICHE_MAPPING: Record<string, string[]> = {
-   "recuperacao de credito": ["debt_recovery", "finance"],
-   "direito bancario": ["judicial", "legal"],
-   "tributario": ["tax", "legal"],
-   "holding": ["asset_protection", "legal", "family"],
-   "marketing": ["social_media", "marketing"],
-   "educacao": ["education", "journalist"]
- };
+  export const NICHE_MAPPING: Record<string, string[]> = {
+    "marketing": ["social_media", "marketing"],
+    "presença digital": ["social_media", "marketing"],
+    "jurídico": ["judicial", "legal"],
+    "contabilidade": ["tax", "legal"],
+    "saúde": ["health", "medical"],
+    "estética": ["beauty", "aesthetic"],
+    "imobiliário": ["real_estate"],
+    "educação": ["education", "journalist"],
+    "tecnologia": ["tech", "saas"],
+    "financeiro": ["finance"],
+    "comércio local": ["local_business"],
+    "serviços": ["services"],
+    "consultoria": ["consulting"],
+    "recuperacao de credito": ["debt_recovery", "finance"], // backward compatibility
+    "direito bancario": ["judicial", "legal"], // backward compatibility
+    "tributario": ["tax", "legal"], // backward compatibility
+  };
 
 export const TEMPLATES: Template[] = [
   {

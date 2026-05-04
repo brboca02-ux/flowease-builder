@@ -419,7 +419,8 @@ function GeneralSettingsSection() {
   const [coreOffer, setCoreOffer] = useState("");
    const [primaryCta, setPrimaryCta] = useState("");
    const [shortDescription, setShortDescription] = useState("");
-   const [niche, setNiche] = useState("");
+   const [nicheCategory, setNicheCategory] = useState("");
+   const [nicheCustom, setNicheCustom] = useState("");
   const [voice, setVoice] = useState("");
   const [audience, setAudience] = useState("");
   const [signature, setSignature] = useState("");
@@ -447,7 +448,8 @@ function GeneralSettingsSection() {
         setCoreOffer(contentProfile.core_offer ?? "");
          setPrimaryCta(contentProfile.primary_cta ?? "");
          setShortDescription(contentProfile.short_description ?? "");
-        setNiche(contentProfile.niche ?? "");
+         setNicheCategory(contentProfile.niche_category ?? "");
+         setNicheCustom(contentProfile.niche_custom ?? "");
        setVoice(contentProfile.voice_tone ?? "");
        setAudience(contentProfile.target_audience ?? "");
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
@@ -483,7 +485,9 @@ function GeneralSettingsSection() {
          core_offer: coreOffer || null,
          primary_cta: primaryCta || null,
          short_description: shortDescription || null,
-         niche: niche || null,
+          niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
+          niche_category: nicheCategory || null,
+          niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
          voice_tone: voice || null,
          communication_tone: voice || null,
          target_audience: audience || null,
@@ -591,12 +595,28 @@ function GeneralSettingsSection() {
              Criamos um perfil base para você. Você pode editar os campos abaixo manualmente ou importar tudo automaticamente do seu site.
            </p>
            <div className="flex gap-2 pt-1">
-             <SiteImportDialog
-                current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
-               onApplied={(next) => {
-                 if (next.niche !== undefined) setNiche(next.niche);
-                 if (next.voice !== undefined) setVoice(next.voice);
-                 if (next.audience !== undefined) setAudience(next.audience);
+              <SiteImportDialog 
+                current={{ 
+                  niche: nicheCategory === 'Outro' ? nicheCustom : nicheCategory, 
+                  voice, 
+                  audience, 
+                  company_name: contentProfile?.company_name || "" 
+                }}
+                onApplied={(next) => {
+                  if (next.niche !== undefined) {
+                    // Try to match the imported niche with a standard category
+                    const standardNiches = ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria"];
+                    const match = standardNiches.find(n => n.toLowerCase() === next.niche?.toLowerCase());
+                    if (match) {
+                      setNicheCategory(match);
+                      setNicheCustom("");
+                    } else {
+                      setNicheCategory("Outro");
+                      setNicheCustom(next.niche || "");
+                    }
+                  }
+                  if (next.voice !== undefined) setVoice(next.voice);
+                  if (next.audience !== undefined) setAudience(next.audience);
                   if (next.signature?.length) {
                     const currentSig = signature.split("\n").map((s) => s.trim()).filter(Boolean);
                     const seen = new Set(currentSig.map((s) => s.toLowerCase()));
@@ -623,13 +643,28 @@ function GeneralSettingsSection() {
 
        {!isNewProfile && (
          <div className="mb-4">
-           <SiteImportDialog
-              current={{ niche, voice, audience, company_name: contentProfile?.company_name || "" }}
-             onApplied={(next) => {
-               if (next.niche !== undefined) setNiche(next.niche);
-               if (next.voice !== undefined) setVoice(next.voice);
-               if (next.audience !== undefined) setAudience(next.audience);
-                if (next.signature?.length) {
+          <SiteImportDialog 
+            current={{ 
+              niche: nicheCategory === 'Outro' ? nicheCustom : nicheCategory, 
+              voice, 
+              audience, 
+              company_name: contentProfile?.company_name || "" 
+            }}
+            onApplied={(next) => {
+              if (next.niche !== undefined) {
+                const standardNiches = ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria"];
+                const match = standardNiches.find(n => n.toLowerCase() === next.niche?.toLowerCase());
+                if (match) {
+                  setNicheCategory(match);
+                  setNicheCustom("");
+                } else {
+                  setNicheCategory("Outro");
+                  setNicheCustom(next.niche || "");
+                }
+              }
+              if (next.voice !== undefined) setVoice(next.voice);
+              if (next.audience !== undefined) setAudience(next.audience);
+              if (next.signature?.length) {
                   const currentSig = signature.split("\n").map((s) => s.trim()).filter(Boolean);
                   const seen = new Set(currentSig.map((s) => s.toLowerCase()));
                   const merged = [...currentSig];
@@ -684,15 +719,43 @@ function GeneralSettingsSection() {
              placeholder="Uma frase que resume o que você faz..." 
            />
          </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="niche" className="flex items-center gap-2">
-            Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
-            {(contentProfile?.confirmed_fields || []).includes("niche") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="niche" value={niche} onChange={(e) => setNiche(e.target.value)} className={highlighted.has("niche") ? "border-primary" : ""} />
-        </div>
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div className="space-y-1.5">
+             <Label htmlFor="niche-category" className="flex items-center gap-2">
+               Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
+               {(contentProfile?.confirmed_fields || []).includes("niche") && (
+                 <CheckCircle2 className="size-3 text-emerald-500" />
+               )}
+             </Label>
+             <select 
+               id="niche-category"
+               value={nicheCategory}
+               onChange={(e) => setNicheCategory(e.target.value)}
+               className={cn(
+                 "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                 highlighted.has("niche") ? "border-primary" : ""
+               )}
+             >
+               <option value="" disabled>Selecione um segmento...</option>
+               {["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"].map(opt => (
+                 <option key={opt} value={opt}>{opt}</option>
+               ))}
+             </select>
+             <p className="text-[10px] text-muted-foreground">Selecione o segmento principal do seu negócio. Se não encontrar, escolha ‘Outro’ e informe manualmente.</p>
+           </div>
+
+           {nicheCategory === "Outro" && (
+             <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+               <Label htmlFor="niche-custom">Especifique seu nicho</Label>
+               <Input 
+                 id="niche-custom" 
+                 value={nicheCustom} 
+                 onChange={(e) => setNicheCustom(e.target.value)} 
+                 placeholder="Ex: Consultoria em Biohacking"
+               />
+             </div>
+           )}
+         </div>
         <div className="space-y-1.5">
           <Label htmlFor="voice" className="flex items-center gap-2">
             Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}

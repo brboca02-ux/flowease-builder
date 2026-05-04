@@ -89,7 +89,9 @@
    let contentRow;
     try {
       const marketingDefaults = {
-        niche: "Marketing e Presença Digital",
+        niche: "Marketing",
+        niche_category: "Marketing",
+        niche_custom: null,
         core_offer: "Presença digital, posicionamento, autoridade e geração de demanda para negócios locais e empresas de serviços",
         target_audience: "empresas locais, negócios de serviços, profissionais autônomos, clínicas, escritórios, comércios e pequenas empresas que precisam melhorar presença digital e conversão",
         communication_tone: "consultivo, estratégico, claro e comercial leve",
