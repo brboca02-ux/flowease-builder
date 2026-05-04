@@ -6,7 +6,7 @@
    const engine = new TrendCaptureEngine();
  
    const profileA: ContentProfile = {
-     user_id: 'user_a',
+     user_id: '00000000-0000-0000-0000-000000000001',
      niche: 'direito bancario',
      core_offer: 'limpa nome',
      is_adapted: true,
@@ -15,7 +15,7 @@
    } as any;
  
    const profileB: ContentProfile = {
-     user_id: 'user_a',
+     user_id: '00000000-0000-0000-0000-000000000002',
      niche: 'tributario',
      core_offer: 'isencao irpf',
      is_adapted: true,
@@ -44,8 +44,10 @@
     expect(coverage.status).toBe('weak');
    });
 
-  it('should detect identical results', { timeout: 10000 }, async () => {
-     const results1 = await engine.getRankedTrends(profileA);
-     expect(results1).toBeDefined();
+   it('should normalize and detect duplicates correctly', () => {
+     const { ValidationPipeline } = require('../ValidationPipeline');
+     const term1 = "Crédito Bancário";
+     const term2 = "credito bancario";
+     expect(ValidationPipeline.normalize(term1)).toBe(ValidationPipeline.normalize(term2));
    });
  });
