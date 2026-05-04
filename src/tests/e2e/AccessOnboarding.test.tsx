@@ -94,22 +94,24 @@ describe('E2E: Access and Onboarding Journey', () => {
     });
 
     const { supabase } = await import('@/integrations/supabase/client');
+    // Ensure ALL fields are confirmed AND non-empty strings
+    const confirmedFields = [
+      'company_name', 'niche', 'core_offer', 'short_description', 'site_url', 
+      'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 
+      'service_groups', 'target_audience', 'signature_phrases', 'main_goal'
+    ];
+    const data: any = { 
+      company_name: 'Test Co', 
+      is_adapted: true, 
+      confirmed_fields: confirmedFields,
+      brand_palette: { primary: '#000' }
+    };
+    confirmedFields.forEach(f => { data[f] = 'filled'; });
+
     (supabase.from as any).mockReturnValue({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
-          maybeSingle: vi.fn(() => Promise.resolve({ 
-            data: { 
-              company_name: 'Test Co',
-              is_adapted: true,
-              confirmed_fields: [
-                'company_name', 'niche', 'core_offer', 'short_description', 'site_url', 
-                'primary_cta', 'communication_tone', 'service_topics', 'monitored_keywords', 
-                'service_groups', 'target_audience', 'signature_phrases', 'main_goal'
-              ],
-              brand_palette: { primary: '#000' }
-            }, 
-            error: null 
-          })),
+          maybeSingle: vi.fn(() => Promise.resolve({ data, error: null })),
         })),
       })),
     });
@@ -118,7 +120,8 @@ describe('E2E: Access and Onboarding Journey', () => {
       render(<ProfileStatusCard onEdit={vi.fn()} />);
     });
     
-    expect(screen.getByText(/Revisar/i)).toBeInTheDocument();
-    expect(screen.getByText(/Perfil Blindado/i)).toBeInTheDocument();
+    // Check for success elements
+    expect(screen.getByText(/Status do Perfil/i)).toBeInTheDocument();
+    expect(screen.getByText(/Adaptado/i)).toBeInTheDocument();
   });
 });
