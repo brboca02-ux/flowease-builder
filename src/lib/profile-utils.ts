@@ -43,7 +43,9 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       const isFilled = value !== null && value !== undefined && 
         (Array.isArray(value) 
           ? (value as any[]).length > 0 
-          : String(value).trim().length > 0);
+          : (field === 'niche' && value === 'Outro')
+            ? !!profile.niche_custom && String(profile.niche_custom).trim().length > 0
+            : String(value).trim().length > 0);
             
       const isConfirmed = confirmedFields.includes(field);
 
