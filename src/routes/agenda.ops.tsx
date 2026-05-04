@@ -51,9 +51,10 @@ import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
 import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
-import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS } from "@/lib/profile-utils";
-import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
+ import { calculateCompleteness, CRITICAL_FIELDS, getReadablePendingFields, FIELD_LABELS, isUserFullyValidated } from "@/lib/profile-utils";
+ import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
+ import { normalizeProfilePayload } from "@/lib/profile-schema";
  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
 import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
@@ -648,156 +649,122 @@ function GeneralSettingsSection() {
      return sanitized;
    };
 
-    async function saveContent() {
-      try {
-        const normalizedSiteUrl = normalizeUrl(siteUrl);
-        if (siteUrl && !normalizedSiteUrl) {
-          toast.error("URL do site inválida");
-          return;
-        }
+   async function saveContent() {
+     try {
+       // 1. Prepare raw data from state
+       const rawData: any = {
+         company_name: companyName,
+         core_offer: coreOffer === "Outro" ? coreOfferCustom : coreOffer,
+         primary_cta: primaryCta === "Outro" ? primaryCtaCustom : primaryCta,
+         short_description: shortDescription,
+         niche: nicheCategory === 'Outro' ? nicheCustom : nicheCategory,
+         niche_category: nicheCategory,
+         niche_custom: nicheCategory === 'Outro' ? nicheCustom : null,
+         communication_tone: voice === "Outro" ? voiceCustom : voice,
+         target_audience: audience === "Outro" ? audienceCustom : audience,
+         site_url: siteUrl,
+         brand_palette: brandPalette.primary ? brandPalette : null,
+         signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
+         forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+         monitored_keywords: monitoredKeywords,
+         excluded_keywords: excludedKeywords,
+         preferred_sources: preferredSources,
+         market_focus: marketFocus,
+         competitor_terms: competitorTerms,
+         services_list: serviceTopics,
+         last_trends_reset_at: new Date().toISOString()
+       };
 
-        const updatedData: any = {
-          company_name: companyName || null,
-          core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
-          primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),
-          short_description: shortDescription || null,
-          niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
-          niche_category: nicheCategory || null,
-          niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
-          communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
-          target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
-          site_url: normalizedSiteUrl,
-          brand_palette: brandPalette.primary ? brandPalette : null,
-          signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
-          forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
-          monitored_keywords: Array.isArray(monitoredKeywords) 
-            ? monitoredKeywords 
-            : String(monitoredKeywords).split(",").map((s) => s.trim()).filter(Boolean),
-          excluded_keywords: Array.isArray(excludedKeywords)
-            ? excludedKeywords
-            : String(excludedKeywords).split(",").map((s) => s.trim()).filter(Boolean),
-          preferred_sources: preferredSources,
-          market_focus: marketFocus,
-          competitor_terms: Array.isArray(competitorTerms)
-            ? competitorTerms
-            : String(competitorTerms).split(",").map((s) => s.trim()).filter(Boolean),
-          services_list: serviceTopics,
-          last_trends_reset_at: new Date().toISOString()
-        };
- 
+       // 2. Normalize and validate with unified Schema
+       let normalizedPatch;
+       try {
+         normalizedPatch = normalizeProfilePayload(rawData);
+       } catch (err: any) {
+         console.error("[Validation Error]", err);
+         toast.error("Dados inválidos", { description: "Por favor, revise o preenchimento dos campos." });
+         return;
+       }
+
+       // 3. Track metadata changes for audit
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
-   const criticalKeys = ["company_name", "core_offer", "primary_cta", "niche", "communication_tone", "services_list", "monitored_keywords"];
-       let changed = false;
- 
-        criticalKeys.forEach(key => {
-          const newVal = (updatedData as any)[key];
-          const oldVal = (contentProfile as any)?.[key];
-          
-          const isChanged = Array.isArray(newVal) 
-            ? JSON.stringify(newVal) !== JSON.stringify(oldVal)
-            : newVal !== oldVal;
+       const criticalKeys = ["company_name", "core_offer", "primary_cta", "niche", "communication_tone", "services_list", "monitored_keywords"];
+       
+       criticalKeys.forEach(key => {
+         const newVal = (normalizedPatch as any)[key];
+         const oldVal = (contentProfile as any)?.[key];
+         const isChanged = Array.isArray(newVal) 
+           ? JSON.stringify(newVal) !== JSON.stringify(oldVal)
+           : newVal !== oldVal;
 
-          if (isChanged) {
-            nextMetadata[key] = {
-              source: 'user_input',
-              confidence: 'high',
-              last_updated_at: new Date().toISOString()
-            };
-            changed = true;
-          }
-        });
- 
-        // 1. First ensure the updated data is in the profile object for completeness calculation
-        // We also explicitly set confirmed_fields to include everything if it was a manual save
-        // or keep existing if we want to force confirmation via overlay.
-        // Audit: User requested "Salvar perfil" to actually validate.
-        const wasAdapted = contentProfile?.is_adapted ?? false;
-
-        // The mutation uses the RPC backend which returns the final validated state.
-        // We only send the patch. The backend is the ONLY one allowed to determine
-        // confirmed_fields, completeness, pending_fields and is_adapted.
-        // Envolvemos a chamada da RPC em um bloco de tratamento mais detalhado
-        let finalProfile;
-        try {
-          finalProfile = await updateContent.mutateAsync({
-            ...updatedData,
-            fields_metadata: nextMetadata,
-            // Signal intention to confirm, but backend RPC will sanitize (only confirm if filled)
-            confirmed_fields: Array.from(new Set([
-              ...(contentProfile?.confirmed_fields || []),
-              ...criticalKeys
-            ]))
-          });
-        } catch (rpcError: any) {
-          console.error("Erro na RPC validate_and_upsert_content_profile:", rpcError);
-          
-          // Tenta extrair detalhes úteis do erro do Supabase
-          const errorMsg = rpcError.message || "Erro interno ao processar perfil";
-          const details = rpcError.details || "";
-          
-          toast.error("Erro ao salvar perfil", {
-            description: `${errorMsg}. ${details ? `Detalhes: ${details}` : 'Verifique se todos os campos estão válidos.'}`,
-            duration: 5000
-          });
-          return;
-        }
-
-         const isAdapted = !!finalProfile.is_adapted;
-         const completeness = finalProfile.profile_completeness ?? 0;
-         const pendingFields = (finalProfile.pending_fields as string[]) || [];
-
-        // Sync with Auth Context immediately using the source-of-truth from backend
-        refreshIsAdapted(isAdapted, finalProfile as any);
- 
-         // If transition from false -> true, handle redirection or success dialog
-         if (!wasAdapted && isAdapted) {
-           if (redirect && isSafePath(redirect)) {
-             toast.success("Cadastro concluído! Redirecionando...");
-             setTimeout(() => {
-               void navigate({ to: redirect as any });
-             }, 1500);
-           } else {
-             onSuccess();
-           }
+         if (isChanged && newVal) {
+           nextMetadata[key] = {
+             source: 'user_input',
+             confidence: 'high',
+             last_updated_at: new Date().toISOString()
+           };
          }
- 
-          if (isAdapted) {
-          toast.success("Perfil confirmado com sucesso!", {
-            description: "Todas as funcionalidades foram liberadas.",
-            icon: <CheckCircle2 className="size-5 text-emerald-500" />
-          });
-        } else {
-          // Prioriza campos críticos na mensagem
-          const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
-          const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pendingFields);
-          const missingLabels = readablePending.slice(0, 3).map(f => f.label);
-          
-          const description = missingCritical.length > 0 
-            ? `Seu perfil ainda não pode ser validado. Complete estes campos: ${missingLabels.join(", ")}${missingCritical.length > 3 ? '...' : ''}`
-            : `Quase lá! Faltam algumas informações: ${missingLabels.join(", ")}`;
+       });
 
-          toast.warning(missingCritical.length > 0 ? "Perfil Incompleto" : "Informações Pendentes", {
-            description,
-            duration: 8000,
-            action: {
-              label: "Ver campos",
-              onClick: () => {
-                const firstMissing = missingCritical[0] || pendingFields[0];
-                const el = document.getElementById(`field-${firstMissing}`);
-                if (el) {
-                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
-                  setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
-                  const input = el.querySelector('input, select, textarea') as HTMLElement;
-                  if (input) input.focus();
-                }
-              }
-            }
-          });
-        }
+       const wasAdapted = !!contentProfile?.is_adapted;
+
+       // 4. Upsert via RPC (Central source of truth)
+       const finalProfile = await updateContent.mutateAsync({
+         ...normalizedPatch,
+         fields_metadata: nextMetadata,
+         // Signal intention to confirm ALL filled critical fields on manual save
+         confirmed_fields: Array.from(new Set([
+           ...(contentProfile?.confirmed_fields || []),
+           ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
+         ]))
+       } as any);
+
+       const isAdapted = !!finalProfile.is_adapted;
+       const pendingFields = (finalProfile.pending_fields as string[]) || [];
+
+       // 5. Sync Auth Context
+       refreshIsAdapted(isAdapted, finalProfile as any);
+
+       if (!wasAdapted && isAdapted) {
+         if (redirect && isSafePath(redirect)) {
+           toast.success("Perfil blindado! Redirecionando...");
+           setTimeout(() => navigate({ to: redirect as any }), 1500);
+         } else {
+           onSuccess();
+         }
+       }
+
+       if (isAdapted) {
+         toast.success("Perfil salvo e validado", {
+           description: "Contexto blindado com sucesso.",
+           icon: <CheckCircle2 className="size-5 text-emerald-500" />
+         });
+       } else {
+         const missingCritical = pendingFields.filter(f => criticalKeys.includes(f));
+         const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pendingFields);
+         
+         toast.warning(missingCritical.length > 0 ? "Perfil Incompleto" : "Quase Pronto", {
+           description: missingCritical.length > 0 
+             ? `Faltam ${missingCritical.length} campos obrigatórios.` 
+             : "Apenas campos secundários pendentes.",
+           action: {
+             label: "Corrigir Agora",
+             onClick: () => {
+               const first = missingCritical[0] || pendingFields[0];
+               const el = document.getElementById(`field-${first}`);
+               if (el) {
+                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                 el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+                 setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+                 (el.querySelector('input, select, textarea') as HTMLElement)?.focus();
+               }
+             }
+           }
+         });
+       }
        setRefreshKey(prev => prev + 1);
-     } catch (e) {
-       toast.error((e as Error).message);
+     } catch (e: any) {
+       console.error("[Save Error]", e);
+       toast.error("Erro ao salvar perfil", { description: e.message });
      }
    }
 
@@ -913,48 +880,49 @@ function GeneralSettingsSection() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div id="field-company_name" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="company" className="flex items-center gap-2">
-               Nome do Negócio / Produto
-               {(contentProfile?.confirmed_fields || []).includes("company_name") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
-             <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: Nome da sua Empresa" />
+              <Label htmlFor="company" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                Nome do Negócio ou Marca
+                {(contentProfile?.confirmed_fields || []).includes("company_name") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
+              <Input id="company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: AutoFlow Academy" className="h-10 shadow-sm" />
            </div>
             <div id="field-site_url" className="space-y-1.5 group scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="site" className="flex items-center gap-2">
-               URL do seu site
-               {(contentProfile?.confirmed_fields || []).includes("site_url") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
-             <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://seu-site.com.br" />
+              <Label htmlFor="site" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                URL do Site ou Landing Page
+                {(contentProfile?.confirmed_fields || []).includes("site_url") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
+              <Input id="site" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://www.exemplo.com.br" className="h-10 shadow-sm" />
            </div>
          </div>
  
           <div id="field-short_description" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-           <Label htmlFor="desc" className="flex items-center gap-2">
-             Descrição Curta (Bio/Resumo)
-             {(contentProfile?.confirmed_fields || []).includes("short_description") && (
-               <CheckCircle2 className="size-3 text-emerald-500" />
-             )}
-           </Label>
-           <Textarea 
-             id="desc" 
-             rows={2} 
-             value={shortDescription} 
-             onChange={(e) => setShortDescription(e.target.value)} 
-             placeholder="Uma frase que resume o que você faz..." 
-           />
+            <Label htmlFor="desc" className="flex items-center gap-2 text-xs font-bold text-foreground">
+              Bio e Descrição Estratégica
+              {(contentProfile?.confirmed_fields || []).includes("short_description") && (
+                <CheckCircle2 className="size-3.5 text-emerald-500" />
+              )}
+            </Label>
+            <Textarea 
+              id="desc" 
+              rows={3} 
+              value={shortDescription} 
+              onChange={(e) => setShortDescription(e.target.value)} 
+              placeholder="Resuma em poucas palavras o propósito do seu negócio..." 
+              className="shadow-sm resize-none"
+            />
          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div id="field-niche" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-             <Label htmlFor="niche-category" className="flex items-center gap-2">
-               Nicho {highlighted.has("niche") && <Badge variant="outline">IA</Badge>}
-               {(contentProfile?.confirmed_fields || []).includes("niche") && (
-                 <CheckCircle2 className="size-3 text-emerald-500" />
-               )}
-             </Label>
+              <Label htmlFor="niche-category" className="flex items-center gap-2 text-xs font-bold text-foreground">
+                Nicho de Mercado {highlighted.has("niche") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+                {(contentProfile?.confirmed_fields || []).includes("niche") && (
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                )}
+              </Label>
               <select 
                 id="niche-category"
                 value={nicheCategory}
@@ -969,7 +937,7 @@ function GeneralSettingsSection() {
                   <option key={opt} value={opt}>{opt}</option>
                 ))}
               </select>
-             <p className="text-[10px] text-muted-foreground">Selecione o segmento principal do seu negócio. Se não encontrar, escolha ‘Outro’ e informe manualmente.</p>
+             <p className="text-[10px] text-muted-foreground leading-tight">Escolha o segmento principal. Caso não encontre, selecione 'Outro'.</p>
            </div>
 
            {nicheCategory === "Outro" && (
@@ -986,12 +954,12 @@ function GeneralSettingsSection() {
          </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-communication_tone" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="voice" className="flex items-center gap-2">
-              Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
-              {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="voice" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Tom de Voz {highlighted.has("voice") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+               {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="voice" 
               value={voice} 
@@ -1022,12 +990,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-target_audience" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="aud" className="flex items-center gap-2">
-              Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
-              {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="aud" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Público-Alvo {highlighted.has("audience") && <Badge variant="outline" className="h-4 text-[9px] px-1 bg-primary/5">IA</Badge>}
+               {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="aud" 
               value={audience} 
@@ -1058,12 +1026,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-core_offer" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="offer" className="flex items-center gap-2">
-              Oferta Principal (O que você vende?)
-              {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="offer" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Oferta Central (Produto/Serviço)
+               {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="offer" 
               value={coreOffer} 
@@ -1091,12 +1059,12 @@ function GeneralSettingsSection() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div id="field-primary_cta" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-            <Label htmlFor="cta" className="flex items-center gap-2">
-              CTA Primário (Ação desejada)
-              {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
-                <CheckCircle2 className="size-3 text-emerald-500" />
-              )}
-            </Label>
+             <Label htmlFor="cta" className="flex items-center gap-2 text-xs font-bold text-foreground">
+               Chamada para Ação (CTA)
+               {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
+                 <CheckCircle2 className="size-3.5 text-emerald-500" />
+               )}
+             </Label>
             <select 
               id="cta" 
               value={primaryCta} 

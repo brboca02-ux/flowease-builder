@@ -2390,7 +2390,6 @@ export type Database = {
           keywords: string[] | null
           last_profile_enrichment_at: string | null
           last_trends_reset_at: string | null
-          main_goal: string | null
           market_focus: string | null
           monitored_keywords: string[] | null
           niche: string | null
@@ -2440,7 +2439,6 @@ export type Database = {
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
           last_trends_reset_at?: string | null
-          main_goal?: string | null
           market_focus?: string | null
           monitored_keywords?: string[] | null
           niche?: string | null
@@ -2490,7 +2488,6 @@ export type Database = {
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
           last_trends_reset_at?: string | null
-          main_goal?: string | null
           market_focus?: string | null
           monitored_keywords?: string[] | null
           niche?: string | null

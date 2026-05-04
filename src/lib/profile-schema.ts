@@ -5,26 +5,36 @@
   * Ensures consistency between Frontend validation and Backend RPC contract.
   */
  export const ProfilePayloadSchema = z.object({
-   company_name: z.string().min(2, "Nome da empresa muito curto").max(100),
+   company_name: z.string().min(2, "Nome do negócio muito curto").max(100).transform(s => s.trim()),
    niche: z.string().min(2, "Nicho obrigatório"),
    niche_category: z.string().optional().nullable(),
    niche_custom: z.string().optional().nullable(),
-    core_offer: z.string().min(1, "Descreva sua oferta principal").max(500),
+   core_offer: z.string().min(1, "Descreva sua oferta principal").max(500).transform(s => s.trim()),
    main_offer: z.string().optional().nullable(), // Legacy compatibility
-    target_audience: z.string().min(1, "Público-alvo obrigatório").max(500),
+   target_audience: z.string().min(1, "Público-alvo obrigatório").max(500).transform(s => s.trim()),
    communication_tone: z.string().min(2, "Tom de comunicação obrigatório"),
    primary_cta: z.string().min(2, "CTA obrigatório").max(100),
-    short_description: z.string().min(1, "Descrição muito curta").max(300),
-   site_url: z.string().url("URL do site inválida").or(z.literal("")).optional().nullable(),
-   monitored_keywords: z.array(z.string()).min(1, "Adicione pelo menos uma palavra-chave"),
-   services_list: z.array(z.string()).min(1, "Adicione pelo menos um serviço"),
-   service_topics: z.array(z.string()).optional().nullable(),
+   short_description: z.string().min(1, "Descrição (Bio) muito curta").max(300).transform(s => s.trim()),
+   site_url: z.preprocess((val) => {
+     if (!val || typeof val !== 'string') return val;
+     let s = val.trim();
+     if (s && !/^https?:\/\//i.test(s)) s = `https://${s}`;
+     return s;
+   }, z.string().url("URL do site inválida").or(z.literal("")).optional().nullable()),
+   monitored_keywords: z.preprocess((val) => {
+     if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean);
+     return val;
+   }, z.array(z.string()).min(1, "Adicione pelo menos uma palavra-chave")),
+   services_list: z.preprocess((val) => {
+     if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(Boolean);
+     return val;
+   }, z.array(z.string()).min(1, "Adicione pelo menos um tópico de serviço")),
+   market_focus: z.enum(["local", "regional", "nacional", "global"]).default("nacional"),
    confirmed_fields: z.array(z.string()).optional(),
-   // Protection against obsolete fields
-   voice_tone: z.any().optional().refine(val => val === undefined, {
-     message: "Campo obsoleto. Use communication_tone."
-   }),
- }).partial(); // Keep partial for updates, but use for validation before confirm
+   // Protection against ghost fields
+   voice_tone: z.any().optional().refine(val => val === undefined, { message: "Campo obsoleto" }),
+   main_goal: z.any().optional().refine(val => val === undefined, { message: "Campo obsoleto" }),
+ }).partial();
  
  export type ProfilePayload = z.infer<typeof ProfilePayloadSchema>;
  
@@ -34,26 +44,20 @@
  export function normalizeProfilePayload(data: any): ProfilePayload {
    const clean = { ...data };
    
-   // Remove obsolete fields
+   // Remove obsolete fields from the input object
    delete clean.voice_tone;
+   delete clean.main_goal;
+   delete clean.access_level;
+   delete clean.is_adapted;
+   delete clean.profile_completeness;
    
    // Consolidate offer fields
    if (clean.main_offer && !clean.core_offer) {
      clean.core_offer = clean.main_offer;
    }
    
-   // Ensure arrays
-   if (typeof clean.monitored_keywords === 'string') {
-     clean.monitored_keywords = clean.monitored_keywords.split(',').map((s: string) => s.trim()).filter(Boolean);
-   }
-   if (typeof clean.services_list === 'string') {
-     clean.services_list = clean.services_list.split(',').map((s: string) => s.trim()).filter(Boolean);
-   }
- 
-   // Clean URLs
-   if (clean.site_url && !clean.site_url.startsWith('http')) {
-     clean.site_url = `https://${clean.site_url}`;
-   }
+   // Resolve "Outro" logic
+   if (clean.niche === 'Outro' && clean.niche_custom) clean.niche = clean.niche_custom;
  
    return ProfilePayloadSchema.parse(clean);
  }
