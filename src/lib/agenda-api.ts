@@ -417,7 +417,10 @@ export function useContentProfile() {
           profile_patch: patch
         });
 
-        if (error) throw error;
+        if (error) {
+          console.error("[RPC Error] validate_and_upsert_content_profile:", error);
+          throw error;
+        }
         return data as ContentProfile;
       },
       onSuccess: () => {

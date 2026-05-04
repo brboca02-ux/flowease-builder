@@ -14,11 +14,11 @@ const FIELD_LABELS: Record<string, string> = {
   company_name: "Nome do Negócio",
   niche: "Nicho de Mercado",
   core_offer: "Oferta Principal",
-  short_description: "Descrição Curta",
-  site_url: "Link do Site",
   primary_cta: "Chamada de Ação (CTA)",
-   communication_tone: "Tom de Voz",
- };
+  communication_tone: "Tom de Voz",
+  services_list: "Lista de Serviços",
+  monitored_keywords: "Palavras-chave"
+};
 
  export function ProfileConfirmationOverlay() {
    const { data: profile, isLoading } = useContentProfile();
@@ -95,8 +95,12 @@ const FIELD_LABELS: Record<string, string> = {
             window.location.href = String(target);
           });
         }
-    } catch (e) {
-      toast.error("Erro ao confirmar perfil");
+    } catch (e: any) {
+      console.error("[ProfileConfirmation] Error:", e);
+      const errorMsg = e.message || e.details || "Erro desconhecido";
+      toast.error("Erro ao confirmar perfil", {
+        description: `Detalhes: ${errorMsg}`
+      });
     } finally {
       setConfirming(false);
     }
@@ -127,7 +131,10 @@ const FIELD_LABELS: Record<string, string> = {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CRITICAL_FIELDS.map((f) => {
               const val = profile[f as keyof typeof profile];
-              if (!val) return null;
+              // Mostramos o card se houver valor OU se for um campo crítico que precisa de atenção
+              const isList = Array.isArray(val);
+              const hasValue = isList ? true : !!val; 
+              if (!hasValue && !CRITICAL_FIELDS.includes(f)) return null;
               const confirmed = (profile.confirmed_fields || []).includes(f);
 
                const metadata = (profile.fields_metadata as any)?.[f] || {};
@@ -162,7 +169,7 @@ const FIELD_LABELS: Record<string, string> = {
  
                    <div className="space-y-2">
                      <p className="text-sm font-bold line-clamp-3 text-foreground leading-tight">
-                       {String(val)}
+                       {isList ? `${(val as string[]).length} itens configurados` : String(val || "Não preenchido")}
                      </p>
  
                      <div className="flex flex-wrap items-center gap-1.5">
