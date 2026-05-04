@@ -1967,31 +1967,40 @@ export type Database = {
           created_at: string | null
           execution_id: string | null
           id: string
+          is_resolved: boolean | null
           message: string
           metadata: Json | null
           resolved: boolean | null
+          resolved_at: string | null
           severity: string
           type: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string | null
           execution_id?: string | null
           id?: string
+          is_resolved?: boolean | null
           message: string
           metadata?: Json | null
           resolved?: boolean | null
+          resolved_at?: string | null
           severity: string
           type: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string | null
           execution_id?: string | null
           id?: string
+          is_resolved?: boolean | null
           message?: string
           metadata?: Json | null
           resolved?: boolean | null
+          resolved_at?: string | null
           severity?: string
           type?: string
+          user_id?: string | null
         }
         Relationships: [
           {
