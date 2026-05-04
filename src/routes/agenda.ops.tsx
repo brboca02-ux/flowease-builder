@@ -548,12 +548,14 @@ function GeneralSettingsSection() {
           ...criticalKeys
         ]));
 
-        const { completeness, pendingFields, isAdapted } = calculateCompleteness({
+        const fullProfileState = {
           ...contentProfile,
           ...updatedData,
           fields_metadata: nextMetadata,
           confirmed_fields: nextConfirmedFields
-        } as any);
+        };
+
+        const { completeness, pendingFields, isAdapted } = calculateCompleteness(fullProfileState as any);
  
         const wasAdapted = contentProfile?.is_adapted ?? false;
 
@@ -567,14 +569,12 @@ function GeneralSettingsSection() {
           profile_status: isAdapted ? 'active' : 'pending_review',
         });
          // Sync with Auth Context immediately using the full updated profile data
-         refreshIsAdapted(isAdapted, {
-           ...contentProfile,
-           ...updatedData,
-           fields_metadata: nextMetadata,
-           profile_completeness: completeness,
-           pending_fields: pendingFields,
-           is_adapted: isAdapted
-         });
+          refreshIsAdapted(isAdapted, {
+            ...fullProfileState,
+            profile_completeness: completeness,
+            pending_fields: pendingFields,
+            is_adapted: isAdapted
+          });
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
