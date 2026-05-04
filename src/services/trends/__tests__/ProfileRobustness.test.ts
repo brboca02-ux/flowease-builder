@@ -28,10 +28,6 @@
     expect(resultsStrong).toBeDefined();
   });
 
-  it('should change CTA for unconfirmed profiles', { timeout: 15000 }, async () => {
-    const resultsWeak = await engine.getRankedTrends(weakProfile);
-    expect(resultsWeak).toBeDefined();
-  });
  
    it('should change CTA for unconfirmed profiles', async () => {
      const resultsWeak = await engine.getRankedTrends(weakProfile);
