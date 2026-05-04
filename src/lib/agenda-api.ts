@@ -638,9 +638,9 @@ export function useTrendItems() {
         .select("*")
         .gte("expires_at", new Date().toISOString());
 
-      // Semantic isolation: filter by user niche category
+      // Semantic isolation: filter by user niche category or global items
       if (contentProfile?.niche_category && contentProfile.niche_category !== 'geral') {
-        query = query.eq("niche_category", contentProfile.niche_category);
+        query = query.or(`niche_category.eq.${contentProfile.niche_category},niche_category.is.null`);
       }
 
       const { data, error } = await query
