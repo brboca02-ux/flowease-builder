@@ -113,11 +113,15 @@ export class TrendCaptureEngine {
     if (providedRawTrends && providedRawTrends.length > 0) {
       allTrends = providedRawTrends;
     } else {
+      const keywords = ctx.monitored_keywords.length > 0 
+        ? ctx.monitored_keywords 
+        : ctx.keywords;
+        
       const [news, social, gtrends, external] = await Promise.all([
-        this.fetchNews(ctx.keywords),
+        this.fetchNews(keywords),
         this.fetchSocialSignals(),
         this.fetchGoogleTrends(),
-        profile ? ExternalHypeManager.fetchAll(profile, ctx.keywords) : Promise.resolve([])
+        profile ? ExternalHypeManager.fetchAll(profile, keywords) : Promise.resolve([])
       ]);
       allTrends = [...news, ...social, ...gtrends, ...external];
     }

@@ -31,7 +31,8 @@ import {
   Plus,
    Tag as LabelIcon,
    Sparkles,
-   Lock as LockIcon
+    Lock as LockIcon,
+    Info
  } from "lucide-react";
  import { AccessControl } from "@/components/auth/AccessControl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -423,6 +424,12 @@ function GeneralSettingsSection() {
   const [audience, setAudience] = useState("");
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
+  const [monitoredKeywords, setMonitoredKeywords] = useState("");
+  const [excludedKeywords, setExcludedKeywords] = useState("");
+  const [preferredSources, setPreferredSources] = useState<string[]>([]);
+  const [marketFocus, setMarketFocus] = useState("nacional");
+  const [competitorTerms, setCompetitorTerms] = useState("");
+  const [serviceTopics, setServiceTopics] = useState<string[]>([]);
    const [siteUrl, setSiteUrl] = useState("");
    const [brandPalette, setBrandPalette] = useState({ primary: "", secondary: "", accent: "" });
     const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
@@ -445,6 +452,12 @@ function GeneralSettingsSection() {
        setAudience(contentProfile.target_audience ?? "");
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
        setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
+       setMonitoredKeywords((contentProfile.monitored_keywords ?? []).join(", "));
+       setExcludedKeywords((contentProfile.excluded_keywords ?? []).join(", "));
+       setPreferredSources(contentProfile.preferred_sources ?? []);
+       setMarketFocus(contentProfile.market_focus ?? "nacional");
+       setCompetitorTerms((contentProfile.competitor_terms ?? []).join(", "));
+       setServiceTopics(contentProfile.services_list ?? []);
         setSiteUrl(contentProfile.site_url ?? "");
         if (contentProfile.brand_palette) {
           const p = contentProfile.brand_palette as any;
@@ -478,6 +491,13 @@ function GeneralSettingsSection() {
           brand_palette: brandPalette.primary ? brandPalette : null,
           signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
           forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
+          monitored_keywords: monitoredKeywords.split(",").map((s) => s.trim()).filter(Boolean),
+          excluded_keywords: excludedKeywords.split(",").map((s) => s.trim()).filter(Boolean),
+          preferred_sources: preferredSources,
+          market_focus: marketFocus,
+          competitor_terms: competitorTerms.split(",").map((s) => s.trim()).filter(Boolean),
+          services_list: serviceTopics,
+          last_trends_reset_at: new Date().toISOString()
         };
  
        const nextMetadata = { ...(contentProfile?.fields_metadata as any || {}) };
@@ -709,6 +729,132 @@ function GeneralSettingsSection() {
           </Label>
           <Input id="cta" value={primaryCta} onChange={(e) => setPrimaryCta(e.target.value)} placeholder="Ex: Agende uma demonstração gratuita" />
         </div>
+        <Separator className="my-6" />
+        
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <div className="flex items-center gap-2">
+            <Activity className="size-4 text-primary" />
+            <h4 className="text-xs font-bold uppercase text-muted-foreground">Serviços e Fontes Monitoradas</h4>
+          </div>
+          
+          <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tópicos de Serviço (Multi-select)</Label>
+              <div className="flex flex-wrap gap-2">
+                {["Marketing Digital", "Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Funil de Conversão", "Autoridade de Marca"].map(topic => (
+                  <Badge 
+                    key={topic}
+                    variant={serviceTopics.includes(topic) ? "default" : "outline"}
+                    className="cursor-pointer transition-all hover:scale-105"
+                    onClick={() => {
+                      setServiceTopics(prev => 
+                        prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic]
+                      );
+                    }}
+                  >
+                    {topic}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="monitored_kws" className="text-xs">Palavras-chave Monitoradas</Label>
+                <Input 
+                  id="monitored_kws" 
+                  value={monitoredKeywords} 
+                  onChange={(e) => setMonitoredKeywords(e.target.value)} 
+                  placeholder="presença digital, site lento, google ads..."
+                />
+                <p className="text-[10px] text-muted-foreground">Separe por vírgula. Direcionam a captura de tendências.</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="excluded_kws" className="text-xs">Termos Excluídos (Filtro Anti-Ruído)</Label>
+                <Input 
+                  id="excluded_kws" 
+                  value={excludedKeywords} 
+                  onChange={(e) => setExcludedKeywords(e.target.value)} 
+                  placeholder="serasa, spc, crédito, dívida..."
+                />
+                <p className="text-[10px] text-muted-foreground">Bloqueia sinais contaminados (ex: crédito no nicho marketing).</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Fontes Preferidas</Label>
+                <div className="flex flex-wrap gap-2">
+                  {["Google News", "YouTube", "Reddit", "Wikimedia", "Stack Exchange"].map(src => (
+                    <Badge 
+                      key={src}
+                      variant={preferredSources.includes(src.toLowerCase().replace(' ', '_')) ? "default" : "outline"}
+                      className="cursor-pointer"
+                      onClick={() => {
+                        const val = src.toLowerCase().replace(' ', '_');
+                        setPreferredSources(prev => 
+                          prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]
+                        );
+                      }}
+                    >
+                      {src}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="market_focus" className="text-xs">Foco de Mercado</Label>
+                <select 
+                  id="market_focus"
+                  value={marketFocus}
+                  onChange={(e) => setMarketFocus(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors"
+                >
+                  <option value="local">Local (Cidade/Região)</option>
+                  <option value="regional">Regional (Estado)</option>
+                  <option value="nacional">Nacional (País)</option>
+                  <option value="global">Global (Internacional)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="competitors" className="text-xs">Termos de Concorrentes (Opcional)</Label>
+              <Input 
+                id="competitors" 
+                value={competitorTerms} 
+                onChange={(e) => setCompetitorTerms(e.target.value)} 
+                placeholder="nome da agência x, ferramenta y..."
+              />
+            </div>
+
+            <div className="pt-2">
+               <Button 
+                variant="secondary" 
+                size="sm" 
+                className="w-full gap-2 text-xs font-bold uppercase"
+                onClick={() => {
+                  setMonitoredKeywords("presença digital, site profissional, site lento, site desatualizado, identidade visual fraca, marca sem autoridade, tráfego pago, google ads, meta ads, funil de vendas, automação de marketing, crm, google meu negócio, perfil sem engajamento, baixa conversão, redes sociais desorganizadas, captação de leads, landing page, marketing local, posicionamento digital");
+                  setExcludedKeywords("serasa, spc, score de crédito, nome limpo, recuperação de crédito, renegociação de dívida, sisbajud, malha fina, penhora, bloqueio judicial");
+                  setServiceTopics(["Marketing Digital", "Presença Digital", "Site Profissional", "Google Meu Negócio", "Funil de Conversão"]);
+                  setPreferredSources(["google_news", "youtube", "reddit"]);
+                  toast.success("Presets de Marketing aplicados!");
+                }}
+               >
+                 <Sparkles className="size-3" />
+                 Aplicar Presets de Marketing & Presença Digital
+               </Button>
+            </div>
+          </div>
+          
+          <div className="flex flex-col gap-2 p-3 bg-indigo-50/50 rounded-lg border border-indigo-100">
+             <p className="text-[10px] text-indigo-700 leading-tight">
+               <Info className="size-3 inline mr-1 mb-0.5" />
+               <strong>Nota de Recálculo:</strong> Ao salvar, o motor de Trends e Hype será invalidado e recalculado imediatamente com base nestas novas fontes e termos.
+             </p>
+          </div>
+        </div>
+
         <Separator className="my-2" />
         
          <div id="brand-identity" className="space-y-4 scroll-mt-20">

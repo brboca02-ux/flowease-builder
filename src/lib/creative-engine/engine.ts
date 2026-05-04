@@ -237,6 +237,7 @@ export function getHeuristicPerformance(variation: CreativeVariation) {
 export function expandKeywords(keyword: string): string[] {
   const dictionary: Record<string, string[]> = {
     'limpeza de nome': ['nome negativado', 'score baixo', 'CPF restrito', 'Serasa', 'SPC', 'renegociação', 'acordo de dívida', 'recuperação financeira'],
+    'marketing': ['presença digital', 'tráfego pago', 'site profissional', 'conversão', 'leads', 'SEO local', 'funil de vendas', 'google meu negócio', 'identidade visual'],
     'emagrecimento': ['perda de peso', 'dieta', 'queima de gordura', 'saúde', 'bem-estar', 'exercícios', 'metabolismo', 'reeducação alimentar'],
     'marketing digital': ['tráfego pago', 'vendas online', 'copywriting', 'estratégia', 'lançamento', 'infoproduto', 'funil de vendas', 'conversão'],
   };

@@ -2310,9 +2310,12 @@ export type Database = {
           brand_palette: Json | null
           communication_tone: string | null
           company_name: string | null
+          competitor_terms: string[] | null
           confirmed_fields: string[] | null
           core_offer: string | null
           created_at: string
+          custom_sources: string[] | null
+          excluded_keywords: string[] | null
           field_suggestions: Json | null
           fields_metadata: Json | null
           forbidden_topics: string[] | null
@@ -2320,9 +2323,13 @@ export type Database = {
           is_adapted: boolean | null
           keywords: string[] | null
           last_profile_enrichment_at: string | null
+          last_trends_reset_at: string | null
           main_goal: string | null
+          market_focus: string | null
+          monitored_keywords: string[] | null
           niche: string | null
           pending_fields: string[] | null
+          preferred_sources: string[] | null
           primary_cta: string | null
           profile_completeness: number | null
           profile_source: string | null
@@ -2345,9 +2352,12 @@ export type Database = {
           brand_palette?: Json | null
           communication_tone?: string | null
           company_name?: string | null
+          competitor_terms?: string[] | null
           confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          custom_sources?: string[] | null
+          excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
           forbidden_topics?: string[] | null
@@ -2355,9 +2365,13 @@ export type Database = {
           is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
+          last_trends_reset_at?: string | null
           main_goal?: string | null
+          market_focus?: string | null
+          monitored_keywords?: string[] | null
           niche?: string | null
           pending_fields?: string[] | null
+          preferred_sources?: string[] | null
           primary_cta?: string | null
           profile_completeness?: number | null
           profile_source?: string | null
@@ -2380,9 +2394,12 @@ export type Database = {
           brand_palette?: Json | null
           communication_tone?: string | null
           company_name?: string | null
+          competitor_terms?: string[] | null
           confirmed_fields?: string[] | null
           core_offer?: string | null
           created_at?: string
+          custom_sources?: string[] | null
+          excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
           forbidden_topics?: string[] | null
@@ -2390,9 +2407,13 @@ export type Database = {
           is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
+          last_trends_reset_at?: string | null
           main_goal?: string | null
+          market_focus?: string | null
+          monitored_keywords?: string[] | null
           niche?: string | null
           pending_fields?: string[] | null
+          preferred_sources?: string[] | null
           primary_cta?: string | null
           profile_completeness?: number | null
           profile_source?: string | null

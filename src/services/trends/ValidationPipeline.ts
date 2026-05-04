@@ -59,14 +59,44 @@ export class ValidationPipeline {
   public static validate(trend: RawTrend, ctx: GenerationContext, existingTrends: string[] = []): ValidationResult {
     const textToMatch = (trend.termo + " " + (trend.contexto || "")).toLowerCase();
     const reasons: string[] = [];
+
+    // 0. EXPLICIT BLOCKLIST PROTECTION
+    const globalExcluded = ["serasa", "spc", "score de crédito", "nome limpo", "recuperação de crédito", "renegociação de dívida", "sisbajud", "malha fina", "penhora", "bloqueio judicial"];
+    const userExclusions = ctx.excluded_keywords || [];
+    const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
+    
+    const isBlocked = allExclusions.some(term => textToMatch.includes(term.toLowerCase()));
+    if (isBlocked && (ctx.niche.includes("marketing") || ctx.niche.includes("presença digital"))) {
+       return {
+         isValid: false,
+         score: 0,
+         semanticScore: 0,
+         profileMatchScore: 0,
+         classification: "bloqueado",
+         reasons: ["Sinal bloqueado por filtro de exclusão (contaminação de nicho evitada)"],
+         isDuplicate: false,
+         metadata: {
+           origin: trend.origem,
+           termsDetected: [],
+           fallbackApplied: false,
+           confidenceScore: 0
+         }
+       };
+    }
+
     const termsDetected = SemanticGovernance.getExplainability(textToMatch, ctx);
     
     // 1. Semantic Deduplication Check
     const isDuplicate = existingTrends.some(t => this.isSemanticDuplicate(t, trend.termo));
     
     // 2. Semantic Score Calculation
-     let semanticScore = termsDetected.length * 30; 
-     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 40;
+     let semanticScore = termsDetected.length * 35; 
+     
+     // Bonus for monitored keywords
+     const monitoredMatches = ctx.monitored_keywords.filter(kw => textToMatch.includes(kw.toLowerCase()));
+     semanticScore += monitoredMatches.length * 20;
+
+     if (ctx.niche && textToMatch.includes(ctx.niche.toLowerCase())) semanticScore += 45;
     if (ctx.core_offer && textToMatch.includes(ctx.core_offer.toLowerCase())) semanticScore += 20;
     semanticScore = Math.min(100, semanticScore);
 

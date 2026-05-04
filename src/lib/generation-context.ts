@@ -31,9 +31,21 @@ export interface BrandPalette {
    /** Paleta da marca (fallback: paleta neutra). */
    brand_palette: BrandPalette;
    /** Palavras-chave do nicho. */
-   keywords: string[];
-   /** Bordões / frases-marca. */
-   signature_phrases: string[];
+  keywords: string[];
+  /** Palavras-chave monitoradas (Trends). */
+  monitored_keywords: string[];
+  /** Palavras-chave excluídas (Trends). */
+  excluded_keywords: string[];
+  /** Fontes preferidas. */
+  preferred_sources: string[];
+  /** Fontes customizadas (URLs/RSS). */
+  custom_sources: string[];
+  /** Foco de mercado (local, nacional, etc). */
+  market_focus: string;
+  /** Termos de concorrentes. */
+  competitor_terms: string[];
+  /** Bordões / frases-marca. */
+  signature_phrases: string[];
    /** Tópicos proibidos ou sensíveis. */
    forbidden_topics: string[];
    /** CTA primário sugerido. */
@@ -72,8 +84,14 @@ export const NEUTRAL_PALETTE: BrandPalette = {
    target_audience: "seu público",
    communication_tone: "profissional e claro",
    brand_palette: NEUTRAL_PALETTE,
-   keywords: [],
-   signature_phrases: [],
+    keywords: [],
+    monitored_keywords: [],
+    excluded_keywords: [],
+    preferred_sources: [],
+    custom_sources: [],
+    market_focus: "nacional",
+    competitor_terms: [],
+    signature_phrases: [],
    forbidden_topics: [],
    primary_cta: "Chama no Direct para saber mais.",
  };
@@ -130,11 +148,27 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
        profile.communication_tone || profile.voice_tone,
        FALLBACK.communication_tone,
      ),
-     brand_palette: mergePalette(profile.brand_palette ?? null),
-     keywords: Array.isArray(profile.keywords)
-       ? profile.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
-       : [],
-     signature_phrases: Array.isArray(profile.signature_phrases)
+      brand_palette: mergePalette(profile.brand_palette ?? null),
+      keywords: Array.isArray(profile.keywords)
+        ? profile.keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      monitored_keywords: Array.isArray(profile.monitored_keywords)
+        ? profile.monitored_keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      excluded_keywords: Array.isArray(profile.excluded_keywords)
+        ? profile.excluded_keywords.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      preferred_sources: Array.isArray(profile.preferred_sources)
+        ? profile.preferred_sources.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      custom_sources: Array.isArray(profile.custom_sources)
+        ? profile.custom_sources.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      market_focus: val(profile.market_focus, FALLBACK.market_focus),
+      competitor_terms: Array.isArray(profile.competitor_terms)
+        ? profile.competitor_terms.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      signature_phrases: Array.isArray(profile.signature_phrases)
        ? profile.signature_phrases.filter(
            (k): k is string => typeof k === "string" && k.trim().length > 0,
          )

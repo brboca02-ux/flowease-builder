@@ -128,13 +128,20 @@ export function calculateCompleteness(profile: Partial<ContentProfile>) {
       profile.communication_tone || "",
       profile.is_adapted ? "adapted" : "partial",
       // Status of confirmed fields is critical for matching precision
-      (profile.confirmed_fields || [])
-        .filter(f => CRITICAL_FIELDS.includes(f))
-        .sort()
-        .join(","),
-      // Use updated_at to force refresh when profile is saved
-      profile.updated_at || ""
-    ];
-    
-    return `v1-${fingerprintParts.join("|")}`;
-  }
+       (profile.confirmed_fields || [])
+         .filter(f => CRITICAL_FIELDS.includes(f))
+         .sort()
+         .join(","),
+       // TRENDS-SPECIFIC: keywords and exclusions directly impact ranking
+       (profile.monitored_keywords || []).sort().join(","),
+       (profile.excluded_keywords || []).sort().join(","),
+       (profile.preferred_sources || []).sort().join(","),
+       profile.market_focus || "",
+       // Use last_trends_reset_at to force deep refresh
+       profile.last_trends_reset_at || "",
+       // Use updated_at to force refresh when profile is saved
+       profile.updated_at || ""
+     ];
+     
+     return `v1-${fingerprintParts.join("|")}`;
+   }

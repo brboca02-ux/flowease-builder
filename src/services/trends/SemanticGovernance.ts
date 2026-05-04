@@ -71,7 +71,8 @@ export interface SemanticTheme {
      const foundKeywords: string[] = [];
      
      // 1. Check user keywords
-     ctx.keywords.forEach(kw => {
+    const allKws = Array.from(new Set([...ctx.keywords, ...ctx.monitored_keywords]));
+    allKws.forEach(kw => {
        if (lowerText.includes(kw.toLowerCase())) {
          foundKeywords.push(kw);
        }
