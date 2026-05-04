@@ -44,13 +44,17 @@ export class ValidationPipeline {
     return matrix[len1][len2];
   }
 
-  private static CATEGORY_BLOCKS: Record<string, string[]> = {
-    marketing: ["serasa", "spc", "score de credito", "nome limpo", "divida", "negativado", "habeas corpus", "liminar", "peticao"],
-    juridico: ["curso de reels", "dancinha", "engajamento rapido", "seo para iniciantes", "ganhar seguidores"],
-    saude: ["marketing digital", "fique rico", "ganhar dinheiro", "criptomoedas", "day trade"],
-    financas: ["dancinha", "estetica facial", "harmonizacao", "maquiagem"],
-    imobiliario: ["limpar nome", "score baixo", "serasa"],
-  };
+   private static CATEGORY_BLOCKS: Record<string, string[]> = {
+     marketing: [
+       "serasa", "spc", "score de credito", "nome limpo", "divida", "negativado", 
+       "habeas corpus", "liminar", "peticao", "renegociacao", "acordo de divida",
+       "regularizacao de cpf", "tributario", "judicial", "penhora", "busca e apreensao"
+     ],
+     juridico: ["curso de reels", "dancinha", "engajamento rapido", "seo para iniciantes", "ganhar seguidores"],
+     saude: ["marketing digital", "fique rico", "ganhar dinheiro", "criptomoedas", "day trade"],
+     financas: ["dancinha", "estetica facial", "harmonizacao", "maquiagem"],
+     imobiliario: ["limpar nome", "score baixo", "serasa"],
+   };
 
    public static normalize(text: string): string {
      return text
@@ -89,10 +93,22 @@ export class ValidationPipeline {
       const userExclusions = (ctx.excluded_keywords || []).map(k => this.normalize(k));
       const allExclusions = Array.from(new Set([...globalExcluded, ...categoryBlocks, ...userExclusions]));
       
-      const isBlocked = allExclusions.some(term => {
+      let isBlocked = allExclusions.some(term => {
         const normTerm = this.normalize(term);
         return normalizedText.includes(normTerm);
       });
+
+      // Semantic Category Blocking - Advanced clusters
+      if (!isBlocked && ctx.niche_category === 'marketing') {
+        const creditLegalCluster = ["credito", "divida", "acordo", "spc", "serasa", "juridico", "tributario", "liminar", "judicial"];
+        const matchedCount = creditLegalCluster.filter(term => normalizedText.includes(term)).length;
+        
+        // If 2 or more terms of this cluster appear in a marketing niche without explicit adherence, block.
+        if (matchedCount >= 2) {
+          isBlocked = true;
+          reasons.push("Bloqueio por cluster semântico incompatível (Crédito/Jurídico em Marketing)");
+        }
+      }
 
      if (isBlocked) {
        return {
