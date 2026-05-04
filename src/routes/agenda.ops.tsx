@@ -57,7 +57,17 @@ import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
  import { ProfileStatusCard } from "@/components/profile/ProfileStatusCard";
  import { ProfileConfirmationOverlay } from "@/components/profile/ProfileConfirmationOverlay";
  import { normalizeProfilePayload } from "@/lib/profile-schema";
- import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+  import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+  } from "@/components/ui/alert-dialog";
 import { isSafePath, cn } from "@/lib/utils";
 import { getHealthDashboardData, type HealthData } from "@/lib/health-api";
 import { 
