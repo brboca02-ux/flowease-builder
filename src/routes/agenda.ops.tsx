@@ -376,12 +376,15 @@ export const Route = createFileRoute("/agenda/ops")({
                   <GeneralSettingsSection />
                   <AutoPilotConfig />
                 </div>
-                <div id="content-profile-form">
-                  <ContentProfileSection 
-                    onSuccess={() => setShowSuccess(true)} 
-                    redirect={search.redirect}
-                  />
-                </div>
+         <div id="content-profile-form">
+           <div className="mb-6">
+             <SetupDiagnosticSummary profile={contentProfile} />
+           </div>
+           <ContentProfileSection 
+             onSuccess={() => setShowSuccess(true)} 
+             redirect={search.redirect}
+           />
+         </div>
               </div>
             </TabsContent>
 
@@ -407,6 +410,50 @@ export const Route = createFileRoute("/agenda/ops")({
   );
 }
 
+ function SetupDiagnosticSummary({ profile }: { profile: any }) {
+   if (!profile) return null;
+   const { pendingFields } = calculateCompleteness(profile);
+   const missingCritical = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
+ 
+   if (missingCritical.length === 0) return null;
+ 
+   const handleScrollTo = (id: string) => {
+     const el = document.getElementById(`field-${id}`);
+     if (el) {
+       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+       el.classList.add('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50');
+       setTimeout(() => el.classList.remove('ring-4', 'ring-amber-500/50', 'ring-offset-2', 'z-50'), 4000);
+       (el.querySelector('input, select, textarea') as HTMLElement)?.focus();
+     }
+   };
+ 
+   return (
+     <Card className="p-4 border-amber-200 bg-amber-50 shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
+       <div className="flex items-start gap-3">
+         <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+         <div className="space-y-2">
+           <p className="text-sm font-bold text-amber-900">
+             Faltam {missingCritical.length} {missingCritical.length === 1 ? 'campo obrigatório' : 'campos obrigatórios'} para liberar seu perfil:
+           </p>
+           <div className="flex flex-wrap gap-2">
+             {missingCritical.map(f => (
+               <Badge 
+                 key={f} 
+                 variant="outline" 
+                 onClick={() => handleScrollTo(f)}
+                 className="cursor-pointer border-amber-300 bg-white text-amber-700 hover:bg-amber-100 transition-colors gap-1.5 py-1"
+               >
+                 {FIELD_LABELS[f] || f}
+                 <ArrowRight className="size-2.5" />
+               </Badge>
+             ))}
+           </div>
+         </div>
+       </div>
+     </Card>
+   );
+ }
+ 
  const PRESETS_BY_NICHE: Record<string, any> = {
   "Marketing": {
     voice: "Profissional",
@@ -1170,41 +1217,55 @@ function GeneralSettingsSection() {
           </div>
           
           <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
-            <div id="field-services_list" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold">Especialidades e Tópicos de Serviço</Label>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold">Sugestões Estratégicas</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
-                  <Badge 
-                    key={topic}
-                    variant={serviceTopics.includes(topic) ? "default" : "outline"}
-                    className="cursor-pointer transition-all hover:scale-105"
-                    onClick={() => {
-                      setServiceTopics(prev => 
-                        prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic]
-                      );
-                    }}
-                  >
-                    {topic}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+               <div id="field-services_list" className={cn(
+                 "space-y-2 p-3 rounded-lg border transition-all duration-500 scroll-mt-32",
+                 serviceTopics.length === 0 ? "border-amber-200 bg-amber-50/30" : "border-border/50"
+               )}>
+                 <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-2">
+                     <Label className="text-xs font-bold">Especialidades e Tópicos de Serviço</Label>
+                     <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter bg-amber-100 text-amber-700 border-amber-200">Obrigatório</Badge>
+                   </div>
+                   <p className="text-[10px] text-muted-foreground uppercase font-bold">Sugestões Estratégicas</p>
+                 </div>
+                 <p className="text-[10px] text-amber-700/80 leading-tight">Este campo é necessário para validar seu perfil e personalizar o motor de Trends.</p>
+                 <div className="flex flex-wrap gap-2">
+                   {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
+                     <Badge 
+                       key={topic}
+                       variant={serviceTopics.includes(topic) ? "default" : "outline"}
+                       className="cursor-pointer transition-all hover:scale-105"
+                       onClick={() => {
+                         setServiceTopics(prev => 
+                           prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic]
+                         );
+                       }}
+                     >
+                       {topic}
+                     </Badge>
+                   ))}
+                 </div>
+               </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div id="field-monitored_keywords" className="space-y-1.5 scroll-mt-32 transition-all duration-500">
-                <Label htmlFor="monitored_kws" className="text-xs font-bold">Palavras-chave de Monitoramento</Label>
-                <Input 
-                  id="monitored_kws" 
-                  value={monitoredKeywords} 
-                  onChange={(e) => setMonitoredKeywords(e.target.value)} 
-                  placeholder="presença digital, site lento, google ads..."
-                />
-                <p className="text-[10px] text-muted-foreground">Separe por vírgula. Direcionam a captura de tendências.</p>
-              </div>
-              <div className="space-y-1.5">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div id="field-monitored_keywords" className={cn(
+                   "space-y-2 p-3 rounded-lg border transition-all duration-500 scroll-mt-32",
+                   !monitoredKeywords ? "border-amber-200 bg-amber-50/30" : "border-border/50"
+                 )}>
+                   <div className="flex items-center gap-2">
+                     <Label htmlFor="monitored_kws" className="text-xs font-bold">Palavras-chave de Monitoramento</Label>
+                     <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter bg-amber-100 text-amber-700 border-amber-200">Obrigatório</Badge>
+                   </div>
+                   <Input 
+                     id="monitored_kws" 
+                     value={monitoredKeywords} 
+                     onChange={(e) => setMonitoredKeywords(e.target.value)} 
+                     placeholder="presença digital, site lento, google ads..."
+                     className={cn("h-8 text-xs", !monitoredKeywords && "border-amber-300 focus-visible:ring-amber-500")}
+                   />
+                   <p className="text-[10px] text-amber-700/80 leading-tight">Separe por vírgula. Direcionam a captura de tendências e são essenciais para validação.</p>
+                 </div>
+                 <div className="space-y-1.5 p-3">
                 <Label htmlFor="excluded_kws" className="text-xs font-bold">Termos Ignorados (Filtro de Ruído)</Label>
                 <Input 
                   id="excluded_kws" 
@@ -1253,34 +1314,47 @@ function GeneralSettingsSection() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="competitors" className="text-xs font-bold">Monitoramento de Concorrentes (Opcional)</Label>
+            <div className="space-y-1.5 p-3 rounded-lg border border-border/50">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="competitors" className="text-xs font-bold">Monitoramento de Concorrentes</Label>
+                <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter text-muted-foreground">Opcional</Badge>
+              </div>
               <Input 
                 id="competitors" 
                 value={competitorTerms} 
                 onChange={(e) => setCompetitorTerms(e.target.value)} 
                 placeholder="nome da agência x, ferramenta y..."
+                className="h-8 text-xs"
               />
             </div>
 
              <div className="pt-2">
-                <Button 
-                 variant="secondary" 
-                 size="sm" 
-                 className="w-full gap-2 text-xs font-bold uppercase"
-                 onClick={() => {
-                   const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
-                   if (hasKeywords) {
-                     setPresetType("marketing");
-                     setShowPresetConfirm(true);
-                   } else {
-                     applyPreset("marketing", undefined, "replace");
-                   }
-                 }}
-                >
-                  <Sparkles className="size-3" />
-                  Aplicar Presets de Marketing & Presença Digital
-                </Button>
+                <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-primary" />
+                    <h4 className="text-xs font-bold text-primary uppercase">Assistente de Preenchimento</h4>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Precisa de ajuda? Podemos preencher automaticamente os campos de monitoramento com as melhores práticas para o seu nicho.
+                  </p>
+                  <Button 
+                   variant="default" 
+                   size="sm" 
+                   className="w-full gap-2 text-xs font-bold uppercase shadow-sm"
+                   onClick={() => {
+                     const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
+                     if (hasKeywords) {
+                       setPresetType("marketing");
+                       setShowPresetConfirm(true);
+                     } else {
+                       applyPreset("marketing", undefined, "replace");
+                     }
+                   }}
+                  >
+                    <Sparkles className="size-3" />
+                    Aplicar Sugestões para {nicheCategory === "Marketing" || nicheCategory === "Presença Digital" ? nicheCategory : "meu Nicho"}
+                  </Button>
+                </div>
              </div>
           </div>
           
@@ -1434,27 +1508,40 @@ function GeneralSettingsSection() {
              </AlertDialogContent>
            </AlertDialog>
 
-           <AccessControl mode="disable">
-             <Button 
-               onClick={saveContent} 
-               disabled={updateContent.isPending} 
-               className="w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl"
-             >
-               {updateContent.isPending ? (
-                 <span className="flex items-center gap-2 animate-pulse">
-                   <Loader2 className="size-4 animate-spin" />
-                   {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
-                 </span>
-               ) : saveStatus === null && updateContent.isSuccess ? (
-                 <span className="flex items-center gap-2">
-                   <CheckCircle className="size-4" />
-                   Configurações Aplicadas!
-                 </span>
-               ) : (
-                 "Salvar & Validar Perfil"
-               )}
-             </Button>
-           </AccessControl>
+            <AccessControl mode="disable">
+              <div className="space-y-3">
+                {(!monitoredKeywords || serviceTopics.length === 0) && (
+                  <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 animate-in fade-in slide-in-from-bottom-1 duration-300">
+                    <AlertOctagon className="size-4 shrink-0" />
+                    <p className="text-[11px] font-medium leading-tight">
+                      Antes de confirmar, preencha seus <strong>Tópicos de Serviço</strong> e <strong>Palavras-chave Monitoradas</strong>.
+                    </p>
+                  </div>
+                )}
+                <Button 
+                  onClick={saveContent} 
+                  disabled={updateContent.isPending || !monitoredKeywords || serviceTopics.length === 0} 
+                  className={cn(
+                    "w-full h-11 text-base font-bold shadow-lg transition-all active:scale-[0.98] hover:shadow-xl",
+                    (!monitoredKeywords || serviceTopics.length === 0) && "opacity-50 grayscale cursor-not-allowed"
+                  )}
+                >
+                  {updateContent.isPending ? (
+                    <span className="flex items-center gap-2 animate-pulse">
+                      <Loader2 className="size-4 animate-spin" />
+                      {saveStatus ? `Atualizando ${saveStatus}...` : "Salvando..."}
+                    </span>
+                  ) : saveStatus === null && updateContent.isSuccess ? (
+                    <span className="flex items-center gap-2">
+                      <CheckCircle className="size-4" />
+                      Configurações Aplicadas!
+                    </span>
+                  ) : (
+                    "Salvar & Validar Perfil"
+                  )}
+                </Button>
+              </div>
+            </AccessControl>
          </div>
       </div>
       </Card>
