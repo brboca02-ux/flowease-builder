@@ -407,6 +407,52 @@ export const Route = createFileRoute("/agenda/ops")({
   );
 }
 
+ const PRESETS_BY_NICHE: Record<string, any> = {
+   "Marketing": {
+     voice: "Profissional",
+     audience: "Empresas locais",
+     offer: "Presença Digital",
+     cta: "Solicite um diagnóstico",
+     keywords: "marketing digital, presença online, estratégia de vendas, conversão"
+   },
+   "Presença Digital": {
+     voice: "Estratégico",
+     audience: "Profissionais autônomos",
+     offer: "Site Profissional",
+     cta: "Fale com um especialista",
+     keywords: "site profissional, autoridade digital, marca pessoal, visibilidade"
+   },
+   "Jurídico": {
+     voice: "Profissional",
+     audience: "Pequenas empresas",
+     offer: "Assessoria Jurídica",
+     cta: "Agende uma consulta",
+     keywords: "compliance, consultoria jurídica, prevenção de riscos, direito empresarial"
+   },
+   "Saúde": {
+     voice: "Didático",
+     audience: "Público geral",
+     offer: "Atendimento Especializado",
+     cta: "Agende sua avaliação",
+     keywords: "bem-estar, saúde preventiva, qualidade de vida, cuidados médicos"
+   },
+   "Tecnologia": {
+     voice: "Estratégico",
+     audience: "Empresas",
+     offer: "Soluções de TI",
+     cta: "Solicite uma demonstração",
+     keywords: "transformação digital, inovação, eficiência, segurança de dados"
+   }
+ };
+
+ const OPTIONS = {
+   niche: ["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"],
+   voice: ["Profissional", "Consultivo", "Estratégico", "Comercial", "Didático", "Autoritativo", "Próximo/Humano", "Outro"],
+   audience: ["Empresas locais", "Pequenas empresas", "Negócios de serviços", "Profissionais autônomos", "Clínicas e consultórios", "Escritórios", "Comércio local", "Público geral", "Outro"],
+   offer: ["Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Consultoria", "Outro"],
+   cta: ["Solicite um diagnóstico", "Fale com um especialista", "Solicite um orçamento", "Agende uma conversa", "Veja como melhorar", "Descubra os gargalos", "Saiba mais", "Outro"]
+ };
+
 function GeneralSettingsSection() {
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
@@ -476,14 +522,18 @@ function GeneralSettingsSection() {
   const updateContent = useUpdateContentProfile();
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [companyName, setCompanyName] = useState("");
-  const [coreOffer, setCoreOffer] = useState("");
+   const [companyName, setCompanyName] = useState("");
+   const [coreOffer, setCoreOffer] = useState("");
+   const [coreOfferCustom, setCoreOfferCustom] = useState("");
    const [primaryCta, setPrimaryCta] = useState("");
+   const [primaryCtaCustom, setPrimaryCtaCustom] = useState("");
    const [shortDescription, setShortDescription] = useState("");
    const [nicheCategory, setNicheCategory] = useState("");
    const [nicheCustom, setNicheCustom] = useState("");
-  const [voice, setVoice] = useState("");
-  const [audience, setAudience] = useState("");
+   const [voice, setVoice] = useState("");
+   const [voiceCustom, setVoiceCustom] = useState("");
+   const [audience, setAudience] = useState("");
+   const [audienceCustom, setAudienceCustom] = useState("");
   const [signature, setSignature] = useState("");
   const [forbidden, setForbidden] = useState("");
   const [monitoredKeywords, setMonitoredKeywords] = useState("");
@@ -507,12 +557,32 @@ function GeneralSettingsSection() {
      if (contentProfile) {
         setCompanyName(contentProfile.company_name ?? "");
         setCoreOffer(contentProfile.core_offer ?? "");
+        if (contentProfile.core_offer && !OPTIONS.offer.includes(contentProfile.core_offer)) {
+          setCoreOffer("Outro");
+          setCoreOfferCustom(contentProfile.core_offer);
+        }
+
          setPrimaryCta(contentProfile.primary_cta ?? "");
+         if (contentProfile.primary_cta && !OPTIONS.cta.includes(contentProfile.primary_cta)) {
+           setPrimaryCta("Outro");
+           setPrimaryCtaCustom(contentProfile.primary_cta);
+         }
+
          setShortDescription(contentProfile.short_description ?? "");
          setNicheCategory(contentProfile.niche_category ?? "");
          setNicheCustom(contentProfile.niche_custom ?? "");
-       setVoice(contentProfile.voice_tone ?? "");
-       setAudience(contentProfile.target_audience ?? "");
+
+        setVoice(contentProfile.voice_tone ?? "");
+        if (contentProfile.voice_tone && !OPTIONS.voice.includes(contentProfile.voice_tone)) {
+          setVoice("Outro");
+          setVoiceCustom(contentProfile.voice_tone);
+        }
+
+        setAudience(contentProfile.target_audience ?? "");
+        if (contentProfile.target_audience && !OPTIONS.audience.includes(contentProfile.target_audience)) {
+          setAudience("Outro");
+          setAudienceCustom(contentProfile.target_audience);
+        }
        setSignature((contentProfile.signature_phrases ?? []).join("\n"));
        setForbidden((contentProfile.forbidden_topics ?? []).join("\n"));
        setMonitoredKeywords((contentProfile.monitored_keywords ?? []).join(", "));
@@ -539,20 +609,49 @@ function GeneralSettingsSection() {
      }
    }, [contentProfile]);
 
-   async function saveContent() {
-     try {
-       const updatedData = {
-         company_name: companyName || null,
-         core_offer: coreOffer || null,
-         primary_cta: primaryCta || null,
-         short_description: shortDescription || null,
+   const handleNicheChange = (val: string) => {
+     setNicheCategory(val);
+     const preset = PRESETS_BY_NICHE[val];
+     if (preset) {
+       if (!voice) setVoice(preset.voice);
+       if (!audience) setAudience(preset.audience);
+       if (!coreOffer) setCoreOffer(preset.offer);
+       if (!primaryCta) setPrimaryCta(preset.cta);
+       if (!monitoredKeywords) setMonitoredKeywords(preset.keywords);
+       if (!shortDescription) setShortDescription(`Empresa focada em ${preset.offer} para ${preset.audience}.`);
+     }
+   };
+
+   const normalizeUrl = (url: string) => {
+     if (!url) return null;
+     let sanitized = url.trim();
+     if (!/^https?:\/\//i.test(sanitized)) {
+       sanitized = `https://${sanitized}`;
+     }
+     sanitized = sanitized.replace(/http:\/([^\/])/i, 'http://$1');
+     return sanitized;
+   };
+
+    async function saveContent() {
+      try {
+        const normalizedSiteUrl = normalizeUrl(siteUrl);
+        if (siteUrl && !normalizedSiteUrl) {
+          toast.error("URL do site inválida");
+          return;
+        }
+
+        const updatedData = {
+          company_name: companyName || null,
+          core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
+          primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),
+          short_description: shortDescription || null,
           niche: nicheCategory === 'Outro' ? (nicheCustom || null) : (nicheCategory || null),
           niche_category: nicheCategory || null,
           niche_custom: nicheCategory === 'Outro' ? (nicheCustom || null) : null,
-         voice_tone: voice || null,
-         communication_tone: voice || null,
-         target_audience: audience || null,
-          site_url: siteUrl || null,
+          voice_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
+          communication_tone: voice === "Outro" ? (voiceCustom || null) : (voice || null),
+          target_audience: audience === "Outro" ? (audienceCustom || null) : (audience || null),
+          site_url: normalizedSiteUrl,
           brand_palette: brandPalette.primary ? brandPalette : null,
           signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
           forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -807,20 +906,20 @@ function GeneralSettingsSection() {
                  <CheckCircle2 className="size-3 text-emerald-500" />
                )}
              </Label>
-             <select 
-               id="niche-category"
-               value={nicheCategory}
-               onChange={(e) => setNicheCategory(e.target.value)}
-               className={cn(
-                 "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                 highlighted.has("niche") ? "border-primary" : ""
-               )}
-             >
-               <option value="" disabled>Selecione um segmento...</option>
-               {["Marketing", "Presença Digital", "Jurídico", "Contabilidade", "Saúde", "Estética", "Imobiliário", "Educação", "Tecnologia", "Financeiro", "Comércio Local", "Serviços", "Consultoria", "Outro"].map(opt => (
-                 <option key={opt} value={opt}>{opt}</option>
-               ))}
-             </select>
+              <select 
+                id="niche-category"
+                value={nicheCategory}
+                onChange={(e) => handleNicheChange(e.target.value)}
+                className={cn(
+                  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  highlighted.has("niche") ? "border-primary" : ""
+                )}
+              >
+                <option value="" disabled>Selecione um segmento...</option>
+                {OPTIONS.niche.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
              <p className="text-[10px] text-muted-foreground">Selecione o segmento principal do seu negócio. Se não encontrar, escolha ‘Outro’ e informe manualmente.</p>
            </div>
 
@@ -836,41 +935,143 @@ function GeneralSettingsSection() {
              </div>
            )}
          </div>
-        <div id="field-communication_tone" className="space-y-1.5">
-          <Label htmlFor="voice" className="flex items-center gap-2">
-            Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
-            {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="voice" value={voice} onChange={(e) => setVoice(e.target.value)} className={highlighted.has("voice") ? "border-primary" : ""} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-communication_tone" className="space-y-1.5">
+            <Label htmlFor="voice" className="flex items-center gap-2">
+              Tom {highlighted.has("voice") && <Badge variant="outline">IA</Badge>}
+              {(contentProfile?.confirmed_fields || []).includes("communication_tone") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="voice" 
+              value={voice} 
+              onChange={(e) => setVoice(e.target.value)} 
+              className={cn(
+                "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors",
+                highlighted.has("voice") ? "border-primary" : ""
+              )}
+            >
+              <option value="" disabled>Selecione o tom...</option>
+              {OPTIONS.voice.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {voice === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="voice-custom">Especifique o tom</Label>
+              <Input 
+                id="voice-custom" 
+                value={voiceCustom} 
+                onChange={(e) => setVoiceCustom(e.target.value)} 
+                placeholder="Ex: Irônico e provocativo"
+              />
+            </div>
+          )}
         </div>
-        <div id="field-target_audience" className="space-y-1.5">
-          <Label htmlFor="aud" className="flex items-center gap-2">
-            Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
-            {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="aud" value={audience} onChange={(e) => setAudience(e.target.value)} className={highlighted.has("audience") ? "border-primary" : ""} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-target_audience" className="space-y-1.5">
+            <Label htmlFor="aud" className="flex items-center gap-2">
+              Audiência {highlighted.has("audience") && <Badge variant="outline">IA</Badge>}
+              {(contentProfile?.confirmed_fields || []).includes("target_audience") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="aud" 
+              value={audience} 
+              onChange={(e) => setAudience(e.target.value)} 
+              className={cn(
+                "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors",
+                highlighted.has("audience") ? "border-primary" : ""
+              )}
+            >
+              <option value="" disabled>Selecione a audiência...</option>
+              {OPTIONS.audience.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {audience === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="aud-custom">Especifique a audiência</Label>
+              <Input 
+                id="aud-custom" 
+                value={audienceCustom} 
+                onChange={(e) => setAudienceCustom(e.target.value)} 
+                placeholder="Ex: Colecionadores de arte"
+              />
+            </div>
+          )}
         </div>
-        <div id="field-core_offer" className="space-y-1.5">
-          <Label htmlFor="offer" className="flex items-center gap-2">
-            Oferta Principal (O que você vende?)
-            {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Textarea id="offer" rows={2} value={coreOffer} onChange={(e) => setCoreOffer(e.target.value)} placeholder="Ex: Consultoria em automação de processos..." />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-core_offer" className="space-y-1.5">
+            <Label htmlFor="offer" className="flex items-center gap-2">
+              Oferta Principal (O que você vende?)
+              {(contentProfile?.confirmed_fields || []).includes("core_offer") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="offer" 
+              value={coreOffer} 
+              onChange={(e) => setCoreOffer(e.target.value)} 
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors"
+            >
+              <option value="" disabled>Selecione a oferta...</option>
+              {OPTIONS.offer.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {coreOffer === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="offer-custom">Especifique a oferta</Label>
+              <Input 
+                id="offer-custom" 
+                value={coreOfferCustom} 
+                onChange={(e) => setCoreOfferCustom(e.target.value)} 
+                placeholder="Ex: Consultoria em Biohacking"
+              />
+            </div>
+          )}
         </div>
-        <div id="field-primary_cta" className="space-y-1.5">
-          <Label htmlFor="cta" className="flex items-center gap-2">
-            CTA Primário (Ação desejada)
-            {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
-              <CheckCircle2 className="size-3 text-emerald-500" />
-            )}
-          </Label>
-          <Input id="cta" value={primaryCta} onChange={(e) => setPrimaryCta(e.target.value)} placeholder="Ex: Agende uma demonstração gratuita" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div id="field-primary_cta" className="space-y-1.5">
+            <Label htmlFor="cta" className="flex items-center gap-2">
+              CTA Primário (Ação desejada)
+              {(contentProfile?.confirmed_fields || []).includes("primary_cta") && (
+                <CheckCircle2 className="size-3 text-emerald-500" />
+              )}
+            </Label>
+            <select 
+              id="cta" 
+              value={primaryCta} 
+              onChange={(e) => setPrimaryCta(e.target.value)} 
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors"
+            >
+              <option value="" disabled>Selecione a chamada...</option>
+              {OPTIONS.cta.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          {primaryCta === "Outro" && (
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-left-2 duration-300">
+              <Label htmlFor="cta-custom">Especifique o CTA</Label>
+              <Input 
+                id="cta-custom" 
+                value={primaryCtaCustom} 
+                onChange={(e) => setPrimaryCtaCustom(e.target.value)} 
+                placeholder="Ex: Baixe nosso guia gratuito"
+              />
+            </div>
+          )}
         </div>
         <Separator className="my-6" />
         
@@ -882,9 +1083,12 @@ function GeneralSettingsSection() {
           
           <div className="space-y-4 bg-muted/30 p-4 rounded-xl border border-border/50">
             <div id="field-service_topics" className="space-y-1.5">
-              <Label className="text-xs">Tópicos de Serviço (Multi-select)</Label>
+              <div className="flex items-center justify-between">
+                <Label className="text-xs">Tópicos de Serviço (Multi-select)</Label>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold">Padrões Inteligentes</p>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {["Marketing Digital", "Presença Digital", "Site Profissional", "Identidade Visual", "Tráfego Pago", "Social Media", "Google Meu Negócio", "SEO Local", "Landing Page", "CRM / Automação", "Funil de Conversão", "Autoridade de Marca"].map(topic => (
+                {OPTIONS.offer.filter(o => o !== "Outro").concat(["Marketing Digital", "Identidade Visual", "SEO Local", "Funil de Conversão", "Autoridade de Marca"]).map(topic => (
                   <Badge 
                     key={topic}
                     variant={serviceTopics.includes(topic) ? "default" : "outline"}
@@ -1069,8 +1273,43 @@ function GeneralSettingsSection() {
         <Separator className="my-2" />
 
         <div className="space-y-1.5">
-          <Label htmlFor="sig">Assinaturas</Label>
-          <Textarea id="sig" rows={3} value={signature} onChange={(e) => setSignature(e.target.value)} />
+          <div className="flex items-center justify-between">
+            <Label htmlFor="sig">Assinaturas / Frases (Chips editáveis)</Label>
+            <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase font-bold text-primary" onClick={() => {
+              const suggestions = [
+                "Solicite um diagnóstico gratuito",
+                "Fale com um especialista hoje",
+                "Fortaleça sua presença digital",
+                `Especialista em ${coreOffer === 'Outro' ? coreOfferCustom : coreOffer}`
+              ];
+              const current = signature.split("\n").filter(Boolean);
+              const next = [...new Set([...current, ...suggestions])];
+              setSignature(next.join("\n"));
+              toast.success("Sugestões adicionadas!");
+            }}>
+              Sugerir frases
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {signature.split("\n").filter(Boolean).map((sig, i) => (
+              <Badge key={i} variant="secondary" className="gap-1 pl-2">
+                {sig}
+                <button onClick={() => {
+                  const lines = signature.split("\n").filter((_, index) => index !== i);
+                  setSignature(lines.join("\n"));
+                }} className="hover:text-destructive">
+                  <XCircle className="size-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+          <Textarea 
+            id="sig" 
+            rows={2} 
+            value={signature} 
+            onChange={(e) => setSignature(e.target.value)} 
+            placeholder="Pressione Enter para separar cada frase..."
+          />
         </div>
          <div className="pt-4 border-t sticky bottom-0 bg-background/80 backdrop-blur-sm">
            <AccessControl mode="disable">
