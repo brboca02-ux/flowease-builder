@@ -113,8 +113,7 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
      try {
        await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post, ctx) });
        toast.success("Imagem gerada — confira o preview!");
-     } catch (e) {
-    } catch (e) {
+      } catch (e) {
       toast.error((e as Error).message);
     }
   }
@@ -150,17 +149,23 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
         </div>
       )}
 
-      {/* === Gerador de Ativos de Elite DSV === */}
-      <div className="rounded-xl border border-[#C9A227]/40 bg-gradient-to-br from-[#0A1F44] via-[#0F2855] to-[#0A1F44] p-4 shadow-[0_4px_24px_-8px_rgba(201,162,39,0.35)]">
-        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-[#C9A227]">
-          <Wand2 className="size-4" />
-          Gerar ativo de elite (DSV)
-        </div>
-        <p className="mb-3 text-[11px] leading-relaxed text-white/70">
-          Prompts pré-formatados na paleta{" "}
-          <span className="font-semibold text-[#C9A227]">Azul Marinho + Dourado</span>, adaptados ao formato{" "}
-          <span className="font-semibold capitalize text-[#C9A227]">{formatType}</span>.
-        </p>
+       {/* === Gerador de Ativos Inteligente === */}
+       <div 
+         className="rounded-xl border p-4 shadow-lg transition-all"
+         style={{ 
+           borderColor: `${ctx.brand_palette.accent}40`,
+           background: `linear-gradient(135deg, ${ctx.brand_palette.primary}, ${ctx.brand_palette.secondary})`,
+           boxShadow: `0 4px 24px -8px ${ctx.brand_palette.accent}40`
+         }}
+       >
+         <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: ctx.brand_palette.accent }}>
+           <Wand2 className="size-4" />
+           Assistente de Ativos Criativos
+         </div>
+         <p className="mb-3 text-[11px] leading-relaxed text-white/80">
+           Prompts otimizados para seu nicho (<span className="font-semibold">{ctx.niche}</span>), 
+           usando sua identidade visual e adaptados ao formato <span className="font-semibold capitalize">{formatType}</span>.
+         </p>
 
         {/* Bloco condicional por formato */}
          {isCarousel && (
@@ -168,8 +173,9 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
              <Button
                type="button"
                size="sm"
-               onClick={() => copyPrompt("carousel")}
-               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+                onClick={() => copyPrompt("carousel", ctx)}
+                className="mb-2 w-full brightness-110 contrast-125"
+                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
              >
                <LayoutGrid className="mr-1.5 size-3.5" />
                {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
@@ -181,8 +187,9 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
              <Button
                type="button"
                size="sm"
-               onClick={() => copyPrompt("reels")}
-               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+                onClick={() => copyPrompt("reels", ctx)}
+                className="mb-2 w-full brightness-110 contrast-125"
+                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
              >
                <Video className="mr-1.5 size-3.5" />
                {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
@@ -196,8 +203,8 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("image")}
-               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("image", ctx)}
+                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Copy className="mr-1.5 size-3.5" />
                {copied === "image" ? "Copiado!" : "Prompt de imagem"}
@@ -208,8 +215,8 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("image_fear")}
-               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("image_fear", ctx)}
+                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Flame className="mr-1.5 size-3.5" />
                {copied === "image_fear" ? "Copiado!" : "Imagem da tensão"}
@@ -223,8 +230,8 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("heygen")}
-               className="mt-2 w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("heygen", ctx)}
+                className="mt-2 w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Zap className="mr-1.5 size-3.5" />
                {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
@@ -238,7 +245,8 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
              size="sm"
              onClick={generateNow}
              disabled={generateImage.isPending}
-             className="mt-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+              className="mt-2 w-full brightness-110 contrast-125"
+              style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
            >
              {generateImage.isPending ? (
                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
