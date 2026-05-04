@@ -2292,16 +2292,19 @@ export function useLogSignalInteraction() {
   });
 }
 
- export function useViralNews() {
+ export function useViralNews(options: { forceRefresh?: boolean } = {}) {
    const { data: profile } = useContentProfile();
+   const [localForceRefresh, setLocalForceRefresh] = useState(options.forceRefresh || false);
    const qc = useQueryClient();
    
    const fingerprint = getProfileFingerprint(profile);
    const query = useQuery({
-     queryKey: ["viral-news", profile?.user_id, fingerprint],
+     queryKey: ["viral-news", profile?.user_id, fingerprint, localForceRefresh],
      queryFn: async (): Promise<ViralNewsItem[]> => {
-       console.log("[QA-News] Invalidação por fingerprint:", fingerprint);
-       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news");
+       console.log("[QA-News] Fetching viral news. Force:", localForceRefresh, "Fingerprint:", fingerprint);
+       const { data: rawData, error: collectError } = await supabase.functions.invoke("collect-viral-news", {
+         body: { forceRefresh: localForceRefresh }
+       });
        if (collectError) throw collectError;
        
        const newsList = rawData as any[];
@@ -2309,13 +2312,17 @@ export function useLogSignalInteraction() {
  
        const { viralNewsDetector } = await import("@/services/news/ViralNewsDetector");
        const results = viralNewsDetector.rankViralNews(newsList, profile || undefined);
+       
+       if (localForceRefresh) setLocalForceRefresh(false);
+       
        return results;
      },
-     staleTime: 10 * 60_000,
+     staleTime: localForceRefresh ? 0 : 10 * 60_000,
      refetchOnWindowFocus: false,
    });
  
-   const refresh = useCallback(async () => {
+   const refresh = useCallback(async (force = true) => {
+     if (force) setLocalForceRefresh(true);
      await qc.invalidateQueries({ queryKey: ["viral-news", profile?.user_id] });
      await query.refetch();
    }, [qc, profile?.user_id, query]);
