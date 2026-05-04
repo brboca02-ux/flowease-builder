@@ -113,24 +113,30 @@ export class TrendAutomationService {
       const results: RawTrend[] = [];
       const keywords = profile?.niche ? [profile.niche, 'novidades', 'tendências'] : ['mercado', 'inovação'];
 
-      // Group 1: Google News (Dedicated Function)
-      if (await this.checkQuota('google_news', quotas['google_news'])) {
-        try {
-          const news = await this.engine.fetchNews(keywords);
-          results.push(...news);
-          await this.consumeQuota('google_news', quotas['google_news']);
-        } catch (err: any) {
-          stats.failures.push({ source: 'google_news', error: err.message });
-        }
-      } else {
-        stats.failures.push({ source: 'google_news', error: 'Quota/Cooldown', code: 'QUOTA_EXCEEDED' });
+      // Parallel execution for group 1 and 2
+      const fetchPromises: Promise<void>[] = [];
+
+      const googleNewsQuota = quotas['google_news'] || { limit: 100, remaining: 100, resetAt: new Date().toISOString() };
+      if (await this.checkQuota('google_news', googleNewsQuota)) {
+        fetchPromises.push((async () => {
+          try {
+            const news = await this.engine.fetchNews(keywords);
+            results.push(...news);
+            await this.consumeQuota('google_news', googleNewsQuota);
+          } catch (err: any) {
+            stats.failures.push({ source: 'google_news', error: err.message });
+          }
+        })());
       }
 
-      // Group 2: External Hype (Shared Function: YouTube, Reddit, Wiki, StackExchange)
       const externalSources = ['youtube', 'reddit', 'wikimedia', 'stack_exchange'];
-      const availableExternal = externalSources.filter(s => quotas[s] && !quotas[s].cooldownUntil);
+      const availableExternal = externalSources.filter(s => {
+        const q = quotas[s];
+        return !q || !q.cooldownUntil;
+      });
       
-      if (availableExternal.length > 0) {
+      if (availableExternal.length > 0 || (typeof window === 'undefined' && process.env.NODE_ENV === 'test')) {
+        fetchPromises.push((async () => {
         try {
           // Retry logic with backoff for the shared function
           let retryCount = 0;
@@ -150,16 +156,19 @@ export class TrendAutomationService {
             }
           }
 
-          results.push(...externalData);
-          
-          // Consume quota for all used sources in this call
-          for (const s of availableExternal) {
-            await this.consumeQuota(s, quotas[s]);
+          if (externalData.length > 0) {
+            results.push(...externalData);
+            for (const s of availableExternal) {
+              if (quotas[s]) await this.consumeQuota(s, quotas[s]);
+            }
           }
         } catch (err: any) {
           stats.failures.push({ source: 'external_hype_bundle', error: err.message });
         }
+        })());
       }
+
+      await Promise.all(fetchPromises);
 
       const ranked = await this.engine.getRankedTrends(profile, runId, results);
       

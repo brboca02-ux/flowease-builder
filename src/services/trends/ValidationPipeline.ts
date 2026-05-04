@@ -50,7 +50,7 @@ export class ValidationPipeline {
     if (s1 === s2) return true;
     if (s1.includes(s2) || s2.includes(s1)) return true;
     const maxLen = Math.max(s1.length, s2.length);
-    if (maxLen < 10) return false;
+    if (maxLen < 5) return false;
     const dist = this.levenshteinDistance(s1, s2);
     const similarity = 1 - dist / maxLen;
     return similarity > 0.8;

@@ -49,9 +49,9 @@ export interface SemanticTheme {
      const hasNiche = ctx.niche && ctx.niche !== "seu mercado";
      const hasOffer = ctx.core_offer && ctx.core_offer !== "sua oferta principal";
  
-     if (hasNiche) score += 40;
-     if (hasOffer) score += 30;
-     if (hasKeywords) score += 30;
+      if (hasNiche) score += 50;
+      if (hasOffer) score += 30;
+      if (hasKeywords) score += 20;
  
      const finalScore = Math.min(100, score);
      
