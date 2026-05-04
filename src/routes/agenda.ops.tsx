@@ -633,27 +633,72 @@ function GeneralSettingsSection() {
      }
    }, [contentProfile]);
 
-   const handleNicheChange = (val: string) => {
-     setNicheCategory(val);
-     const preset = PRESETS_BY_NICHE[val];
-     if (preset) {
-       if (!voice) setVoice(preset.voice);
-       if (!audience) setAudience(preset.audience);
-       if (!coreOffer) setCoreOffer(preset.offer);
-       if (!primaryCta) setPrimaryCta(preset.cta);
-       if (!monitoredKeywords) setMonitoredKeywords(preset.keywords);
-       
-       // Sugestão de Bio mais profissional e contextualizada
-       if (!shortDescription) {
-         const bio = `Especialista em ${preset.offer} para ${preset.audience}. Foco em gerar resultados através de ${preset.keywords.split(',')[0]} e autoridade no nicho de ${val}.`;
-         setShortDescription(bio);
-       }
-       
-       toast.info(`Presets para ${val} aplicados!`, {
-         description: "Ajustamos os campos base para acelerar seu setup."
-       });
-     }
-   };
+    const applyPreset = (type: "marketing" | "niche", nicheVal?: string, mode: "merge" | "replace" = "replace") => {
+      const targetNiche = nicheVal || nicheCategory;
+      const preset = PRESETS_BY_NICHE[targetNiche];
+      
+      if (!preset && type === "niche") {
+        setNicheCategory(targetNiche);
+        return;
+      }
+
+      const updateField = (current: string, next: string) => {
+        if (mode === "replace") return next;
+        return current || next;
+      };
+
+      const updateArrayField = (current: string, next: string) => {
+        if (mode === "replace") return next;
+        const currentArr = current.split(',').map(s => s.trim()).filter(Boolean);
+        const nextArr = next.split(',').map(s => s.trim()).filter(Boolean);
+        return [...new Set([...currentArr, ...nextArr])].join(", ");
+      };
+
+      if (type === "niche" && preset) {
+        setNicheCategory(targetNiche);
+        setVoice(updateField(voice, preset.voice));
+        setAudience(updateField(audience, preset.audience));
+        setCoreOffer(updateField(coreOffer, preset.offer));
+        setPrimaryCta(updateField(primaryCta, preset.cta));
+        setMonitoredKeywords(updateArrayField(monitoredKeywords, preset.keywords));
+        
+        if (!shortDescription || mode === "replace") {
+          const bio = `Especialista em ${preset.offer} para ${preset.audience}. Foco em gerar resultados através de ${preset.keywords.split(',')[0]} e autoridade no nicho de ${targetNiche}.`;
+          setShortDescription(bio);
+        }
+      } else if (type === "marketing") {
+        const marketingKws = "presença digital, site profissional, site lento, site desatualizado, identidade visual fraca, marca sem autoridade, tráfego pago, google ads, meta ads, funil de vendas, automação de marketing, crm, google meu negócio, perfil sem engajamento, baixa conversão, redes sociais desorganizadas, captação de leads, landing page, marketing local, posicionamento digital";
+        const marketingExcluded = "serasa, spc, score de crédito, nome limpo, recuperação de crédito, renegociação de dívida, sisbajud, malha fina, penhora, bloqueio judicial";
+        const marketingServices = ["Marketing Digital", "Presença Digital", "Site Profissional", "Google Meu Negócio", "Funil de Conversão"];
+        const marketingSources = ["google_news", "youtube", "reddit"];
+
+        setMonitoredKeywords(updateArrayField(monitoredKeywords, marketingKws));
+        setExcludedKeywords(updateArrayField(excludedKeywords, marketingExcluded));
+        
+        if (mode === "replace") {
+          setServiceTopics(marketingServices);
+          setPreferredSources(marketingSources);
+        } else {
+          setServiceTopics(prev => [...new Set([...prev, ...marketingServices])]);
+          setPreferredSources(prev => [...new Set([...prev, ...marketingSources])]);
+        }
+      }
+
+      toast.success(type === "niche" ? `Presets para ${targetNiche} aplicados!` : "Presets de Marketing aplicados!");
+      setShowPresetConfirm(false);
+    };
+
+    const handleNicheChange = (val: string) => {
+      const hasData = voice || audience || coreOffer || primaryCta || monitoredKeywords;
+      if (hasData && PRESETS_BY_NICHE[val]) {
+        setPresetType("niche");
+        setPendingPresetNiche(val);
+        setShowPresetConfirm(true);
+      } else {
+        setNicheCategory(val);
+        if (PRESETS_BY_NICHE[val]) applyPreset("niche", val, "replace");
+      }
+    };
 
    const normalizeUrl = (url: string) => {
      if (!url) return null;
