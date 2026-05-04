@@ -671,7 +671,7 @@ function GeneralSettingsSection() {
           return;
         }
 
-        const updatedData = {
+        const updatedData: any = {
           company_name: companyName || null,
           core_offer: coreOffer === "Outro" ? (coreOfferCustom || null) : (coreOffer || null),
           primary_cta: primaryCta === "Outro" ? (primaryCtaCustom || null) : (primaryCta || null),
