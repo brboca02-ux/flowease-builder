@@ -137,10 +137,18 @@ export class TrendCaptureEngine {
     const ranked: ValidatedRankedTrend[] = [];
     const auditPromises: Promise<void>[] = [];
 
-     unique.forEach((data) => {
-        const fingerprint = Buffer.from(data.trend.termo + data.trend.origem + (data.trend.url || "")).toString('base64');
-       
-       if (recentFingerprints.has(fingerprint)) {
+      // Use a more modern way to handle fingerprints for cross-environment stability
+      const generateFingerprint = (trend: RawTrend) => {
+        const payload = `${trend.termo}|${trend.origem}|${trend.url || ''}`;
+        if (typeof btoa !== 'undefined') return btoa(payload);
+        if (typeof Buffer !== 'undefined') return Buffer.from(payload).toString('base64');
+        return payload; // Fallback
+      };
+
+      unique.forEach((data) => {
+        const fingerprint = generateFingerprint(data.trend);
+
+        if (recentFingerprints.has(fingerprint)) {
          // Skip or log as duplicate across executions
          return;
        }
