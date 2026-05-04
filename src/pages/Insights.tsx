@@ -1,5 +1,5 @@
   import { useState, useEffect } from "react";
-  import { TrendingUp, Radio, Zap, ArrowRight, BarChart3, Globe, Users, Instagram, ExternalLink } from "lucide-react";
+   import { TrendingUp, Radio, Zap, ArrowRight, BarChart3, Globe, Users, Instagram, ExternalLink, RefreshCw } from "lucide-react";
   import { Card, CardContent } from "@/components/ui/card";
  import { Button } from "@/components/ui/button";
  import { Badge } from "@/components/ui/badge";
@@ -27,8 +27,8 @@
  
  export default function Insights() {
    const navigate = useNavigate();
-   const { data: rankedTrends, isLoading: loadingRanked } = useTrendingTermSignals();
-   const { data: viralNews, isLoading: loadingViral } = useViralNews();
+    const { data: rankedTrends, isLoading: loadingRanked, refresh: refreshTrends, isRefetching: refetchingTrends } = useTrendingTermSignals();
+    const { data: viralNews, isLoading: loadingViral, refresh: refreshViral, isRefetching: refetchingViral } = useViralNews();
    const { data: trendItems, isLoading: loadingTrends } = useTrendItems();
  
     const [filters, setFilters] = useState<InsightFilters>(() => {
@@ -93,6 +93,14 @@
  
     const filteredRanked = filterItems(rankedTrends, "trends");
     const filteredViral = filterItems(viralNews, "viral");
+ 
+    const handleGlobalRefresh = async () => {
+      toast.promise(Promise.all([refreshTrends(), refreshViral()]), {
+        loading: "Sincronizando tendências com seu perfil...",
+        success: "Insights atualizados com sucesso!",
+        error: "Falha ao atualizar insights."
+      });
+    };
     const filteredMarket = filterItems(trendItems, "market");
 
    return (
@@ -113,8 +121,20 @@
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
-                <Filter className="size-4" /> Filtros de Inteligência
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
+                  <Filter className="size-4" /> Filtros de Inteligência
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleGlobalRefresh} 
+                  disabled={refetchingTrends || refetchingViral}
+                  className="h-7 text-[10px] font-bold gap-2 bg-background border-primary/30"
+                >
+                  <RefreshCw className={cn("size-3", (refetchingTrends || refetchingViral) && "animate-spin")} />
+                  ATUALIZAR LISTA
+                </Button>
               </div>
               {(filters.origin !== "all" || filters.minScore > 0) && (
                 <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs gap-1">
@@ -184,7 +204,10 @@
                  <Card key={idx} className="group relative overflow-hidden p-4 transition-all hover:border-primary/50">
                    <div className="flex flex-col gap-2">
                      <div className="flex items-center justify-between">
-                       <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score}%</Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge className={cn("text-[9px] font-black uppercase", item.prioridade === "urgente" ? "bg-rose-500" : "bg-slate-500")}>{item.score}%</Badge>
+                          {item.matchLevel === "high" && <Badge variant="outline" className="text-[8px] border-amber-500/50 text-amber-600 bg-amber-50">MATCH ALTO</Badge>}
+                        </div>
                        <div className="flex gap-1">
                           {item.fontes.map((f: string) => (
                            f === "trends" ? <Globe key={f} className="size-3 text-blue-500" /> :
@@ -193,7 +216,20 @@
                          ))}
                        </div>
                      </div>
-                     <h3 className="text-sm font-bold leading-tight">{item.termo}</h3>
+                      <h3 className="text-sm font-bold leading-tight flex items-center gap-2">
+                        {item.termo}
+                        {item.isGeneric === false && <Zap className="size-3 text-amber-500 fill-amber-500" title="Personalizado para seu perfil" />}
+                      </h3>
+                      {item.matchedTerms?.length > 0 && (
+                        <p className="text-[10px] text-muted-foreground line-clamp-1 italic">
+                          Match: {item.matchedTerms.slice(0, 2).join(", ")}
+                        </p>
+                      )}
+                      {item.problem && (
+                        <p className="text-[11px] text-muted-foreground line-clamp-2 mt-1 bg-muted/30 p-1.5 rounded border border-muted">
+                          {item.problem}
+                        </p>
+                      )}
                      <Button size="sm" variant="ghost" className="mt-2 h-7 gap-1 px-2 text-[10px]" onClick={() => handleSendToDraft(item)}>
                        Gerar Rascunho <ArrowRight className="size-3" />
                      </Button>
