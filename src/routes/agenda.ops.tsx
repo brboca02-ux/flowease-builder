@@ -171,7 +171,7 @@ export const Route = createFileRoute("/agenda/ops")({
     }
   }, [search.tab]);
 
-  const handleTabChange = (value: string) => {
+  const handleTabChange = useCallback((value: string) => {
     const nextTab = value as any;
     setActiveTab(nextTab);
     void navigate({
@@ -179,7 +179,7 @@ export const Route = createFileRoute("/agenda/ops")({
       search: (prev: any) => ({ ...prev, tab: nextTab }),
       replace: true,
     });
-  };
+  }, [navigate]);
 
    return (
      <div className="flex flex-col h-full overflow-hidden bg-background">
@@ -197,6 +197,11 @@ export const Route = createFileRoute("/agenda/ops")({
         </div>
         
         <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mr-2 px-3 py-1 bg-muted/50 rounded-lg border text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <Clock className="size-3" />
+            Modo: {search.view === 'month' ? 'Mensal' : 'Semanal'}
+          </div>
+
           <div className={cn(
             "flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-500",
             data ? "bg-emerald-500/10 text-emerald-600 border-emerald-200" : "bg-amber-500/10 text-amber-600 border-amber-200"
@@ -209,7 +214,13 @@ export const Route = createFileRoute("/agenda/ops")({
               {data ? 'Sistema Online' : 'Conectando...'}
             </span>
           </div>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="h-8 gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => refetch()} 
+            disabled={isLoading}
+            className="h-8 gap-2"
+          >
             <RefreshCcw className="size-3" />
             <span className="text-xs">Recarregar</span>
           </Button>
