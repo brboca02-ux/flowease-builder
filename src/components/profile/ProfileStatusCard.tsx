@@ -41,8 +41,9 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
   const isComplete = isUserFullyValidated(profile);
   const { completeness, pendingFields: pending, isAdapted } = calculateCompleteness(profile);
 
-  const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
-  const readablePending = getReadablePendingFields(missingCritical.length > 0 ? missingCritical : pending).slice(0, 5);
+   const missingCritical = pending.filter(f => CRITICAL_FIELDS.includes(f));
+   const missingSecondary = pending.filter(f => !CRITICAL_FIELDS.includes(f));
+   const readablePending = getReadablePendingFields([...missingCritical, ...missingSecondary]).slice(0, 8);
 
   const handleRevalidate = async () => {
     try {
@@ -143,30 +144,49 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
           <Progress value={completeness} className={cn("h-1.5", isComplete ? "[&>div]:bg-emerald-500" : "[&>div]:bg-amber-500")} />
         </div>
 
-        {!isComplete && readablePending.length > 0 && (
-          <div className="space-y-3 p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 animate-in fade-in slide-in-from-top-2 duration-500">
-            <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1.5">
-              <Search className="size-3" />
-              Diagnóstico: Pendências Críticas
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {readablePending.map((field) => (
-                <Badge 
-                  key={field.id} 
-                  variant="outline" 
-                  className={cn(
-                    "text-[10px] py-1 cursor-pointer transition-all hover:scale-105 active:scale-95 group",
-                    CRITICAL_FIELDS.includes(field.id) ? "border-amber-500/30 text-amber-800 bg-amber-500/10 font-bold" : "text-muted-foreground"
-                  )}
-                  onClick={() => handleScrollToField(field.id)}
-                >
-                  {field.label}
-                  <ChevronRight className="size-2.5 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
+         {!isComplete && (
+           <div className="space-y-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/10 animate-in fade-in slide-in-from-top-2 duration-500">
+             <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1.5">
+               <Search className="size-3" />
+               {missingCritical.length > 0 ? "Diagnóstico: Campos Obrigatórios" : "Diagnóstico: Otimização Pendente"}
+             </p>
+             
+             {readablePending.length > 0 ? (
+               <div className="flex flex-wrap gap-1.5">
+                 {readablePending.map((field) => (
+                   <Badge 
+                     key={field.id} 
+                     variant="outline" 
+                     className={cn(
+                       "text-[10px] py-1.5 px-3 cursor-pointer transition-all hover:scale-105 active:scale-95 group flex items-center gap-1.5",
+                       CRITICAL_FIELDS.includes(field.id) 
+                         ? "border-amber-500/40 text-amber-800 bg-amber-500/10 font-bold shadow-sm" 
+                         : "text-muted-foreground border-muted-foreground/20"
+                     )}
+                     onClick={() => handleScrollToField(field.id)}
+                   >
+                     {CRITICAL_FIELDS.includes(field.id) && <AlertCircle className="size-2.5 text-amber-600" />}
+                     {field.label}
+                     <ChevronRight className="size-2.5 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                   </Badge>
+                 ))}
+                 {pending.length > 8 && (
+                   <span className="text-[9px] text-muted-foreground self-center ml-1">
+                     + {pending.length - 8} outros
+                   </span>
+                 )}
+               </div>
+             ) : (
+               <p className="text-[11px] text-amber-600 italic">Analizando pendências estruturais...</p>
+             )}
+             
+             {missingCritical.length > 0 && (
+               <p className="text-[9px] text-amber-600/80 font-medium leading-tight">
+                 * Campos em destaque são obrigatórios para liberar o acesso completo.
+               </p>
+             )}
+           </div>
+         )}
 
         <div className={cn(
           "p-3 rounded-xl border flex items-start gap-2.5",
