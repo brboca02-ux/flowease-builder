@@ -1707,6 +1707,45 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_audit_logs: {
+        Row: {
+          action: string
+          changed_by: string | null
+          created_at: string | null
+          error_message: string | null
+          fields_changed: string[] | null
+          final_completeness: number | null
+          id: string
+          payload_received: Json | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          changed_by?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          fields_changed?: string[] | null
+          final_completeness?: number | null
+          id?: string
+          payload_received?: Json | null
+          status: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          fields_changed?: string[] | null
+          final_completeness?: number | null
+          id?: string
+          payload_received?: Json | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           auto_pilot_enabled: boolean
