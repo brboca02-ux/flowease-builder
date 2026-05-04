@@ -6,50 +6,28 @@ export interface SemanticTheme {
    priority: number;
  }
  
-export const SEMANTIC_DICTIONARY: SemanticTheme[] = [
-  {
-    id: "debt_recovery",
-    niche: "recuperacao de credito",
-    description: "Termos ligados a dívidas, juros e score",
-    keywords: ["divida", "banco", "juros", "negativacao", "score", "spc", "serasa", "renegociacao", "limpa nome", "superendividamento"],
-    priority: 1
-  },
-  {
-    id: "judicial_defense",
-    niche: "direito bancario",
-    description: "Termos ligados a defesas judiciais e bloqueios",
-    keywords: ["penhora", "bloqueio judicial", "sisbajud", "bacenjud", "abusivo", "revisional"],
-    priority: 1
-  },
-  {
-    id: "tax_protection",
-    niche: "tributario",
-    description: "Termos ligados a impostos e receita federal",
-    keywords: ["imposto", "receita federal", "malha fina", "tributacao", "isencao", "irpf"],
-    priority: 1
-  },
-  {
-    id: "asset_protection",
-    niche: "holding",
-    description: "Termos ligados a holding e sucessão",
-    keywords: ["holding", "heranca", "sucessao", "patrimonio", "inventario", "blindagem"],
-    priority: 1
-  },
-  {
-    id: "lawyer_marketing",
-    niche: "advocacia",
-    description: "Marketing e gestão para advogados",
-    keywords: ["marketing juridico", "gestao de escritorio", "oab", "honorarios", "prospeccao de clientes"],
-    priority: 2
-  },
-  {
-    id: "digital_marketing",
-    niche: "marketing digital",
-    description: "Termos gerais de marketing e vendas",
-    keywords: ["vendas", "trafego pago", "anuncios", "conversao", "copywriting", "social media", "conteudo", "lancamento"],
-    priority: 2
-  }
-];
+ import type { GenerationContext } from "@/lib/generation-context";
+ 
+ /**
+  * O dicionário semântico foi movido para uma estrutura dinâmica baseada no perfil.
+  * Mantemos apenas exemplos de referência para categorização neutra.
+  */
+ export const SEMANTIC_DICTIONARY: SemanticTheme[] = [
+   {
+     id: "general_marketing",
+     niche: "marketing",
+     description: "Termos gerais de marketing e vendas",
+     keywords: ["vendas", "anuncios", "conversao", "conteudo", "estrategia"],
+     priority: 3
+   },
+   {
+     id: "general_business",
+     niche: "negocios",
+     description: "Termos de gestão e mercado",
+     keywords: ["gestao", "mercado", "inovacao", "tendencia", "crescimento"],
+     priority: 3
+   }
+ ];
  
  export interface CoverageReport {
    score: number; // 0-100
@@ -59,46 +37,49 @@ export const SEMANTIC_DICTIONARY: SemanticTheme[] = [
  }
  
  export class SemanticGovernance {
-   public static calculateCoverage(niche?: string, offer?: string): CoverageReport {
-     if (!niche && !offer) return { score: 0, matchedThemes: [], status: "missing" };
+   /**
+    * Calcula a cobertura semântica baseada no GenerationContext.
+    * Substitui o dicionário estático por validação de keywords do perfil.
+    */
+   public static calculateCoverage(ctx: GenerationContext): CoverageReport {
+     if (!ctx.is_adapted) return { score: 0, matchedThemes: [], status: "missing" };
  
-     const targetNiche = (niche || "").toLowerCase();
-     const targetOffer = (offer || "").toLowerCase();
-     
-      const matched = SEMANTIC_DICTIONARY.filter(theme => {
-        const nicheMatch = targetNiche.includes(theme.niche) || theme.niche.includes(targetNiche);
-        const offerMatch = theme.keywords.some(kw => targetOffer.includes(kw));
-        return nicheMatch || offerMatch;
-      });
+     let score = 0;
+     const hasKeywords = ctx.keywords && ctx.keywords.length > 0;
+     const hasNiche = ctx.niche && ctx.niche !== "seu mercado";
+     const hasOffer = ctx.core_offer && ctx.core_offer !== "sua oferta principal";
  
-     let score = matched.length * 30;
-     
-     // Bonus for direct niche match
-     if (matched.some(t => targetNiche.includes(t.niche) || t.niche.includes(targetNiche))) {
-       score += 40;
-     }
+     if (hasNiche) score += 40;
+     if (hasOffer) score += 30;
+     if (hasKeywords) score += 30;
  
      const finalScore = Math.min(100, score);
      
      return {
        score: finalScore,
-       matchedThemes: matched.map(m => m.id),
+       matchedThemes: hasKeywords ? ["user_keywords"] : [],
        status: finalScore >= 70 ? "strong" : finalScore > 0 ? "weak" : "missing",
-       missingContext: finalScore < 70 ? `Faltam termos específicos para o nicho "${niche}" no dicionário.` : undefined
+       missingContext: finalScore < 70 ? "Complete seu perfil para aumentar a precisão da captura de tendências." : undefined
      };
    }
  
-   public static getExplainability(text: string): string[] {
+   /**
+    * Explica a relação do texto com o contexto do usuário.
+    */
+   public static getExplainability(text: string, ctx: GenerationContext): string[] {
      const lowerText = text.toLowerCase();
      const foundKeywords: string[] = [];
      
-     SEMANTIC_DICTIONARY.forEach(theme => {
-       theme.keywords.forEach(kw => {
-         if (lowerText.includes(kw)) {
-           foundKeywords.push(kw);
-         }
-       });
+     // 1. Check user keywords
+     ctx.keywords.forEach(kw => {
+       if (lowerText.includes(kw.toLowerCase())) {
+         foundKeywords.push(kw);
+       }
      });
+ 
+     // 2. Check niche/offer as fallback keywords
+     if (ctx.niche && lowerText.includes(ctx.niche.toLowerCase())) foundKeywords.push(ctx.niche);
+     if (ctx.core_offer && lowerText.includes(ctx.core_offer.toLowerCase())) foundKeywords.push(ctx.core_offer);
      
      return Array.from(new Set(foundKeywords));
    }
