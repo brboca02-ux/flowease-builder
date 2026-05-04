@@ -2189,8 +2189,8 @@ export type Database = {
           summary: string
           title: string
           updated_at: string
-          url_hash: string
-          user_id: string
+          url_hash: string | null
+          user_id: string | null
         }
         Insert: {
           analysis_payload?: Json
@@ -2219,8 +2219,8 @@ export type Database = {
           summary?: string
           title: string
           updated_at?: string
-          url_hash: string
-          user_id: string
+          url_hash?: string | null
+          user_id?: string | null
         }
         Update: {
           analysis_payload?: Json
@@ -2249,8 +2249,8 @@ export type Database = {
           summary?: string
           title?: string
           updated_at?: string
-          url_hash?: string
-          user_id?: string
+          url_hash?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
