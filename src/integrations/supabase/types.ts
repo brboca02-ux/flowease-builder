@@ -2179,6 +2179,8 @@ export type Database = {
           hook_idea: string
           id: string
           keywords: string[]
+          niche_category: string | null
+          niche_custom: string | null
           original_content: string | null
           raw_text: string | null
           source_name: string
@@ -2207,6 +2209,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          niche_category?: string | null
+          niche_custom?: string | null
           original_content?: string | null
           raw_text?: string | null
           source_name?: string
@@ -2235,6 +2239,8 @@ export type Database = {
           hook_idea?: string
           id?: string
           keywords?: string[]
+          niche_category?: string | null
+          niche_custom?: string | null
           original_content?: string | null
           raw_text?: string | null
           source_name?: string
