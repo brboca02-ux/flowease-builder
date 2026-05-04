@@ -1,12 +1,13 @@
-import type { Post, PostType } from "@/lib/agenda-api";
-import { useGeneratePostImage } from "@/lib/agenda-api";
-import { scoreCaption } from "@/lib/quality-score";
-import {
-  buildImagePrompt,
-  buildHeygenScript,
-  buildReelsScript,
-  buildCarouselScript,
-} from "@/lib/dsv-prompts";
+ import type { Post, PostType } from "@/lib/agenda-api";
+ import { useGeneratePostImage, useGenerationContext } from "@/lib/agenda-api";
+ import { scoreCaption } from "@/lib/quality-score";
+ import { 
+   buildImagePrompt, 
+   buildHeygenScript, 
+   buildReelsScript, 
+   buildCarouselScript 
+ } from "@/lib/prompt-engine";
+ import type { GenerationContext } from "@/lib/generation-context";
 import {
   Lightbulb,
   AlertTriangle,
@@ -26,16 +27,13 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useState } from "react";
 
-interface Suggestion {
-  icon: "warn" | "tip" | "media";
-  text: string;
-}
-
-const URGENCY_REGEX = /agora|hoje|últim|vagas|limitad|48h|urgente|antes que/i;
-const NEUTRAL_WORDS = /(solução|atendimento|serviço|profissional|qualidade)/gi;
-
-function buildSuggestions(post: Post): Suggestion[] {
-  const out: Suggestion[] = [];
+ interface Suggestion {
+   icon: "warn" | "tip" | "media";
+   text: string;
+ }
+ 
+ function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
+   const out: Suggestion[] = [];
   const score = scoreCaption(post.caption, post.hashtags);
   for (const tip of score.tips.slice(0, 3)) {
     out.push({ icon: "tip", text: tip });
@@ -58,58 +56,52 @@ function buildSuggestions(post: Post): Suggestion[] {
       });
     }
   }
-  // Heurística DSV: falta urgência
-  if (!URGENCY_REGEX.test(post.caption)) {
-    out.push({
-      icon: "tip",
-      text: "Faltou gatilho de urgência. Tente 'Vagas limitadas para abril' ou 'Antes que o bloqueio aconteça'.",
-    });
-  }
-  // Heurística DSV: tom institucional demais
-  const neutralCount = (post.caption.match(NEUTRAL_WORDS) ?? []).length;
-  if (neutralCount >= 3) {
-    out.push({
-      icon: "warn",
-      text: "Tom muito institucional. Use 'Aumentar a dor' para reescrever com impacto psicológico.",
-    });
-  }
+   // Heurística de CTA baseada no contexto
+   if (ctx.is_adapted && !post.caption.toLowerCase().includes(ctx.primary_cta.toLowerCase())) {
+     out.push({
+       icon: "tip",
+       text: `Considere incluir seu CTA padrão: "${ctx.primary_cta}"`,
+     });
+   }
+ 
   return out;
 }
 
 type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
 
-export function SuggestionsCard({ post }: { post: Post }) {
-  const suggestions = buildSuggestions(post);
-  const generateImage = useGeneratePostImage();
+ export function SuggestionsCard({ post }: { post: Post }) {
+   const ctx = useGenerationContext();
+   const suggestions = buildSuggestions(post, ctx);
+   const generateImage = useGeneratePostImage();
   const [copied, setCopied] = useState<CopyKind | null>(null);
 
   const formatType = (post.post_type ?? "feed") as PostType;
   const isCarousel = formatType === "carousel";
   const isReels = formatType === "reels";
 
-  async function copyPrompt(kind: CopyKind) {
+   async function copyPrompt(kind: CopyKind, ctx: GenerationContext) {
     let text = "";
     let label = "";
     switch (kind) {
       case "image":
-        text = buildImagePrompt(post);
+         text = buildImagePrompt(post, ctx);
         label = "Prompt de imagem copiado — cole no Nano Banana / Midjourney";
         break;
       case "image_fear":
-        text = buildImagePrompt(post, "fear_curve");
+         text = buildImagePrompt(post, ctx, "fear_curve");
         label = "Prompt da Curva do Medo copiado — cole no Nano Banana / Midjourney";
         break;
       case "heygen":
-        text = buildHeygenScript(post);
+         text = buildHeygenScript(post, ctx);
         label = "Roteiro HeyGen copiado — cole no avatar e ajuste a voz";
         break;
       case "reels":
-        text = buildReelsScript(post);
+         text = buildReelsScript(post, ctx);
         label = "Script de Reels copiado (Hook/Body/CTA — 15-30s)";
         break;
       case "carousel":
-        text = buildCarouselScript(post);
-        label = "Roteiro do Carrossel copiado (7 slides DSV)";
+         text = buildCarouselScript(post, ctx);
+         label = "Roteiro do Carrossel copiado (7 slides)";
         break;
     }
     try {
@@ -122,11 +114,11 @@ export function SuggestionsCard({ post }: { post: Post }) {
     }
   }
 
-  async function generateNow() {
-    try {
-      await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post) });
-      toast.success("Imagem gerada — confira o preview!");
-    } catch (e) {
+   async function generateNow() {
+     try {
+       await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post, ctx) });
+       toast.success("Imagem gerada — confira o preview!");
+      } catch (e) {
       toast.error((e as Error).message);
     }
   }
@@ -162,17 +154,23 @@ export function SuggestionsCard({ post }: { post: Post }) {
         </div>
       )}
 
-      {/* === Gerador de Ativos de Elite DSV === */}
-      <div className="rounded-xl border border-[#C9A227]/40 bg-gradient-to-br from-[#0A1F44] via-[#0F2855] to-[#0A1F44] p-4 shadow-[0_4px_24px_-8px_rgba(201,162,39,0.35)]">
-        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-[#C9A227]">
-          <Wand2 className="size-4" />
-          Gerar ativo de elite (DSV)
-        </div>
-        <p className="mb-3 text-[11px] leading-relaxed text-white/70">
-          Prompts pré-formatados na paleta{" "}
-          <span className="font-semibold text-[#C9A227]">Azul Marinho + Dourado</span>, adaptados ao formato{" "}
-          <span className="font-semibold capitalize text-[#C9A227]">{formatType}</span>.
-        </p>
+       {/* === Gerador de Ativos Inteligente === */}
+       <div 
+         className="rounded-xl border p-4 shadow-lg transition-all"
+         style={{ 
+           borderColor: `${ctx.brand_palette.accent}40`,
+           background: `linear-gradient(135deg, ${ctx.brand_palette.primary}, ${ctx.brand_palette.secondary})`,
+           boxShadow: `0 4px 24px -8px ${ctx.brand_palette.accent}40`
+         }}
+       >
+         <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: ctx.brand_palette.accent }}>
+           <Wand2 className="size-4" />
+           Assistente de Ativos Criativos
+         </div>
+         <p className="mb-3 text-[11px] leading-relaxed text-white/80">
+           Prompts otimizados para seu nicho (<span className="font-semibold">{ctx.niche}</span>), 
+           usando sua identidade visual e adaptados ao formato <span className="font-semibold capitalize">{formatType}</span>.
+         </p>
 
         {/* Bloco condicional por formato */}
          {isCarousel && (
@@ -180,8 +178,9 @@ export function SuggestionsCard({ post }: { post: Post }) {
              <Button
                type="button"
                size="sm"
-               onClick={() => copyPrompt("carousel")}
-               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+                onClick={() => copyPrompt("carousel", ctx)}
+                className="mb-2 w-full brightness-110 contrast-125"
+                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
              >
                <LayoutGrid className="mr-1.5 size-3.5" />
                {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
@@ -193,8 +192,9 @@ export function SuggestionsCard({ post }: { post: Post }) {
              <Button
                type="button"
                size="sm"
-               onClick={() => copyPrompt("reels")}
-               className="mb-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+                onClick={() => copyPrompt("reels", ctx)}
+                className="mb-2 w-full brightness-110 contrast-125"
+                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
              >
                <Video className="mr-1.5 size-3.5" />
                {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
@@ -208,8 +208,8 @@ export function SuggestionsCard({ post }: { post: Post }) {
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("image")}
-               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("image", ctx)}
+                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Copy className="mr-1.5 size-3.5" />
                {copied === "image" ? "Copiado!" : "Prompt de imagem"}
@@ -220,8 +220,8 @@ export function SuggestionsCard({ post }: { post: Post }) {
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("image_fear")}
-               className="w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("image_fear", ctx)}
+                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Flame className="mr-1.5 size-3.5" />
                {copied === "image_fear" ? "Copiado!" : "Imagem da tensão"}
@@ -235,8 +235,8 @@ export function SuggestionsCard({ post }: { post: Post }) {
                type="button"
                size="sm"
                variant="outline"
-               onClick={() => copyPrompt("heygen")}
-               className="mt-2 w-full border-[#C9A227]/40 bg-white/5 text-white hover:bg-[#C9A227]/15 hover:text-[#C9A227]"
+                onClick={() => copyPrompt("heygen", ctx)}
+                className="mt-2 w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
              >
                <Zap className="mr-1.5 size-3.5" />
                {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
@@ -250,7 +250,8 @@ export function SuggestionsCard({ post }: { post: Post }) {
              size="sm"
              onClick={generateNow}
              disabled={generateImage.isPending}
-             className="mt-2 w-full bg-[#C9A227] text-[#0A1F44] hover:bg-[#d4b658]"
+              className="mt-2 w-full brightness-110 contrast-125"
+              style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
            >
              {generateImage.isPending ? (
                <Loader2 className="mr-1.5 size-3.5 animate-spin" />

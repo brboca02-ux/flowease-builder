@@ -436,7 +436,7 @@ function ApprovalCard({
               <Badge style={{ background: meta.color, color: "white" }}>
                 {meta.emoji} {meta.label}
               </Badge>
-              <Badge variant="outline" className="border-[#C9A227]/40 text-[#0A1F44] dark:text-[#C9A227]">
+               <Badge variant="outline" className="border-border text-foreground">
                 {FORMAT_META[formatType].emoji} {FORMAT_META[formatType].label}
               </Badge>
               <span className="text-xs text-muted-foreground">📅 {scheduledLabel}</span>
