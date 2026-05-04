@@ -2165,6 +2165,33 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_source_quotas: {
+        Row: {
+          cooldown_until: string | null
+          limit_count: number
+          remaining_count: number
+          reset_at: string
+          source: string
+          updated_at: string | null
+        }
+        Insert: {
+          cooldown_until?: string | null
+          limit_count: number
+          remaining_count: number
+          reset_at: string
+          source: string
+          updated_at?: string | null
+        }
+        Update: {
+          cooldown_until?: string | null
+          limit_count?: number
+          remaining_count?: number
+          reset_at?: string
+          source?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_content_profile: {
         Row: {
           adapted_at: string | null
