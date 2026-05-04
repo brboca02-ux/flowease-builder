@@ -571,13 +571,16 @@ function GeneralSettingsSection() {
            }
          }
  
-       if (changed) {
-         toast.success("Perfil salvo. Algumas informações precisam de nova confirmação.", {
-           description: "Detectamos mudanças em campos críticos."
-         });
-       } else {
-         toast.success("Perfil de conteúdo salvo");
-       }
+        if (isAdapted && completeness >= 95) {
+          toast.success("Perfil salvo e validado com sucesso!", {
+            description: "Todos os módulos da plataforma foram liberados."
+          });
+        } else {
+          const missing = pendingFields.map(f => FIELD_LABELS[f] || f).join(", ");
+          toast.warning("Perfil salvo, mas ainda incompleto", {
+            description: `Faltam: ${missing}`
+          });
+        }
        setRefreshKey(prev => prev + 1);
      } catch (e) {
        toast.error((e as Error).message);
