@@ -98,29 +98,37 @@ export class TrendAutomationService {
   private static async persistRankedTrends(ranked: any[], profile?: ContentProfile) {
     if (!ranked || ranked.length === 0) return;
     
-    const itemsToInsert = ranked.map(r => ({
-      user_id: profile?.user_id || null,
-      title: r.termo,
-      summary: r.problem || r.contexto || "",
-      dopamine_score: Math.min(100, Math.round(r.score || 50)),
-      source_name: r.fontes?.[0] || "IA Intelligence",
-      source_url: r.url || "",
-      niche_category: profile?.niche_category || "geral",
-      niche_custom: profile?.niche_custom || "",
-      suggested_format: "reels" as any, // Default format
-      keywords: r.matchedTerms || [],
-      analysis_payload: {
-        problem: r.problem,
-        impact: r.impact,
-        solution: r.solution,
-        reason: r.reason,
-        action: r.action,
-        urgency: r.urgency
-      },
-      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days expiry
-    }));
+    const itemsToInsert = ranked.map(r => {
+      const url = r.url || "";
+      // Simple hash for url_hash requirement if it still exists in type
+      const url_hash = url ? btoa(url).slice(0, 50) : btoa(r.termo).slice(0, 50);
+      
+      return {
+        user_id: profile?.user_id || null,
+        title: r.termo,
+        summary: r.problem || r.contexto || "",
+        dopamine_score: Math.min(100, Math.round(r.score || 50)),
+        source_name: r.fontes?.[0] || "IA Intelligence",
+        source_url: url,
+        url_hash,
+        niche_category: profile?.niche_category || "geral",
+        niche_custom: profile?.niche_custom || "",
+        suggested_format: "reels", // Default format
+        keywords: r.matchedTerms || [],
+        analysis_payload: {
+          problem: r.problem,
+          impact: r.impact,
+          solution: r.solution,
+          reason: r.reason,
+          action: r.action,
+          urgency: r.urgency
+        },
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+      };
+    });
 
-    const { error } = await supabase.from('trend_items').insert(itemsToInsert);
+    // Cast to any to bypass stale type definitions after migration
+    const { error } = await supabase.from('trend_items').insert(itemsToInsert as any[]);
     if (error) console.error("[TrendAutomation] Error persisting trends:", error);
   }
 
