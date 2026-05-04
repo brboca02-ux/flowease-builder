@@ -31,9 +31,21 @@ export interface BrandPalette {
    /** Paleta da marca (fallback: paleta neutra). */
    brand_palette: BrandPalette;
    /** Palavras-chave do nicho. */
-   keywords: string[];
-   /** Bordões / frases-marca. */
-   signature_phrases: string[];
+  keywords: string[];
+  /** Palavras-chave monitoradas (Trends). */
+  monitored_keywords: string[];
+  /** Palavras-chave excluídas (Trends). */
+  excluded_keywords: string[];
+  /** Fontes preferidas. */
+  preferred_sources: string[];
+  /** Fontes customizadas (URLs/RSS). */
+  custom_sources: string[];
+  /** Foco de mercado (local, nacional, etc). */
+  market_focus: string;
+  /** Termos de concorrentes. */
+  competitor_terms: string[];
+  /** Bordões / frases-marca. */
+  signature_phrases: string[];
    /** Tópicos proibidos ou sensíveis. */
    forbidden_topics: string[];
    /** CTA primário sugerido. */
