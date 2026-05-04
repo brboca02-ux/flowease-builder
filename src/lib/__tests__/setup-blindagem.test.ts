@@ -11,7 +11,7 @@
      communication_tone: "Profissional",
      primary_cta: "Fale Conosco",
      short_description: "Bio de teste para o negócio.",
-     monitored_keywords: "vendas, marketing, leads",
+     monitored_keywords: ["vendas", "marketing", "leads"],
      services_list: ["SEO", "Ads"],
      confirmed_fields: ["company_name", "niche", "core_offer", "primary_cta", "communication_tone", "services_list", "monitored_keywords"]
    };
