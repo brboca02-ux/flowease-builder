@@ -1314,34 +1314,47 @@ function GeneralSettingsSection() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="competitors" className="text-xs font-bold">Monitoramento de Concorrentes (Opcional)</Label>
+            <div className="space-y-1.5 p-3 rounded-lg border border-border/50">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="competitors" className="text-xs font-bold">Monitoramento de Concorrentes</Label>
+                <Badge variant="outline" className="h-4 text-[9px] uppercase tracking-tighter text-muted-foreground">Opcional</Badge>
+              </div>
               <Input 
                 id="competitors" 
                 value={competitorTerms} 
                 onChange={(e) => setCompetitorTerms(e.target.value)} 
                 placeholder="nome da agência x, ferramenta y..."
+                className="h-8 text-xs"
               />
             </div>
 
              <div className="pt-2">
-                <Button 
-                 variant="secondary" 
-                 size="sm" 
-                 className="w-full gap-2 text-xs font-bold uppercase"
-                 onClick={() => {
-                   const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
-                   if (hasKeywords) {
-                     setPresetType("marketing");
-                     setShowPresetConfirm(true);
-                   } else {
-                     applyPreset("marketing", undefined, "replace");
-                   }
-                 }}
-                >
-                  <Sparkles className="size-3" />
-                  Aplicar Presets de Marketing & Presença Digital
-                </Button>
+                <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-primary" />
+                    <h4 className="text-xs font-bold text-primary uppercase">Assistente de Preenchimento</h4>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Precisa de ajuda? Podemos preencher automaticamente os campos de monitoramento com as melhores práticas para o seu nicho.
+                  </p>
+                  <Button 
+                   variant="default" 
+                   size="sm" 
+                   className="w-full gap-2 text-xs font-bold uppercase shadow-sm"
+                   onClick={() => {
+                     const hasKeywords = monitoredKeywords || excludedKeywords || serviceTopics.length > 0;
+                     if (hasKeywords) {
+                       setPresetType("marketing");
+                       setShowPresetConfirm(true);
+                     } else {
+                       applyPreset("marketing", undefined, "replace");
+                     }
+                   }}
+                  >
+                    <Sparkles className="size-3" />
+                    Aplicar Sugestões para {nicheCategory === "Marketing" || nicheCategory === "Presença Digital" ? nicheCategory : "meu Nicho"}
+                  </Button>
+                </div>
              </div>
           </div>
           
