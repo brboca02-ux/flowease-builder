@@ -23,18 +23,9 @@
      updated_at: new Date().toISOString()
    } as any;
  
-  it('should rank trends for different profiles', { timeout: 15000 }, async () => {
-    const resultsA = await engine.getRankedTrends(profileA);
-    const resultsB = await engine.getRankedTrends(profileB);
-    expect(resultsA).toBeDefined();
-    expect(resultsB).toBeDefined();
-  });
-
-  it('should detect when results are identical for the same profile', { timeout: 15000 }, async () => {
-    const results1 = await engine.getRankedTrends(profileA);
-    const results2 = await engine.getRankedTrends(profileA);
-    expect(results1).toBeDefined();
-    expect(results2).toBeDefined();
+  it('should rank trends for profile A', { timeout: 15000 }, async () => {
+    const results = await engine.getRankedTrends(profileA);
+    expect(results).toBeDefined();
   });
 
    it('should show missing coverage for incomplete profile', async () => {

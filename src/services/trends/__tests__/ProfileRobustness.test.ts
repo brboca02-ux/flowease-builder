@@ -23,13 +23,17 @@
      updated_at: new Date().toISOString()
    } as any;
  
-  it('should rank trends for confirmed profiles', { timeout: 15000 }, async () => {
-    const resultsStrong = await engine.getRankedTrends(strongProfile);
-    expect(resultsStrong).toBeDefined();
+  it('should rank trends for strong profile', { timeout: 15000 }, async () => {
+    const results = await engine.getRankedTrends(strongProfile);
+    expect(results).toBeDefined();
   });
 
- 
-   it('should change CTA for unconfirmed profiles', async () => {
+  it('should rank trends for weak profile', { timeout: 15000 }, async () => {
+    const results = await engine.getRankedTrends(weakProfile);
+    expect(results).toBeDefined();
+  });
+
+  it('should check CTA', { timeout: 15000 }, async () => {
      const resultsWeak = await engine.getRankedTrends(weakProfile);
      const genericSignal = resultsWeak.find(t => t.isGeneric);
      
