@@ -18,8 +18,9 @@ import {
   ShieldAlert,
   TrendingUp
 } from "lucide-react";
-  const [metrics, setMetrics] = useState<any[]>([]);
-  const [alerts, setAlerts] = useState<any[]>([]);
+   const [metrics, setMetrics] = useState<any[]>([]);
+   const [alerts, setAlerts] = useState<any[]>([]);
+   const [isGlobalActive, setIsGlobalActive] = useState<boolean>(false);
 import { TrendDiagnosticTool } from "@/services/trends/TrendDiagnosticTool";
 import { TrendAutomationService } from "@/services/trends/TrendAutomationService";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,19 +55,35 @@ export function TrendAutomationStatus() {
   const { data: profile } = useContentProfile();
 
    const fetchData = async () => {
-     const [runRes, historyRes, quotaRes, metricsRes, alertsRes] = await Promise.all([
+     const [runRes, historyRes, quotaRes, metricsRes, alertsRes, settingsRes] = await Promise.all([
        TrendAutomationService.getLastRun(),
        TrendAutomationService.getRecentRuns(5),
        TrendAutomationService.getQuotasWithStatus(),
        supabase.from('trend_quality_metrics').select('*').order('created_at', { ascending: false }).limit(5),
-       supabase.from('trend_automation_alerts').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(3)
+       supabase.from('trend_automation_alerts').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(3),
+       supabase.from('trend_automation_settings').select('*').eq('key', 'global_capture_active').maybeSingle()
      ]);
      setLastRun(runRes.data);
      setHistory(historyRes.data || []);
      setQuotas(quotaRes);
      setMetrics(metricsRes.data || []);
      setAlerts(alertsRes.data || []);
+     setIsGlobalActive(settingsRes.data?.value === 'true' || settingsRes.data?.value === true);
    };
+   const handleToggleGlobal = async () => {
+     const newState = !isGlobalActive;
+     setIsGlobalActive(newState);
+     await TrendAutomationService.toggleAutomation(newState);
+     toast.success(newState ? "Automação global ativada." : "Automação global pausada.");
+     fetchData();
+   };
+ 
+   const handleToggleSource = async (source: string, currentState: boolean) => {
+     await TrendAutomationService.toggleSource(source, !currentState);
+     toast.success(`${source} ${!currentState ? 'ativada' : 'desativada'}.`);
+     fetchData();
+   };
+ 
 
   useEffect(() => {
     fetchData();
@@ -117,10 +134,14 @@ export function TrendAutomationStatus() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold uppercase tracking-wider">Monitoramento Automático</h3>
-                <Badge variant="outline" className={cn("text-[10px] font-bold", statusColor(lastRun?.status))}>
-                  {lastRun?.status === 'running' ? 'EXECUTANDO' : 'ATIVO'}
-                </Badge>
+                 <h3 className="text-sm font-bold uppercase tracking-wider">Monitoramento Automático</h3>
+                 <Badge 
+                   variant="outline" 
+                   className={cn("text-[10px] font-bold cursor-pointer transition-all hover:opacity-80", isGlobalActive ? statusColor(lastRun?.status) : "bg-slate-500/10 text-slate-500 border-slate-500/20")}
+                   onClick={handleToggleGlobal}
+                 >
+                   {lastRun?.status === 'running' ? 'EXECUTANDO' : isGlobalActive ? 'ATIVO' : 'PAUSADO'}
+                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                 <Calendar className="size-3" /> Próxima captura prevista: <span className="font-medium text-foreground">{nextCapture}</span>
@@ -313,13 +334,21 @@ export function TrendAutomationStatus() {
                   return (
                     <div key={source} className="space-y-1">
                       <div className="flex items-center justify-between text-[10px]">
-                        <span className="font-bold uppercase opacity-80">{source.replace('_', ' ')}</span>
-                        <span className={cn(
-                          "font-mono",
-                          inCooldown ? "text-rose-500" : isAtRisk ? "text-amber-500" : "text-emerald-500"
-                        )}>
-                          {inCooldown ? "COOLDOWN" : `${q.remaining}/${q.limit}`}
-                        </span>
+                         <div className="flex items-center gap-2">
+                           <input 
+                             type="checkbox" 
+                             checked={q.is_active !== false} 
+                             onChange={() => handleToggleSource(source, q.is_active !== false)}
+                             className="size-3 accent-primary cursor-pointer"
+                           />
+                           <span className="font-bold uppercase opacity-80">{source.replace('_', ' ')}</span>
+                         </div>
+                         <span className={cn(
+                           "font-mono",
+                           inCooldown ? "text-rose-500" : isAtRisk ? "text-amber-500" : "text-emerald-500"
+                         )}>
+                           {inCooldown ? "COOLDOWN" : `${q.remaining}/${q.limit}`}
+                         </span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                         <div 
