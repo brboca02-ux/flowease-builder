@@ -600,26 +600,23 @@ function GeneralSettingsSection() {
           confirmed_fields: nextConfirmedFields
         };
 
-        const { completeness, pendingFields, isAdapted } = calculateCompleteness(fullProfileState as any);
- 
         const wasAdapted = contentProfile?.is_adapted ?? false;
 
-        await updateContent.mutateAsync({
+        // The mutation now uses the RPC backend which returns the final validated state
+        const finalProfile = await updateContent.mutateAsync({
           ...updatedData,
           fields_metadata: nextMetadata,
           confirmed_fields: nextConfirmedFields,
-          profile_completeness: completeness,
-          pending_fields: pendingFields,
-          is_adapted: isAdapted,
-          profile_status: isAdapted ? 'active' : 'pending_review',
         });
-         // Sync with Auth Context immediately using the full updated profile data
-          refreshIsAdapted(isAdapted, {
-            ...fullProfileState,
-            profile_completeness: completeness,
-            pending_fields: pendingFields,
-            is_adapted: isAdapted
-          });
+
+        const { 
+          is_adapted: isAdapted, 
+          profile_completeness: completeness, 
+          pending_fields: pendingFields 
+        } = finalProfile;
+
+        // Sync with Auth Context immediately using the source-of-truth from backend
+        refreshIsAdapted(isAdapted, finalProfile);
  
          // If transition from false -> true, handle redirection or success dialog
          if (!wasAdapted && isAdapted) {
