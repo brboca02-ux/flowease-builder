@@ -62,10 +62,12 @@ export interface BrandPalette {
   template_topics: string[];
   /** Sugestões de CTA (array). */
   cta_suggestions: string[];
-   /** true se perfil tem todos os campos críticos confirmados. */
-   is_adapted: boolean;
-   /** Versão do motor de prompts. */
-   prompt_version: string;
+  /** Objeto de grupos de serviços refinados. */
+  service_groups: any;
+  /** true se perfil tem todos os campos críticos confirmados. */
+  is_adapted: boolean;
+  /** Versão do motor de prompts. */
+  prompt_version: string;
    /** Versão do motor de templates. */
    template_version: string;
    /** Versão do motor de contexto. */
@@ -112,6 +114,7 @@ export const NEUTRAL_PALETTE: BrandPalette = {
     trend_queries: [],
     template_topics: [],
     cta_suggestions: [],
+    service_groups: {},
  };
 
 function val(v: unknown, fallback: string): string {
@@ -215,5 +218,6 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
       cta_suggestions: Array.isArray(profile.cta_suggestions)
         ? profile.cta_suggestions.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
         : [],
+      service_groups: profile.service_groups || {},
    };
  }
