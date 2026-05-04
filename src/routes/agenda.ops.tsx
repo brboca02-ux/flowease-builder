@@ -768,16 +768,24 @@ function GeneralSettingsSection() {
 
        const wasAdapted = !!contentProfile?.is_adapted;
 
-       // 4. Upsert via RPC (Central source of truth)
-       const finalProfile = await updateContent.mutateAsync({
-         ...normalizedPatch,
-         fields_metadata: nextMetadata,
-         // Signal intention to confirm ALL filled critical fields on manual save
-         confirmed_fields: Array.from(new Set([
-           ...(contentProfile?.confirmed_fields || []),
-           ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
-         ]))
-       } as any);
+        // 4. Upsert via RPC (Central source of truth) with visual status
+        setSaveStatus("Configurações");
+        const finalProfile = await updateContent.mutateAsync({
+          ...normalizedPatch,
+          fields_metadata: nextMetadata,
+          confirmed_fields: Array.from(new Set([
+            ...(contentProfile?.confirmed_fields || []),
+            ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
+          ]))
+        } as any);
+        
+        setSaveStatus("Contexto");
+        await new Promise(r => setTimeout(r, 600)); // Visual feedback for recalculation
+        
+        setSaveStatus("Trends e Templates");
+        await new Promise(r => setTimeout(r, 600));
+        
+        setSaveStatus(null);
 
        const isAdapted = !!finalProfile.is_adapted;
        const pendingFields = (finalProfile.pending_fields as string[]) || [];
