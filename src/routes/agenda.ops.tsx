@@ -670,11 +670,17 @@ function GeneralSettingsSection() {
           brand_palette: brandPalette.primary ? brandPalette : null,
           signature_phrases: signature.split("\n").map((s) => s.trim()).filter(Boolean),
           forbidden_topics: forbidden.split("\n").map((s) => s.trim()).filter(Boolean),
-          monitored_keywords: monitoredKeywords.split(",").map((s) => s.trim()).filter(Boolean),
-          excluded_keywords: excludedKeywords.split(",").map((s) => s.trim()).filter(Boolean),
+          monitored_keywords: Array.isArray(monitoredKeywords) 
+            ? monitoredKeywords 
+            : String(monitoredKeywords).split(",").map((s) => s.trim()).filter(Boolean),
+          excluded_keywords: Array.isArray(excludedKeywords)
+            ? excludedKeywords
+            : String(excludedKeywords).split(",").map((s) => s.trim()).filter(Boolean),
           preferred_sources: preferredSources,
           market_focus: marketFocus,
-          competitor_terms: competitorTerms.split(",").map((s) => s.trim()).filter(Boolean),
+          competitor_terms: Array.isArray(competitorTerms)
+            ? competitorTerms
+            : String(competitorTerms).split(",").map((s) => s.trim()).filter(Boolean),
           services_list: serviceTopics,
           last_trends_reset_at: new Date().toISOString()
         };
