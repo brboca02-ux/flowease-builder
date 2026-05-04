@@ -629,10 +629,12 @@ export interface InfraStatusResponse {
 
 export function useTrendItems() {
   const { data: contentProfile } = useContentProfile();
+  const fingerprint = getProfileFingerprint(contentProfile);
   
   return useQuery<TrendItem[]>({
-    queryKey: ["trend-items", contentProfile?.niche_category, contentProfile?.niche_custom],
+    queryKey: ["trend-items", fingerprint],
     queryFn: async () => {
+      console.log("[QA-Trends] Refreshing trend-items for fingerprint:", fingerprint);
       let query = supabase
         .from("trend_items")
         .select("*")
