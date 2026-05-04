@@ -27,7 +27,7 @@ import { useEffect, useRef } from "react";
 
 export function ViralNewsPanel() {
   const { data: news, isLoading, error, refetch } = useViralNews();
-  const { start: startScrape, isLoading: isScraping } = useScrapeTrend();
+  const { start: startScrape, state: scrapeState } = useScrapeTrend();
   const { data: profile } = useContentProfile();
   const { mutate: logInteraction } = useLogSignalInteraction();
   const navigate = useNavigate();
@@ -74,6 +74,8 @@ export function ViralNewsPanel() {
         navigate({ to: "/acelera-ia" as any });
       }, 1000);
     } catch (err) {
+      // If aborted, don't show error
+      if ((err as any).name === 'AbortError') return;
       toast.error("Falha ao injetar notícia no gerador.", { id: toastId });
     }
   };
