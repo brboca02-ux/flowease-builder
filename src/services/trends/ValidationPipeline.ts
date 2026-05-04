@@ -44,10 +44,19 @@ export class ValidationPipeline {
     return matrix[len1][len2];
   }
 
-  private static isSemanticDuplicate(t1: string, t2: string): boolean {
-    const s1 = t1.toLowerCase().trim();
-    const s2 = t2.toLowerCase().trim();
-    if (s1 === s2) return true;
+   public static normalize(text: string): string {
+     return text
+       .toLowerCase()
+       .normalize("NFD")
+       .replace(/[\u0300-\u036f]/g, "") // Remove accents
+       .replace(/[^a-z0-9\s]/g, "")     // Remove special chars
+       .trim();
+   }
+ 
+   private static isSemanticDuplicate(t1: string, t2: string): boolean {
+     const s1 = this.normalize(t1);
+     const s2 = this.normalize(t2);
+     if (s1 === s2) return true;
     if (s1.includes(s2) || s2.includes(s1)) return true;
     const maxLen = Math.max(s1.length, s2.length);
     if (maxLen < 5) return false;
@@ -56,23 +65,25 @@ export class ValidationPipeline {
     return similarity > 0.8;
   }
 
-  public static validate(trend: RawTrend, ctx: GenerationContext, existingTrends: string[] = []): ValidationResult {
-    const textToMatch = (trend.termo + " " + (trend.contexto || "")).toLowerCase();
-    const reasons: string[] = [];
-
+   public static validate(trend: RawTrend, ctx: GenerationContext, existingTrends: string[] = []): ValidationResult {
+     const rawText = trend.termo + " " + (trend.contexto || "");
+     const textToMatch = rawText.toLowerCase();
+     const normalizedText = this.normalize(rawText);
+     const reasons: string[] = [];
+ 
      // 0. EXPLICIT BLOCKLIST PROTECTION - Enhanced Anti-Contamination
      const globalExcluded = [
-       "serasa", "spc", "score de crédito", "nome limpo", 
-       "recuperação de crédito", "renegociação de dívida", "quitação de dívida",
-       "reabilitação de crédito", "sisbajud", "malha fina", "penhora", 
-       "bloqueio judicial", "execução fiscal", "holding familiar", "direito bancário",
-       "limpar nome", "score baixo", "dívida bancária", "negativado"
+       "serasa", "spc", "score de credito", "nome limpo", 
+       "recuperacao de credito", "renegociacao de divida", "quitacao de divida",
+       "reabilitacao de credito", "sisbajud", "malha fina", "penhora", 
+       "bloqueio judicial", "execucao fiscal", "holding familiar", "direito bancario",
+       "limpar nome", "score baixo", "divida bancaria", "negativado"
      ];
-     const userExclusions = ctx.excluded_keywords || [];
-    const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
-    
-    const isBlocked = allExclusions.some(term => textToMatch.includes(term.toLowerCase()));
-    if (isBlocked) {
+     const userExclusions = (ctx.excluded_keywords || []).map(k => this.normalize(k));
+     const allExclusions = Array.from(new Set([...globalExcluded, ...userExclusions]));
+     
+     const isBlocked = allExclusions.some(term => normalizedText.includes(term));
+     if (isBlocked) {
        return {
          isValid: false,
          score: 0,
@@ -98,9 +109,12 @@ export class ValidationPipeline {
     // 2. Semantic Score Calculation
      let semanticScore = termsDetected.length * 35; 
      
-     // Bonus for monitored keywords
-     const monitoredMatches = ctx.monitored_keywords.filter(kw => textToMatch.includes(kw.toLowerCase()));
-     semanticScore += monitoredMatches.length * 25;
+      // Bonus for monitored keywords - INCREASED WEIGHT
+      const monitoredMatches = ctx.monitored_keywords.filter(kw => {
+        const normKw = this.normalize(kw);
+        return normalizedText.includes(normKw);
+      });
+      semanticScore += monitoredMatches.length * 45; // Increased from 25
      
      // Bonus for service topics
      const serviceMatches = ctx.service_topics.filter(topic => textToMatch.includes(topic.toLowerCase()));
