@@ -70,20 +70,6 @@ import { AutoPilotConfig } from "@/components/agenda/AutoPilotConfig";
 import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
 import { COMMON_TIMEZONES } from "@/lib/timezone";
 
-const FIELD_LABELS: Record<string, string> = {
-  site_url: "URL do site",
-  company_name: "Nome da empresa",
-  niche: "Nicho",
-  core_offer: "Oferta principal",
-  brand_palette: "Paleta da marca",
-  signature_phrases: "Frases de assinatura",
-  main_goal: "Objetivo principal",
-  short_description: "Descrição Curta",
-  target_audience: "Público-alvo",
-  primary_cta: "Chamada de Ação",
-  services_list: "Tópicos de serviço",
-  monitored_keywords: "Palavras-chave",
-};
 
 const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
