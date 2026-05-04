@@ -66,7 +66,8 @@ export function TrendAutomationStatus() {
     setLoading(true);
     toast.promise(TrendAutomationService.runWeeklyCapture(profile || undefined), {
       loading: "Iniciando captura de tendências...",
-      success: (stats) => {
+      success: (stats: any) => {
+        if (!stats) return "Captura ignorada (automação global desativada).";
         setLastRun(stats);
         return `Captura finalizada: ${stats.signalsCaptured} sinais encontrados.`;
       },
