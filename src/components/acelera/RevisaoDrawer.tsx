@@ -1043,13 +1043,14 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                      : "w-full bg-gradient-to-r from-violet-500 via-violet-600 to-fuchsia-600 font-bold text-white shadow-[0_0_24px_-6px_rgba(167,139,250,0.7)] hover:from-violet-400 hover:via-violet-500 hover:to-fuchsia-500 disabled:opacity-50"
                  }
                >
-                 {isScheduled ? (
-                   <>Fechar</>
-                 ) : (
-                   <>
-                     <CheckCircle2 className="mr-1.5 size-3.5" /> Aprovar e Agendar
-                   </>
-                 )}
+                  {isScheduled ? (
+                    <>Fechar</>
+                  ) : (
+                    <>
+                      {submitting ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : <CheckCircle2 className="mr-1.5 size-3.5" />}
+                      Aprovar e Agendar
+                    </>
+                  )}
                </Button>
              </AccessControl>
              {isScheduled && (
