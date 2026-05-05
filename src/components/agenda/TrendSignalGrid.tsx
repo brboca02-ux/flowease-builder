@@ -395,7 +395,16 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                        semantic_score: signal.semanticCoverage?.score,
                        context_reliability: signal.contextReliability
                     });
-                    navigate({ to: (signal.actionPath || "/agenda") as any });
+                     const rawPath = signal.actionPath || "/agenda/acelera-ia";
+                     const cleanPath = rawPath.split('?')[0];
+                     navigate({ 
+                       to: cleanPath as any,
+                       search: { 
+                         tab: 'drafts',
+                         source: 'trend_signal',
+                         signalId: signal.termo
+                       } as any
+                     });
                   }}
                 >
                   Explorar <ArrowRight className="size-2.5" />

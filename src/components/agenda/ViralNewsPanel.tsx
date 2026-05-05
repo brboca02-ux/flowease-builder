@@ -124,10 +124,12 @@ export function ViralNewsPanel() {
 
   if (isLoading) {
     return (
-      <Card className="p-8 flex flex-col items-center justify-center space-y-4">
-        <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-        <p className="text-sm text-muted-foreground animate-pulse">Detectando notícias virais no nicho jurídico/financeiro...</p>
-      </Card>
+       <Card className="p-8 flex flex-col items-center justify-center space-y-4">
+         <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+         <p className="text-sm text-muted-foreground animate-pulse">
+           Detectando notícias virais {profile?.niche ? `no nicho ${profile.niche}` : "para você"}...
+         </p>
+       </Card>
     );
   }
 
@@ -329,11 +331,18 @@ export function ViralNewsPanel() {
                           semantic_score: item.semanticCoverage?.score,
                           context_reliability: item.contextReliability
                         });
-                           const path = item.actionPath || "/agenda/acelera-ia?tab=drafts";
-                           const targetPath = path.startsWith("/agenda") ? path : `/agenda${path}`;
+                            const rawPath = item.actionPath || "/agenda/acelera-ia";
+                            // Ensure we don't have query params in the path string for navigate.to
+                            const cleanPath = rawPath.split('?')[0];
+                            const targetPath = cleanPath.startsWith("/agenda") ? cleanPath : `/agenda${cleanPath}`;
+                            
                            navigate({ 
                              to: targetPath as any,
-                             search: { tab: 'drafts' } as any
+                              search: { 
+                                tab: 'drafts',
+                                source: 'viral_news',
+                                signalId: item.id
+                              } as any
                            });
                      }}
                    >

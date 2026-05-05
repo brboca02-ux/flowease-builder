@@ -6,7 +6,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ExternalLink, Image as ImageIcon, Film, Sparkles, Zap, AlertCircle, Info, Landmark, UserCheck, TrendingUp as TrendingUpIcon } from "lucide-react";
+ import { ExternalLink, Image as ImageIcon, Film, Sparkles, Zap, AlertCircle, Info, Landmark, UserCheck, TrendingUp as TrendingUpIcon, ArrowRight } from "lucide-react";
+ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { TrendItem } from "@/lib/agenda-api";
@@ -56,6 +57,7 @@ const getImpactIcon = (level?: string) => {
 };
 
 export function TrendCard({ trend, makeConnected, onTransform }: Props) {
+   const navigate = useNavigate();
   const isHype = trend.dopamine_score >= 90;
   const FormatIcon = FORMAT_ICON[trend.suggested_format];
 
@@ -198,8 +200,10 @@ export function TrendCard({ trend, makeConnected, onTransform }: Props) {
 
                       if (result.ok) {
                         toast.success("Rascunho preparado no Motor de Conteúdo!", { id: toastId });
-                        // Redirect to the new draft in the content engine
-                        window.location.href = `/agenda/acelera-ia?tab=drafts&draftId=${result.item.id}`;
+                         navigate({
+                           to: "/agenda/acelera-ia" as any,
+                           search: { tab: 'drafts', draftId: result.item.id } as any
+                         });
                       } else {
                         throw new Error("Falha ao criar rascunho.");
                       }

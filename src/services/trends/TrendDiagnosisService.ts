@@ -34,7 +34,7 @@
      let solution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
      let reason = "Sinal identificado via inteligência de monitoramento multicanal.";
      let action = "Explorar sinal";
-        let actionPath = "/agenda/acelera-ia?tab=drafts&source=trend_signal";
+       let actionPath = "/agenda/acelera-ia";
      let urgencyScore = 30;
  
      // Source-specific reasoning
@@ -52,13 +52,22 @@
      }
  
      // Specialized logic for different types of trends (Legislative, Crisis, Opportunity)
-     if (fullText.includes("lei") || fullText.includes("regr") || fullText.includes("norma") || fullText.includes("decisao") || fullText.includes("stj") || fullText.includes("stf")) {
-       problem = `Mudança regulatória ou legislativa impactando o setor de ${niche}.`;
-       impact = `Novas regras podem exigir adaptação imediata da sua estratégia de ${offer}.`;
+      const isLegalTerm = fullText.includes("stj") || fullText.includes("stf") || fullText.includes("tribunal") || fullText.includes("judicial");
+      const isRegulatory = fullText.includes("lei") || fullText.includes("regr") || fullText.includes("norma") || fullText.includes("decisao") || fullText.includes("portaria");
+ 
+      if (isLegalTerm || isRegulatory) {
+        problem = isLegalTerm 
+          ? `Sinal jurídico ou institucional relevante detectado no contexto de ${niche}.`
+          : `Mudança regulatória ou normativa impactando o setor de ${niche}.`;
+        
+        impact = isLegalTerm
+          ? `Decisões de instâncias superiores podem abrir novos precedentes para sua audiência.`
+          : `Novas regras podem exigir adaptação imediata da sua estratégia de ${offer}.`;
+          
        impactLevel = "estrategico";
        solution = "Lançar conteúdo de 'Alerta de Mudança' para educar sua audiência sobre os novos requisitos.";
        action = "Gerar Alerta";
-        actionPath = "/agenda/acelera-ia?tab=drafts&category=alert";
+          actionPath = "/agenda/acelera-ia";
        urgencyScore = 85;
      } else if (fullText.includes("crise") || fullText.includes("queda") || fullText.includes("perda") || fullText.includes("golpe") || fullText.includes("fraude")) {
        problem = `Sinal de instabilidade ou risco detectado no mercado de ${niche}.`;
@@ -66,7 +75,7 @@
        impactLevel = "financeiro";
        solution = `Posicionar a ${offer} como o porto seguro ou solução definitiva contra esta instabilidade.`;
        action = "Criar Campanha de Proteção";
-        actionPath = "/agenda/acelera-ia?tab=drafts&category=crisis";
+          actionPath = "/agenda/acelera-ia";
        urgencyScore = 90;
      } else if (fullText.includes("novidad") || fullText.includes("tendencia") || fullText.includes("oportunidad") || fullText.includes("explosivo")) {
        problem = `Nova oportunidade de posicionamento identificada para ${niche}.`;
@@ -74,7 +83,7 @@
        impactLevel = "estrategico";
        solution = "Publicar uma série de 'Tendências do Setor' para atrair novos leads qualificados.";
        action = "Explorar Oportunidade";
-        actionPath = "/agenda/acelera-ia?tab=drafts&category=opportunity";
+          actionPath = "/agenda/acelera-ia";
        urgencyScore = 75;
      }
  
