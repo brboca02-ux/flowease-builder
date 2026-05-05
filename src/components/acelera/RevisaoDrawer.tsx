@@ -45,12 +45,15 @@ import {
   CalendarClock,
   Loader2,
   Lock,
-  Undo2,
-  Clock,
-  Zap,
-  Lock as LockIcon,
-  ArrowUpRight
-} from "lucide-react";
+   Undo2,
+   Clock,
+   Zap,
+   Lock as LockIcon,
+   ArrowUpRight,
+   History,
+   Check
+ } from "lucide-react";
+ import { usePostEvents } from "@/lib/agenda-api";
 import { DraftAssetGenerator } from "./DraftAssetGenerator";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
@@ -111,7 +114,41 @@ export function RevisaoDrawer({ item, onClose }: Props) {
   const isRegeneratingByBlockId = useRevisaoHumanaStore((s) => s.isRegeneratingByBlockId);
   const simulateAiError = useRevisaoHumanaStore((s) => s.simulateAiError);
   const resetCooldown = useRevisaoHumanaStore((s) => s.resetCooldown);
-  const updateBlockContent = useRevisaoHumanaStore((s) => s.updateBlockContent);
+   const updateBlockContent = useRevisaoHumanaStore((s) => s.updateBlockContent);
+   const updateThumbnail = useRevisaoHumanaStore((s) => s.updateThumbnail);
+ 
+   const { data: events = [] } = usePostEvents(item?.id ?? null);
+   const mediaVersions = useMemo(() => {
+     return events
+       .filter(e => e.event_type === "media_generated" && e.payload?.path)
+       .map(e => ({
+         path: e.payload.path as string,
+         timestamp: new Date(e.created_at).getTime()
+       }))
+       .sort((a, b) => b.timestamp - a.timestamp);
+   }, [events]);
+ 
+           {/* Histórico de Imagens */}
+           {mediaVersions.length > 1 && (
+             <div className="space-y-3">
+               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/30 px-1">
+                 <History className="size-3" />
+                 Versões da Imagem ({mediaVersions.length})
+               </div>
+               <div className="grid grid-cols-4 gap-2">
+                 {mediaVersions.map((v) => (
+                   <MediaThumbnail 
+                     key={v.path} 
+                     path={v.path} 
+                     postId={current.id}
+                     isSelected={current.thumbnail === v.path}
+                     onClick={() => updateThumbnail(current.id, v.path)}
+                   />
+                 ))}
+               </div>
+             </div>
+           )}
+ 
 
   // Countdown logic for AI Cooldown
   useEffect(() => {
