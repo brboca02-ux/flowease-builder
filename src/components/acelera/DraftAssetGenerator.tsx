@@ -42,7 +42,7 @@ function adaptReviewItemToPost(item: ReviewItem): Post {
     title: item.title,
     caption: item.copy || "",
     hashtags: [], // ReviewItem não tem hashtags no store, apenas blocos/copy
-    post_type: (item.format === "Instagram Feed" ? "feed" : item.format?.toLowerCase() as PostType) || "feed",
+    post_type: (item.format === "Instagram Feed" ? "feed" : item.format === "Carrossel" ? "carousel" : item.format?.toLowerCase() as PostType) || "feed",
     media_url: item.thumbnail || null,
     content_category: (item.category?.toLowerCase() as any) || "educational",
     scheduled_at: item.scheduledFor ? new Date(item.scheduledFor).toISOString() : null,
