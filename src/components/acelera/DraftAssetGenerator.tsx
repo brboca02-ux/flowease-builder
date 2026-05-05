@@ -130,6 +130,39 @@
      }
    };
  
+   const fixableSuggestions = suggestions.filter(s => s.type && ["question", "cta", "hashtags", "structure", "hook"].includes(s.type));
+ 
+   const handleFixAll = async () => {
+     setIsApplying("all");
+     try {
+       let nextCopy = item.copy || "";
+       
+       for (const s of fixableSuggestions) {
+         if (s.type === "question") {
+           const q = suggestQuestion(nextCopy);
+           nextCopy = `${nextCopy.trim()}\n\n${q}`;
+         } else if (s.type === "cta") {
+           const cta = suggestCTA(nextCopy);
+           nextCopy = `${nextCopy.trim()}\n\n${cta}`;
+         } else if (s.type === "hashtags") {
+           const tags = generateHashtags(nextCopy, item.category || "");
+           nextCopy = `${nextCopy.trim()}\n\n${tags.join(" ")}`;
+         } else if (s.type === "structure") {
+           nextCopy = nextCopy.split(". ").join(".\n\n");
+         } else if (s.type === "hook") {
+           nextCopy = `🚀 ${nextCopy}`;
+         }
+       }
+ 
+       await updateCopy(item.id, nextCopy);
+       toast.success("Todas as sugestões aplicadas!");
+     } catch (e) {
+       toast.error("Falha ao corrigir tudo.");
+     } finally {
+       setIsApplying(null);
+     }
+   };
+ 
    return (
      <div className="space-y-4">
        <CreativeAssetAssistant 
@@ -150,7 +183,19 @@
           suggestions.length === 0 ? "text-emerald-300" : "text-amber-300"
         )}>
           {suggestions.length === 0 ? <CheckCircle2 className="size-3.5" /> : <Lightbulb className="size-3.5" />}
-          {suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}
+           <div className="flex w-full items-center justify-between">
+             <span>{suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}</span>
+             {fixableSuggestions.length > 1 && (
+               <button
+                 onClick={handleFixAll}
+                 disabled={!!isApplying}
+                 className="flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50"
+               >
+                 <Wand2 className="size-3" />
+                 Corrigir Tudo
+               </button>
+             )}
+           </div>
         </div>
         
         {suggestions.length === 0 ? (
