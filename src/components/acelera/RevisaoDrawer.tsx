@@ -839,6 +839,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
+          </div>
           
           {/* Debug/Test Resilience */}
           <div className="mt-8 pt-8 border-t border-white/5 opacity-30 hover:opacity-100 transition-opacity">
