@@ -263,12 +263,15 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
          onObjectiveChange={setStrategicObjective}
          onIntensityChange={setIntensity}
          onInjectHumanChange={setInjectHuman}
-         onApplyTemplate={async (entry) => {
+         onApplyTemplate={async (entry: LibraryEntry) => {
            setStrategicObjective(entry.objective);
            setIntensity(entry.intensity);
            await updateCopy(item.id, entry.copy);
            toast.success("Template aplicado a partir da biblioteca.");
          }}
+         currentPrompt={currentPrompt}
+         coherence={coherence}
+         carouselScript={currentDraft?.carousel}
        />
 
        {strategicObjective && (
