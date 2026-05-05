@@ -7,7 +7,7 @@
  */
 
 export type RevisaoStatus = "draft" | "ready_for_generation" | "generating" | "review" | "approved" | "scheduled" | "failed";
-export type RevisaoFormat = "Instagram Feed" | "Stories" | "Reels" | "Carrossel";
+export type RevisaoFormat = "Instagram Feed" | "Stories" | "Reels" | "Carrossel" | "Tweet Style" | "Overlay Style";
 
 export const STATUS_META: Record<
   RevisaoStatus,
