@@ -187,6 +187,34 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
  
    return (
      <div className="space-y-4">
+       <ObjectiveControlPanel
+         objective={strategicObjective}
+         intensity={intensity}
+         injectHuman={injectHuman}
+         copy={item.copy || ""}
+         onObjectiveChange={setStrategicObjective}
+         onIntensityChange={setIntensity}
+         onInjectHumanChange={setInjectHuman}
+         onApplyTemplate={async (entry) => {
+           setStrategicObjective(entry.objective);
+           setIntensity(entry.intensity);
+           await updateCopy(item.id, entry.copy);
+           toast.success("Template aplicado a partir da biblioteca.");
+         }}
+       />
+
+       {strategicObjective && (
+         <button
+           onClick={handleApplyObjective}
+           disabled={!!isApplying}
+           className="w-full rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 py-2 text-[11px] font-black uppercase tracking-widest text-slate-950 disabled:opacity-50 transition-all shadow-lg shadow-amber-500/20"
+         >
+           {isApplying === "objective"
+             ? "Aplicando posicionamento..."
+             : `▸ Reescrever: ${OBJECTIVES[strategicObjective].label} · ${intensity === 1 ? "Leve" : intensity === 2 ? "Médio" : "Agressivo"}`}
+         </button>
+       )}
+
        <CreativeAssetAssistant 
          post={post} 
          onRefresh={fetchItems} 
