@@ -118,7 +118,40 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
     const [isApplying, setIsApplying] = useState<string | null>(null);
-    const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+     const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+     const [strategicObjective, setStrategicObjective] = useState<Objective | null>(null);
+     const [intensity, setIntensity] = useState<Intensity>(2);
+     const [injectHuman, setInjectHuman] = useState(false);
+     const [showPreview, setShowPreview] = useState(false);
+     const [currentDraft, setCurrentDraft] = useState<any>(null);
+ 
+     const handleApplyObjective = async () => {
+       if (!strategicObjective) return;
+       setIsApplying("objective");
+       try {
+         const draft = composeObjectiveDraft({
+           objective: strategicObjective,
+           intensity,
+           body: item.copy || "",
+           format: post.post_type === "carousel" ? "carousel" : "feed",
+           niche: item.category || "negócios",
+           injectHuman,
+         });
+         
+         setCurrentDraft(draft);
+         setShowPreview(true);
+         
+         if (post.post_type !== "carousel") {
+           await updateCopy(item.id, draft.fullCopy);
+         }
+         
+         toast.success("Estratégia aplicada! Revise o preview.");
+       } catch (e) {
+         toast.error("Erro ao aplicar estratégia.");
+       } finally {
+         setIsApplying(null);
+       }
+     };
  
    const handleApplySuggestion = async (type: string) => {
      setIsApplying(type);
