@@ -1703,9 +1703,13 @@ export function useApplyRegenerate() {
 
       return data as Post;
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       qc.invalidateQueries({ queryKey: ["pending-approval"] });
       qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["creative-drafts"] });
+      // Se for um rascunho, o store de revisão humana pode precisar de um refresh
+      // Mas geralmente o cache do TanStack Query é suficiente se os componentes usarem useQuery
+    },
     },
   });
 }
