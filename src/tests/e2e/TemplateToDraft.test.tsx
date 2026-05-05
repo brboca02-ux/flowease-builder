@@ -6,9 +6,71 @@
  *   2. Store persiste templateId UUID válido sem perdas.
  *   3. Click no card dinâmico cria o draft e navega para
  *      /agenda/acelera-ia?tab=drafts&draftId=<id>.
- *   4. RevisaoHumanaBlock abre o Drawer pré-preenchido com o conteúdo do
- *      template antes do select() do Supabase resolver.
+ *   4. RevisaoHumanaBlock abre o Drawer pré-preenchido antes do select() resolver.
+ *   5. Template com campos extras carrega title e copy completos instantaneamente.
  */
+
+  it("Cenário 5: Template com prompts/campos extras carrega title e copy completos antes do select resolver", async () => {
+    const DRAFT_ID = "bbbbbbbb-1111-2222-3333-444444444444";
+    
+    // Simulando um template que veio de um formulário com campos extras (prompts)
+    const seedItem: any = {
+      id: DRAFT_ID,
+      title: "Título com Prompt Extra",
+      copy: "Conteúdo gerado com base em campos extras (Ex: Público-alvo, Tom de voz)",
+      prompt: "Público: Empreendedores, Tom: Inspirador", // Campo extra
+      category: "Template",
+      status: "draft",
+      lifecycle: "draft",
+      sentAt: Date.now(),
+      templateId: "tpl-complex-1",
+      alerts: [],
+      suggestions: [],
+      score: 0,
+      scoreTone: "low",
+      copyHistory: [],
+      extraFields: {
+        targetAudience: "Empreendedores",
+        tone: "Inspirador"
+      }
+    };
+
+    // Defere o retorno do select
+    let releaseSelect!: () => void;
+    selectResolver.current = () =>
+      new Promise((resolve) => {
+        releaseSelect = () =>
+          resolve({
+            data: [
+              {
+                id: DRAFT_ID,
+                title: seedItem.title,
+                copy: seedItem.copy,
+                pipeline_stage: "draft",
+                created_at: new Date().toISOString(),
+              },
+            ],
+            error: null,
+          });
+      });
+
+    // Injeta no store ANTES de renderizar o bloco, simulando o que o sendToReview fez
+    useRevisaoHumanaStore.setState(
+      (s) => ({ ...s, items: { [DRAFT_ID]: seedItem }, isLoading: true }),
+      false,
+    );
+
+    renderWithProviders(<RevisaoHumanaBlock initialSelectedId={DRAFT_ID} />);
+
+    // Valida que o Título e Copy (mesmo sendo complexos/gerados por prompts) aparecem na hora
+    const drawer = screen.getByTestId("drawer");
+    expect(within(drawer).getByText("Título com Prompt Extra")).toBeInTheDocument();
+    expect(within(drawer).getByText(/Conteúdo gerado com base em campos extras/)).toBeInTheDocument();
+
+    // Libera o select para limpar o estado de loading interno (se houver)
+    releaseSelect();
+    await waitFor(() => expect(selectSpy).toHaveBeenCalled());
+  });
 
 import {
   describe,
