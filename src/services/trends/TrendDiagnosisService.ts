@@ -34,7 +34,7 @@
      let solution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
      let reason = "Sinal identificado via inteligência de monitoramento multicanal.";
      let action = "Explorar sinal";
-      let actionPath = "/agenda/acelera-ia";
+       let actionPath = "/agenda/acelera-ia?tab=drafts";
      let urgencyScore = 30;
  
      // Source-specific reasoning
