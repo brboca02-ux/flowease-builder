@@ -242,6 +242,9 @@ let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  // jsdom não implementa window.scrollTo; stub para evitar console.error
+  // disparado pelo scroll-restoration do TanStack Router.
+  window.scrollTo = vi.fn() as any;
   capturedSearch.current = null;
   selectResolver.current = async () => ({ data: [], error: null });
   useRevisaoHumanaStore.setState(
