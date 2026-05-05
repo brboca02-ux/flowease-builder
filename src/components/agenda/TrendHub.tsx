@@ -211,7 +211,7 @@ export function TrendHub() {
 
       <div className={cn(
         "transition-all duration-300",
-        (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.3] scale-[0.99]" : "opacity-100"
+        (isReranking || isProfileFetching || isFetching) ? "opacity-40 grayscale-[0.3] scale-[0.99]" : "opacity-100"
       )}>
         {isLoading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

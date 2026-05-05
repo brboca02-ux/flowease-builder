@@ -104,6 +104,7 @@ export function TrendScraper() {
   const [keywordsAlvo, setKeywordsAlvo] = useState<string[]>([]);
 
   const { scrape: deterministicScrape, loading: deterministicLoading, data: deterministicData, error: deterministicError, reset: resetDeterministic } = useDeterministicScrape();
+  const [isCapturing, setIsCapturing] = useState(false);
    const ctx = useGenerationContext();
    const { state, start, cancel, reset, updateGeneration } = useScrapeTrend();
    const regen = useRegenerateDraft();
@@ -198,6 +199,7 @@ export function TrendScraper() {
   }
 
   async function handleStart() {
+    if (isCapturing || deterministicLoading) return;
     if (!url.trim()) {
       handleQuickSearch("google");
       return;
@@ -205,28 +207,28 @@ export function TrendScraper() {
     try {
       new URL(url);
     } catch {
-      toast.error("URL inválida. Se preferir, deixe em branco para pesquisar.");
+      toast.error("URL inválida.");
       return;
     }
     
-    // Deterministic Scrape (NO AI)
     const targetUrl = url.trim();
     if (!targetUrl.startsWith('http')) {
       toast.error("URL deve começar com http:// ou https://");
       return;
     }
 
+    setIsCapturing(true);
     try {
       const res = await deterministicScrape(targetUrl);
-      // Check if the result was actually successful (the hook might return success: false in the data)
       if (res && (res as any).success === false) {
-        toast.error((res as any).userMessage || "Falha na extração automática.");
+        toast.error((res as any).userMessage || "Falha na extração.");
       } else {
-        toast.success("Dados extraídos com sucesso!");
+        toast.success("URL capturada!");
       }
     } catch (e) {
-      // Fallback toast for network/unexpected errors
-      toast.error("Erro técnico na extração. Tente o modo manual.");
+      toast.error("Erro técnico na extração.");
+    } finally {
+      setIsCapturing(false);
     }
   }
 
@@ -407,19 +409,19 @@ export function TrendScraper() {
             <Button 
               onClick={handleStart} 
               className="gap-1.5 h-10 min-w-[140px]"
-              disabled={isRunning || deterministicLoading}
+              disabled={isRunning || deterministicLoading || isCapturing}
             >
-              {deterministicLoading ? (
+              {deterministicLoading || isCapturing ? (
                 <>
-                  <RefreshCw className="size-4 animate-spin" /> Raspando...
+                  <Loader2 className="size-4 animate-spin" /> Capturando...
                 </>
               ) : url ? (
                 <>
-                  <ExternalLink className="size-4" /> Capturar URL
+                  <ExternalLink className="size-4" /> Analisar URL
                 </>
               ) : (
                 <>
-                  <Search className="size-4" /> Raspar agora
+                  <Search className="size-4" /> Buscar agora
                 </>
               )}
             </Button>
