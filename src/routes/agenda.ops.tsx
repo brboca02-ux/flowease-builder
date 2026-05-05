@@ -412,8 +412,18 @@ export const Route = createFileRoute("/agenda/ops")({
 
  function SetupDiagnosticSummary({ profile }: { profile: any }) {
    if (!profile) return null;
-   const { pendingFields } = calculateCompleteness(profile);
-   const missingCritical = pendingFields.filter(f => CRITICAL_FIELDS.includes(f));
+   // Considera apenas campos REALMENTE vazios como obrigatórios pendentes.
+   // Campos preenchidos (mesmo que ainda não confirmados pelo usuário) NÃO devem
+   // aparecer aqui — caso contrário o banner nunca some após o preenchimento.
+   const missingCritical = CRITICAL_FIELDS.filter((f) => {
+     const val = (profile as any)[f];
+     if (val === null || val === undefined) return true;
+     if (Array.isArray(val)) return val.length === 0;
+     if (f === "niche" && String(val).trim() === "Outro") {
+       return !profile.niche_custom || String(profile.niche_custom).trim().length === 0;
+     }
+     return String(val).trim().length === 0;
+   });
  
    if (missingCritical.length === 0) return null;
  
