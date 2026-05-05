@@ -14,6 +14,9 @@ export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
   "core_offer",
   "primary_cta",
   "communication_tone",
+  "persona",
+  "visual_aesthetic",
+  "editorial_pillars",
   "services_list",
   "monitored_keywords"
 ];
@@ -158,6 +161,7 @@ export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
 export const FIELD_GROUPS = {
   "Perfil de Conteúdo": ["company_name", "site_url", "short_description", "niche"],
   "Voz & Oferta": ["communication_tone", "target_audience", "core_offer", "primary_cta"],
+  "Posicionamento": ["persona", "visual_aesthetic", "editorial_pillars"],
   "Monitoramento": ["services_list", "monitored_keywords", "excluded_keywords", "preferred_sources", "market_focus", "competitor_terms"],
   "Identidade Visual": ["brand_palette"],
   "Assinaturas": ["signature_phrases"]
@@ -170,6 +174,9 @@ export const FIELD_LABELS: Record<string, string> = {
   niche: "Nicho de Mercado",
   communication_tone: "Tom de Voz",
   target_audience: "Público-alvo",
+  persona: "Persona Detalhada",
+  visual_aesthetic: "Estética Visual",
+  editorial_pillars: "Pilares Editoriais",
   core_offer: "Oferta Principal",
   primary_cta: "Chamada de Ação (CTA)",
   services_list: "Tópicos de Serviço",

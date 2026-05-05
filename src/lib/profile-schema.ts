@@ -13,6 +13,12 @@
    main_offer: z.string().optional().nullable(), // Legacy compatibility
    target_audience: z.string().min(1, "Público-alvo obrigatório").max(500).transform(s => s.trim()),
    communication_tone: z.string().min(2, "Tom de comunicação obrigatório"),
+   persona: z.string().min(1, "Persona obrigatória").max(1000).transform(s => s.trim()),
+   visual_aesthetic: z.string().min(1, "Estética visual obrigatória").max(500).transform(s => s.trim()),
+   editorial_pillars: z.preprocess((val) => 
+     typeof val === 'string' ? val.split(',').map(s => s.trim()).filter(Boolean) : val, 
+     z.array(z.string()).min(1, "Adicione pelo menos um pilar editorial").transform(arr => [...new Set(arr)])
+   ),
    primary_cta: z.string().min(2, "CTA obrigatório").max(100),
    short_description: z.string().min(1, "Descrição (Bio) muito curta").max(300).transform(s => s.trim()),
    site_url: z.preprocess((val) => {
