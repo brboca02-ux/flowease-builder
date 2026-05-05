@@ -1,0 +1,269 @@
+import { useState } from "react";
+import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  OBJECTIVES,
+  INTENSITY_LABELS,
+  type Objective,
+  type Intensity,
+  scoreOriginality,
+  loadLibrary,
+  saveToLibrary,
+  removeFromLibrary,
+  type LibraryEntry,
+} from "@/lib/objective-engine";
+
+const OBJECTIVE_ICONS: Record<Objective, any> = {
+  authority: Crown,
+  polemic: Mic2,
+  sales: Briefcase,
+  social_proof: TrendingUp,
+  lifestyle: GlassWater,
+  education: Compass,
+};
+
+interface Props {
+  objective: Objective | null;
+  intensity: Intensity;
+  injectHuman: boolean;
+  copy: string;
+  onObjectiveChange: (o: Objective) => void;
+  onIntensityChange: (i: Intensity) => void;
+  onInjectHumanChange: (v: boolean) => void;
+  onApplyTemplate?: (entry: LibraryEntry) => void;
+  currentPrompt?: string;
+}
+
+export function ObjectiveControlPanel({
+  objective,
+  intensity,
+  injectHuman,
+  copy,
+  onObjectiveChange,
+  onIntensityChange,
+  onInjectHumanChange,
+  onApplyTemplate,
+  currentPrompt,
+}: Props) {
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
+  const originality = scoreOriginality(copy);
+
+  const handleSaveToLibrary = () => {
+    if (!objective) return;
+    saveToLibrary({
+      objective,
+      intensity,
+      copy,
+      prompt: currentPrompt || "",
+      scoreOriginality: originality.score,
+      scoreImpact: 80,
+    });
+    setLibrary(loadLibrary());
+  };
+
+  const handleRemove = (id: string) => {
+    removeFromLibrary(id);
+    setLibrary(loadLibrary());
+  };
+
+  return (
+    <div className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-slate-950/80 to-slate-900/80 p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-3.5 text-amber-400" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+            Posicionamento Editorial
+          </span>
+        </div>
+        <button
+          onClick={() => setShowLibrary((v) => !v)}
+          className="flex items-center gap-1 rounded bg-white/5 px-2 py-0.5 text-[9px] text-white/60 hover:bg-white/10"
+        >
+          <Library className="size-3" />
+          Top {library.length > 0 && `(${library.length})`}
+        </button>
+      </div>
+
+      {/* PICKER DE OBJETIVO */}
+      <div className="grid grid-cols-3 gap-1.5">
+        {(Object.keys(OBJECTIVES) as Objective[]).map((key) => {
+          const cfg = OBJECTIVES[key];
+          const Icon = OBJECTIVE_ICONS[key];
+          const active = objective === key;
+          return (
+            <button
+              key={key}
+              onClick={() => onObjectiveChange(key)}
+              className={cn(
+                "flex flex-col items-center gap-0.5 rounded-lg border p-2 text-[9px] font-bold uppercase tracking-wide transition-all",
+                active
+                  ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_0_1px] shadow-amber-400/20"
+                  : "border-white/5 bg-white/5 text-white/50 hover:border-white/15 hover:text-white/80",
+              )}
+            >
+              <Icon className="size-3.5" />
+              {cfg.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {objective && (
+        <div className="rounded-lg bg-black/40 p-2 text-[10px] text-white/70 leading-relaxed border border-white/5">
+          <span className="text-amber-400 font-bold">Voz:</span> {OBJECTIVES[objective].voice}
+        </div>
+      )}
+
+      {/* INTENSIDADE */}
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <span className="text-[9px] font-bold uppercase tracking-wider text-white/60 flex items-center gap-1">
+            <Flame className="size-3 text-orange-400" />
+            Intensidade do Posicionamento
+          </span>
+          <span className="text-[9px] text-amber-300">{INTENSITY_LABELS[intensity]}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {([1, 2, 3] as Intensity[]).map((lvl) => (
+            <button
+              key={lvl}
+              onClick={() => onIntensityChange(lvl)}
+              className={cn(
+                "rounded py-1.5 text-[9px] font-bold transition-all",
+                intensity === lvl
+                  ? lvl === 1
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                    : lvl === 2
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-400/40"
+                    : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
+                  : "bg-white/5 text-white/40 border border-white/5 hover:text-white/70",
+              )}
+            >
+              {lvl === 1 ? "Leve" : lvl === 2 ? "Médio" : "Agressivo"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* BASTIDOR HUMANO */}
+      <label className="flex items-start gap-2 cursor-pointer rounded-lg bg-black/30 p-2 border border-white/5 hover:border-white/10">
+        <input
+          type="checkbox"
+          checked={injectHuman}
+          onChange={(e) => onInjectHumanChange(e.target.checked)}
+          className="mt-0.5 accent-amber-500"
+        />
+        <div className="flex-1">
+          <div className="flex items-center gap-1 text-[10px] font-bold text-white/80">
+            <User className="size-3 text-sky-400" />
+            Camada Humana / Bastidor
+          </div>
+          <p className="text-[9px] text-white/50 leading-snug">
+            Quebra o excesso de polimento — adiciona textura humana à copy e imperfeição visual à imagem.
+          </p>
+        </div>
+      </label>
+
+      {/* SCORE DE ORIGINALIDADE */}
+      {copy && copy.length > 30 && (
+        <div
+          className={cn(
+            "rounded-lg p-2 border text-[10px] space-y-1",
+            originality.verdict === "original"
+              ? "border-emerald-500/30 bg-emerald-500/5"
+              : originality.verdict === "ok"
+              ? "border-amber-500/30 bg-amber-500/5"
+              : "border-rose-500/40 bg-rose-500/10",
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-bold uppercase tracking-wider text-[9px] flex items-center gap-1">
+              {originality.verdict === "generico" ? (
+                <AlertTriangle className="size-3 text-rose-400" />
+              ) : (
+                <CheckCircle2 className="size-3 text-emerald-400" />
+              )}
+              Originalidade
+            </span>
+            <span
+              className={cn(
+                "font-black",
+                originality.verdict === "original"
+                  ? "text-emerald-300"
+                  : originality.verdict === "ok"
+                  ? "text-amber-300"
+                  : "text-rose-300",
+              )}
+            >
+              {originality.score}/100
+            </span>
+          </div>
+          {originality.genericMatches.length > 0 && (
+            <p className="text-rose-200/80 text-[9px]">
+              Frases genéricas: {originality.genericMatches.slice(0, 3).join(", ")}
+            </p>
+          )}
+          {originality.duplicateRecent && (
+            <p className="text-rose-200/80 text-[9px]">⚠ Copy similar já gerada recentemente.</p>
+          )}
+          {originality.signalMatches > 0 && (
+            <p className="text-emerald-200/70 text-[9px]">
+              ✓ {originality.signalMatches} sinal(is) de especificidade detectado(s)
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* AÇÕES */}
+      {objective && copy && copy.length > 30 && (
+        <button
+          onClick={handleSaveToLibrary}
+          className="w-full rounded bg-white/5 hover:bg-amber-500/20 py-1.5 text-[9px] font-bold text-white/70 hover:text-amber-200 transition-colors flex items-center justify-center gap-1"
+        >
+          <Library className="size-3" />
+          Salvar como Top Performer
+        </button>
+      )}
+
+      {/* BIBLIOTECA */}
+      {showLibrary && (
+        <div className="rounded-lg bg-black/50 p-2 border border-white/10 max-h-40 overflow-y-auto space-y-1">
+          {library.length === 0 ? (
+            <p className="text-[9px] text-white/40 text-center py-2">
+              Salve gerações vencedoras aqui para reusar como template.
+            </p>
+          ) : (
+            library
+              .slice()
+              .reverse()
+              .map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-start justify-between gap-1 rounded bg-white/5 p-1.5 text-[9px] hover:bg-white/10"
+                >
+                  <button
+                    onClick={() => onApplyTemplate?.(entry)}
+                    className="flex-1 text-left"
+                  >
+                    <div className="font-bold text-amber-300 uppercase tracking-wider">
+                      {OBJECTIVES[entry.objective].label} · L{entry.intensity} · {entry.scoreOriginality}/100
+                    </div>
+                    <div className="text-white/60 line-clamp-2 mt-0.5">
+                      {entry.copy.slice(0, 100)}…
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => handleRemove(entry.id)}
+                    className="text-rose-400/60 hover:text-rose-400 p-0.5"
+                  >
+                    <Trash2 className="size-3" />
+                  </button>
+                </div>
+              ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
