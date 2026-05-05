@@ -610,8 +610,10 @@ export interface ObjectiveDraft {
    return { valid: true, length };
  }
  
-  * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
-  */
+  /**
+   * Gera roteiro de carrossel de 7 slides baseado no objetivo
+   * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
+   */
  export function getCarouselScript(objective: Objective, niche: string, copy: string): CarouselSlide[] {
    const cfg = OBJECTIVES[objective];
    const hook = pickFreshHook(objective, niche);
