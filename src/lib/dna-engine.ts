@@ -1,35 +1,46 @@
  import { supabase } from "@/integrations/supabase/client";
  import { Objective, Intensity, LibraryEntry } from "./objective-engine";
  
- export interface EditorialDNA {
-   dominant_objective: Objective | null;
-   avg_intensity: number;
-   style_keywords: string[];
-   top_hooks_patterns: string[];
-   evolution_score: number;
-   last_learned_at: string | null;
-   visual_preferences: {
-     preferred_materials: string[];
-     lighting_style: string | null;
-     composition_priority: string | null;
-   };
-   vocabulary_expansion: string[];
- }
+ import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry } from "./objective-engine";
  
- export const DEFAULT_DNA: EditorialDNA = {
-   dominant_objective: null,
-   avg_intensity: 2,
-   style_keywords: [],
-   top_hooks_patterns: [],
-   evolution_score: 0,
-   last_learned_at: null,
-   visual_preferences: {
-     preferred_materials: [],
-     lighting_style: null,
-     composition_priority: null,
+ export interface DNALogEntry {
+   id: string;
+   created_at: string;
+   previous_dna: EditorialDNA | null;
+   current_dna: EditorialDNA;
+   changes: {
+     reinforced: string[];
+     penalized: string[];
+     delta: string;
+   };
+ }
+   /** Busca o histórico de evolução do DNA */
+   async getEvolutionLogs(userId: string): Promise<DNALogEntry[]> {
+     const { data, error } = await supabase
+       .from("dna_evolution_logs")
+       .select("*")
+       .eq("user_id", userId)
+       .order("created_at", { ascending: false })
+       .limit(10);
+ 
+     if (error) return [];
+     return data as unknown as DNALogEntry[];
    },
-   vocabulary_expansion: [],
- };
+ 
+   /** Salva um log de evolução */
+   async logEvolution(userId: string, previous: EditorialDNA | null, current: EditorialDNA, changes: DNALogEntry["changes"]) {
+     const { error } = await supabase
+       .from("dna_evolution_logs")
+       .insert({
+         user_id: userId,
+         previous_dna: previous as any,
+         current_dna: current as any,
+         changes: changes as any
+       });
+ 
+     if (error) console.error("Erro ao logar evolução do DNA:", error);
+   },
+ 
  
  /**
   * DNA Engine — Camada de persistência e evolução do estilo editorial.
@@ -81,17 +92,37 @@
      // 4. Evolução
      const evolutionScore = Math.min(100, library.length * 10); // Evolui conforme gera conteúdo validado
  
-     const currentDNA = await this.getDNA(userId);
+     const previousDNA = await this.getDNA(userId);
+     const reinforced: string[] = [];
+     const penalized: string[] = [];
+ 
+     if (dominantObjective !== previousDNA.dominant_objective) {
+       reinforced.push(`Novo objetivo dominante: ${dominantObjective}`);
+     }
+ 
+     styleKeywords.forEach(kw => {
+       if (!previousDNA.style_keywords.includes(kw)) {
+         reinforced.push(`Padrão estético detectado: ${kw}`);
+       }
+     });
+ 
      const updatedDNA: EditorialDNA = {
-       ...currentDNA,
+       ...previousDNA,
        dominant_objective: dominantObjective,
        avg_intensity: Number(avgIntensity.toFixed(1)),
-       style_keywords: Array.from(new Set([...currentDNA.style_keywords, ...styleKeywords])),
+       style_keywords: Array.from(new Set([...previousDNA.style_keywords, ...styleKeywords])),
        evolution_score: evolutionScore,
        last_learned_at: new Date().toISOString(),
      };
  
      await this.saveDNA(userId, updatedDNA);
+     
+     await this.logEvolution(userId, previousDNA, updatedDNA, {
+       reinforced,
+       penalized,
+       delta: `Evolução para ${evolutionScore}% de maturidade editorial.`
+     });
+ 
      return updatedDNA;
    },
  };
