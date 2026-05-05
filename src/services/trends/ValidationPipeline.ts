@@ -100,15 +100,17 @@ export class ValidationPipeline {
 
       // Semantic Category Blocking - Advanced clusters
       if (!isBlocked && ctx.niche_category === 'marketing') {
-        const creditLegalCluster = ["credito", "divida", "acordo", "spc", "serasa", "juridico", "tributario", "liminar", "judicial"];
+         const creditLegalCluster = ["serasa", "spc", "liminar", "judicial", "penhora", "busca e apreensao"];
         const matchedCount = creditLegalCluster.filter(term => normalizedText.includes(term)).length;
         
         // If 3 or more terms of this cluster appear in a marketing niche without explicit adherence, block.
         // Reduced strictness: 2 terms was too aggressive for marketing in financial sector.
-        const educationalTerms = ["como fazer", "tutorial", "dicas", "guia", "estrategia", "conteudo"];
+         const educationalTerms = ["como fazer", "tutorial", "dicas", "guia", "estrategia", "conteudo", "marketing", "digital", "vendas"];
         const isEducational = educationalTerms.some(t => normalizedText.includes(t));
         
-        if (matchedCount >= 3 && !isEducational) {
+         // Marketing professionals often talk about finance/legal topics for their clients (educational)
+         // So we only block if it's purely a legal technical signal without educational context
+         if (matchedCount >= 4 && !isEducational) {
           isBlocked = true;
           reasons.push("Bloqueio por cluster semântico incompatível (Crédito/Jurídico em Marketing)");
         }
