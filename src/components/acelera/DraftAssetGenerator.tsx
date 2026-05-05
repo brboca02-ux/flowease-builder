@@ -95,7 +95,7 @@ function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
   return out;
 }
 
-type ActionKind = "image" | "image_fear" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
+ type ActionKind = "image" | "image_fear" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
 
 export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
   const ctx = useGenerationContext();
@@ -207,103 +207,121 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
             Otimizado para <span className="font-semibold capitalize text-white">{formatType}</span>.
           </p>
 
-          <div className="grid grid-cols-2 gap-2">
-            {/* 1. Prompt Midjourney / Nano Banana */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("image", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <ImageIcon className="mr-2 size-3.5 text-sky-400" />
-              {activeAction === "image" ? "Copiado!" : "Prompt Midjourney / Nano Banana"}
-            </Button>
-
-            {/* 2. Script Heygen */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("heygen", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Zap className="mr-2 size-3.5 text-amber-400" />
-              {activeAction === "heygen" ? "Copiado!" : "Script Heygen"}
-            </Button>
-
-            {/* 3. Roteiro de Reels */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("reels", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Video className="mr-2 size-3.5 text-rose-400" />
-              {activeAction === "reels" ? "Copiado!" : "Roteiro de Reels"}
-            </Button>
-
-            {/* 4. Roteiro de Carrossel */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("carousel", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <LayoutGrid className="mr-2 size-3.5 text-emerald-400" />
-              {activeAction === "carousel" ? "Copiado!" : "Roteiro de Carrossel"}
-            </Button>
-
-            {/* 5. Copiar Conteúdo */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("copy_all", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Copy className="mr-2 size-3.5 text-violet-300" />
-              {activeAction === "copy_all" ? "Copiado!" : "Copiar Conteúdo"}
-            </Button>
-
-            {/* 6. Enviar por e-mail */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("email", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Mail className="mr-2 size-3.5 text-blue-300" />
-              Enviar por e-mail
-            </Button>
-
-            {/* 7. Enviar para Trello */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("trello", ctx)}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Share2 className="mr-2 size-3.5 text-sky-300" />
-              Enviar para Trello
-            </Button>
-
-            {/* 8. Agendar Postagem */}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => handleAction("schedule", ctx)}
-              className="h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
-              style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-            >
-              <Calendar className="mr-2 size-3.5" />
-              Agendar Postagem
-            </Button>
-          </div>
+           <div className="grid grid-cols-2 gap-2">
+             {/* 1. Prompt Midjourney / Nano Banana (Sempre visível) */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("image", ctx)}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+               <ImageIcon className="mr-2 size-3.5 text-sky-400" />
+               {activeAction === "image" ? "Copiado!" : "Prompt Midjourney / Nano Banana"}
+             </Button>
+ 
+             {/* 2. Imagem da Tensão (Medo) - NOVO BOTÃO */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("image_fear", ctx)}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+               <Flame className="mr-2 size-3.5 text-orange-500" />
+               {activeAction === "image_fear" ? "Copiado!" : "Imagem da Tensão (Medo)"}
+             </Button>
+ 
+             {/* 3. Script Heygen (Apenas se não for Reels/Carousel) */}
+             {!isReels && !isCarousel && (
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 onClick={() => handleAction("heygen", ctx)}
+                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+               >
+                 <Zap className="mr-2 size-3.5 text-amber-400" />
+                 {activeAction === "heygen" ? "Copiado!" : "Script Heygen"}
+               </Button>
+             )}
+ 
+             {/* 4. Roteiro de Reels (Apenas se for Reels) */}
+             {isReels && (
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 onClick={() => handleAction("reels", ctx)}
+                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+               >
+                 <Video className="mr-2 size-3.5 text-rose-400" />
+                 {activeAction === "reels" ? "Copiado!" : "Roteiro de Reels"}
+               </Button>
+             )}
+ 
+             {/* 5. Roteiro de Carrossel (Apenas se for Carrossel) */}
+             {isCarousel && (
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 onClick={() => handleAction("carousel", ctx)}
+                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+               >
+                 <LayoutGrid className="mr-2 size-3.5 text-emerald-400" />
+                 {activeAction === "carousel" ? "Copiado!" : "Roteiro de Carrossel"}
+               </Button>
+             )}
+ 
+             {/* 6. Copiar Conteúdo */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("copy_all", ctx)}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+               <Copy className="mr-2 size-3.5 text-violet-300" />
+               {activeAction === "copy_all" ? "Copiado!" : "Copiar Conteúdo"}
+             </Button>
+ 
+             {/* 7. Enviar por e-mail */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("email", ctx)}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+               <Mail className="mr-2 size-3.5 text-blue-300" />
+               Enviar por e-mail
+             </Button>
+ 
+             {/* 8. Enviar para Trello */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("trello", ctx)}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+               <Share2 className="mr-2 size-3.5 text-sky-300" />
+               Enviar para Trello
+             </Button>
+ 
+             {/* 9. Agendar Postagem */}
+             <Button
+               type="button"
+               size="sm"
+               onClick={() => handleAction("schedule", ctx)}
+               className="h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
+               style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
+             >
+               <Calendar className="mr-2 size-3.5" />
+               Agendar Postagem
+             </Button>
+           </div>
 
           {/* Botão de Geração Direta (Extra) */}
           <Button
