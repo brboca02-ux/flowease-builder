@@ -4,12 +4,12 @@ import {
   useTemplates,
   useCreateTemplate,
   useDeleteTemplate,
-  useCreatePost,
-  CATEGORY_META,
-  type PostType,
-  type Post,
-} from "@/lib/agenda-api";
-import { Card } from "@/components/ui/card";
+   CATEGORY_META,
+   type PostType,
+   type Post,
+ } from "@/lib/agenda-api";
+ import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
+ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,9 +52,10 @@ function TemplatesPage() {
   );
 }
 
- function ProfileTemplatesGrid() {
-  const create = useCreatePost();
-  const { data: profile } = useContentProfile();
+  function ProfileTemplatesGrid() {
+   const store = useRevisaoHumanaStore();
+   const { data: profile } = useContentProfile();
+   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
   const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
@@ -89,23 +90,31 @@ function TemplatesPage() {
     [filters, templates],
   );
 
-  async function useTemplate(t: DynamicTemplate) {
-    try {
-      await create.mutateAsync({
-        title: t.name,
-        caption: t.caption,
-        hashtags: t.hashtags,
-        post_type: t.post_type,
-        status: "draft",
-        source: "template",
-        content_category: t.category,
-        generation_metadata: { template_id: t.id },
-      });
-      toast.success(`"${t.name}" adicionado aos rascunhos`);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
+   async function useTemplate(t: DynamicTemplate) {
+     const toastId = toast.loading("Preparando rascunho a partir do modelo...");
+     try {
+       const result = await store.sendToReview({
+         sourceId: `template-${t.id}-${Date.now()}`,
+         title: t.name,
+         copy: t.caption,
+         category: "Template",
+         format: t.post_type === 'feed' ? 'Instagram Feed' : (t.post_type === 'reels' ? 'Reels' : 'Stories'),
+         prompt: `Gerar post a partir do modelo dinâmico: ${t.name}. Hook: ${t.hook}`
+       });
+ 
+       if (result.ok) {
+         toast.success(`"${t.name}" enviado ao Motor de Conteúdo!`, { id: toastId });
+         navigate({ 
+           to: "/agenda/acelera-ia" as any, 
+           search: { tab: 'drafts', draftId: result.item.id } as any 
+         });
+       } else {
+         throw new Error("Falha ao criar rascunho.");
+       }
+     } catch (e) {
+       toast.error((e as Error).message, { id: toastId });
+     }
+   }
 
   return (
     <div className="space-y-4">
@@ -138,9 +147,9 @@ function TemplatesPage() {
         </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-           {filtered.map((t) => (
-             <ProfileTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
-           ))}
+            {filtered.map((t) => (
+              <ProfileTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={store.isLoading} />
+            ))}
         </div>
       )}
     </div>
