@@ -19,7 +19,7 @@ import {
   vi,
   type Mock,
 } from "vitest";
-import { render, screen, waitFor, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, cleanup, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
@@ -222,6 +222,7 @@ function buildRouter() {
     routeTree: tree,
     history: createMemoryHistory({ initialEntries: ["/agenda/templates"] }),
     defaultPendingMs: 0,
+    scrollRestoration: false,
   });
 }
 
@@ -401,18 +402,20 @@ describe("Template → Draft (E2E)", () => {
     renderWithProviders(<RevisaoHumanaBlock initialSelectedId={DRAFT_ID} />);
 
     // Drawer pré-preenchido aparece imediatamente, antes do select resolver.
-    expect(screen.getByTestId("drawer")).toBeInTheDocument();
-    expect(screen.getByText(DETERMINISTIC_TEMPLATE.name)).toBeInTheDocument();
-    expect(screen.getByText(DETERMINISTIC_TEMPLATE.caption)).toBeInTheDocument();
+    const drawer = screen.getByTestId("drawer");
+    expect(within(drawer).getByText(DETERMINISTIC_TEMPLATE.name)).toBeInTheDocument();
+    expect(within(drawer).getByText(DETERMINISTIC_TEMPLATE.caption)).toBeInTheDocument();
 
     // O fetchItems do efeito de mount disparou o select.
     await waitFor(() => expect(selectSpy).toHaveBeenCalled());
 
     // Liberamos o select e o conteúdo continua disponível.
     releaseSelect();
-    expect(
-      await screen.findByText(DETERMINISTIC_TEMPLATE.caption),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("drawer")).getByText(DETERMINISTIC_TEMPLATE.caption),
+      ).toBeInTheDocument(),
+    );
 
     const infoCalls = (toast.info as Mock).mock.calls.flat().join(" ");
     expect(infoCalls).not.toMatch(/não encontrado/i);
