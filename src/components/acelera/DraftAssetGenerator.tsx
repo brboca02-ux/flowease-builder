@@ -91,6 +91,12 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
     if (isTweetStyle && post.caption.length > 280) {
       out.push({ icon: "warn", text: "Layout Tweet: Copy longa demais para o formato visual.", type: "structure" });
     }
+
+    // Validação de Coerência antes do agendamento
+    const hasUrgencyInCopy = /\b(agora|hoje|último|vagas)\b/i.test(post.caption);
+    if (hasUrgencyInCopy && (!post.media_url || post.media_url.includes('unsplash'))) {
+      out.push({ icon: "warn", text: "Incoerência: Copy com urgência, mas imagem ainda é genérica.", type: "media" });
+    }
  
    return out;
  }
@@ -99,21 +105,22 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
    const ctx = useGenerationContext();
    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
-  const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
-   const [isApplying, setIsApplying] = useState<string | null>(null);
+   const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
+    const [isApplying, setIsApplying] = useState<string | null>(null);
+    const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
  
    const handleApplySuggestion = async (type: string) => {
      setIsApplying(type);
      try {
        let nextCopy = item.copy || "";
        
-       if (type === "question") {
-         const q = suggestQuestion(nextCopy);
-         nextCopy = `${nextCopy.trim()}\n\n${q}`;
-       } else if (type === "cta") {
-         const cta = suggestCTA(nextCopy);
-         nextCopy = `${nextCopy.trim()}\n\n${cta}`;
-       } else if (type === "hashtags") {
+        if (type === "question") {
+          const q = suggestQuestion(nextCopy);
+          nextCopy = `${nextCopy.trim()}\n\n${q}`;
+        } else if (type === "cta") {
+          const cta = suggestCTA(nextCopy, objective);
+          nextCopy = `${nextCopy.trim()}\n\n${cta}`;
+        } else if (type === "hashtags") {
          const tags = generateHashtags(nextCopy, item.category || "");
          nextCopy = `${nextCopy.trim()}\n\n${tags.join(" ")}`;
        } else if (type === "structure") {
@@ -200,14 +207,27 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
            <div className="flex w-full items-center justify-between">
              <span>{suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}</span>
              {fixableSuggestions.length > 1 && (
-               <button
-                 onClick={handleFixAll}
-                 disabled={!!isApplying}
-                 className="flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50"
-               >
-                 <Wand2 className="size-3" />
-                 Corrigir Tudo
-               </button>
+                <div className="flex items-center gap-2">
+                  <select 
+                    value={objective || ''} 
+                    onChange={(e) => setObjective(e.target.value as any || undefined)}
+                    className="bg-slate-900 border border-amber-500/30 rounded text-[9px] px-1 py-0.5 text-amber-200 outline-none"
+                  >
+                    <option value="">Objetivo...</option>
+                    <option value="authority">Autoridade</option>
+                    <option value="sales">Venda</option>
+                    <option value="social_proof">Prova Social</option>
+                    <option value="polemic">Polêmica</option>
+                  </select>
+                  <button
+                    onClick={handleFixAll}
+                    disabled={!!isApplying}
+                    className="flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50"
+                  >
+                    <Wand2 className="size-3" />
+                    Corrigir Tudo
+                  </button>
+                </div>
              )}
            </div>
         </div>

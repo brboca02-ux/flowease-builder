@@ -99,8 +99,22 @@ export function generateHashtags(copy: string, category: string, includeVolumeVa
  /**
   * Sugere um CTA padrão.
   */
- export function suggestCTA(copy: string): string {
+export function suggestCTA(copy: string, objective?: 'authority' | 'sales' | 'social_proof' | 'polemic'): string {
   const lower = copy.toLowerCase();
+  
+  if (objective === 'authority') {
+    return "🚀 Clique no link da bio e entre para o meu grupo exclusivo de mentorados.";
+  }
+  if (objective === 'sales') {
+    return "🛒 Clique no link da bio e garanta sua vaga com desconto exclusivo agora!";
+  }
+  if (objective === 'social_proof') {
+    return "📲 Chama no Direct e receba mais casos reais de sucesso como este.";
+  }
+  if (objective === 'polemic') {
+    return "💬 Concorda ou discorda? A verdade dói, mas liberta. Comenta aí embaixo!";
+  }
+
   const ctas = [
     "🚀 Clique no link da bio e entre para o próximo nível!",
     "💬 Comenta 'EU QUERO' se você está pronto para mudar.",

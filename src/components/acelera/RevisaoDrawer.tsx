@@ -366,11 +366,12 @@ export function RevisaoDrawer({ item, onClose }: Props) {
       return;
     }
     
-    // Validação Final de Integridade: Aprovação requer output (thumbnail)
+    // Validação Final de Integridade Bloqueante: Aprovação requer output (thumbnail)
     if (!current.thumbnail || current.thumbnail.includes('unsplash')) {
-       toast.warning("Atenção: Thumbnail ausente ou genérica.", {
-         description: "Para aprovar com qualidade, recomenda-se gerar ou subir uma imagem final."
+       toast.error("Incoerência Detectada", {
+         description: "Não é possível agendar sem uma imagem final gerada. A copy requer um visual de alto impacto."
        });
+       return;
     }
 
     setSubmitting(true);

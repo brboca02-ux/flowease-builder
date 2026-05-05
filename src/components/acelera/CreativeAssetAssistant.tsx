@@ -7,22 +7,24 @@
    buildCarouselScript 
  } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
- import {
-   Sparkles,
-   Image as ImageIcon,
-   Copy,
-   Wand2,
-   Loader2,
-   Video,
-   LayoutGrid,
-   Flame,
-   Zap,
-   Mail,
-   Calendar,
-   Share2,
-   ClipboardList,
-   AlertCircle
- } from "lucide-react";
+import {
+  Sparkles,
+  Image as ImageIcon,
+  Copy,
+  Wand2,
+  Loader2,
+  Video,
+  LayoutGrid,
+  Flame,
+  Zap,
+  Mail,
+  Calendar,
+  Share2,
+  ClipboardList,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight
+} from "lucide-react";
  import { Button } from "@/components/ui/button";
  import { toast } from "sonner";
  import { useState } from "react";
@@ -44,8 +46,10 @@
    const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
  
    const formatType = (post.post_type ?? "feed") as PostType;
-   const isCarousel = formatType === "carousel";
-   const isReels = formatType === "reels";
+  const isCarousel = formatType === "carousel";
+  const isReels = formatType === "reels";
+  const [carouselSlide, setCarouselSlide] = useState(0);
+  const carouselTotalSlides = 7;
  
    async function handleAction(kind: ActionKind) {
      let text = "";
@@ -133,9 +137,9 @@
      }
    }
  
-   return (
-     <div 
-       className={cn(
+  return (
+    <div 
+      className={cn(
          "rounded-xl border shadow-xl transition-all relative overflow-hidden group",
          variant === "compact" ? "p-3" : "p-4"
        )}
@@ -158,6 +162,63 @@
            Otimizado para <span className="font-semibold capitalize text-white">{formatType}</span>.
          </p>
  
+          {/* Preview de Carrossel Slide a Slide */}
+          {isCarousel && (
+            <div className="mb-4 rounded-xl bg-black/20 p-3 border border-white/5">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Preview Carrossel</span>
+                <span className="text-[10px] text-white/40">Slide {carouselSlide + 1} de {carouselTotalSlides}</span>
+              </div>
+              
+              <div className="relative aspect-square w-full bg-slate-800 rounded-lg flex flex-col items-center justify-center p-6 text-center overflow-hidden border border-white/10 group/slide">
+                {carouselSlide === 0 && (
+                  <>
+                    <div className="text-xs font-black text-white mb-2 uppercase tracking-tighter line-clamp-3">{(post.title || post.caption.slice(0, 60))}</div>
+                    <div className="text-[10px] text-emerald-400 font-bold">Arrasta para entender →</div>
+                  </>
+                )}
+                {carouselSlide > 0 && carouselSlide < carouselTotalSlides - 1 && (
+                  <div className="text-[11px] text-white/80 leading-relaxed">
+                    {carouselSlide === 1 && "A REALIDADE: Fato relevante sobre " + ctx.niche}
+                    {carouselSlide === 2 && "O CUSTO: Consequências de não agir agora."}
+                    {carouselSlide === 3 && "QUEBRA DE OBJEÇÃO: O que ninguém te conta."}
+                    {carouselSlide === 4 && "SOLUÇÃO: Como resolvemos em 3 passos."}
+                    {carouselSlide === 5 && "PROVA: Resultados reais comprovados."}
+                  </div>
+                )}
+                {carouselSlide === carouselTotalSlides - 1 && (
+                  <>
+                    <div className="text-xs font-black text-white mb-3 uppercase">PRONTO PARA O PRÓXIMO NÍVEL?</div>
+                    <div className="bg-emerald-500 text-slate-950 text-[10px] font-bold px-3 py-1.5 rounded-full">{ctx.primary_cta}</div>
+                  </>
+                )}
+                
+                <div className="absolute inset-y-0 left-0 flex items-center">
+                  <button 
+                    onClick={() => setCarouselSlide(s => Math.max(0, s - 1))}
+                    className="p-1 bg-black/40 text-white/50 hover:text-white transition-colors rounded-r-lg opacity-0 group-hover/slide:opacity-100"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                </div>
+                <div className="absolute inset-y-0 right-0 flex items-center">
+                  <button 
+                    onClick={() => setCarouselSlide(s => Math.min(carouselTotalSlides - 1, s + 1))}
+                    className="p-1 bg-black/40 text-white/50 hover:text-white transition-colors rounded-l-lg opacity-0 group-hover/slide:opacity-100"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
+                
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                  {Array.from({ length: carouselTotalSlides }).map((_, i) => (
+                    <div key={i} className={cn("size-1 rounded-full transition-all", i === carouselSlide ? "bg-emerald-400 w-3" : "bg-white/20")} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             {/* 1. Prompt Midjourney / Nano Banana */}
             <Button
