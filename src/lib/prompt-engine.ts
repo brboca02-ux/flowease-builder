@@ -138,6 +138,7 @@ export function buildImagePrompt(
   const brand = ctx.company_name;
   const aesthetic = getAestheticKeywords(ctx);
   const pillarMatch = ctx.editorial_pillars.find(p => post.caption.toLowerCase().includes(p.toLowerCase())) || "General";
+  const personaVibe = ctx.persona ? `Resonating with a persona described as: ${ctx.persona}.` : "";
 
    if (mode === "tweet") {
      return [
@@ -157,6 +158,7 @@ export function buildImagePrompt(
        `High-impact visual for social media.`,
        `Background: ${aesthetic}.`,
        `Atmospheric setting: professional environment reflecting ${ctx.niche} and ${pillarMatch} pillar.`,
+       personaVibe,
        `Cinematic lighting, deep shadows, premium quality.`,
        `Central focus: text overlay of "${headline}" in bold white sans-serif font.`,
        `Text should have a subtle drop shadow or be on a slightly darkened area for perfect readability.`,
@@ -170,6 +172,7 @@ export function buildImagePrompt(
      const isCurve = mode === "fear_curve";
      return [
        `Dramatic high-impact composition.`,
+       personaVibe,
        isCurve
           ? `Cinematic split composition: tension-filled dark side transitioning to a powerful resolved bright side.`
           : `Dramatic visual with extreme tension and authority.`,
@@ -186,6 +189,7 @@ export function buildImagePrompt(
    return [
      `High-impact professional visual for ${ctx.niche}.`,
      `Style: ${aesthetic}.`,
+     personaVibe,
      `Theme: ${theme}.`,
      `Colors: palette centered on ${palette.primary} and ${palette.accent}.`,
      `${theme}.`,
