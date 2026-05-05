@@ -200,7 +200,7 @@ export class TrendCaptureEngine {
         fingerprint,
         matchedTerms,
         contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
-        actionPath: data.trend.url ? `/acelera-ia/gerar?url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,
+        actionPath: data.trend.url ? `/agenda/acelera-ia?tab=drafts&url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,
         validation: {
           classification: validation.classification,
           matchScore: validation.semanticScore,
