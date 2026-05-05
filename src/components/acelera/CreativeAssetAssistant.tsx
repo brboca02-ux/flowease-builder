@@ -8,22 +8,7 @@
  } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
 import {
-  Sparkles,
-  Image as ImageIcon,
-  Copy,
-  Wand2,
-  Loader2,
-  Video,
-  LayoutGrid,
-  Flame,
-  Zap,
-  Mail,
-  Calendar,
-  Share2,
-  ClipboardList,
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight
+  Sparkles, Image as ImageIcon, Copy, Wand2, Loader2, Video, LayoutGrid, Flame, Zap, Mail, Calendar, Share2, ClipboardList, AlertCircle, ChevronLeft, ChevronRight, Eye, Info
 } from "lucide-react";
  import { Button } from "@/components/ui/button";
  import { toast } from "sonner";
@@ -43,7 +28,9 @@ import {
  export function CreativeAssetAssistant({ post, onRefresh, onSchedule, variant = "default" }: Props) {
    const ctx = useGenerationContext();
    const generateImage = useGeneratePostImage();
-   const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
+  const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
+  const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [currentPrompt, setCurrentPrompt] = useState("");
  
    const formatType = (post.post_type ?? "feed") as PostType;
   const isCarousel = formatType === "carousel";
@@ -119,11 +106,27 @@ import {
      }
    }
  
-    async function generateNow(mode: "default" | "tweet" | "overlay" = "default") {
+     const getImpactScore = (prompt: string) => {
+       let score = 50;
+       const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k"];
+       powerWords.forEach(word => {
+         if (prompt.toLowerCase().includes(word)) score += 5;
+       });
+       return Math.min(score, 100);
+     };
+
+     async function prepareGeneration(mode: "default" | "tweet" | "overlay" = "default") {
+       const prompt = buildImagePrompt(post, ctx, mode as any);
+       setCurrentPrompt(prompt);
+       setShowPromptPreview(true);
+     }
+
+     async function generateNow(mode: "default" | "tweet" | "overlay" = "default", overridePrompt?: string) {
      try {
+        setShowPromptPreview(false);
        await generateImage.mutateAsync({ 
          post_id: post.id, 
-          style_hint: buildImagePrompt(post, ctx, mode as any) 
+           style_hint: overridePrompt || buildImagePrompt(post, ctx, mode as any) 
        });
         toast.success(`${mode === 'default' ? 'Imagem' : mode === 'tweet' ? 'Layout Tweet' : 'Texto Sobreposto'} gerado com sucesso!`);
        if (onRefresh) await onRefresh();
@@ -366,62 +369,109 @@ import {
             )}
           </div>
  
-         {/* Botão de Geração Direta */}
-         <div className="mt-4 pt-4 border-t border-white/10">
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-                onClick={() => generateNow("default")}
-               disabled={generateImage.isPending}
-               className="w-full h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
-               style={{ 
-                 backgroundColor: ctx.brand_palette.accent, 
-                 color: ctx.brand_palette.bg,
-                 boxShadow: `0 4px 12px ${ctx.brand_palette.accent}40`
-               }}
-             >
-               {generateImage.isPending ? (
-                 <Loader2 className="mr-2 size-3.5 animate-spin" />
-               ) : (
-                 <Sparkles className="mr-2 size-3.5" />
-               )}
-                {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem IA (Padrão)"}
-             </Button>
-            </AccessControl>
+          {/* Preview do Prompt antes da Geração */}
+          {showPromptPreview && (
+            <div className="mt-4 rounded-xl bg-black/40 p-3 border border-amber-500/30 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <Eye className="size-3 text-amber-400" />
+                  <span className="text-[10px] font-bold uppercase text-amber-400">Preview da Estratégia Visual</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="text-[9px] text-white/40">Score de Impacto:</div>
+                  <div className="text-[10px] font-bold text-emerald-400">{getImpactScore(currentPrompt)}/100</div>
+                </div>
+              </div>
+              
+              <textarea 
+                value={currentPrompt}
+                onChange={(e) => setCurrentPrompt(e.target.value)}
+                className="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-white/80 h-24 mb-3 outline-none focus:border-amber-500/50 transition-colors"
+                spellCheck={false}
+              />
 
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <AccessControl mode="disable">
+              <div className="flex gap-2">
                 <Button
-                  type="button"
                   size="sm"
-                  variant="ghost"
-                  onClick={() => generateNow("tweet")}
-                  disabled={generateImage.isPending}
-                  className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
+                  onClick={() => generateNow("default", currentPrompt)}
+                  className="flex-1 h-8 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-[10px]"
                 >
-                  Gerar Tweet
+                  Confirmar Geração de Impacto
                 </Button>
-              </AccessControl>
-              <AccessControl mode="disable">
                 <Button
-                  type="button"
-                  size="sm"
                   variant="ghost"
-                  onClick={() => generateNow("overlay") }
-                  disabled={generateImage.isPending}
-                  className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
+                  size="sm"
+                  onClick={() => setShowPromptPreview(false)}
+                  className="h-8 text-[10px] text-white/40 hover:text-white"
                 >
-                  Gerar Sobreposto
+                  Cancelar
                 </Button>
-              </AccessControl>
+              </div>
+              <div className="mt-2 flex items-start gap-1.5 text-[9px] text-white/40 italic">
+                <Info className="size-3 shrink-0 mt-0.5" />
+                O fallback contextual foi aplicado. Edite o prompt acima para ajustes finos.
+              </div>
             </div>
-            
-            <p className="mt-3 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
-             Processamento via Gemini 2.5 Flash Image (Nano Banana)
-           </p>
-         </div>
-       </div>
-     </div>
-   );
- }
+          )}
+
+          {/* Botão de Geração Direta */}
+          {!showPromptPreview && (
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <AccessControl mode="disable">
+                <Button
+                  type="button"
+                  size="sm"
+                   onClick={() => prepareGeneration("default")}
+                  disabled={generateImage.isPending}
+                  className="w-full h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
+                  style={{ 
+                    backgroundColor: ctx.brand_palette.accent, 
+                    color: ctx.brand_palette.bg,
+                    boxShadow: `0 4px 12px ${ctx.brand_palette.accent}40`
+                  }}
+                >
+                  {generateImage.isPending ? (
+                    <Loader2 className="mr-2 size-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="mr-2 size-3.5" />
+                  )}
+                   {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem IA (Padrão)"}
+                </Button>
+               </AccessControl>
+
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <AccessControl mode="disable">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => prepareGeneration("tweet")}
+                    disabled={generateImage.isPending}
+                    className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
+                  >
+                    Gerar Tweet
+                  </Button>
+                </AccessControl>
+                <AccessControl mode="disable">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => prepareGeneration("overlay") }
+                    disabled={generateImage.isPending}
+                    className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
+                  >
+                    Gerar Sobreposto
+                  </Button>
+                </AccessControl>
+              </div>
+            </div>
+          )}
+
+          <p className="mt-3 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
+            Processamento via Gemini 2.5 Flash Image (Nano Banana)
+          </p>
+        </div>
+      </div>
+    );
+  }

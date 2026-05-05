@@ -85,19 +85,19 @@ function detectTheme(post: Post, ctx: GenerationContext): string {
 
 function getAestheticKeywords(ctx: GenerationContext): string {
   const base = ctx.visual_aesthetic.toLowerCase();
-  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão")) {
-    return "Luxury textures, marble, dark wood, gold accents, soft bokeh, high-end studio lighting, sophisticated atmosphere.";
+  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão") || base.includes("impacto")) {
+    return "Dramatic high-contrast, obsidian marble, brushed gold veins, volumetric shadows, cinematic chiaroscuro, luxury studio lighting, 8k textures.";
   }
   if (base.includes("bold") || base.includes("impacto") || base.includes("autoridade")) {
-    return "High contrast, dramatic shadows (chiaroscuro), bold silhouettes, sharp edges, metallic textures, intense directional lighting.";
+    return "Extreme contrast, deep-space blacks, sharp metallic highlights, intense directional light, bold silhouettes, aggressive textures, raw authority.";
   }
   if (base.includes("minimalist") || base.includes("clean") || base.includes("minimalista")) {
-    return "Clean lines, ample negative space, soft natural light, matte textures, monochromatic palette, serene and professional.";
+    return "Ultra-minimalist editorial, massive negative space, sophisticated monochromatic palette, soft but high-end gallery lighting, matte textures.";
   }
   if (base.includes("tech") || base.includes("ia") || base.includes("digital")) {
-    return "Cyberpunk hints, neon subtle glow, glass reflections, holographic textures, blue and purple lighting, futuristic UI elements.";
+    return "Hyper-tech aesthetic, glowing circuit-like neon accents, obsidian glass reflections, holographic dark textures, futuristic luxury.";
   }
-  return "Professional photography, cinematic lighting, 8k resolution, photorealistic textures.";
+  return "Professional editorial photography, cinematic high-impact lighting, 8k resolution, hyper-realistic textures.";
 }
 
  function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
@@ -186,19 +186,18 @@ export function buildImagePrompt(
      ].join(" ");
    }
  
-   return [
-     `High-impact professional visual for ${ctx.niche}.`,
-     `Style: ${aesthetic}.`,
-     personaVibe,
-     `Theme: ${theme}.`,
-     `Colors: palette centered on ${palette.primary} and ${palette.accent}.`,
-     `${theme}.`,
-     `Dramatic cinematic lighting, 8k resolution, photorealistic.`,
-     `Composition: centered subject with clear space for headline.`,
-     `Tone: ${ctx.communication_tone}.`,
-     `Concept: "${headline}".`,
-     `Aspect ratio 4:5. No logos, no text, no human faces unless silhouette.`,
-   ].join(" ");
+    return [
+      `ULTRA HIGH-IMPACT EDITORIAL for ${ctx.niche}.`,
+      `AESTHETIC: ${aesthetic}.`,
+      personaVibe,
+      `THEME: ${theme}. CONCEPT: "${headline}".`,
+      `COLORS: Deep ${palette.primary} shadows with aggressive ${palette.accent} highlights.`,
+      `LIGHTING: Cinematic Chiaroscuro, volumetric light, dramatic mood.`,
+      `TECHNICAL: 8k resolution, Phase One quality, hyper-realistic textures.`,
+      `COMPOSITION: Bold minimalist subject, wide negative space for headline overlay.`,
+      `STRICT RULES: NO text, NO logos, NO stock-photo feel, NO friendly faces. PURE VISUAL POWER.`,
+      `Aspect ratio 4:5.`,
+    ].join(" ");
 }
 
 // ----------------- Roteiros -----------------
