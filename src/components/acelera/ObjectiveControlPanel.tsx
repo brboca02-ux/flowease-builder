@@ -117,13 +117,24 @@ interface Props {
             Posicionamento Editorial
           </span>
         </div>
-        <button
-          onClick={() => setShowLibrary((v) => !v)}
-          className="flex items-center gap-1 rounded bg-white/5 px-2 py-0.5 text-[9px] text-white/60 hover:bg-white/10"
-        >
-          <Library className="size-3" />
-          Top {library.length > 0 && `(${library.length})`}
-        </button>
+         <div className="flex items-center gap-2">
+           <div className={cn(
+             "flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold border transition-all",
+             similarityScore < 0.3 
+               ? "bg-sky-500/10 text-sky-400 border-sky-500/20" 
+               : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+           )}>
+             {similarityScore < 0.3 ? <ShieldCheck className="size-3" /> : <ShieldAlert className="size-3" />}
+             {similarityScore < 0.3 ? "Proteção Ativa" : "Similaridade Alta"}
+           </div>
+           <button
+             onClick={() => setShowLibrary((v) => !v)}
+             className="flex items-center gap-1 rounded bg-white/5 px-2 py-0.5 text-[9px] text-white/60 hover:bg-white/10"
+           >
+             <Library className="size-3" />
+             Top {library.length > 0 && `(${library.length})`}
+           </button>
+         </div>
       </div>
 
       {/* PICKER DE OBJETIVO */}
