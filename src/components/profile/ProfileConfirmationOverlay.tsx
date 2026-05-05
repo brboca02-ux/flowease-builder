@@ -270,11 +270,10 @@ import { toast } from "sonner";
                                    [fieldKey]: suggestion.suggestion,
                                    fields_metadata: {
                                      ...(profile.fields_metadata as any),
-                                     [fieldKey]: {
-                                       source: 'inferred',
-                                       confidence: suggestion.confidence || 'medium',
-                                       last_updated_at: new Date().toISOString()
-                                     }
+                                      [fieldKey]: {
+                                        source: 'inferred',
+                                        last_updated_at: new Date().toISOString()
+                                      }
                                    },
                                    confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== fieldKey),
                                    is_adapted: false
