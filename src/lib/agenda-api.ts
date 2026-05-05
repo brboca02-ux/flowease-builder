@@ -1961,6 +1961,7 @@ export function useGeneratePostImage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pending-approval"] });
       qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["creative-drafts"] });
     },
   });
 }
