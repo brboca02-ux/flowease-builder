@@ -187,12 +187,6 @@ Deno.serve(async (req) => {
     const visualPrefs = dna.visual_preferences || {};
     const dnaMaterials = Array.isArray(visualPrefs.preferred_materials) ? visualPrefs.preferred_materials.join(", ") : "";
 
-    // Smart context fallback for incomplete profiles
-    const niche = cp?.niche || "executive professional services";
-    const brand = cp?.company_name || "Personal Brand";
-    const tone = cp?.communication_tone || "highly authoritative, direct, and sophisticated";
-    const persona = cp?.persona || "High-achieving entrepreneurs and decision-makers";
-    
     // Adaptive aesthetic logic
     let aesthetic = cp?.visual_aesthetic || "Dark premium, cinematic lighting, high-contrast luxury";
     const isBright = aesthetic.toLowerCase().includes("clean") || 
@@ -202,7 +196,6 @@ Deno.serve(async (req) => {
 
     if (!isBright && (aesthetic.toLowerCase().includes("professional") || aesthetic.toLowerCase().includes("corporate"))) {
       aesthetic = `${aesthetic}, but with high-end editorial contrast and dramatic shadows`;
-    }
     }
 
     const pillars: string[] = Array.isArray(cp?.editorial_pillars) ? cp!.editorial_pillars as string[] : [];
