@@ -67,7 +67,7 @@
       });
     };
  
-   const handleSendToDraft = (item: any) => {
+   const handleSendToDraft = async (item: any) => {
       const title = item.termo || item.title || "Insight de Presença Digital";
      const context = item.contexto || item.summary || item.contentAngle || "";
      const source = item.origem || item.source || "TrendHub";
