@@ -98,7 +98,7 @@ function scriptTone(category: string | null | undefined, ctx: GenerationContext)
 
 // ----------------- Image prompts -----------------
 
-export type ImagePromptMode = "default" | "fear" | "fear_curve";
+ export type ImagePromptMode = "default" | "fear" | "fear_curve" | "tweet" | "overlay";
 
 export function buildImagePrompt(
   post: Post,
@@ -110,30 +110,56 @@ export function buildImagePrompt(
   const palette = ctx.brand_palette;
   const brand = ctx.company_name;
 
-  if (mode === "fear" || mode === "fear_curve") {
-    const isCurve = mode === "fear_curve";
-    return [
-      isCurve
-        ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
-        : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
-      `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
-      `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
-      `Clear empty space at the top for headline overlay (no text in image).`,
-      `Brand reference: ${brand} — ${ctx.communication_tone}.`,
-      `Mood reference: "${headline}".`,
-      `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
-    ].join(" ");
-  }
-
-  return [
-    `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
-    `${theme}.`,
-    `Cinematic lighting, minimalist composition, 8k resolution.`,
-    `Clear empty space at the top for headline overlay (no text in image).`,
-    `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
-    `Mood reference: "${headline}".`,
-    `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
-  ].join(" ");
+   if (mode === "tweet") {
+     return [
+       `Minimalist UI mockup of a social media post (Twitter/X style).`,
+       `Flat design, clean layout, pure white or very light gray background (#FAFAFA).`,
+       `Circular profile picture placeholder at the top left.`,
+       `Display name "${brand}" and handle "@${brand.toLowerCase().replace(/\s/g, '')}" next to it in black sans-serif font.`,
+       `Main content: "${headline}" in clean, bold, black sans-serif typography, centered vertically.`,
+       `Minimalist interaction icons (heart, bubble, arrows) at the bottom.`,
+       `High resolution, professional graphic design aesthetic, no photographic elements, just UI.`,
+       `Aspect ratio 4:5 (Instagram feed).`,
+     ].join(" ");
+   }
+ 
+   if (mode === "overlay") {
+     return [
+       `High-end lifestyle or business environment background.`,
+       `Atmospheric setting: modern office, luxury interior, or urban night cityscape.`,
+       `Cinematic lighting, depth of field, premium quality.`,
+       `Central focus: text overlay of "${headline}" in bold white sans-serif font.`,
+       `Text should have a subtle drop shadow or be on a slightly darkened area for perfect readability.`,
+       `Mood: success, authority, sophisticated lifestyle.`,
+       `Visual context related to ${ctx.niche}: ${theme}.`,
+       `Aspect ratio 4:5 (Instagram feed).`,
+     ].join(" ");
+   }
+ 
+   if (mode === "fear" || mode === "fear_curve") {
+     const isCurve = mode === "fear_curve";
+     return [
+       isCurve
+         ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
+         : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
+       `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
+       `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
+       `Clear empty space at the top for headline overlay (no text in image).`,
+       `Brand reference: ${brand} — ${ctx.communication_tone}.`,
+       `Mood reference: "${headline}".`,
+       `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+     ].join(" ");
+   }
+ 
+   return [
+     `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
+     `${theme}.`,
+     `Cinematic lighting, minimalist composition, 8k resolution.`,
+     `Clear empty space at the top for headline overlay (no text in image).`,
+     `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
+     `Mood reference: "${headline}".`,
+     `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+   ].join(" ");
 }
 
 // ----------------- Roteiros -----------------
