@@ -11,7 +11,7 @@
     Wand2
   } from "lucide-react";
  import { toast } from "sonner";
- import { useMemo, useState } from "react";
+ import { useMemo, useState, useEffect } from "react";
  import { cn } from "@/lib/utils";
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
