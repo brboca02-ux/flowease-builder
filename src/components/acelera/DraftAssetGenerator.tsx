@@ -7,13 +7,15 @@
    AlertTriangle,
    Sparkles,
    Image as ImageIcon,
-   CheckCircle2
- } from "lucide-react";
+    CheckCircle2,
+    Wand2
+  } from "lucide-react";
  import { toast } from "sonner";
- import { useMemo } from "react";
+ import { useMemo, useState } from "react";
  import { cn } from "@/lib/utils";
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
+ import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
  
  import { TipType } from "@/lib/quality-score";
  
@@ -81,9 +83,39 @@
  
  export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
    const ctx = useGenerationContext();
-   const { approve, fetchItems } = useRevisaoHumanaStore();
+   const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
    const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx), [post, ctx]);
+   const [isApplying, setIsApplying] = useState<string | null>(null);
+ 
+   const handleApplySuggestion = async (type: string) => {
+     setIsApplying(type);
+     try {
+       let nextCopy = item.copy || "";
+       
+       if (type === "question") {
+         const q = suggestQuestion(nextCopy);
+         nextCopy = `${nextCopy.trim()}\n\n${q}`;
+       } else if (type === "cta") {
+         const cta = suggestCTA(nextCopy);
+         nextCopy = `${nextCopy.trim()}\n\n${cta}`;
+       } else if (type === "hashtags") {
+         const tags = generateHashtags(nextCopy, item.category || "");
+         nextCopy = `${nextCopy.trim()}\n\n${tags.join(" ")}`;
+       } else if (type === "structure") {
+         nextCopy = nextCopy.split(". ").join(".\n\n");
+       } else if (type === "hook") {
+          nextCopy = `🚀 ${nextCopy}`;
+       }
+ 
+       await updateCopy(item.id, nextCopy);
+       toast.success("Sugestão aplicada!");
+     } catch (e) {
+       toast.error("Falha ao aplicar sugestão.");
+     } finally {
+       setIsApplying(null);
+     }
+   };
  
    const handleSchedule = async () => {
      if (item.status === "scheduled") {
@@ -127,14 +159,33 @@
           </p>
         ) : (
           <ul className="space-y-2">
-            {suggestions.map((s, i) => (
-              <li key={i} className="flex items-start gap-2 rounded-lg bg-white/5 p-2 text-[11px]">
-                {s.icon === "warn" && <AlertTriangle className="mt-0.5 size-3 text-red-400" />}
-                {s.icon === "tip" && <Sparkles className="mt-0.5 size-3 text-amber-400" />}
-                {s.icon === "media" && <ImageIcon className="mt-0.5 size-3 text-sky-400" />}
-                <span className="text-white/80">{s.text}</span>
-              </li>
-            ))}
+             {suggestions.map((s, i) => {
+               const canFix = s.type && ["question", "cta", "hashtags", "structure", "hook"].includes(s.type);
+               return (
+                 <li key={i} className="group flex items-start justify-between gap-2 rounded-lg bg-white/5 p-2 text-[11px] transition-colors hover:bg-white/10">
+                   <div className="flex items-start gap-2">
+                     {s.icon === "warn" && <AlertTriangle className="mt-0.5 size-3 text-red-400" />}
+                     {s.icon === "tip" && <Sparkles className="mt-0.5 size-3 text-amber-400" />}
+                     {s.icon === "media" && <ImageIcon className="mt-0.5 size-3 text-sky-400" />}
+                     <span className="text-white/80">{s.text}</span>
+                   </div>
+                   
+                   {canFix && (
+                     <button
+                       onClick={() => handleApplySuggestion(s.type!)}
+                       disabled={!!isApplying}
+                       className={cn(
+                         "flex shrink-0 items-center gap-1 rounded bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50",
+                         isApplying === s.type && "animate-pulse"
+                       )}
+                     >
+                       <Wand2 className="size-3" />
+                       {isApplying === s.type ? "Aplicando..." : "Corrigir"}
+                     </button>
+                   )}
+                 </li>
+               );
+             })}
           </ul>
         )}
       </div>
