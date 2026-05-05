@@ -6,6 +6,7 @@ vi.mock('@/stores/revisaoHumanaStore', () => ({
     getState: () => ({
       sendToReview: vi.fn(async (input) => ({
         ok: true,
+        created: true,
         item: { id: 'test-draft-id', ...input }
       }))
     })
@@ -37,7 +38,7 @@ describe('Fluxo de Geração de Post (Roteamento e Contexto)', () => {
 
   it('deve garantir que o contexto seja enviado no payload da ação', async () => {
     const { useRevisaoHumanaStore } = await import('@/stores/revisaoHumanaStore');
-    const store = useRevisaoHumanaStore.getState();
+    const store = useRevisaoHumanaStore.getState() as any;
     
     const input = {
       sourceId: 'src-123',
