@@ -20,7 +20,8 @@
    Mail,
    Calendar,
    Share2,
-   ClipboardList
+   ClipboardList,
+   AlertCircle
  } from "lucide-react";
  import { Button } from "@/components/ui/button";
  import { toast } from "sonner";
@@ -144,7 +145,7 @@
            Assistente de Ativos Criativos
          </div>
          
-         <p className="mb-4 text-[10px] leading-relaxed text-white/70">
+         <p className="mb-4 text-[11px] leading-relaxed text-white/70">
            Ativos premium para <span className="font-semibold text-white">{ctx.company_name}</span>. 
            Otimizado para <span className="font-semibold capitalize text-white">{formatType}</span>.
          </p>
@@ -158,7 +159,7 @@
               onClick={() => handleAction("image")}
               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
             >
-              <ImageIcon className="mr-2 size-3.5 text-sky-400" />
+               <ImageIcon className="mr-2 size-4 text-sky-400" />
               {activeAction === "image" ? "Copiado!" : "Prompt Midjourney"}
             </Button>
  
@@ -170,7 +171,7 @@
               onClick={() => handleAction("image_fear")}
               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
             >
-              <Flame className="mr-2 size-3.5 text-orange-500" />
+               <Flame className="mr-2 size-4 text-orange-500" />
               {activeAction === "image_fear" ? "Copiado!" : "Imagem da Tensão"}
             </Button>
  
@@ -183,7 +184,7 @@
                 onClick={() => handleAction("heygen")}
                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
               >
-                <Zap className="mr-2 size-3.5 text-amber-400" />
+                 <Zap className="mr-2 size-4 text-amber-400" />
                 {activeAction === "heygen" ? "Copiado!" : "Script Heygen"}
               </Button>
             )}
@@ -197,7 +198,7 @@
                 onClick={() => handleAction("reels")}
                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
               >
-                <Video className="mr-2 size-3.5 text-rose-400" />
+                 <Video className="mr-2 size-4 text-rose-400" />
                 {activeAction === "reels" ? "Copiado!" : "Roteiro de Reels"}
               </Button>
             )}
@@ -211,7 +212,7 @@
                 onClick={() => handleAction("carousel")}
                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
               >
-                <LayoutGrid className="mr-2 size-3.5 text-emerald-400" />
+                 <LayoutGrid className="mr-2 size-4 text-emerald-400" />
                 {activeAction === "carousel" ? "Copiado!" : "Roteiro Carrossel"}
               </Button>
             )}
@@ -224,7 +225,7 @@
               onClick={() => handleAction("copy_all")}
               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
             >
-              <Copy className="mr-2 size-3.5 text-violet-300" />
+               <Copy className="mr-2 size-4 text-violet-300" />
               {activeAction === "copy_all" ? "Copiado!" : "Copiar Tudo"}
             </Button>
  
@@ -236,21 +237,26 @@
               onClick={() => handleAction("email")}
               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
             >
-              <Mail className="mr-2 size-3.5 text-blue-300" />
+               <Mail className="mr-2 size-4 text-blue-300" />
               E-mail
             </Button>
  
-            {/* 8. Enviar para Trello */}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleAction("trello")}
-              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-            >
-              <Share2 className="mr-2 size-3.5 text-sky-300" />
-              Trello
-            </Button>
+             {/* 8. Enviar para Trello (Placeholder Futuro) */}
+             <div className="relative group/trello">
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 disabled
+                 className="w-full h-9 border-white/5 bg-white/5 text-[10px] text-white/30 font-semibold cursor-not-allowed opacity-50"
+               >
+                 <Share2 className="mr-2 size-4 text-sky-300/30" />
+                 Trello (Breve)
+               </Button>
+               <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 border border-white/10 text-[9px] px-2 py-1 rounded opacity-0 group-hover/trello:opacity-100 transition-opacity whitespace-nowrap z-20">
+                 Integração em desenvolvimento
+               </div>
+             </div>
  
             {/* 9. Agendar Postagem */}
             {onSchedule && (
@@ -261,30 +267,40 @@
                 className="h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
                 style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
               >
-                <Calendar className="mr-2 size-3.5" />
+                 <Calendar className="mr-2 size-4" />
                 Agendar
               </Button>
             )}
           </div>
  
          {/* Botão de Geração Direta */}
-         <AccessControl mode="disable">
-           <Button
-             type="button"
-             size="sm"
-             variant="ghost"
-             onClick={generateNow}
-             disabled={generateImage.isPending}
-             className="mt-3 w-full h-8 text-[9px] text-white/40 hover:text-white hover:bg-white/10 border border-white/5 border-dashed"
-           >
-             {generateImage.isPending ? (
-               <Loader2 className="mr-2 size-3 animate-spin" />
-             ) : (
-               <Wand2 className="mr-2 size-3" />
-             )}
-             {generateImage.isPending ? "Processando..." : "Gerar Imagem via IA"}
-           </Button>
-         </AccessControl>
+         <div className="mt-4 pt-4 border-t border-white/10">
+           <AccessControl mode="disable">
+             <Button
+               type="button"
+               size="sm"
+               onClick={generateNow}
+               disabled={generateImage.isPending}
+               className="w-full h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
+               style={{ 
+                 backgroundColor: ctx.brand_palette.accent, 
+                 color: ctx.brand_palette.bg,
+                 boxShadow: `0 4px 12px ${ctx.brand_palette.accent}40`
+               }}
+             >
+               {generateImage.isPending ? (
+                 <Loader2 className="mr-2 size-3.5 animate-spin" />
+               ) : (
+                 <Sparkles className="mr-2 size-3.5" />
+               )}
+               {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem Final agora com IA"}
+             </Button>
+           </AccessControl>
+           
+           <p className="mt-2 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
+             Processamento via Gemini 2.5 Flash Image (Nano Banana)
+           </p>
+         </div>
        </div>
      </div>
    );
