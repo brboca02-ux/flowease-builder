@@ -2462,6 +2462,7 @@ export type Database = {
           cta_suggestions: string[] | null
           custom_sources: string[] | null
           diagnostic_queries: string[] | null
+          editorial_pillars: string[] | null
           excluded_keywords: string[] | null
           field_suggestions: Json | null
           fields_metadata: Json | null
@@ -2477,6 +2478,7 @@ export type Database = {
           niche_category: string | null
           niche_custom: string | null
           pending_fields: string[] | null
+          persona: string | null
           preferred_sources: string[] | null
           primary_cta: string | null
           profile_completeness: number | null
@@ -2497,6 +2499,7 @@ export type Database = {
           trend_queries: string[] | null
           updated_at: string
           user_id: string
+          visual_aesthetic: string | null
         }
         Insert: {
           adapted_at?: string | null
@@ -2511,6 +2514,7 @@ export type Database = {
           cta_suggestions?: string[] | null
           custom_sources?: string[] | null
           diagnostic_queries?: string[] | null
+          editorial_pillars?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
@@ -2526,6 +2530,7 @@ export type Database = {
           niche_category?: string | null
           niche_custom?: string | null
           pending_fields?: string[] | null
+          persona?: string | null
           preferred_sources?: string[] | null
           primary_cta?: string | null
           profile_completeness?: number | null
@@ -2546,6 +2551,7 @@ export type Database = {
           trend_queries?: string[] | null
           updated_at?: string
           user_id: string
+          visual_aesthetic?: string | null
         }
         Update: {
           adapted_at?: string | null
@@ -2560,6 +2566,7 @@ export type Database = {
           cta_suggestions?: string[] | null
           custom_sources?: string[] | null
           diagnostic_queries?: string[] | null
+          editorial_pillars?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
           fields_metadata?: Json | null
@@ -2575,6 +2582,7 @@ export type Database = {
           niche_category?: string | null
           niche_custom?: string | null
           pending_fields?: string[] | null
+          persona?: string | null
           preferred_sources?: string[] | null
           primary_cta?: string | null
           profile_completeness?: number | null
@@ -2595,6 +2603,7 @@ export type Database = {
           trend_queries?: string[] | null
           updated_at?: string
           user_id?: string
+          visual_aesthetic?: string | null
         }
         Relationships: []
       }
@@ -3050,6 +3059,7 @@ export type Database = {
           cta_suggestions: string[] | null
           custom_sources: string[] | null
           diagnostic_queries: string[] | null
+          editorial_pillars: string[] | null
           excluded_keywords: string[] | null
           field_suggestions: Json | null
           fields_metadata: Json | null
@@ -3065,6 +3075,7 @@ export type Database = {
           niche_category: string | null
           niche_custom: string | null
           pending_fields: string[] | null
+          persona: string | null
           preferred_sources: string[] | null
           primary_cta: string | null
           profile_completeness: number | null
@@ -3085,6 +3096,7 @@ export type Database = {
           trend_queries: string[] | null
           updated_at: string
           user_id: string
+          visual_aesthetic: string | null
         }
         SetofOptions: {
           from: "*"
