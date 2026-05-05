@@ -324,7 +324,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
                 style_hint: currentPrompt
               });
 
-              await logPostEvent('generate_art', {
+               await logPostEvent('media_generated', {
                 prompt: currentPrompt,
                 objective: strategicObjective
               });
