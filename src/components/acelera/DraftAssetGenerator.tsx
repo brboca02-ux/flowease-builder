@@ -179,13 +179,13 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
       }
     };
 
-    const handleCarouselEdit = (newScript: any[]) => {
-      setCurrentDraft(prev => ({
-        ...prev,
-        carousel: newScript
-      }));
-      logPostEvent('carousel_edit', { slides: newScript });
-    };
+     const handleCarouselEdit = (newScript: any[]) => {
+       setCurrentDraft((prev: any) => ({
+         ...prev,
+         carousel: newScript
+       }));
+       logPostEvent('carousel_edit', { slides: newScript });
+     };
 
      const handleApplyObjective = async () => {
        if (!strategicObjective) return;
