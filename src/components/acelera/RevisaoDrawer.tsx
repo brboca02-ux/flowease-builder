@@ -493,14 +493,37 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           )}
 
-           {/* Imagem */}
-           <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
-             <img
-               src={displayThumb}
-               alt={current.title}
-               className="aspect-square w-full object-cover"
-               loading="eager"
-             />
+           <div className="space-y-4">
+             {/* Imagem Principal */}
+             <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
+               <img
+                 src={displayThumb}
+                 alt={current.title}
+                 className="aspect-square w-full object-cover"
+                 loading="eager"
+               />
+             </div>
+ 
+             {/* Histórico de Imagens / Versões */}
+             {mediaVersions.length > 1 && (
+               <div className="space-y-3 px-1">
+                 <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/30">
+                   <History className="size-3" />
+                   Versões da Imagem ({mediaVersions.length})
+                 </div>
+                 <div className="grid grid-cols-4 gap-2">
+                   {mediaVersions.map((v) => (
+                     <MediaThumbnail 
+                       key={v.path} 
+                       path={v.path} 
+                       postId={current.id}
+                       isSelected={current.thumbnail === v.path}
+                       onClick={() => updateThumbnail(current.id, v.path)}
+                     />
+                   ))}
+                 </div>
+               </div>
+             )}
            </div>
 
           {/* Título + status */}
