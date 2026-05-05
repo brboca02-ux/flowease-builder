@@ -99,21 +99,22 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
    const ctx = useGenerationContext();
    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
-  const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
-   const [isApplying, setIsApplying] = useState<string | null>(null);
+   const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
+    const [isApplying, setIsApplying] = useState<string | null>(null);
+    const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
  
    const handleApplySuggestion = async (type: string) => {
      setIsApplying(type);
      try {
        let nextCopy = item.copy || "";
        
-       if (type === "question") {
-         const q = suggestQuestion(nextCopy);
-         nextCopy = `${nextCopy.trim()}\n\n${q}`;
-       } else if (type === "cta") {
-         const cta = suggestCTA(nextCopy);
-         nextCopy = `${nextCopy.trim()}\n\n${cta}`;
-       } else if (type === "hashtags") {
+        if (type === "question") {
+          const q = suggestQuestion(nextCopy);
+          nextCopy = `${nextCopy.trim()}\n\n${q}`;
+        } else if (type === "cta") {
+          const cta = suggestCTA(nextCopy, objective);
+          nextCopy = `${nextCopy.trim()}\n\n${cta}`;
+        } else if (type === "hashtags") {
          const tags = generateHashtags(nextCopy, item.category || "");
          nextCopy = `${nextCopy.trim()}\n\n${tags.join(" ")}`;
        } else if (type === "structure") {
