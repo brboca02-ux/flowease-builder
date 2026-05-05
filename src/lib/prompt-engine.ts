@@ -75,10 +75,29 @@ export function enrichHashtags(
 function detectTheme(post: Post, ctx: GenerationContext): string {
   const text = `${post.title ?? ""} ${post.caption}`.toLowerCase();
   const matched = ctx.keywords.find((k) => text.includes(k.toLowerCase()));
+  const aesthetic = ctx.visual_aesthetic ? `, following a ${ctx.visual_aesthetic} aesthetic` : "";
+  
   if (matched) {
-    return `Composição minimalista com ícone simbólico de "${matched}", focada em ${ctx.niche}`;
+    return `High-impact composition featuring a symbolic representation of "${matched}"${aesthetic}, focused on ${ctx.niche}`;
   }
-  return `Composição minimalista premium com ícone simbólico relacionado a ${ctx.niche}`;
+  return `Premium high-impact composition related to ${ctx.niche}${aesthetic}`;
+}
+
+function getAestheticKeywords(ctx: GenerationContext): string {
+  const base = ctx.visual_aesthetic.toLowerCase();
+  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão")) {
+    return "Luxury textures, marble, dark wood, gold accents, soft bokeh, high-end studio lighting, sophisticated atmosphere.";
+  }
+  if (base.includes("bold") || base.includes("impacto") || base.includes("autoridade")) {
+    return "High contrast, dramatic shadows (chiaroscuro), bold silhouettes, sharp edges, metallic textures, intense directional lighting.";
+  }
+  if (base.includes("minimalist") || base.includes("clean") || base.includes("minimalista")) {
+    return "Clean lines, ample negative space, soft natural light, matte textures, monochromatic palette, serene and professional.";
+  }
+  if (base.includes("tech") || base.includes("ia") || base.includes("digital")) {
+    return "Cyberpunk hints, neon subtle glow, glass reflections, holographic textures, blue and purple lighting, futuristic UI elements.";
+  }
+  return "Professional photography, cinematic lighting, 8k resolution, photorealistic textures.";
 }
 
  function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
@@ -117,6 +136,8 @@ export function buildImagePrompt(
   const headline = (post.title ?? post.caption.slice(0, 60)).replace(/["\n]/g, " ").trim();
   const palette = ctx.brand_palette;
   const brand = ctx.company_name;
+  const aesthetic = getAestheticKeywords(ctx);
+  const pillarMatch = ctx.editorial_pillars.find(p => post.caption.toLowerCase().includes(p.toLowerCase())) || "General";
 
    if (mode === "tweet") {
      return [
@@ -133,9 +154,10 @@ export function buildImagePrompt(
  
    if (mode === "overlay") {
      return [
-       `High-end lifestyle or business environment background.`,
-       `Atmospheric setting: modern office, luxury interior, or urban night cityscape.`,
-       `Cinematic lighting, depth of field, premium quality.`,
+       `High-impact visual for social media.`,
+       `Background: ${aesthetic}.`,
+       `Atmospheric setting: professional environment reflecting ${ctx.niche} and ${pillarMatch} pillar.`,
+       `Cinematic lighting, deep shadows, premium quality.`,
        `Central focus: text overlay of "${headline}" in bold white sans-serif font.`,
        `Text should have a subtle drop shadow or be on a slightly darkened area for perfect readability.`,
        `Mood: success, authority, sophisticated lifestyle.`,
@@ -147,26 +169,31 @@ export function buildImagePrompt(
    if (mode === "fear" || mode === "fear_curve") {
      const isCurve = mode === "fear_curve";
      return [
+       `Dramatic high-impact composition.`,
        isCurve
-         ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
-         : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
+          ? `Cinematic split composition: tension-filled dark side transitioning to a powerful resolved bright side.`
+          : `Dramatic visual with extreme tension and authority.`,
+       `Textures: ${aesthetic}.`,
+       `Colors: emphasizing ${palette.primary} and ${palette.accent}.`,
        `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
-       `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
-       `Clear empty space at the top for headline overlay (no text in image).`,
-       `Brand reference: ${brand} — ${ctx.communication_tone}.`,
-       `Mood reference: "${headline}".`,
-       `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+       `Moody lighting, sharp focus, authoritative and impactful.`,
+       `Clear space for overlay text.`,
+       `Mood: "${headline}".`,
+       `Aspect ratio 4:5. No logos, no text, no human faces unless silhouette.`,
      ].join(" ");
    }
  
    return [
-     `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
+     `High-impact professional visual for ${ctx.niche}.`,
+     `Style: ${aesthetic}.`,
+     `Theme: ${theme}.`,
+     `Colors: palette centered on ${palette.primary} and ${palette.accent}.`,
      `${theme}.`,
-     `Cinematic lighting, minimalist composition, 8k resolution.`,
-     `Clear empty space at the top for headline overlay (no text in image).`,
-     `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
-     `Mood reference: "${headline}".`,
-     `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+     `Dramatic cinematic lighting, 8k resolution, photorealistic.`,
+     `Composition: centered subject with clear space for headline.`,
+     `Tone: ${ctx.communication_tone}.`,
+     `Concept: "${headline}".`,
+     `Aspect ratio 4:5. No logos, no text, no human faces unless silhouette.`,
    ].join(" ");
 }
 
