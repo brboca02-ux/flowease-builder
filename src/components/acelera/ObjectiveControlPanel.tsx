@@ -295,6 +295,25 @@ export function ObjectiveControlPanel({
                  </div>
                </div>
  
+               {/* BOTÃO DE GERAÇÃO FINAL */}
+               <button
+                 onClick={onGenerateArt}
+                 disabled={isGeneratingArt}
+                 className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500 py-2.5 text-[11px] font-black uppercase tracking-widest text-slate-950 hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+               >
+                 {isGeneratingArt ? (
+                   <>
+                     <Sparkles className="size-4 animate-spin" />
+                     Gerando Arte Premium...
+                   </>
+                 ) : (
+                   <>
+                     <Zap className="size-4" />
+                     Gerar Arte Final Impactante
+                   </>
+                 )}
+               </button>
+ 
                {/* ROTEIRO (SE CARROSSEL) */}
                {carouselScript && carouselScript.length > 0 && (
                  <div className="space-y-2">
