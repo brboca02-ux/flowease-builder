@@ -1,31 +1,15 @@
- import type { Post, PostType } from "@/lib/agenda-api";
- import { useGeneratePostImage, useGenerationContext } from "@/lib/agenda-api";
+ import type { Post } from "@/lib/agenda-api";
+ import { useGenerationContext, useUpdatePost } from "@/lib/agenda-api";
  import { scoreCaption } from "@/lib/quality-score";
- import { 
-   buildImagePrompt, 
-   buildHeygenScript, 
-   buildReelsScript, 
-   buildCarouselScript 
- } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
-import {
-  Lightbulb,
-  AlertTriangle,
-  Sparkles,
-  Image as ImageIcon,
-  Copy,
-  Wand2,
-  Loader2,
-  Video,
-  LayoutGrid,
-  Flame,
-   Zap,
-   Lock as LockIcon
+ import {
+   Lightbulb,
+   AlertTriangle,
+   Sparkles,
+   Image as ImageIcon
  } from "lucide-react";
- import { AccessControl } from "../auth/AccessControl";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { useState } from "react";
+ import { CreativeAssetAssistant } from "../acelera/CreativeAssetAssistant";
+ import { useMemo } from "react";
 
  interface Suggestion {
    icon: "warn" | "tip" | "media";
@@ -67,62 +51,15 @@ import { useState } from "react";
   return out;
 }
 
-type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
-
  export function SuggestionsCard({ post }: { post: Post }) {
    const ctx = useGenerationContext();
-   const suggestions = buildSuggestions(post, ctx);
-   const generateImage = useGeneratePostImage();
-  const [copied, setCopied] = useState<CopyKind | null>(null);
-
-  const formatType = (post.post_type ?? "feed") as PostType;
-  const isCarousel = formatType === "carousel";
-  const isReels = formatType === "reels";
-
-   async function copyPrompt(kind: CopyKind, ctx: GenerationContext) {
-    let text = "";
-    let label = "";
-    switch (kind) {
-      case "image":
-         text = buildImagePrompt(post, ctx);
-        label = "Prompt de imagem copiado — cole no Nano Banana / Midjourney";
-        break;
-      case "image_fear":
-         text = buildImagePrompt(post, ctx, "fear_curve");
-        label = "Prompt da Curva do Medo copiado — cole no Nano Banana / Midjourney";
-        break;
-      case "heygen":
-         text = buildHeygenScript(post, ctx);
-        label = "Roteiro HeyGen copiado — cole no avatar e ajuste a voz";
-        break;
-      case "reels":
-         text = buildReelsScript(post, ctx);
-        label = "Script de Reels copiado (Hook/Body/CTA — 15-30s)";
-        break;
-      case "carousel":
-         text = buildCarouselScript(post, ctx);
-         label = "Roteiro do Carrossel copiado (7 slides)";
-        break;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(kind);
-      toast.success(label);
-      setTimeout(() => setCopied(null), 1800);
-    } catch {
-      toast.error("Não consegui acessar a área de transferência");
-    }
-  }
-
-   async function generateNow() {
-     try {
-       await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post, ctx) });
-       toast.success("Imagem gerada — confira o preview!");
-      } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-
+   const suggestions = useMemo(() => buildSuggestions(post, ctx), [post, ctx]);
+   const updatePost = useUpdatePost();
+ 
+   const handleRefresh = async () => {
+     // Invalidação já acontece via React Query no useGeneratePostImage
+   };
+ 
   return (
     <div className="space-y-3">
       {suggestions.length === 0 ? (
@@ -154,114 +91,10 @@ type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
         </div>
       )}
 
-       {/* === Gerador de Ativos Inteligente === */}
-       <div 
-         className="rounded-xl border p-4 shadow-lg transition-all"
-         style={{ 
-           borderColor: `${ctx.brand_palette.accent}40`,
-           background: `linear-gradient(135deg, ${ctx.brand_palette.primary}, ${ctx.brand_palette.secondary})`,
-           boxShadow: `0 4px 24px -8px ${ctx.brand_palette.accent}40`
-         }}
-       >
-         <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: ctx.brand_palette.accent }}>
-           <Wand2 className="size-4" />
-           Assistente de Ativos Criativos
-         </div>
-         <p className="mb-3 text-[11px] leading-relaxed text-white/80">
-           Prompts otimizados para seu nicho (<span className="font-semibold">{ctx.niche}</span>), 
-           usando sua identidade visual e adaptados ao formato <span className="font-semibold capitalize">{formatType}</span>.
-         </p>
-
-        {/* Bloco condicional por formato */}
-         {isCarousel && (
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-                onClick={() => copyPrompt("carousel", ctx)}
-                className="mb-2 w-full brightness-110 contrast-125"
-                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-             >
-               <LayoutGrid className="mr-1.5 size-3.5" />
-               {copied === "carousel" ? "Copiado!" : "Gerar roteiro de 5-7 slides"}
-             </Button>
-           </AccessControl>
-         )}
-         {isReels && (
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-                onClick={() => copyPrompt("reels", ctx)}
-                className="mb-2 w-full brightness-110 contrast-125"
-                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-             >
-               <Video className="mr-1.5 size-3.5" />
-               {copied === "reels" ? "Copiado!" : "Gerar script de vídeo (Hook/Body/CTA)"}
-             </Button>
-           </AccessControl>
-         )}
-
-         <div className="grid gap-2 sm:grid-cols-2">
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-               variant="outline"
-                onClick={() => copyPrompt("image", ctx)}
-                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
-             >
-               <Copy className="mr-1.5 size-3.5" />
-               {copied === "image" ? "Copiado!" : "Prompt de imagem"}
-             </Button>
-           </AccessControl>
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-               variant="outline"
-                onClick={() => copyPrompt("image_fear", ctx)}
-                className="w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
-             >
-               <Flame className="mr-1.5 size-3.5" />
-               {copied === "image_fear" ? "Copiado!" : "Imagem da tensão"}
-             </Button>
-           </AccessControl>
-         </div>
-
-         {!isReels && !isCarousel && (
-           <AccessControl mode="disable">
-             <Button
-               type="button"
-               size="sm"
-               variant="outline"
-                onClick={() => copyPrompt("heygen", ctx)}
-                className="mt-2 w-full border-white/20 bg-white/10 text-white hover:bg-white/20"
-             >
-               <Zap className="mr-1.5 size-3.5" />
-               {copied === "heygen" ? "Copiado!" : "Roteiro HeyGen (avatar)"}
-             </Button>
-           </AccessControl>
-         )}
- 
-         <AccessControl mode="disable">
-           <Button
-             type="button"
-             size="sm"
-             onClick={generateNow}
-             disabled={generateImage.isPending}
-              className="mt-2 w-full brightness-110 contrast-125"
-              style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-           >
-             {generateImage.isPending ? (
-               <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-             ) : (
-               <Sparkles className="mr-1.5 size-3.5" />
-             )}
-             Gerar imagem agora com IA
-           </Button>
-         </AccessControl>
-      </div>
+       <CreativeAssetAssistant 
+         post={post} 
+         onRefresh={handleRefresh}
+       />
     </div>
   );
 }
