@@ -207,12 +207,11 @@ import { toast } from "sonner";
               const isList = Array.isArray(val);
                const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
 
-                const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
-                const suggestion = (profile.field_suggestions as any)?.[fieldKey];
-                const source = metadata.source || profile.profile_source || "inferred";
-               const confidence = metadata.confidence || "medium";
+                 const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
+                 const suggestion = (profile.field_suggestions as any)?.[fieldKey];
+                 const source = metadata.source || profile.profile_source || "inferred";
  
-                const hasError = rpcError?.field === fieldKey;
+                 const hasError = rpcError?.field === fieldKey;
 
                 return (
                   <div 
@@ -251,17 +250,6 @@ import { toast } from "sonner";
                          {source === 'user_input' ? 'Usuário' : source === 'site_import' ? 'Site' : 'IA'}
                        </Badge>
                        
-                       <Badge 
-                         variant="outline" 
-                         className={cn(
-                           "h-4 px-1.5 text-[7px] uppercase font-black tracking-tighter",
-                           confidence === 'high' ? "border-emerald-200 text-emerald-700 bg-emerald-50" :
-                           confidence === 'medium' ? "border-amber-200 text-amber-700 bg-amber-50" :
-                           "border-rose-200 text-rose-700 bg-rose-50"
-                         )}
-                       >
-                         {confidence === 'high' ? 'Alta Confiança' : confidence === 'medium' ? 'Confiança Média' : 'Baixa Confiança'}
-                       </Badge>
                      </div>
  
                       {suggestion && !confirmed && (
