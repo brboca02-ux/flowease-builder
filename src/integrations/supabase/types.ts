@@ -2462,6 +2462,7 @@ export type Database = {
           cta_suggestions: string[] | null
           custom_sources: string[] | null
           diagnostic_queries: string[] | null
+          editorial_dna: Json | null
           editorial_pillars: string[] | null
           excluded_keywords: string[] | null
           field_suggestions: Json | null
@@ -2514,6 +2515,7 @@ export type Database = {
           cta_suggestions?: string[] | null
           custom_sources?: string[] | null
           diagnostic_queries?: string[] | null
+          editorial_dna?: Json | null
           editorial_pillars?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
@@ -2566,6 +2568,7 @@ export type Database = {
           cta_suggestions?: string[] | null
           custom_sources?: string[] | null
           diagnostic_queries?: string[] | null
+          editorial_dna?: Json | null
           editorial_pillars?: string[] | null
           excluded_keywords?: string[] | null
           field_suggestions?: Json | null
@@ -3059,6 +3062,7 @@ export type Database = {
           cta_suggestions: string[] | null
           custom_sources: string[] | null
           diagnostic_queries: string[] | null
+          editorial_dna: Json | null
           editorial_pillars: string[] | null
           excluded_keywords: string[] | null
           field_suggestions: Json | null
