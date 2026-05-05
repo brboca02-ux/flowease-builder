@@ -152,13 +152,14 @@ export function WebhookHealthBanner() {
               </div>
 
               {health.reason === "no_webhook" ? (
-                <button
-                  type="button"
+                <Link
+                  to="/agenda/ops"
+                  search={{ tab: "make" }}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#C9A84C] bg-[#C9A84C] px-3 py-1.5 text-xs font-bold text-[#0F1B3D] shadow-[0_2px_12px_rgba(201,168,76,0.45)] transition-transform hover:scale-[1.03] hover:bg-[#d4b658]"
                 >
                   Reconfigurar agora
                   <ArrowRight className="size-3.5" />
-                </button>
+                </Link>
               ) : (
                 <button
                   type="button"

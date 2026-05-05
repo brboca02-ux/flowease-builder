@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -623,12 +624,13 @@ function ViewMode({ post }: { post: Post }) {
                 </p>
                 {isWebhookGone && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <a
-                      href="/agenda/setup-make"
+                    <Link
+                      to="/agenda/ops"
+                      search={{ tab: "make" }}
                       className="inline-flex items-center gap-1 rounded-md bg-[#C9A84C] px-2.5 py-1 text-[11px] font-bold text-[#0F1B3D] hover:bg-[#d4b658]"
                     >
                       Reconfigurar webhook
-                    </a>
+                    </Link>
                     <button
                       type="button"
                       onClick={async () => {

@@ -828,14 +828,20 @@ function GeneralSettingsSection() {
        const wasAdapted = !!contentProfile?.is_adapted;
 
         // 4. Upsert via RPC (Central source of truth) with visual status
-        setSaveStatus("Configurações");
+        setSaveStatus("Processando");
+        // We ensure confirmed_fields is populated for all filled critical fields
+        const confirmed_fields = Array.from(new Set([
+          ...(contentProfile?.confirmed_fields || []),
+          ...criticalKeys.filter(k => {
+            const val = (normalizedPatch as any)[k];
+            return val !== null && val !== undefined && (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0);
+          })
+        ]));
+
         const finalProfile = await updateContent.mutateAsync({
           ...normalizedPatch,
           fields_metadata: nextMetadata,
-          confirmed_fields: Array.from(new Set([
-            ...(contentProfile?.confirmed_fields || []),
-            ...criticalKeys.filter(k => !!(normalizedPatch as any)[k])
-          ]))
+          confirmed_fields
         } as any);
         
         setSaveStatus("Contexto");

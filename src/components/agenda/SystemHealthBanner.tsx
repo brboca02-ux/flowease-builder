@@ -23,6 +23,7 @@ interface HealthAlert {
   severity: "warn" | "error";
   message: string;
   to: string;
+  search?: Record<string, any>;
   cta: string;
   icon: React.ReactNode;
 }
@@ -67,7 +68,8 @@ async function fetchSystemHealth(): Promise<HealthAlert[]> {
         n === 1
           ? "1 lote do Acelera IA está travado há mais de 5 min"
           : `${n} lotes do Acelera IA estão travados há mais de 5 min`,
-      to: "/agenda/health",
+      to: "/agenda/ops",
+      search: { tab: "health" },
       cta: "Diagnóstico",
       icon: <Sparkles className="size-4" />,
     });
@@ -92,7 +94,8 @@ async function fetchSystemHealth(): Promise<HealthAlert[]> {
       message: `Piloto automático falhou: ${
         (last.error_message ?? "erro desconhecido").slice(0, 80)
       }`,
-      to: "/agenda/health",
+      to: "/agenda/ops",
+      search: { tab: "health" },
       cta: "Diagnóstico",
       icon: <AlertTriangle className="size-4" />,
     });
@@ -143,7 +146,8 @@ export function SystemHealthBanner() {
             <span className="shrink-0">{a.icon}</span>
             <span className="flex-1 truncate font-medium">{a.message}</span>
             <Link
-              to={a.to}
+              to={a.to as any}
+              search={a.search as any}
               className="flex items-center gap-1 rounded-md border border-current/30 px-2 py-1 text-[11px] font-bold uppercase tracking-wider transition hover:bg-current/10"
             >
               {a.cta} <ArrowRight className="size-3" />
