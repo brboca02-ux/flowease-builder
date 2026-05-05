@@ -65,7 +65,7 @@ describe('Fluxo de Geração de Post (Roteamento e Contexto)', () => {
     
     const diagnosis = TrendDiagnosisService.generate('termo', 'contexto', 80, ctx as any);
     
-    // Todas as ações agora devem apontar para a tab de rascunhos do Motor
-    expect(diagnosis.actionPath).toContain('/agenda/acelera-ia?tab=drafts');
+    // O path agora é base, o roteamento com query params é feito no componente para evitar 404s do TanStack
+    expect(diagnosis.actionPath).toBe('/agenda/acelera-ia');
   });
 });

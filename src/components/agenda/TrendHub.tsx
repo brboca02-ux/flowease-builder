@@ -228,7 +228,7 @@ export function TrendHub() {
             </div>
             {trends?.length === 0 && (
               <Button asChild variant="outline" size="sm">
-                <button type="button">Configurar Captura de Sinais</button>
+                <Link to="/perfil">Configurar Perfil e Monitoramento</Link>
               </Button>
             )}
           </Card>
