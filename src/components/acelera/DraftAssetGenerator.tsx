@@ -118,7 +118,8 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
     const [isApplying, setIsApplying] = useState<string | null>(null);
-     const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+      const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+      const [showPreview, setShowPreview] = useState(false);
      const [strategicObjective, setStrategicObjective] = useState<Objective | null>(null);
      const [intensity, setIntensity] = useState<Intensity>(2);
     const [injectHuman, setInjectHuman] = useState(false);
