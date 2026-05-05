@@ -6,9 +6,23 @@ import type { ReviewItem } from "@/stores/revisaoHumanaStore";
 
 // Mocking hooks
 vi.mock("@/lib/agenda-api", () => ({
-  useGenerationContext: vi.fn(),
-  useGeneratePostImage: vi.fn(),
-}));
+   useGenerationContext: vi.fn(),
+   useGeneratePostImage: vi.fn(),
+   useUpdatePost: vi.fn(() => ({ mutateAsync: vi.fn() })),
+ }));
+ 
+ vi.mock("@/lib/auth", () => ({
+   useAuth: vi.fn(() => ({ 
+     user: { id: "user-123" }, 
+     accessLevel: "authenticated_validated", 
+     isAnonymous: false 
+   })),
+ }));
+ 
+ vi.mock("@tanstack/react-router", () => ({
+   useNavigate: vi.fn(),
+   useRouter: vi.fn(() => ({ state: { location: { pathname: "/" } } })),
+ }));
 
 vi.mock("sonner", () => ({
   toast: {
@@ -117,9 +131,12 @@ describe("DraftAssetGenerator", () => {
        isPending: false,
      });
      
+     // Usamos queryByRole ou similar para ser mais robusto já que AccessControl pode alterar o DOM
      render(<DraftAssetGenerator item={mockItem} />);
+     
      const btn = screen.getByText(/Gerar Imagem Final agora com IA/i);
      fireEvent.click(btn);
+     
      expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
        post_id: mockItem.id,
      }));
