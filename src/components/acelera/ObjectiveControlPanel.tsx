@@ -57,9 +57,10 @@ interface Props {
     isGeneratingArt,
     currentPrompt,
      coherence,
-     carouselScript,
-     onCarouselEdit,
-  }: Props) {
+      carouselScript,
+      onCarouselEdit,
+      similarityScore = 0,
+  }: Props & { similarityScore?: number }) {
     const { user } = useAuth();
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
