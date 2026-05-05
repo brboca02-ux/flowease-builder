@@ -44,6 +44,14 @@
      secondary: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "HEX inválido").or(z.literal("")).optional().nullable(),
      accent: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "HEX inválido").or(z.literal("")).optional().nullable(),
    }).optional().nullable(),
+  signature_phrases: z.preprocess((val) => 
+    typeof val === 'string' ? val.split('\n').map(s => s.trim()).filter(Boolean) : val, 
+    z.array(z.string()).default([])
+  ),
+  forbidden_topics: z.preprocess((val) => 
+    typeof val === 'string' ? val.split('\n').map(s => s.trim()).filter(Boolean) : val, 
+    z.array(z.string()).default([])
+  ),
    confirmed_fields: z.array(z.string()).optional(),
    // Protection against ghost fields
    voice_tone: z.any().optional().refine(val => val === undefined, { message: "Campo obsoleto" }),
