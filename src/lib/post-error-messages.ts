@@ -23,7 +23,7 @@ export const POST_ERROR_MESSAGES: Record<string, FriendlyError> = {
   },
   WEBHOOK_NOT_CONFIGURED: {
     code: "WEBHOOK_NOT_CONFIGURED",
-    message: "Webhook do Make.com não configurado. Configure em /agenda/setup-make.",
+    message: "Webhook do Make.com não configurado. Configure em Operações > Make.",
     cta: { label: "Configurar Make", action: "edit" },
   },
   WEBHOOK_TIMEOUT: {

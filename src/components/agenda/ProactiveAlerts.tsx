@@ -14,7 +14,7 @@ export function ProactiveAlerts() {
     alerts.push({
       id: "buffer",
       msg: "Integração Make.com não conectada — posts não serão publicados de verdade.",
-      cta: { label: "Configurar", to: "/agenda/setup-make" },
+      cta: { label: "Configurar", to: "/agenda/ops" },
     });
   }
 
