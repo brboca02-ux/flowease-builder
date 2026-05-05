@@ -1,7 +1,7 @@
  /**
   * Gera hashtags pertinentes à copy e categoria.
   */
- export function generateHashtags(copy: string, category: string): string[] {
+export function generateHashtags(copy: string, category: string, includeVolumeVariations: boolean = true): string[] {
    const tags: string[] = [];
    const lower = (copy + " " + category).toLowerCase();
    
@@ -36,15 +36,37 @@
     });
 
     // Fallback contextuais
-    if (lower.includes("reels")) tags.push("#reels", "#viral", "#explorar");
-    if (lower.includes("carrossel")) tags.push("#carrossel", "#dicas", "#educativo");
+    if (lower.includes("reels")) tags.push("#reels", "#viral", "#explorar", "#trend", "#conteudodigital");
+    if (lower.includes("carrossel")) tags.push("#carrossel", "#dicas", "#educativo", "#marketingdeconteudo");
+
+    // Volume variation logic (Broad, Medium, Niche)
+    if (includeVolumeVariations) {
+      const broadTags = ["#brasil", "#instagram", "#marketing", "#sucesso", "#negocios"];
+      const mediumTags = ["#estrategia", "#autoridade", "#conteudo", "#engajamento"];
+      
+      // Select 2 broad and 2 medium randomly
+      const selectedBroad = broadTags.sort(() => 0.5 - Math.random()).slice(0, 2);
+      const selectedMedium = mediumTags.sort(() => 0.5 - Math.random()).slice(0, 2);
+      
+      tags.push(...selectedBroad, ...selectedMedium);
+    }
  
    // Fallback se não achou nada
    if (tags.length < 8) {
      tags.push("#postnovo", "#brasil", "#conteudo", "#feed", "#instagram", "#marketing", "#sucesso", "#estratégia");
    }
  
-   return Array.from(new Set(tags)).slice(0, 15);
+  // Ensure range 8-15
+  const uniqueTags = Array.from(new Set(tags));
+  if (uniqueTags.length < 8) {
+    const fillers = ["#postnovo", "#viraliza", "#feed", "#digital", "#socialmedia", "#crescimento"];
+    for (const f of fillers) {
+      if (uniqueTags.length >= 8) break;
+      if (!uniqueTags.includes(f)) uniqueTags.push(f);
+    }
+  }
+  
+  return uniqueTags.slice(0, 15);
  }
  
  /**
