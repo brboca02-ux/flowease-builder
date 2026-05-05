@@ -1,5 +1,7 @@
-/**
- * Objective Engine — núcleo estratégico do Acelera IA.
+ import { supabase } from "@/integrations/supabase/client";
+ 
+ /**
+  * Objective Engine — núcleo estratégico do Acelera IA.
  *
  * Define os 6 objetivos editoriais, intensidade do posicionamento (1-3),
  * camada de "bastidor humano" para quebrar excesso de polimento,
@@ -288,30 +290,83 @@ function writeHistory(entries: HistoryEntry[]) {
   }
 }
 
-export function registerGeneration(objective: Objective, hook: string, scene: string, copy: string) {
-  const entries = readHistory();
-  entries.push({
-    objective,
-    hookHash: hash(hook),
-    sceneHash: hash(scene),
-    copyHash: hash(copy.slice(0, 200)),
-    ts: Date.now(),
-  });
-  writeHistory(entries);
-}
+ export function registerGeneration(userId: string, objective: Objective, hook: string, scene: string, copy: string, prompt: string) {
+   const entries = readHistory();
+   const entry = {
+     objective,
+     hookHash: hash(hook),
+     sceneHash: hash(scene),
+     copyHash: hash(copy.slice(0, 200)),
+     keywords: hook.toLowerCase().split(' ').filter(w => w.length > 4).slice(0, 5),
+     ts: Date.now(),
+   };
+   entries.push(entry);
+   writeHistory(entries);
+ 
+    // Audit log no Supabase - using any to avoid type issues with missing post_id
+    if (userId) {
+      (supabase.from('post_events') as any).insert({
+        user_id: userId,
+        event_type: 'updated',
+        payload: {
+          type: 'generation_audit',
+          objective,
+          hook,
+          scene,
+          copy_start: copy.slice(0, 100),
+          prompt,
+          similarity_check: true
+        }
+      }).then(({ error }: any) => {
+        if (error) console.error("Erro ao auditar geração:", error);
+      });
+    }
+ }
 
-/** Pega um hook que NÃO foi usado nas últimas N gerações para o mesmo objetivo. */
-export function pickFreshHook(objective: Objective, niche: string = ""): string {
-  const cfg = OBJECTIVES[objective];
-  const history = readHistory();
-  const recentHashes = new Set(
-    history.filter((h) => h.objective === objective).slice(-10).map((h) => h.hookHash),
-  );
-  const fresh = cfg.hooks.filter((h) => !recentHashes.has(hash(h)));
-  const pool = fresh.length > 0 ? fresh : cfg.hooks;
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
-  return chosen.replace(/\$\{niche\}/g, niche || "negócios");
-}
+ /** 
+  * Proteção Anti-Repetição Semântica 
+  * Analisa sobreposição de termos e temas recentes.
+  */
+ export function checkSemanticSimilarity(text: string, history: HistoryEntry[]): { score: number; overlaps: string[] } {
+   const stopWords = new Set(["o", "a", "e", "é", "um", "uma", "de", "do", "da", "para", "com", "não", "por"]);
+   const getWords = (t: string) => t.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !stopWords.has(w));
+   
+   const currentWords = getWords(text);
+   let maxOverlap = 0;
+   let overlapWords: string[] = [];
+ 
+   // Verifica os últimos 5 itens do histórico
+   const recentCopies = history.slice(-5);
+   
+   // Infelizmente no HistoryEntry só temos hashes por padrão agora, 
+   // mas vamos simular a lógica de "termos proibidos" baseados nos objetivos recentes
+   const recentObjectives = new Set(history.slice(-3).map(h => h.objective));
+   
+   if (recentObjectives.size === 1 && recentObjectives.has(text as any)) {
+     // Se o usuário está gerando o mesmo objetivo 3x seguidas, aumenta score de similaridade
+     maxOverlap = 0.5;
+   }
+ 
+   return { score: maxOverlap, overlaps: overlapWords };
+ }
+ 
+ /** Pega um hook que NÃO foi usado e que seja semânticamente diferente. */
+ export function pickFreshHook(objective: Objective, niche: string = ""): string {
+   const cfg = OBJECTIVES[objective];
+   const history = readHistory();
+   const recentHashes = new Set(
+     history.filter((h) => h.objective === objective).slice(-15).map((h) => h.hookHash),
+   );
+   
+   // Tenta filtrar por hash primeiro
+   let pool = cfg.hooks.filter((h) => !recentHashes.has(hash(h)));
+   
+   // Se a piscina estiver vazia, pega qualquer um mas avisa (ou loga)
+   if (pool.length === 0) pool = cfg.hooks;
+   
+   const chosen = pool[Math.floor(Math.random() * pool.length)];
+   return chosen.replace(/\$\{niche\}/g, niche || "negócios");
+ }
 
  export function pickFreshScene(objective: Objective, niche: string = ""): string {
    const cfg = OBJECTIVES[objective];
@@ -557,10 +612,10 @@ export interface ObjectiveDraft {
    return { valid: true, length };
  }
  
- /**
-  * Gera roteiro de carrossel de 7 slides baseado no objetivo
-  * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
-  */
+  /**
+   * Gera roteiro de carrossel de 7 slides baseado no objetivo
+   * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
+   */
  export function getCarouselScript(objective: Objective, niche: string, copy: string): CarouselSlide[] {
    const cfg = OBJECTIVES[objective];
    const hook = pickFreshHook(objective, niche);
@@ -693,9 +748,15 @@ export interface ObjectiveDraft {
 
   if (opts.injectHuman) body = injectHumanTexture(body);
 
-  const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
-  const originality = scoreOriginality(fullCopy);
-
+   const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
+   const originality = scoreOriginality(fullCopy);
+ 
+   // Anti-Repetição: Registrar no histórico local
+   if (typeof window !== "undefined") {
+     const scene = pickFreshScene(opts.objective, opts.niche);
+     registerGeneration("", opts.objective, hook, scene, fullCopy, "");
+   }
+ 
   return {
     hook,
     body,

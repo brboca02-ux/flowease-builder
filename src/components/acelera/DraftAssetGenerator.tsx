@@ -23,14 +23,16 @@ import { supabase } from "@/integrations/supabase/client";
  import { dnaEngine } from "@/lib/dna-engine";
  import { useAuth } from "@/lib/auth";
  import { 
-   OBJECTIVES, 
-   type Objective, 
-   type Intensity, 
-   composeObjectiveDraft,
-   buildObjectiveImagePrompt,
-   validateCoherence,
-   type LibraryEntry
- } from "@/lib/objective-engine";
+    OBJECTIVES, 
+    type Objective, 
+    type Intensity, 
+    composeObjectiveDraft,
+    buildObjectiveImagePrompt,
+    validateCoherence,
+    type LibraryEntry,
+     checkSemanticSimilarity
+   } from "@/lib/objective-engine";
+ 
  
  import { TipType } from "@/lib/quality-score";
  
@@ -131,9 +133,19 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
     const [currentDraft, setCurrentDraft] = useState<any>(null);
  
     const { user } = useAuth();
-    const [dna, setDna] = useState<any>(null);
-
-    useEffect(() => {
+     const [dna, setDna] = useState<any>(null);
+     const [similarityScore, setSimilarityScore] = useState(0);
+ 
+     useEffect(() => {
+       if (typeof window !== 'undefined') {
+         const raw = localStorage.getItem('acelera:objective-history:v1');
+         const history = raw ? JSON.parse(raw) : [];
+         const check = checkSemanticSimilarity(item.copy || "", history);
+         setSimilarityScore(check.score);
+       }
+     }, [item.copy]);
+ 
+     useEffect(() => {
       if (user) {
         dnaEngine.getDNA(user.id).then(setDna);
       }
@@ -339,10 +351,11 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           }}
           isGeneratingArt={isApplying === "generating_art"}
           currentPrompt={currentPrompt}
-          coherence={coherence}
-          carouselScript={currentDraft?.carousel}
-          onCarouselEdit={handleCarouselEdit}
-        />
+           coherence={coherence}
+           carouselScript={currentDraft?.carousel}
+           onCarouselEdit={handleCarouselEdit}
+           similarityScore={similarityScore}
+         />
 
        {strategicObjective && (
          <button

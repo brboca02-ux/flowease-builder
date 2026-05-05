@@ -1088,6 +1088,33 @@ export type Database = {
         }
         Relationships: []
       }
+      dna_evolution_logs: {
+        Row: {
+          changes: Json
+          created_at: string
+          current_dna: Json
+          id: string
+          previous_dna: Json | null
+          user_id: string
+        }
+        Insert: {
+          changes: Json
+          created_at?: string
+          current_dna: Json
+          id?: string
+          previous_dna?: Json | null
+          user_id: string
+        }
+        Update: {
+          changes?: Json
+          created_at?: string
+          current_dna?: Json
+          id?: string
+          previous_dna?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       draft_variation_feedback: {
         Row: {
           chosen: boolean
