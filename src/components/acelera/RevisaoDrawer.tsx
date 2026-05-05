@@ -43,6 +43,7 @@ import {
   Lightbulb,
   History as HistoryIcon,
   CalendarClock,
+  Loader2,
   Lock,
   Undo2,
   Clock,
