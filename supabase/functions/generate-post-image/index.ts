@@ -131,13 +131,43 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    const { data: post } = await admin
+    // Tenta encontrar em instagram_posts ou creative_drafts
+    let postData: any = null;
+    let tableName = "instagram_posts";
+    let mediaColumn = "media_url";
+
+    const { data: instagramPost } = await admin
       .from("instagram_posts")
       .select("id, user_id, title, caption, content_category, post_type")
       .eq("id", post_id)
       .eq("user_id", userData.user.id)
       .maybeSingle();
-    if (!post) return json({ ok: false, error: "post não encontrado" }, 404);
+
+    if (instagramPost) {
+      postData = instagramPost;
+    } else {
+      const { data: draft } = await admin
+        .from("creative_drafts")
+        .select("id, user_id, title, copy, format, category")
+        .eq("id", post_id)
+        .eq("user_id", userData.user.id)
+        .maybeSingle();
+      
+      if (draft) {
+        postData = {
+          id: draft.id,
+          user_id: draft.user_id,
+          title: draft.title,
+          caption: draft.copy,
+          content_category: draft.category,
+          post_type: (draft.format === "Instagram Feed" ? "feed" : draft.format === "Carrossel" ? "carousel" : draft.format?.toLowerCase()) || "feed"
+        };
+        tableName = "creative_drafts";
+        mediaColumn = "thumbnail";
+      }
+    }
+
+    if (!postData) return json({ ok: false, error: "post ou rascunho não encontrado" }, 404);
 
     const { data: cp } = await admin
       .from("user_content_profile")
@@ -149,22 +179,21 @@ Deno.serve(async (req) => {
     const palette = (cp?.instagram_safe_palette as { primary?: string; accent?: string } | null)
       ?? { primary: "#1E3A8A", accent: "#C9A84C" };
 
-    const aspect = post.post_type === "reels" || post.post_type === "story"
+    const aspect = postData.post_type === "reels" || postData.post_type === "story"
       ? "9:16 (1080x1920 vertical)"
       : "4:5 (1080x1350 retrato Instagram feed)";
 
-    const summary = (post.caption || "").slice(0, 280);
-    const category = post.content_category ?? "educational";
+    const summary = (postData.caption || "").slice(0, 280);
+    const category = postData.content_category ?? "educational";
 
-    const prompt = `Crie uma imagem profissional para Instagram, formato ${aspect}, sem texto sobreposto.
+    const prompt = style_hint || `Crie uma imagem profissional para Instagram, formato ${aspect}, sem texto sobreposto.
 Nicho: ${niche}.
 Categoria: ${category}.
-Tom visual: limpo, premium, paleta principal ${palette.primary} (azul corporativo) e acento ${palette.accent} (dourado).
-Estilo: fotografia editorial moderna, iluminação cinematográfica suave, profundidade de campo.
-Tema do post: ${post.title ?? summary}.
+Tom visual: limpo, premium, paleta principal ${palette.primary} e acento ${palette.accent}.
+Estilo: fotografia editorial moderna, iluminação cinematográfica suave.
+Tema do post: ${postData.title ?? summary}.
 Contexto: ${summary}.
-${style_hint ? `Direção extra: ${style_hint}.` : ""}
-Importante: sem palavras, sem letras, sem logos. Apenas imagem cativante que ilustre o tema.`;
+Importante: sem palavras, sem letras.`;
 
     // 1) Tentar Gemini direto (GEMINI_API_KEY)
     let result = await generateWithGeminiDirect(prompt);
@@ -196,13 +225,17 @@ Importante: sem palavras, sem letras, sem logos. Apenas imagem cativante que ilu
 
     const storageRef = `post-media/${objectPath}`;
 
+    const updatePayload: any = {
+      [mediaColumn]: storageRef,
+      updated_at: new Date().toISOString(),
+    };
+    if (tableName === "instagram_posts") {
+      updatePayload.media_type = mime;
+    }
+
     await admin
-      .from("instagram_posts")
-      .update({
-        media_url: storageRef,
-        media_type: mime,
-        updated_at: new Date().toISOString(),
-      })
+      .from(tableName)
+      .update(updatePayload)
       .eq("id", post_id);
 
     await admin.from("post_events").insert({

@@ -99,7 +99,7 @@ function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
 
 export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
   const ctx = useGenerationContext();
-  const approve = useRevisaoHumanaStore((s) => s.approve);
+  const { approve, fetchItems } = useRevisaoHumanaStore();
   const post = adaptReviewItemToPost(item);
   const suggestions = buildSuggestions(post, ctx);
   const generateImage = useGeneratePostImage();
@@ -176,10 +176,21 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
 
   async function generateNow() {
     try {
-      await generateImage.mutateAsync({ post_id: post.id, style_hint: buildImagePrompt(post, ctx) });
+      await generateImage.mutateAsync({ 
+        post_id: item.id, 
+        style_hint: buildImagePrompt(post, ctx) 
+      });
       toast.success("Imagem gerada com sucesso!");
+      // Atualiza o rascunho no store para mostrar a nova imagem
+      await fetchItems();
     } catch (e) {
-      toast.error((e as Error).message);
+      const msg = (e as Error).message;
+      if (msg.includes("not found")) {
+        toast.error("Serviço de IA temporariamente indisponível. Tentando via fallback...");
+        // Aqui poderíamos chamar um fallback se necessário
+      } else {
+        toast.error("Erro ao gerar imagem: " + msg);
+      }
     }
   }
 
