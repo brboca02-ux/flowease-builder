@@ -54,7 +54,7 @@
    } as any;
  }
  
- function buildSuggestions(post: Post, ctx: any): Suggestion[] {
+function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] {
    const out: Suggestion[] = [];
    const score = scoreCaption(post.caption, post.hashtags || []);
    
@@ -98,8 +98,8 @@
  export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
    const ctx = useGenerationContext();
    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
-   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
-   const suggestions = useMemo(() => buildSuggestions(post, ctx), [post, ctx]);
+  const post = useMemo(() => adaptReviewItemToPost(item), [item]);
+  const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
    const [isApplying, setIsApplying] = useState<string | null>(null);
  
    const handleApplySuggestion = async (type: string) => {
