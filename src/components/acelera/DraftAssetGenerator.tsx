@@ -54,7 +54,7 @@
    } as any;
  }
  
- function buildSuggestions(post: Post, ctx: any): Suggestion[] {
+function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] {
    const out: Suggestion[] = [];
    const score = scoreCaption(post.caption, post.hashtags || []);
    
@@ -70,13 +70,27 @@
      out.push({ icon: "warn", text: "Reels precisa de vídeo (9:16). Gere um script abaixo.", type: "media" });
    }
  
-   if (ctx.is_adapted && !post.caption.toLowerCase().includes(ctx.primary_cta.toLowerCase())) {
-     out.push({
-       icon: "tip",
-       text: `CTA ausente! Use seu padrão: "${ctx.primary_cta}"`,
-       type: "cta"
-     });
+    const hasCTA = /comente|salve|compartilhe|clique|link|direct/i.test(post.caption);
+    if (!hasCTA) {
+      out.push({ icon: "tip", text: "Gere um CTA automático para aumentar a conversão.", type: "cta" });
    }
+
+    const hashtagCount = (post.caption.match(/#/g) || []).length;
+    if (hashtagCount < 8) {
+      out.push({ icon: "tip", text: "Adicione 8-15 hashtags estratégicas.", type: "hashtags" });
+    }
+
+    // Validação de Inconsistência (Copy vs CTA vs Imagem)
+    const isEducational = post.content_category === 'educational';
+    const hasSalesCTA = /compre|garanta|vaga|oferta/i.test(post.caption);
+    if (isEducational && hasSalesCTA) {
+      out.push({ icon: "warn", text: "Inconsistência: Post educativo com CTA de venda agressiva.", type: "structure" });
+    }
+
+    const isTweetStyle = post.post_type === 'feed' && item.format === 'Tweet Style';
+    if (isTweetStyle && post.caption.length > 280) {
+      out.push({ icon: "warn", text: "Layout Tweet: Copy longa demais para o formato visual.", type: "structure" });
+    }
  
    return out;
  }
@@ -84,8 +98,8 @@
  export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
    const ctx = useGenerationContext();
    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
-   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
-   const suggestions = useMemo(() => buildSuggestions(post, ctx), [post, ctx]);
+  const post = useMemo(() => adaptReviewItemToPost(item), [item]);
+  const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
    const [isApplying, setIsApplying] = useState<string | null>(null);
  
    const handleApplySuggestion = async (type: string) => {
