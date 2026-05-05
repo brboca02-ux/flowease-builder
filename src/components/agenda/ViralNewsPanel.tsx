@@ -329,7 +329,7 @@ export function ViralNewsPanel() {
                           semantic_score: item.semanticCoverage?.score,
                           context_reliability: item.contextReliability
                         });
-                           const path = item.actionPath || "/agenda/acelera-ia";
+                           const path = item.actionPath || "/agenda/acelera-ia?tab=drafts";
                            const targetPath = path.startsWith("/agenda") ? path : `/agenda${path}`;
                            navigate({ 
                              to: targetPath as any,
