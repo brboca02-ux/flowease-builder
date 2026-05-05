@@ -1,6 +1,4 @@
  import { supabase } from "@/integrations/supabase/client";
- import { Objective, Intensity, LibraryEntry } from "./objective-engine";
- 
  import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry } from "./objective-engine";
  
  export interface DNALogEntry {
@@ -14,6 +12,11 @@
      delta: string;
    };
  }
+ 
+ /**
+  * DNA Engine — Camada de persistência e evolução do estilo editorial.
+  */
+ export const dnaEngine = {
    /** Busca o histórico de evolução do DNA */
    async getEvolutionLogs(userId: string): Promise<DNALogEntry[]> {
      const { data, error } = await supabase
@@ -41,11 +44,6 @@
      if (error) console.error("Erro ao logar evolução do DNA:", error);
    },
  
- 
- /**
-  * DNA Engine — Camada de persistência e evolução do estilo editorial.
-  */
- export const dnaEngine = {
    /** Busca o DNA Editorial do banco de dados */
    async getDNA(userId: string): Promise<EditorialDNA> {
      const { data, error } = await supabase
