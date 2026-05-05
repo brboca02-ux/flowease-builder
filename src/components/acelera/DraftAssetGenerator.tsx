@@ -1,6 +1,6 @@
  import type { ReviewItem } from "@/stores/revisaoHumanaStore";
  import type { Post, PostType } from "@/lib/agenda-api";
- import { useGenerationContext } from "@/lib/agenda-api";
+ import { useGenerationContext, useGeneratePostImage } from "@/lib/agenda-api";
  import { scoreCaption } from "@/lib/quality-score";
  import {
    Lightbulb,
