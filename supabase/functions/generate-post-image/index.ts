@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
 
     const { data: cp } = await admin
       .from("user_content_profile")
-      .select("niche, company_name, communication_tone, brand_palette, instagram_safe_palette, persona, visual_aesthetic, editorial_pillars, core_offer, target_audience")
+      .select("niche, company_name, communication_tone, brand_palette, instagram_safe_palette, persona, visual_aesthetic, editorial_pillars, core_offer, target_audience, editorial_dna")
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
@@ -181,10 +181,28 @@ Deno.serve(async (req) => {
     const tone = cp?.communication_tone || "highly authoritative, direct, and sophisticated";
     const persona = cp?.persona || "High-achieving entrepreneurs and decision-makers";
     
-    // Aggressive aesthetic fallback: if it sounds generic, force "Dark Luxury"
+    // DNA Integration
+    const dna = (cp?.editorial_dna as any) || {};
+    const dnaKeywords = Array.isArray(dna.style_keywords) ? dna.style_keywords.join(", ") : "";
+    const visualPrefs = dna.visual_preferences || {};
+    const dnaMaterials = Array.isArray(visualPrefs.preferred_materials) ? visualPrefs.preferred_materials.join(", ") : "";
+
+    // Smart context fallback for incomplete profiles
+    const niche = cp?.niche || "executive professional services";
+    const brand = cp?.company_name || "Personal Brand";
+    const tone = cp?.communication_tone || "highly authoritative, direct, and sophisticated";
+    const persona = cp?.persona || "High-achieving entrepreneurs and decision-makers";
+    
+    // Adaptive aesthetic logic
     let aesthetic = cp?.visual_aesthetic || "Dark premium, cinematic lighting, high-contrast luxury";
-    if (aesthetic.toLowerCase().includes("clean") || aesthetic.toLowerCase().includes("professional")) {
+    const isBright = aesthetic.toLowerCase().includes("clean") || 
+                     aesthetic.toLowerCase().includes("bright") || 
+                     aesthetic.toLowerCase().includes("white") ||
+                     aesthetic.toLowerCase().includes("airy");
+
+    if (!isBright && (aesthetic.toLowerCase().includes("professional") || aesthetic.toLowerCase().includes("corporate"))) {
       aesthetic = `${aesthetic}, but with high-end editorial contrast and dramatic shadows`;
+    }
     }
 
     const pillars: string[] = Array.isArray(cp?.editorial_pillars) ? cp!.editorial_pillars as string[] : [];
@@ -202,18 +220,24 @@ Deno.serve(async (req) => {
 
     const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 120);
     
-    // Even more aggressive prompt engineering to avoid generic results
-    // Objective-aware scene mapping
+    // Objective-aware scene mapping (Neutral & High-Quality)
     const OBJECTIVE_SCENES: Record<string, string> = {
-      authority: "silhouette of a man in tailored suit by a tall window at night, leather chair, mahogany desk, single brass desk lamp",
-      polemic: "extreme close-up of a vintage condenser microphone on black studio table, harsh single spotlight, deep black backdrop, faint smoke",
-      sales: "luxury wristwatch on marble beside a black fountain pen and a contract, warm tungsten light, brushed gold accents, shallow depth of field",
-      social_proof: "minimal wooden desk, open notebook with handwritten numbers, coffee cup, folded business newspaper, soft morning side light",
-      lifestyle: "amber whisky glass on dark walnut bar, leather chair behind, low warm sconce, cigar tray with brass lighter, mahogany reflection",
-      education: "vintage hardcover books stacked on mahogany desk, leather notebook open with fountain pen, brass desk lamp pooled light, antique map",
+      authority: "atmospheric professional environment, large window at night with blurred city lights, premium leather chair, polished desk, single elegant desk lamp casting dramatic pools of light",
+      polemic: "extreme close-up of a high-end condenser microphone on a dark studio surface, dramatic single spotlight, deep minimalist background, subtle atmospheric haze, sharp metallic details",
+      sales: "luxury accessories on a polished marble surface, a premium fountain pen resting beside an elegant document, warm professional lighting, brushed gold accents, shallow depth of field",
+      social_proof: "minimalist workspace with an open notebook displaying strategic notes and growth charts, a ceramic coffee cup, a folded financial newspaper, soft natural morning light from a side window",
+      lifestyle: "crystal glass with amber liquid on a dark walnut surface, comfortable leather lounge chair in the background, low warm ambient light, elegant brass accessories, soft reflections on polished wood",
+      education: "collection of premium hardcover books on a polished desk, an open high-quality notebook with a classic pen, focused light from a brass lamp, subtle map or architectural plan in the background",
     };
     const objScene = objective && OBJECTIVE_SCENES[objective] ? OBJECTIVE_SCENES[objective] : "";
-    const intensityNote = intensity === 1 ? "soft chiaroscuro, restrained contrast" : intensity === 3 ? "extreme contrast, deep noir blacks, dramatic spotlight" : "strong chiaroscuro, magazine-cover composition";
+    
+    let intensityNote = "";
+    if (isBright) {
+      intensityNote = intensity === 1 ? "soft high-key, minimal shadows" : intensity === 3 ? "crisp high-contrast white, vibrant highlights" : "balanced bright editorial lighting";
+    } else {
+      intensityNote = intensity === 1 ? "soft chiaroscuro, restrained contrast" : intensity === 3 ? "extreme contrast, deep noir blacks, dramatic spotlight" : "strong chiaroscuro, magazine-cover composition";
+    }
+    
     const humanTex = inject_human ? "Include one subtle human imperfection (a coffee ring, worn page corner, papers slightly off-axis, faint film grain). Avoid AI-perfect symmetry." : "";
 
     const basePrompt = style_hint || [
@@ -221,12 +245,14 @@ Deno.serve(async (req) => {
       objScene ? `SCENE: ${objScene}.` : "",
       `LIGHTING: ${intensityNote}.`,
       humanTex,
-      `CORE VIBE: ${aesthetic}. Mood: ${tone}.`,
+      `CORE VIBE: ${aesthetic}. DNA Keywords: ${dnaKeywords}. Mood: ${tone}.`,
       `SUBJECT: A powerful, high-impact visual metaphor representing "${headline}" within the ${niche} niche.`,
-      `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep-space blacks (#000000), dramatic volumetric light rays.`,
-      `TEXTURES: Hyper-realistic premium materials (cold-brushed steel, dark obsidian marble, gold-foil veins, supple textured leather, sharp glass reflections).`,
+      isBright
+        ? `VISUAL STYLE: High-key minimalist editorial, clean airy composition, sophisticated gallery feel.`
+        : `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep shadows, dramatic volumetric light rays.`,
+      `TEXTURES: Hyper-realistic materials (${dnaMaterials || "cold-brushed steel, obsidian marble, gold-foil veins, supple leather"}).`,
       `COMPOSITION: Bold, minimalist but massive. Use extreme close-ups or wide architectural shots. Leave empty breathing room for text overlay in post-production.`,
-      `COLOR SCHEME: Dominated by ${palette.primary} (deep shadows) with SHARP, AGGRESSIVE ${palette.accent} glows and highlights.`,
+      `COLOR SCHEME: ${isBright ? `Clean light background with ${palette.primary} accents` : `Dominated by ${palette.primary} shadows with sharp ${palette.accent} highlights`}.`,
       `TECHNICAL: 8k resolution, shot on Phase One XF, f/2.8, extremely sharp focus on details, professional studio setup.`,
       `FORBIDDEN: NO generic stock photography, NO friendly smiles, NO bright flat backgrounds, NO cartoon 3D, NO floating icons, NO "corporate-clean" look, NO pastel colors.`,
       `STRICT: NO TEXT, NO CHARACTERS, NO LOGOS, NO WATERMARKS. JUST PURE VISUAL IMPACT.`,
