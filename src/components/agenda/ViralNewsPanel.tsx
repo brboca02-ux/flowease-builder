@@ -124,10 +124,12 @@ export function ViralNewsPanel() {
 
   if (isLoading) {
     return (
-      <Card className="p-8 flex flex-col items-center justify-center space-y-4">
-        <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-        <p className="text-sm text-muted-foreground animate-pulse">Detectando notícias virais no nicho jurídico/financeiro...</p>
-      </Card>
+       <Card className="p-8 flex flex-col items-center justify-center space-y-4">
+         <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+         <p className="text-sm text-muted-foreground animate-pulse">
+           Detectando notícias virais {profile?.niche ? `no nicho ${profile.niche}` : "para você"}...
+         </p>
+       </Card>
     );
   }
 
