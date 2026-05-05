@@ -339,14 +339,14 @@ export function ViralNewsPanel() {
                             const cleanPath = rawPath.split('?')[0];
                             const targetPath = cleanPath.startsWith("/agenda") ? cleanPath : `/agenda${cleanPath}`;
                             
-                            navigate({ 
-                              to: targetPath as any,
-                              search: { 
-                                tab: 'drafts',
-                                source: 'viral_news',
-                                signalId: item.id
-                              } as any
-                            });
+                           navigate({ 
+                             to: targetPath as any,
+                             search: { 
+                               tab: 'drafts',
+                               source: 'viral_news',
+                               signalId: item.id
+                             } as any
+                           });
                      }}
                    >
                      {item.action} <ArrowRight className="size-3" />
