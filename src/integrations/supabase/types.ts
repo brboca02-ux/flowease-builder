@@ -2956,7 +2956,61 @@ export type Database = {
       }
       validate_and_upsert_content_profile: {
         Args: { profile_patch: Json }
-        Returns: Json
+        Returns: {
+          adapted_at: string | null
+          brand_palette: Json | null
+          communication_tone: string | null
+          company_name: string | null
+          competitor_terms: string[] | null
+          confirmed_fields: string[] | null
+          content_angles: string[] | null
+          core_offer: string | null
+          created_at: string
+          cta_suggestions: string[] | null
+          custom_sources: string[] | null
+          diagnostic_queries: string[] | null
+          excluded_keywords: string[] | null
+          field_suggestions: Json | null
+          fields_metadata: Json | null
+          forbidden_topics: string[] | null
+          instagram_safe_palette: Json | null
+          is_adapted: boolean | null
+          keywords: string[] | null
+          last_profile_enrichment_at: string | null
+          last_trends_reset_at: string | null
+          market_focus: string | null
+          monitored_keywords: string[] | null
+          niche: string | null
+          niche_category: string | null
+          niche_custom: string | null
+          pending_fields: string[] | null
+          preferred_sources: string[] | null
+          primary_cta: string | null
+          profile_completeness: number | null
+          profile_source: string | null
+          profile_status: string | null
+          service_groups: Json | null
+          service_topics: string[] | null
+          services_list: string[] | null
+          short_description: string | null
+          signature_phrases: string[] | null
+          site_analyzed_at: string | null
+          site_import_history: Json | null
+          site_import_status: string | null
+          site_url: string | null
+          suggested_cta: string | null
+          target_audience: string | null
+          template_topics: string[] | null
+          trend_queries: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "user_content_profile"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       validate_system_integrations: { Args: never; Returns: Json }
       verify_internal_hook_secret: {
