@@ -231,13 +231,17 @@ import { toast } from "sonner";
                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         {FIELD_LABELS[fieldKey] || fieldKey}
                       </span>
-                     {confirmed ? (
-                       <CheckCircle2 className="size-3 text-emerald-500" />
-                     ) : (
-                       <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200 animate-pulse">
-                         Pendente
-                       </Badge>
-                     )}
+                      {confirmed ? (
+                        <CheckCircle2 className="size-3 text-emerald-500" />
+                      ) : val && (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0) ? (
+                        <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-blue-50 text-blue-600 border-blue-200">
+                          Revisar
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200 animate-pulse">
+                          Pendente
+                        </Badge>
+                      )}
                    </div>
  
                    <div className="space-y-2">
