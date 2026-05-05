@@ -313,9 +313,30 @@ export function pickFreshHook(objective: Objective, niche: string = ""): string 
   return chosen.replace(/\$\{niche\}/g, niche || "negócios");
 }
 
-export function pickFreshScene(objective: Objective): string {
-  const cfg = OBJECTIVES[objective];
-  return cfg.visualScene;
+ export function pickFreshScene(objective: Objective, niche: string = ""): string {
+   const cfg = OBJECTIVES[objective];
+   let scene = cfg.visualScene;
+   
+   // Fallback visual por nicho — injeta elementos específicos se o perfil for incompleto
+   const nicheContexts: Record<string, string> = {
+     "vendas": "sales dashboard on tablet, focused energy",
+     "marketing": "creative moodboard, vibrant post-its, digital strategy",
+     "tecnologia": "sleek workstation, code on monitor, blue ambient light",
+     "finanças": "stock charts, gold accents, analytical precision",
+     "saúde": "modern clinic interior, sterile but warm, professional calm",
+     "imobiliário": "luxury property detail, architectural lines, high-end finishing",
+     "moda": "editorial studio, fabric textures, dramatic fashion lighting",
+     "gastronomia": "chef's table, organic textures, artisanal preparation",
+   };
+ 
+   const nicheKey = niche.toLowerCase().split(' ')[0];
+   if (nicheContexts[nicheKey]) {
+     scene = `${scene}. Background elements should reflect ${nicheContexts[nicheKey]}.`;
+   } else if (niche) {
+     scene = `${scene}. Subtle environmental hints of the ${niche} industry.`;
+   }
+ 
+   return scene;
 }
 
 /* ---------------------------------------------------------------- */
@@ -524,6 +545,18 @@ export interface ObjectiveDraft {
    status: "high" | "medium" | "low";
  }
  
+ export function validateSlideText(text: string, limit: number = 180): { valid: boolean; length: number; warning?: string } {
+   const length = text.length;
+   if (length > limit) {
+     return { 
+       valid: false, 
+       length, 
+       warning: `Texto muito longo (${length}/${limit} caracteres). Reduza para garantir legibilidade no celular.` 
+     };
+   }
+   return { valid: true, length };
+ }
+ 
  /**
   * Gera roteiro de carrossel de 7 slides baseado no objetivo
   * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
@@ -533,26 +566,29 @@ export interface ObjectiveDraft {
    const hook = pickFreshHook(objective, niche);
    
    const steps = [
-     { id: "hook", label: "Hook" },
-     { id: "tension", label: "Tensão" },
-     { id: "cost", label: "Custo" },
-     { id: "objection", label: "Objeção" },
-     { id: "method", label: "Método" },
-     { id: "proof", label: "Prova" },
-     { id: "cta", label: "CTA" },
+     { id: "hook", label: "Slide 1: Hook" },
+     { id: "tension", label: "Slide 2: Tensão" },
+     { id: "cost", label: "Slide 3: Custo" },
+     { id: "objection", label: "Slide 4: Objeção" },
+     { id: "method", label: "Slide 5: Método" },
+     { id: "proof", label: "Slide 6: Prova" },
+     { id: "cta", label: "Slide 7: CTA" },
    ];
  
    return steps.map((s, idx) => {
      let title = "";
      let content = "";
      
+     // Customização baseada no objetivo para garantir que não seja genérico
+     const objPrefix = objective === 'polemic' ? 'Verdade dura: ' : objective === 'authority' ? 'O padrão: ' : '';
+ 
      switch (s.id) {
        case "hook":
          title = hook;
          content = "O que você vai ler agora separa quem joga sério de quem apenas assiste.";
          break;
        case "tension":
-         title = "O problema oculto:";
+         title = `${objPrefix}O problema oculto:`;
          content = `No mercado de ${niche || "alto padrão"}, o erro mais caro é o que você não vê chegando.`;
          break;
        case "cost":
@@ -564,7 +600,7 @@ export interface ObjectiveDraft {
          content = "Muitos acham que precisam de mais capital. A verdade é que precisam de mais estratégia.";
          break;
        case "method":
-         title = "O Método Acelera:";
+         title = objective === 'education' ? 'O Framework:' : 'O Método Acelera:';
          content = "Inversão de posicionamento + Autoridade forjada em dados + Escala controlada.";
          break;
        case "proof":
@@ -581,7 +617,7 @@ export interface ObjectiveDraft {
        step: s.label,
        title,
        content,
-       visualPrompt: `Slide ${idx + 1}: ${cfg.visualScene} with symbolic element for ${s.id}`,
+       visualPrompt: `Slide ${idx + 1}: ${pickFreshScene(objective, niche)} with symbolic element for ${s.id}`,
      };
    });
  }
