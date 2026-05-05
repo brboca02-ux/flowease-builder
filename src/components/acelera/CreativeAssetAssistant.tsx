@@ -464,8 +464,10 @@ import {
                     Gerar Sobreposto
                   </Button>
                 </AccessControl>
-          </div>
-          
+              </div>
+            </div>
+          )}
+
           <p className="mt-3 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
             Processamento via Gemini 2.5 Flash Image (Nano Banana)
           </p>
