@@ -464,42 +464,12 @@ import {
                     Gerar Sobreposto
                   </Button>
                 </AccessControl>
-              </div>
-            </div>
-          )}
-
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <AccessControl mode="disable">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => generateNow("tweet")}
-                  disabled={generateImage.isPending}
-                  className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
-                >
-                  Gerar Tweet
-                </Button>
-              </AccessControl>
-              <AccessControl mode="disable">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => generateNow("overlay") }
-                  disabled={generateImage.isPending}
-                  className="h-8 border border-white/5 bg-white/5 text-[9px] text-white/60 hover:bg-white/10 hover:text-white transition-all"
-                >
-                  Gerar Sobreposto
-                </Button>
-              </AccessControl>
-            </div>
-            
-            <p className="mt-3 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
-             Processamento via Gemini 2.5 Flash Image (Nano Banana)
-           </p>
-         </div>
-       </div>
-     </div>
-   );
- }
+          </div>
+          
+          <p className="mt-3 text-[8px] text-center text-white/30 uppercase tracking-widest font-medium">
+            Processamento via Gemini 2.5 Flash Image (Nano Banana)
+          </p>
+        </div>
+      </div>
+    );
+  }
