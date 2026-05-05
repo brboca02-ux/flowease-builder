@@ -72,10 +72,10 @@
      const context = item.contexto || item.summary || item.contentAngle || "";
      const source = item.origem || item.source || "TrendHub";
      
-     navigate({
-       to: "/agenda/acelera-ia",
-       search: { tab: "setup" }
-     });
+      navigate({
+        to: "/agenda/acelera-ia",
+        search: { tab: "drafts" }
+      });
      
      localStorage.setItem("infinda_pending_insight", JSON.stringify({
        title,
