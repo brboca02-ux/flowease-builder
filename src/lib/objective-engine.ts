@@ -622,5 +622,6 @@ export interface ObjectiveDraft {
     objective: opts.objective,
     intensity: opts.intensity,
     originality,
+    carousel: opts.format === "carousel" ? getCarouselScript(opts.objective, opts.niche || "", body) : undefined,
   };
 }
