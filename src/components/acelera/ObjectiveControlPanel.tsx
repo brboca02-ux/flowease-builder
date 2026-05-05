@@ -231,8 +231,92 @@ export function ObjectiveControlPanel({
         </button>
       )}
 
-      {/* BIBLIOTECA */}
-      {showLibrary && (
+       {/* PREVIEW E COERÊNCIA */}
+       {objective && (
+         <div className="space-y-2">
+           <button
+             onClick={() => setShowPreview(!showPreview)}
+             className="w-full flex items-center justify-between rounded-lg bg-white/5 p-2 border border-white/5 hover:bg-white/10 transition-colors"
+           >
+             <div className="flex items-center gap-2">
+               <Eye className="size-3.5 text-sky-400" />
+               <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                 Preview de Prompt & Roteiro
+               </span>
+             </div>
+             {showPreview ? <ChevronUp className="size-3.5 text-white/40" /> : <ChevronDown className="size-3.5 text-white/40" />}
+           </button>
+ 
+           {showPreview && (
+             <div className="rounded-lg bg-black/60 p-3 border border-white/10 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+               {/* SCORE DE COERÊNCIA */}
+               {coherence && (
+                 <div className="space-y-2">
+                   <div className="flex items-center justify-between">
+                     <span className="text-[9px] font-bold uppercase tracking-widest text-white/50 flex items-center gap-1">
+                       <ShieldCheck className="size-3 text-emerald-400" />
+                       Score de Coerência
+                     </span>
+                     <span className={cn(
+                       "text-[10px] font-black",
+                       coherence.score >= 80 ? "text-emerald-400" : coherence.score >= 50 ? "text-amber-400" : "text-rose-400"
+                     )}>
+                       {Math.round(coherence.score)}%
+                     </span>
+                   </div>
+                   <div className="flex flex-wrap gap-1">
+                     {coherence.checks.map((c, i) => (
+                       <div
+                         key={i}
+                         className={cn(
+                           "rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase border",
+                           c.passed ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-white/5 border-white/10 text-white/30"
+                         )}
+                         title={c.tip}
+                       >
+                         {c.label}
+                       </div>
+                     ))}
+                   </div>
+                 </div>
+               )}
+ 
+               {/* PROMPT VISUAL */}
+               <div className="space-y-1.5">
+                 <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/80">
+                   Prompt Visual Completo
+                 </span>
+                 <div className="rounded bg-black/40 p-2 text-[9px] text-white/60 leading-relaxed font-mono italic border border-white/5 max-h-24 overflow-y-auto">
+                   {currentPrompt || "Selecione um objetivo para gerar o prompt..."}
+                 </div>
+               </div>
+ 
+               {/* ROTEIRO (SE CARROSSEL) */}
+               {carouselScript && carouselScript.length > 0 && (
+                 <div className="space-y-2">
+                   <span className="text-[9px] font-bold uppercase tracking-widest text-sky-400/80">
+                     Roteiro de 7 Slides
+                   </span>
+                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                     {carouselScript.map((slide, i) => (
+                       <div key={i} className="rounded bg-white/5 p-2 border border-white/5">
+                         <div className="flex items-center justify-between mb-1">
+                           <span className="text-[8px] font-black text-white/30 uppercase">{slide.step}</span>
+                         </div>
+                           <div className="text-[10px] font-bold text-amber-200 leading-tight mb-1">{slide.title}</div>
+                           <div className="text-[9px] text-white/60 leading-snug">{slide.content}</div>
+                       </div>
+                     ))}
+                   </div>
+                 </div>
+               )}
+             </div>
+           )}
+         </div>
+       )}
+ 
+       {/* BIBLIOTECA */}
+       {showLibrary && (
         <div className="rounded-lg bg-black/50 p-2 border border-white/10 max-h-40 overflow-y-auto space-y-1">
           {library.length === 0 ? (
             <p className="text-[9px] text-white/40 text-center py-2">
