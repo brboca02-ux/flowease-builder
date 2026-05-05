@@ -1,11 +1,13 @@
  import { useState, useEffect } from "react";
- import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap, Dna } from "lucide-react";
+ import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap, Dna, Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   OBJECTIVES,
   INTENSITY_LABELS,
   type Objective,
   type Intensity,
+  type CarouselSlide,
+  validateSlideText,
   scoreOriginality,
   loadLibrary,
   saveToLibrary,
