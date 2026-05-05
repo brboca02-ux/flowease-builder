@@ -217,7 +217,7 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
             >
               <ImageIcon className="mr-2 size-3.5 text-sky-400" />
-              {activeAction === "image" ? "Copiado!" : "Prompt Midjourney"}
+              {activeAction === "image" ? "Copiado!" : "Prompt Midjourney / Nano"}
             </Button>
 
             {/* 2. Script Heygen */}
