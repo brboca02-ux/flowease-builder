@@ -114,7 +114,8 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
  
  export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
    const ctx = useGenerationContext();
-   const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
+    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
+    const generateImage = useGeneratePostImage();
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
     const [isApplying, setIsApplying] = useState<string | null>(null);
