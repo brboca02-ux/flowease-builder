@@ -171,13 +171,20 @@ Deno.serve(async (req) => {
 
     const { data: cp } = await admin
       .from("user_content_profile")
-      .select("niche, voice_tone, brand_palette, instagram_safe_palette")
+      .select("niche, company_name, communication_tone, brand_palette, instagram_safe_palette, persona, visual_aesthetic, editorial_pillars, core_offer, target_audience")
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    const niche = cp?.niche ?? "DSV Soluções — Recuperação de Crédito";
+    const niche = cp?.niche ?? "professional services";
+    const brand = cp?.company_name ?? "the brand";
+    const tone = cp?.communication_tone ?? "authoritative and confident";
+    const persona = cp?.persona ?? "";
+    const aesthetic = cp?.visual_aesthetic ?? "high-impact, cinematic, premium";
+    const pillars: string[] = Array.isArray(cp?.editorial_pillars) ? cp!.editorial_pillars as string[] : [];
+    const offer = cp?.core_offer ?? "";
     const palette = (cp?.instagram_safe_palette as { primary?: string; accent?: string } | null)
-      ?? { primary: "#1E3A8A", accent: "#C9A84C" };
+      ?? (cp?.brand_palette as { primary?: string; accent?: string } | null)
+      ?? { primary: "#0a0a0a", accent: "#C9A84C" };
 
     const aspect = postData.post_type === "reels" || postData.post_type === "story"
       ? "9:16 (1080x1920 vertical)"
@@ -186,14 +193,22 @@ Deno.serve(async (req) => {
     const summary = (postData.caption || "").slice(0, 280);
     const category = postData.content_category ?? "educational";
 
-    const prompt = style_hint || `Crie uma imagem profissional para Instagram, formato ${aspect}, sem texto sobreposto.
-Nicho: ${niche}.
-Categoria: ${category}.
-Tom visual: limpo, premium, paleta principal ${palette.primary} e acento ${palette.accent}.
-Estilo: fotografia editorial moderna, iluminação cinematográfica suave.
-Tema do post: ${postData.title ?? summary}.
-Contexto: ${summary}.
-Importante: sem palavras, sem letras.`;
+    // High-impact positioning-aware prompt (English performs better with Gemini Image)
+    const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 140);
+    const prompt = style_hint || [
+      `Ultra high-impact editorial photograph for Instagram, aspect ratio ${aspect}.`,
+      `Brand: ${brand}. Niche: ${niche}.${offer ? ` Core offer: ${offer}.` : ""}`,
+      persona ? `Made for this persona: ${persona}.` : "",
+      `Visual aesthetic: ${aesthetic}.`,
+      `Cinematic dramatic lighting (chiaroscuro), deep shadows, sharp focus, premium textures (marble, brushed metal, dark wood, leather, glass reflections), 8k photorealistic detail.`,
+      `Composition: bold, assertive, magazine-cover quality, with clear negative space at the top for headline overlay.`,
+      `Color palette: anchored on ${palette.primary} with strong ${palette.accent} accents — moody, contrasted, NOT pastel, NOT flat, NOT corporate-clean.`,
+      pillars.length ? `Strategic pillar: ${pillars[0]}.` : "",
+      `Tone of the brand: ${tone}.`,
+      `Conceptual mood (do NOT render as text in the image): "${headline}".`,
+      `Category: ${category}.`,
+      `Strict rules: NO text, NO words, NO letters, NO logos, NO watermarks, NO UI elements, NO captions, NO faces unless powerful silhouettes. Avoid generic stock-photo look, avoid cartoonish 3D, avoid soft minimalist icons floating in empty space.`,
+    ].filter(Boolean).join(" ");
 
     // 1) Tentar Gemini direto (GEMINI_API_KEY)
     let result = await generateWithGeminiDirect(prompt);
