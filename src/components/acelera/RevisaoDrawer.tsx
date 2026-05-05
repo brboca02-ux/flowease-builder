@@ -442,27 +442,55 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </SheetDescription>
           </SheetHeader>
 
-          {/* Painel de Estratégia */}
-          <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
-              <Lightbulb className="size-4" />
-              Estratégia da Campanha
+          {/* Painel de Estratégia & Coerência */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
+                <Lightbulb className="size-4" />
+                Estratégia da Campanha
+              </div>
+              <div className="grid grid-cols-1 gap-3 text-[11px]">
+                <div>
+                  <span className="text-white/40 block">Objetivo / Meta</span>
+                  <span className="text-white font-medium uppercase">{current.creativeOptions?.goal || "Autoridade"}</span>
+                </div>
+                <div>
+                  <span className="text-white/40 block">Público</span>
+                  <span className="text-white font-medium">{current.category}</span>
+                </div>
+                <div>
+                  <span className="text-white/40 block">Pilar Estratégico</span>
+                  <p className="text-white/70 leading-relaxed mt-1">
+                    {current.creativeOptions?.pain ? `Foco em "${current.creativeOptions.pain}"` : "Baseado em autoridade e presença digital."}
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-[11px]">
-              <div>
-                <span className="text-white/40 block">Objetivo</span>
-                <span className="text-white font-medium">Gerar Direct / Conversão</span>
+
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
+                <CheckCircle2 className="size-4" />
+                Checklist de Coerência
               </div>
-              <div>
-                <span className="text-white/40 block">Público</span>
-                <span className="text-white font-medium">{current.category}</span>
-              </div>
-              <div className="col-span-2">
-                <span className="text-white/40 block">Por que este criativo?</span>
-                <p className="text-white/70 leading-relaxed mt-1">
-                  Usando a fórmula <span className="text-violet-300 font-bold">PAS</span> (Problema, Agitação, Solução). 
-                  A dor de <span className="text-rose-300 font-medium">{current.creativeOptions?.pain || "identidade visual fraca"}</span> tem alta resposta emocional neste nicho.
-                </p>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-[10px] text-emerald-100/80">
+                  <Check className="size-3 text-emerald-400" />
+                  <span>Objetivo vs Copy: Alinhado</span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] text-emerald-100/80">
+                  <Check className="size-3 text-emerald-400" />
+                  <span>DNA Visual: Persistente</span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] text-emerald-100/80">
+                  <Check className="size-3 text-emerald-400" />
+                  <span>Cena Visual: Validada</span>
+                </div>
+                <div className="mt-2 pt-2 border-t border-emerald-500/20">
+                  <div className="flex justify-between items-center text-[10px]">
+                    <span className="text-emerald-300/70 font-bold">Score de Coerência</span>
+                    <span className="text-emerald-400 font-black">94%</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

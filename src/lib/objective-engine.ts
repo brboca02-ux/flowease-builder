@@ -82,9 +82,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Marca quem ainda não entendeu isso.",
     ],
     hashtags: ["#autoridade", "#mentor", "#alta_performance", "#estrategia", "#lideranca"],
-    visualScene:
-      "silhouette of a man in tailored suit standing by a tall window at night, city lights blurred behind, leather chair, mahogany desk, single brass desk lamp",
-    visualSubject: "executive presence, contemplative power",
+    visualScene: "atmospheric professional environment, large window at night with blurred city lights, premium leather chair, polished desk, single elegant desk lamp casting dramatic pools of light",
+    visualSubject: "sophisticated executive presence, contemplative power, no clear faces",
     forbiddenWords: ["acredite", "vai dar certo", "se esforce", "motivação"],
   },
   polemic: {
@@ -105,9 +104,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Se concordou, salva. Se discordou, comenta o porquê.",
     ],
     hashtags: ["#verdade", "#opiniao_dura", "#sem_filtro", "#realidade", "#polemica"],
-    visualScene:
-      "extreme close-up of a vintage condenser microphone on a black studio table, harsh single spotlight, deep black backdrop, smoke faintly visible, brass details",
-    visualSubject: "broadcast booth tension, raw declaration",
+    visualScene: "extreme close-up of a high-end condenser microphone on a dark studio surface, dramatic single spotlight, deep minimalist background, subtle atmospheric haze, sharp metallic details",
+    visualSubject: "focused broadcast tension, powerful declaration, hyper-realistic textures",
     forbiddenWords: ["talvez", "pode ser", "na minha humilde opinião"],
   },
   sales: {
@@ -127,9 +125,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Agenda 15min comigo. Sem pitch, só diagnóstico.",
     ],
     hashtags: ["#oferta", "#decisao", "#investimento", "#resultado", "#negocios"],
-    visualScene:
-      "luxury wristwatch on a marble surface beside a black fountain pen and a contract page, warm tungsten light, brushed gold accents, shallow depth of field",
-    visualSubject: "decision moment, premium contract",
+    visualScene: "luxury accessories on a polished marble surface, a premium fountain pen resting beside an elegant document, warm professional lighting, brushed gold accents, shallow depth of field",
+    visualSubject: "moment of high-stakes decision, premium success, refined material textures",
     forbiddenWords: ["incrível", "imperdível", "você merece", "garantido 100%"],
   },
   social_proof: {
@@ -149,9 +146,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Salva. Daqui 90 dias você vai querer revisitar.",
     ],
     hashtags: ["#case", "#resultado_real", "#cliente", "#prova", "#metodo"],
-    visualScene:
-      "minimal wooden desk with an open notebook showing handwritten numbers, a coffee cup, and a folded business newspaper, soft morning light from the side, no people",
-    visualSubject: "evidence on paper, lived result",
+    visualScene: "minimalist workspace with an open notebook displaying strategic notes and growth charts, a ceramic coffee cup, a folded financial newspaper, soft natural morning light from a side window",
+    visualSubject: "evidence of results, professional clarity, organized success",
     forbiddenWords: ["mudou minha vida", "incrível", "milagre"],
   },
   lifestyle: {
@@ -171,9 +167,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Salva. Esse padrão é meta, não conquista.",
     ],
     hashtags: ["#lifestyle", "#padrao_premium", "#executivo", "#clube", "#destino"],
-    visualScene:
-      "amber whisky glass on dark walnut bar, leather chair in background, low warm sconce light, cigar tray with brass lighter, faint reflection on mahogany",
-    visualSubject: "private club after-hours, earned silence",
+    visualScene: "crystal glass with amber liquid on a dark walnut surface, comfortable leather lounge chair in the background, low warm ambient light, elegant brass accessories, soft reflections on polished wood",
+    visualSubject: "exclusive professional retreat, sophisticated quiet power, premium atmosphere",
     forbiddenWords: ["luxo", "rico", "milionário", "ostentação"],
   },
   education: {
@@ -193,9 +188,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Marca quem precisa ver esse framework.",
     ],
     hashtags: ["#framework", "#metodo", "#aula", "#bastidor", "#processo"],
-    visualScene:
-      "vintage hardcover books stacked on a mahogany desk, leather notebook open with fountain pen, brass desk lamp pooled light, antique world map partially visible",
-    visualSubject: "professor's study, deliberate craft",
+    visualScene: "collection of premium hardcover books on a polished desk, an open high-quality notebook with a classic pen, focused light from a brass lamp, subtle map or architectural plan in the background",
+    visualSubject: "intellectual authority, deliberate strategic craft, refined study environment",
     forbiddenWords: ["dica rápida", "hack", "atalho mágico"],
   },
 };
