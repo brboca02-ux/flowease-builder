@@ -6,8 +6,10 @@
  *   2. Store persiste templateId UUID válido sem perdas.
  *   3. Click no card dinâmico cria o draft e navega para
  *      /agenda/acelera-ia?tab=drafts&draftId=<id>.
-  *   4. RevisaoHumanaBlock abre o Drawer pré-preenchido antes do select() resolver.
-  *   5. Template com campos extras carrega title e copy completos instantaneamente.
+ *   4. RevisaoHumanaBlock abre o Drawer pré-preenchido antes do select() resolver.
+ *   5. Template com campos extras carrega title e copy completos instantaneamente.
+ */
+
   it("Cenário 5: Template com prompts/campos extras carrega title e copy completos antes do select resolver", async () => {
     const DRAFT_ID = "bbbbbbbb-1111-2222-3333-444444444444";
     
@@ -65,7 +67,6 @@
     releaseSelect();
     await waitFor(() => expect(selectSpy).toHaveBeenCalled());
   });
- */
 
 import {
   describe,
