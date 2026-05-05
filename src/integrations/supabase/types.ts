@@ -1046,6 +1046,87 @@ export type Database = {
         }
         Relationships: []
       }
+      cta_performance: {
+        Row: {
+          avg_post_score: number | null
+          created_at: string
+          cta_text: string
+          id: string
+          last_used_at: string | null
+          objective: string | null
+          thumbs_down: number
+          thumbs_up: number
+          updated_at: string
+          used_count: number
+          user_id: string
+        }
+        Insert: {
+          avg_post_score?: number | null
+          created_at?: string
+          cta_text: string
+          id?: string
+          last_used_at?: string | null
+          objective?: string | null
+          thumbs_down?: number
+          thumbs_up?: number
+          updated_at?: string
+          used_count?: number
+          user_id: string
+        }
+        Update: {
+          avg_post_score?: number | null
+          created_at?: string
+          cta_text?: string
+          id?: string
+          last_used_at?: string | null
+          objective?: string | null
+          thumbs_down?: number
+          thumbs_up?: number
+          updated_at?: string
+          used_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      draft_variation_feedback: {
+        Row: {
+          chosen: boolean
+          created_at: string
+          draft_id: string
+          id: string
+          impact_score: number | null
+          suggestion_type: string
+          thumbs: number | null
+          user_id: string
+          variant_content: string
+          variant_label: string
+        }
+        Insert: {
+          chosen?: boolean
+          created_at?: string
+          draft_id: string
+          id?: string
+          impact_score?: number | null
+          suggestion_type: string
+          thumbs?: number | null
+          user_id: string
+          variant_content: string
+          variant_label: string
+        }
+        Update: {
+          chosen?: boolean
+          created_at?: string
+          draft_id?: string
+          id?: string
+          impact_score?: number | null
+          suggestion_type?: string
+          thumbs?: number | null
+          user_id?: string
+          variant_content?: string
+          variant_label?: string
+        }
+        Relationships: []
+      }
       e2e_test_runs: {
         Row: {
           created_at: string | null
