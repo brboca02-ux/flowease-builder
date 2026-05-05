@@ -23,7 +23,7 @@
  import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
  import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-   import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock } from "lucide-react";
+import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock, ShieldCheck } from "lucide-react";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -172,9 +172,12 @@ export function AceleraIAPanel({
       variations,
       count,
       pain,
-      offer
+      offer,
+      editorial_pillars: contentProfile?.editorial_pillars as string[],
+      visual_aesthetic: contentProfile?.visual_aesthetic,
+      persona: contentProfile?.persona,
     }),
-    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer],
+    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer, contentProfile],
   );
 
    const validation = useMemo(() => {
@@ -204,6 +207,17 @@ export function AceleraIAPanel({
        if (!pain) res.errors.push("Defina a Dor principal para o motor determinístico.");
        if (!offer) res.errors.push("Defina a Oferta para o motor determinístico.");
        if (res.errors.length > 0) res.ok = false;
+     }
+
+     // Impact & Coherence Validations
+     const isLowImpactPrompt = !basePrompt.toLowerCase().includes("impact") && !basePrompt.toLowerCase().includes("cinematic") && !basePrompt.toLowerCase().includes("dramatic");
+     if (isLowImpactPrompt) {
+       res.warnings.push("Impacto Visual: O prompt base parece genérico. Adicione termos como 'Alto Impacto' ou 'Chiaroscuro'.");
+     }
+
+     const isMissingStrategicData = !contentProfile?.persona || !contentProfile?.visual_aesthetic;
+     if (isMissingStrategicData) {
+       res.warnings.push("Perfil Incompleto: Usando fallbacks contextuais para Persona/Estética.");
      }
 
      res.ok = res.errors.length === 0;
