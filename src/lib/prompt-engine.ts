@@ -81,8 +81,16 @@ function detectTheme(post: Post, ctx: GenerationContext): string {
   return `Composição minimalista premium com ícone simbólico relacionado a ${ctx.niche}`;
 }
 
-function scriptTone(category: string | null | undefined, ctx: GenerationContext): string {
+ function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
   const base = ctx.communication_tone;
+   const content = text.toLowerCase();
+   
+   // Strategic pillars detection
+   if (content.includes("mentalidade") || content.includes("mindset")) return "Provocativa, disruptiva e inspiradora";
+   if (content.includes("polêmica") || content.includes("verdade")) return "Direta, assertiva e sem filtros";
+   if (content.includes("negócios") || content.includes("empresário")) return "Séria, focada em resultados e autoridade";
+   if (content.includes("estilo de vida") || content.includes("lifestyle")) return "Aspiracional, sofisticada e premium";
+ 
   switch (category) {
     case "sales":
       return `${base}, com leve urgência e clareza no benefício`;
@@ -165,8 +173,8 @@ export function buildImagePrompt(
 // ----------------- Roteiros -----------------
 
 export function buildHeygenScript(post: Post, ctx: GenerationContext): string {
-  const tone = scriptTone(post.content_category, ctx);
   const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const tone = scriptTone(post.content_category, ctx, post.caption);
   const firstParagraph =
     post.caption.split("\n").find((l) => l.trim().length > 20)?.trim() ?? post.caption.slice(0, 200);
 
@@ -219,8 +227,17 @@ Assinatura visual ${ctx.company_name}.
 export function buildCarouselScript(post: Post, ctx: GenerationContext): string {
   const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
   const body = post.caption.replace(/\n+/g, " ").trim();
+  const tone = scriptTone(post.content_category, ctx, post.caption);
+  
+  // Define theme based on content pillars
+  let theme = "Educativo e Informativo";
+  if (body.toLowerCase().includes("mentalidade")) theme = "Mentalidade e Mindset";
+  if (body.toLowerCase().includes("venda") || body.toLowerCase().includes("oferta")) theme = "Venda Direta e Oferta";
+  if (body.toLowerCase().includes("negócios") || body.toLowerCase().includes("empresário")) theme = "Negócios e Estratégia";
 
   return `🗂️ ROTEIRO CARROSSEL (7 SLIDES) — ${ctx.company_name}
+Tema Estratégico: ${theme}
+Tom Sugerido: ${tone}
 Paleta: ${ctx.brand_palette.primary} + ${ctx.brand_palette.accent}
 Formato: 4:5 (1080x1350)
 
