@@ -34,7 +34,7 @@
      let solution = "Produzir conteúdo educativo ou de alerta rápido para se posicionar como autoridade.";
      let reason = "Sinal identificado via inteligência de monitoramento multicanal.";
      let action = "Explorar sinal";
-     let actionPath = "/acelera-ia";
+      let actionPath = "/agenda/acelera-ia";
      let urgencyScore = 30;
  
      // Source-specific reasoning
@@ -58,7 +58,7 @@
        impactLevel = "estrategico";
        solution = "Lançar conteúdo de 'Alerta de Mudança' para educar sua audiência sobre os novos requisitos.";
        action = "Gerar Alerta";
-       actionPath = "/acelera-ia/gerar?template=alerta-regulatorio";
+        actionPath = "/agenda/acelera-ia?tab=drafts&template=alerta-regulatorio";
        urgencyScore = 85;
      } else if (fullText.includes("crise") || fullText.includes("queda") || fullText.includes("perda") || fullText.includes("golpe") || fullText.includes("fraude")) {
        problem = `Sinal de instabilidade ou risco detectado no mercado de ${niche}.`;
@@ -66,7 +66,7 @@
        impactLevel = "financeiro";
        solution = `Posicionar a ${offer} como o porto seguro ou solução definitiva contra esta instabilidade.`;
        action = "Criar Campanha de Proteção";
-       actionPath = "/acelera-ia/gerar?template=protecao";
+        actionPath = "/agenda/acelera-ia?tab=drafts&template=protecao";
        urgencyScore = 90;
      } else if (fullText.includes("novidad") || fullText.includes("tendencia") || fullText.includes("oportunidad") || fullText.includes("explosivo")) {
        problem = `Nova oportunidade de posicionamento identificada para ${niche}.`;
@@ -74,7 +74,7 @@
        impactLevel = "estrategico";
        solution = "Publicar uma série de 'Tendências do Setor' para atrair novos leads qualificados.";
        action = "Explorar Oportunidade";
-       actionPath = "/acelera-ia/gerar?template=oportunidade";
+        actionPath = "/agenda/acelera-ia?tab=drafts&template=oportunidade";
        urgencyScore = 75;
      }
  
