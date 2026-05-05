@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,10 @@ import {
   Info,
   Radio,
   Loader2,
+  Zap,
 } from "lucide-react";
+import { AccessControl } from "../auth/AccessControl";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import {
   useScrapeTrend,
@@ -95,6 +99,7 @@ function HighlightedTitle({ text, keyword }: { text: string; keyword?: string | 
 }
 
 export function TrendScraper() {
+  const navigate = useNavigate();
   const [url, setUrl] = useState("");
   const [rawText, setRawText] = useState("");
   const [showManualInput, setShowManualInput] = useState(false);
