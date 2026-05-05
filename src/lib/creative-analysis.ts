@@ -1,3 +1,63 @@
+ /**
+  * Gera hashtags pertinentes à copy e categoria.
+  */
+ export function generateHashtags(copy: string, category: string): string[] {
+   const tags: string[] = [];
+   const lower = (copy + " " + category).toLowerCase();
+   
+   // Dicionário básico de hashtags por contexto
+   const dict: Record<string, string[]> = {
+     "educativo": ["#educação", "#aprendizado", "#dicas", "#conhecimento", "#estudos"],
+     "vendas": ["#oferta", "#promoção", "#oportunidade", "#vendaonline", "#ecommerce"],
+     "institucional": ["#negocios", "#branding", "#sucesso", "#empresa", "#liderança"],
+     "reels": ["#reels", "#viral", "#explorar", "#trend", "#conteudodigital"],
+     "fitness": ["#treino", "#saude", "#fitness", "#foco", "#bemestar"],
+     "tecnologia": ["#tech", "#inovação", "#ia", "#tecnologia", "#programação"],
+     "marketing": ["#marketingdigital", "#socialmedia", "#trafego", "#estrategia", "#growth"],
+   };
+ 
+   Object.entries(dict).forEach(([key, list]) => {
+     if (lower.includes(key)) tags.push(...list);
+   });
+ 
+   // Fallback se não achou nada
+   if (tags.length < 8) {
+     tags.push("#postnovo", "#brasil", "#conteudo", "#feed", "#instagram", "#marketing", "#sucesso", "#estratégia");
+   }
+ 
+   return Array.from(new Set(tags)).slice(0, 15);
+ }
+ 
+ /**
+  * Sugere uma pergunta de engajamento baseada no conteúdo.
+  */
+ export function suggestQuestion(copy: string): string {
+   const questions = [
+     "O que você acha disso? Comenta aqui!",
+     "Já passou por algo parecido? Conta sua experiência.",
+     "Faz sentido pra você? Me diz nos comentários.",
+     "Qual sua maior dúvida sobre esse tema?",
+     "Você concorda? Quero saber sua opinião!",
+     "Qual dessas dicas você vai aplicar primeiro?",
+   ];
+   // Simples rotação baseada no tamanho da copy
+   return questions[copy.length % questions.length];
+ }
+ 
+ /**
+  * Sugere um CTA padrão.
+  */
+ export function suggestCTA(copy: string): string {
+   const ctas = [
+     "🚀 Clique no link da bio e saiba mais!",
+     "👉 Siga nosso perfil para não perder nada.",
+     "📲 Chama no Direct para tirar suas dúvidas.",
+     "✅ Salve este post para consultar depois!",
+     "🎯 Compartilhe com alguém que precisa ler isso.",
+   ];
+   return ctas[copy.length % ctas.length];
+ }
+ 
 export * from './creative-engine/engine';
 export * from './creative-engine/validator';
 

@@ -19,9 +19,9 @@
  function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
    const out: Suggestion[] = [];
   const score = scoreCaption(post.caption, post.hashtags);
-  for (const tip of score.tips.slice(0, 3)) {
-    out.push({ icon: "tip", text: tip });
-  }
+   score.tips.slice(0, 3).forEach(tip => {
+     out.push({ icon: "tip", text: tip.text });
+   });
   if (!post.media_url) {
     out.push({ icon: "media", text: "Adicione uma imagem ou vídeo — posts com mídia performam melhor." });
   }

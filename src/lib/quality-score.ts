@@ -3,6 +3,13 @@
  * Heuristics here, AI evaluation called separately.
  */
 
+ export type TipType = "hook" | "question" | "cta" | "hashtags" | "structure";
+ 
+ export interface Tip {
+   type: TipType;
+   text: string;
+ }
+ 
 export interface ScoreBreakdown {
   hook: { score: number; max: 15; label: string };
   question: { score: number; max: 10; label: string };
@@ -11,7 +18,7 @@ export interface ScoreBreakdown {
   structure: { score: number; max: 10; label: string };
   total: number;
   max: 60;
-  tips: string[];
+   tips: Tip[];
 }
 
 const CTA_REGEX =
@@ -21,7 +28,7 @@ const HOOK_NUMBER = /\b\d+\b/;
 const HOOK_QUESTION = /\?/;
 
 export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdown {
-  const tips: string[] = [];
+   const tips: Tip[] = [];
 
   // Hook (first 125 chars)
   const hookText = caption.slice(0, 125);
@@ -37,7 +44,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
     hookScore = 8;
     hookLabel = "Frase de abertura presente";
   } else {
-    tips.push("Comece com um número, pergunta ou afirmação forte nos primeiros 125 chars.");
+     tips.push({ type: "hook", text: "Comece com um número, pergunta ou afirmação forte nos primeiros 125 chars." });
   }
 
   // Question in body
@@ -47,7 +54,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
     questionScore = 10;
     questionLabel = "Pergunta engajadora";
   } else {
-    tips.push("Inclua uma pergunta direta ao público para gerar comentários.");
+     tips.push({ type: "question", text: "Inclua uma pergunta direta ao público para gerar comentários." });
   }
 
   // CTA
@@ -57,7 +64,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
     ctaScore = 10;
     ctaLabel = "CTA detectado";
   } else {
-    tips.push('Adicione um CTA claro: "comente", "salve", "compartilhe".');
+     tips.push({ type: "cta", text: 'Adicione um CTA claro: "comente", "salve", "compartilhe".' });
   }
 
   // Hashtags diversity
@@ -65,21 +72,21 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
   let hashtagsScore = 0;
   let hashtagsLabel = `${total} hashtags`;
   if (total === 0) {
-    tips.push("Adicione 8-15 hashtags com volumes variados.");
+     tips.push({ type: "hashtags", text: "Adicione 8-15 hashtags com volumes variados." });
   } else if (total < 5) {
     hashtagsScore = 5;
-    tips.push("Use mais hashtags (mín. 8) variando volume: nicho + médio + amplo.");
+     tips.push({ type: "hashtags", text: "Use mais hashtags (mín. 8) variando volume: nicho + médio + amplo." });
   } else if (total <= 15) {
     hashtagsScore = 15;
     hashtagsLabel = `${total} hashtags (boa diversidade)`;
   } else if (total <= 30) {
     hashtagsScore = 10;
     hashtagsLabel = `${total} hashtags (acima do ideal)`;
-    tips.push("Acima de 15 hashtags pode parecer spam. Reduza para 8-15.");
+     tips.push({ type: "hashtags", text: "Acima de 15 hashtags pode parecer spam. Reduza para 8-15." });
   } else {
     hashtagsScore = 0;
     hashtagsLabel = `${total} hashtags (limite IG ultrapassado)`;
-    tips.push("Instagram aceita no máximo 30 hashtags. Reduza.");
+     tips.push({ type: "hashtags", text: "Instagram aceita no máximo 30 hashtags. Reduza." });
   }
 
   // Structure
@@ -94,9 +101,9 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
   } else if (breakLines >= 1) {
     structureScore = 6;
     structureLabel = "Quebras parciais";
-    tips.push("Quebre em parágrafos curtos (≤4 linhas) e use espaçamento.");
+     tips.push({ type: "structure", text: "Quebre em parágrafos curtos (≤4 linhas) e use espaçamento." });
   } else {
-    tips.push("Quebre o texto em parágrafos curtos com linhas em branco.");
+     tips.push({ type: "structure", text: "Quebre o texto em parágrafos curtos com linhas em branco." });
   }
 
   const total60 =
