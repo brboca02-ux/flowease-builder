@@ -130,9 +130,9 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
         objective: strategicObjective,
         copy: item.copy || "",
         scene: OBJECTIVES[strategicObjective].visualScene,
-        profileComplete: !!ctx.contentProfile?.niche,
+        profileComplete: ctx.is_adapted,
       });
-    }, [strategicObjective, item.copy, ctx.contentProfile]);
+    }, [strategicObjective, item.copy, ctx.is_adapted]);
  
     const currentPrompt = useMemo(() => {
       if (!strategicObjective) return undefined;
@@ -140,14 +140,14 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
         objective: strategicObjective,
         intensity,
         headline: item.title || "",
-        niche: item.category || "",
-        brand: ctx.contentProfile?.company_name || "",
-        paletteAccent: "#C9A84C",
-        paletteBg: "#0a0a0a",
+        niche: item.category || ctx.niche || "",
+        brand: ctx.company_name || "",
+        paletteAccent: ctx.brand_palette?.accent || "#C9A84C",
+        paletteBg: ctx.brand_palette?.bg || "#0a0a0a",
         aspect: "4:5",
         injectHumanTexture: injectHuman,
       });
-    }, [strategicObjective, intensity, item.title, item.category, ctx.contentProfile, injectHuman]);
+    }, [strategicObjective, intensity, item.title, item.category, ctx, injectHuman]);
  
      const handleApplyObjective = async () => {
        if (!strategicObjective) return;
