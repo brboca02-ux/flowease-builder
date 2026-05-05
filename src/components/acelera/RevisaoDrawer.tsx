@@ -451,8 +451,8 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </div>
               <div className="grid grid-cols-1 gap-3 text-[11px]">
                 <div>
-                  <span className="text-white/40 block">Objetivo</span>
-                  <span className="text-white font-medium uppercase">{current.creativeOptions?.objective || "Autoridade"}</span>
+                  <span className="text-white/40 block">Objetivo / Meta</span>
+                  <span className="text-white font-medium uppercase">{current.creativeOptions?.goal || "Autoridade"}</span>
                 </div>
                 <div>
                   <span className="text-white/40 block">Público</span>
