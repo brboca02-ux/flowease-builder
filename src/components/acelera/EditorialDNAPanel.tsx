@@ -5,13 +5,12 @@
  import { Dna, RefreshCw, Zap, Award } from "lucide-react";
  import { dnaEngine } from "@/lib/dna-engine";
  import { loadLibrary, EditorialDNA, DEFAULT_DNA } from "@/lib/objective-engine";
- import { useToast } from "@/components/ui/use-toast";
+ import { toast } from "sonner";
  import { useAuth } from "@/lib/auth";
  import { Badge } from "@/components/ui/badge";
  
  export const EditorialDNAPanel = () => {
    const { user } = useAuth();
-   const { toast } = useToast();
    const [dna, setDna] = useState<EditorialDNA>(DEFAULT_DNA);
    const [loading, setLoading] = useState(false);
  
@@ -35,25 +34,20 @@
      try {
        const library = loadLibrary();
        if (library.length === 0) {
-         toast({
-           title: "Biblioteca Vazia",
+         toast.error("Biblioteca Vazia", {
            description: "Salve alguns posts de alta performance para treinar seu DNA.",
-           variant: "destructive",
          });
          return;
        }
  
        const updated = await dnaEngine.learnFromPerformance(user.id, library);
        setDna(updated);
-       toast({
-         title: "DNA Evoluído!",
+       toast.success("DNA Evoluído!", {
          description: "Acelera IA aprendeu novos padrões do seu estilo editorial.",
        });
      } catch (err) {
-       toast({
-         title: "Erro na Sincronização",
+       toast.error("Erro na Sincronização", {
          description: "Não foi possível atualizar o DNA no momento.",
-         variant: "destructive",
        });
      } finally {
        setLoading(false);
