@@ -31,7 +31,7 @@ export function QualityScoreV3({ caption, hashtags }: { caption: string; hashtag
           </summary>
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {score.tips.map((t, i) => (
-              <li key={i}>• {t}</li>
+               <li key={i}>• {t.text}</li>
             ))}
           </ul>
         </details>

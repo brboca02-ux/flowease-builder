@@ -15,9 +15,12 @@
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  
+ import { TipType } from "@/lib/quality-score";
+ 
  interface Suggestion {
    icon: "warn" | "tip" | "media";
    text: string;
+   type?: TipType | "media";
  }
  
  /**
@@ -54,21 +57,22 @@
    const score = scoreCaption(post.caption, post.hashtags || []);
    
    for (const tip of score.tips.slice(0, 3)) {
-     out.push({ icon: "tip", text: tip });
+     out.push({ icon: "tip", text: tip.text, type: tip.type });
    }
    
    if (!post.media_url || post.media_url.includes('unsplash')) {
-     out.push({ icon: "media", text: "Adicione uma imagem real — rascunhos com mídia própria performam 3x melhor." });
+     out.push({ icon: "media", text: "Adicione uma imagem real — rascunhos com mídia própria performam 3x melhor.", type: "media" });
    }
    
    if (post.post_type === "reels" && (!post.media_type || !post.media_type.startsWith("video/"))) {
-     out.push({ icon: "warn", text: "Reels precisa de vídeo (9:16). Gere um script abaixo." });
+     out.push({ icon: "warn", text: "Reels precisa de vídeo (9:16). Gere um script abaixo.", type: "media" });
    }
  
    if (ctx.is_adapted && !post.caption.toLowerCase().includes(ctx.primary_cta.toLowerCase())) {
      out.push({
        icon: "tip",
        text: `CTA ausente! Use seu padrão: "${ctx.primary_cta}"`,
+       type: "cta"
      });
    }
  
