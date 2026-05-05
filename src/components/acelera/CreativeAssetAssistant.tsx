@@ -29,7 +29,7 @@
  import { cn } from "@/lib/utils";
  import { AccessControl } from "../auth/AccessControl";
  
- type ActionKind = "image" | "image_fear" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
+ type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
  
  interface Props {
    post: Post;
@@ -58,6 +58,14 @@
        case "image_fear":
          text = buildImagePrompt(post, ctx, "fear_curve");
          label = "Prompt da Curva do Medo copiado";
+          break;
+        case "image_tweet":
+          text = buildImagePrompt(post, ctx, "tweet");
+          label = "Prompt Layout Tweet copiado";
+          break;
+        case "image_overlay":
+          text = buildImagePrompt(post, ctx, "overlay");
+          label = "Prompt Texto Sobreposto copiado";
          break;
        case "heygen":
          text = buildHeygenScript(post, ctx);
@@ -107,13 +115,13 @@
      }
    }
  
-   async function generateNow() {
+    async function generateNow(mode: "default" | "tweet" | "overlay" = "default") {
      try {
        await generateImage.mutateAsync({ 
          post_id: post.id, 
-         style_hint: buildImagePrompt(post, ctx) 
+          style_hint: buildImagePrompt(post, ctx, mode as any) 
        });
-       toast.success("Imagem gerada com sucesso!");
+        toast.success(`${mode === 'default' ? 'Imagem' : mode === 'tweet' ? 'Layout Tweet' : 'Texto Sobreposto'} gerado com sucesso!`);
        if (onRefresh) await onRefresh();
      } catch (e) {
        const msg = (e as Error).message;
@@ -174,8 +182,32 @@
                <Flame className="mr-2 size-4 text-orange-500" />
               {activeAction === "image_fear" ? "Copiado!" : "Imagem da Tensão"}
             </Button>
- 
-            {/* 3. Script Heygen */}
+            
+            {/* 2.1 Layout Tweet */}
+            <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("image_tweet")}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+                <Copy className="mr-2 size-4 text-blue-400" />
+               {activeAction === "image_tweet" ? "Copiado!" : "Layout Tweet"}
+             </Button>
+
+             {/* 2.2 Texto Sobreposto */}
+             <Button
+               type="button"
+               size="sm"
+               variant="outline"
+               onClick={() => handleAction("image_overlay")}
+               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+             >
+                <ImageIcon className="mr-2 size-4 text-emerald-400" />
+               {activeAction === "image_overlay" ? "Copiado!" : "Texto Sobreposto"}
+             </Button>
+
+             {/* 3. Script Heygen */}
             {!isReels && !isCarousel && (
               <Button
                 type="button"
