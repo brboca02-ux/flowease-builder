@@ -39,8 +39,9 @@ interface Props {
    onGenerateArt?: () => void;
    isGeneratingArt?: boolean;
    currentPrompt?: string;
-   coherence?: { score: number; checks: { label: string; passed: boolean; tip?: string }[] };
-   carouselScript?: { step: string; title: string; content: string }[];
+    coherence?: { score: number; checks: { label: string; passed: boolean; tip?: string }[] };
+    carouselScript?: CarouselSlide[];
+    onCarouselEdit?: (script: CarouselSlide[]) => void;
 }
 
  export function ObjectiveControlPanel({
@@ -55,12 +56,14 @@ interface Props {
     onGenerateArt,
     isGeneratingArt,
     currentPrompt,
-    coherence,
-    carouselScript,
- }: Props) {
+     coherence,
+     carouselScript,
+     onCarouselEdit,
+  }: Props) {
     const { user } = useAuth();
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
+    const [editingSlide, setEditingSlide] = useState<number | null>(null);
    const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
    const originality = scoreOriginality(copy);
  
@@ -92,10 +95,17 @@ interface Props {
      }
    };
 
-  const handleRemove = (id: string) => {
-    removeFromLibrary(id);
-    setLibrary(loadLibrary());
-  };
+   const handleRemove = (id: string) => {
+     removeFromLibrary(id);
+     setLibrary(loadLibrary());
+   };
+ 
+   const handleSlideChange = (index: number, field: 'title' | 'content', value: string) => {
+     if (!carouselScript || !onCarouselEdit) return;
+     const newScript = [...carouselScript];
+     newScript[index] = { ...newScript[index], [field]: value };
+     onCarouselEdit(newScript);
+   };
 
   return (
     <div className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-slate-950/80 to-slate-900/80 p-3 space-y-3">
