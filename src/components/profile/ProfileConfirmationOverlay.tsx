@@ -207,12 +207,11 @@ import { toast } from "sonner";
               const isList = Array.isArray(val);
                const confirmed = (profile.confirmed_fields || []).includes(fieldKey);
 
-                const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
-                const suggestion = (profile.field_suggestions as any)?.[fieldKey];
-                const source = metadata.source || profile.profile_source || "inferred";
-               const confidence = metadata.confidence || "medium";
+                 const metadata = (profile.fields_metadata as any)?.[fieldKey] || {};
+                 const suggestion = (profile.field_suggestions as any)?.[fieldKey];
+                 const source = metadata.source || profile.profile_source || "inferred";
  
-                const hasError = rpcError?.field === fieldKey;
+                 const hasError = rpcError?.field === fieldKey;
 
                 return (
                   <div 
@@ -232,13 +231,17 @@ import { toast } from "sonner";
                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         {FIELD_LABELS[fieldKey] || fieldKey}
                       </span>
-                     {confirmed ? (
-                       <CheckCircle2 className="size-3 text-emerald-500" />
-                     ) : (
-                       <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200 animate-pulse">
-                         Pendente
-                       </Badge>
-                     )}
+                      {confirmed ? (
+                        <CheckCircle2 className="size-3 text-emerald-500" />
+                      ) : val && (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0) ? (
+                        <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-blue-50 text-blue-600 border-blue-200">
+                          Revisar
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="h-4 px-1.5 text-[8px] bg-amber-50 text-amber-600 border-amber-200 animate-pulse">
+                          Pendente
+                        </Badge>
+                      )}
                    </div>
  
                    <div className="space-y-2">
@@ -251,17 +254,6 @@ import { toast } from "sonner";
                          {source === 'user_input' ? 'Usuário' : source === 'site_import' ? 'Site' : 'IA'}
                        </Badge>
                        
-                       <Badge 
-                         variant="outline" 
-                         className={cn(
-                           "h-4 px-1.5 text-[7px] uppercase font-black tracking-tighter",
-                           confidence === 'high' ? "border-emerald-200 text-emerald-700 bg-emerald-50" :
-                           confidence === 'medium' ? "border-amber-200 text-amber-700 bg-amber-50" :
-                           "border-rose-200 text-rose-700 bg-rose-50"
-                         )}
-                       >
-                         {confidence === 'high' ? 'Alta Confiança' : confidence === 'medium' ? 'Confiança Média' : 'Baixa Confiança'}
-                       </Badge>
                      </div>
  
                       {suggestion && !confirmed && (
@@ -282,11 +274,10 @@ import { toast } from "sonner";
                                    [fieldKey]: suggestion.suggestion,
                                    fields_metadata: {
                                      ...(profile.fields_metadata as any),
-                                     [fieldKey]: {
-                                       source: 'inferred',
-                                       confidence: suggestion.confidence || 'medium',
-                                       last_updated_at: new Date().toISOString()
-                                     }
+                                      [fieldKey]: {
+                                        source: 'inferred',
+                                        last_updated_at: new Date().toISOString()
+                                      }
                                    },
                                    confirmed_fields: (profile.confirmed_fields || []).filter(cf => cf !== fieldKey),
                                    is_adapted: false

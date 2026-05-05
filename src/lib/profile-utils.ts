@@ -3,15 +3,12 @@ import { Database } from "@/integrations/supabase/types";
 export type ContentProfile = Database["public"]["Tables"]["user_content_profile"]["Row"];
 
 export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
-export type FieldConfidence = "high" | "medium" | "low";
-
-export interface FieldMetadata {
-  source: FieldSource;
-  confidence: FieldConfidence;
-  last_updated_at: string;
-}
-
-export const CRITICAL_FIELDS = [
+ export interface FieldMetadata {
+   source: FieldSource;
+   last_updated_at: string;
+ }
+ 
+ export const CRITICAL_FIELDS = [
   "company_name",
   "niche",
   "core_offer",
@@ -21,15 +18,14 @@ export const CRITICAL_FIELDS = [
   "monitored_keywords"
 ];
  
- export interface FieldSuggestion {
-   suggestion: string;
-   reason: string;
-   confidence: FieldConfidence;
- }
+  export interface FieldSuggestion {
+    suggestion: string;
+    reason: string;
+  }
+  
+  export type ProfileSuggestions = Record<string, FieldSuggestion>;
  
- export type ProfileSuggestions = Record<string, FieldSuggestion>;
-
-export function calculateCompleteness(profile: Partial<ContentProfile>) {
+ export function calculateCompleteness(profile: Partial<ContentProfile>) {
   let score = 0;
   const pendingFields: string[] = [];
   const unconfirmedFields: string[] = [];
