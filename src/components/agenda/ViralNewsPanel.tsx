@@ -331,11 +331,18 @@ export function ViralNewsPanel() {
                           semantic_score: item.semanticCoverage?.score,
                           context_reliability: item.contextReliability
                         });
-                           const path = item.actionPath || "/agenda/acelera-ia?tab=drafts";
-                           const targetPath = path.startsWith("/agenda") ? path : `/agenda${path}`;
+                            const rawPath = item.actionPath || "/agenda/acelera-ia";
+                            // Ensure we don't have query params in the path string for navigate.to
+                            const cleanPath = rawPath.split('?')[0];
+                            const targetPath = cleanPath.startsWith("/agenda") ? cleanPath : `/agenda${cleanPath}`;
+                            
                            navigate({ 
                              to: targetPath as any,
-                             search: { tab: 'drafts' } as any
+                              search: { 
+                                tab: 'drafts',
+                                source: 'viral_news',
+                                signalId: item.id
+                              } as any
                            });
                      }}
                    >
