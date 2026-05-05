@@ -168,8 +168,16 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     [editing, copyDraft, item?.copy],
   );
 
-  if (!item) return null;
-  const current = item;
+   if (!item) return null;
+   const current = item;
+ 
+   // Resolve thumbnail se for um path do storage
+   const { data: resolvedThumb } = useResolvedMediaUrl({ 
+     id: current.id, 
+     media_url: current.thumbnail 
+   });
+   const displayThumb = resolvedThumb || current.thumbnail;
+ 
   const meta = STATUS_META[current.status];
   const tone = scoreToneClasses(current.scoreTone);
   const ageMin = Math.max(0, Math.floor((Date.now() - current.sentAt) / 60_000));
@@ -443,15 +451,15 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           )}
 
-          {/* Imagem */}
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
-            <img
-              src={current.thumbnail}
-              alt={current.title}
-              className="aspect-square w-full object-cover"
-              loading="eager"
-            />
-          </div>
+           {/* Imagem */}
+           <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-900">
+             <img
+               src={displayThumb}
+               alt={current.title}
+               className="aspect-square w-full object-cover"
+               loading="eager"
+             />
+           </div>
 
           {/* Título + status */}
           <div className="space-y-2">
