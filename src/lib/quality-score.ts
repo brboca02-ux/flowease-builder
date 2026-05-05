@@ -16,9 +16,10 @@ export interface ScoreBreakdown {
   cta: { score: number; max: 10; label: string };
   hashtags: { score: number; max: 15; label: string };
   structure: { score: number; max: 10; label: string };
+  visual?: { score: number; max: 20; label: string };
   total: number;
-  max: 60;
-   tips: Tip[];
+  max: 80;
+  tips: Tip[];
 }
 
 const CTA_REGEX =
@@ -106,7 +107,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
      tips.push({ type: "structure", text: "Quebre o texto em parágrafos curtos com linhas em branco." });
   }
 
-  const total60 =
+  const totalScore =
     hookScore + questionScore + ctaScore + hashtagsScore + structureScore;
 
   return {
@@ -115,7 +116,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
     cta: { score: ctaScore, max: 10, label: ctaLabel },
     hashtags: { score: hashtagsScore, max: 15, label: hashtagsLabel },
     structure: { score: structureScore, max: 10, label: structureLabel },
-    total: total60,
+    total: totalScore,
     max: 60,
     tips,
   };
