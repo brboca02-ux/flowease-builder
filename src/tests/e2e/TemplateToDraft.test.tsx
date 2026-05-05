@@ -24,7 +24,11 @@
       lifecycle: "draft",
       sentAt: Date.now(),
       templateId: "tpl-complex-1",
-      // Campos extras que poderiam estar no metadata ou campos diretos
+      alerts: [],
+      suggestions: [],
+      score: 0,
+      scoreTone: "low",
+      copyHistory: [],
       extraFields: {
         targetAudience: "Empreendedores",
         tone: "Inspirador"
