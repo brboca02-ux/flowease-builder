@@ -85,19 +85,25 @@ function detectTheme(post: Post, ctx: GenerationContext): string {
 
 function getAestheticKeywords(ctx: GenerationContext): string {
   const base = ctx.visual_aesthetic.toLowerCase();
-  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão") || base.includes("impacto")) {
-    return "Dramatic high-contrast, obsidian marble, brushed gold veins, volumetric shadows, cinematic chiaroscuro, luxury studio lighting, 8k textures.";
+  
+  // If aesthetic is clearly "Bright" or "Clean", avoid dark forcing
+  const isBright = base.includes("clean") || base.includes("bright") || base.includes("clear") || base.includes("white") || base.includes("minimalista") || base.includes("clean");
+  const isDark = base.includes("dark") || base.includes("black") || base.includes("night") || base.includes("luxury") || base.includes("premium");
+
+  if (isBright && !isDark) {
+    return "Minimalist clean editorial, bright high-key lighting, airy atmosphere, massive negative space, sophisticated monochromatic palette, gallery lighting, matte textures, 8k resolution.";
+  }
+
+  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão")) {
+    return "Dramatic high-contrast, premium materials, brushed gold veins, volumetric shadows, cinematic chiaroscuro, luxury studio lighting, 8k textures.";
   }
   if (base.includes("bold") || base.includes("impacto") || base.includes("autoridade")) {
-    return "Extreme contrast, deep-space blacks, sharp metallic highlights, intense directional light, bold silhouettes, aggressive textures, raw authority.";
-  }
-  if (base.includes("minimalist") || base.includes("clean") || base.includes("minimalista")) {
-    return "Ultra-minimalist editorial, massive negative space, sophisticated monochromatic palette, soft but high-end gallery lighting, matte textures.";
+    return "Extreme contrast, deep shadows, sharp metallic highlights, intense directional light, bold silhouettes, aggressive textures, raw authority.";
   }
   if (base.includes("tech") || base.includes("ia") || base.includes("digital")) {
-    return "Hyper-tech aesthetic, glowing circuit-like neon accents, obsidian glass reflections, holographic dark textures, futuristic luxury.";
+    return "Hyper-tech aesthetic, subtle glowing accents, glass reflections, high-tech textures, futuristic professional atmosphere.";
   }
-  return "Professional editorial photography, cinematic high-impact lighting, 8k resolution, hyper-realistic textures.";
+  return "Professional editorial photography, balanced cinematic lighting, 8k resolution, hyper-realistic textures.";
 }
 
  function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
@@ -186,13 +192,20 @@ export function buildImagePrompt(
      ].join(" ");
    }
  
+    const base = ctx.visual_aesthetic.toLowerCase();
+    const isBright = base.includes("clean") || base.includes("bright") || base.includes("clear") || base.includes("white");
+
     return [
       `ULTRA HIGH-IMPACT EDITORIAL for ${ctx.niche}.`,
       `AESTHETIC: ${aesthetic}.`,
       personaVibe,
       `THEME: ${theme}. CONCEPT: "${headline}".`,
-      `COLORS: Deep ${palette.primary} shadows with aggressive ${palette.accent} highlights.`,
-      `LIGHTING: Cinematic Chiaroscuro, volumetric light, dramatic mood.`,
+      isBright 
+        ? `COLORS: Sophisticated ${palette.primary} accents in a predominantly light and bright composition.`
+        : `COLORS: Deep ${palette.primary} shadows with aggressive ${palette.accent} highlights.`,
+      isBright
+        ? `LIGHTING: Soft diffused gallery light, high-key atmosphere, elegant clarity.`
+        : `LIGHTING: Cinematic Chiaroscuro, volumetric light, dramatic mood.`,
       `TECHNICAL: 8k resolution, Phase One quality, hyper-realistic textures.`,
       `COMPOSITION: Bold minimalist subject, wide negative space for headline overlay.`,
       `STRICT RULES: NO text, NO logos, NO stock-photo feel, NO friendly faces. PURE VISUAL POWER.`,
