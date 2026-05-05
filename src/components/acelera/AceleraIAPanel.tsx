@@ -110,24 +110,30 @@ export function AceleraIAPanel({
   const { data: contentProfile } = useContentProfile();
   const [productInfo, setProductInfo] = useState("");
    useEffect(() => {
-     if (searchParams?.intent === 'generate_ia_post' && activeTab === 'setup') {
-       const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
-       if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
-       if (payload.basePrompt) setBasePrompt(payload.basePrompt);
-       if (payload.productInfo) setProductInfo(payload.productInfo);
-       if (payload.variations) setVariations(payload.variations);
-       if (payload.count) setCount(payload.count);
-       if (payload.pain) setPain(payload.pain);
-       if (payload.offer) setOffer(payload.offer);
-       
-       toast.success("Dados da ação anterior recuperados!");
-       
-       // Clean URL after consuming
-       void navigate({ 
-         to: '/agenda/acelera-ia' as any, 
-         search: { tab: activeTab } as any,
-         replace: true 
-       });
+      if (searchParams?.intent === 'generate_ia_post') {
+        try {
+          const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
+          if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
+          if (payload.basePrompt) setBasePrompt(payload.basePrompt);
+          if (payload.productInfo) setProductInfo(payload.productInfo);
+          if (payload.variations) setVariations(payload.variations);
+          if (payload.count) setCount(payload.count);
+          if (payload.pain) setPain(payload.pain);
+          if (payload.offer) setOffer(payload.offer);
+          
+          toast.success("Dados da ação anterior recuperados!");
+          
+          // Clean URL after consuming
+          void navigate({ 
+            to: '/agenda/acelera-ia' as any, 
+            search: { tab: 'setup' } as any,
+            replace: true 
+          });
+          setActiveTab('setup');
+        } catch (err) {
+          console.error("[AceleraIAPanel] Erro ao recuperar intent payload:", err);
+          toast.error("Não foi possível carregar os dados da ação.");
+        }
      } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
        const info = [
          contentProfile.company_name,

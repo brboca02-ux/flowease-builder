@@ -67,28 +67,45 @@
       });
     };
  
-   const handleSendToDraft = (item: any) => {
+   const handleSendToDraft = async (item: any) => {
       const title = item.termo || item.title || "Insight de Presença Digital";
      const context = item.contexto || item.summary || item.contentAngle || "";
      const source = item.origem || item.source || "TrendHub";
      
+    const toastId = toast.loading("Preparando insight para o Motor de Conteúdo...");
+    
+    const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+    const store = useRevisaoHumanaStore.getState();
+    
+    try {
+      const result = await store.sendToReview({
+        sourceId: item.id || `insight-${Date.now()}`,
+        title: title,
+        copy: context,
+        category: filters.category !== "all" ? filters.category : (item.category || "Estratégico"),
+        format: item.recommendedFormat || "Instagram Feed",
+        prompt: item.actionPath ? `Contexto adicional da fonte: ${item.actionPath}` : ""
+      });
+
+      if (result.ok) {
+        toast.success("Insight enviado para a esteira Acelera IA!", { id: toastId });
+        navigate({
+          to: "/agenda/acelera-ia",
+          search: { tab: "drafts", draftId: result.item.id }
+        });
+      } else {
+        throw new Error("Falha ao criar rascunho no store.");
+      }
+    } catch (err) {
+      console.error("[Insights] Erro ao enviar para draft:", err);
+      toast.error("Não foi possível enviar o rascunho. Tente novamente.", { id: toastId });
+      
+      // Fallback: Navigation only if direct store creation fails
       navigate({
         to: "/agenda/acelera-ia",
         search: { tab: "drafts" }
       });
-     
-     localStorage.setItem("infinda_pending_insight", JSON.stringify({
-       title,
-       context,
-       source,
-        type: filters.type === "all" ? "strategic" : filters.type,
-        metadata: {
-          filters_at_capture: filters,
-          score: item.score || item.viralScore || item.dopamine_score || 0
-        }
-     }));
-     
-     toast.success("Insight enviado para o Motor de Conteúdo!");
+    }
    };
  
     const filteredRanked = filterItems(rankedTrends, "trends");

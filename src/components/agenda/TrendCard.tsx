@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ExternalLink, Image as ImageIcon, Film, Sparkles, Zap, AlertCircle, Info, Landmark, UserCheck, TrendingUp as TrendingUpIcon } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { TrendItem } from "@/lib/agenda-api";
 
@@ -170,7 +171,43 @@ export function TrendCard({ trend, makeConnected, onTransform }: Props) {
                   className="w-full gap-1.5"
                   size="sm"
                   disabled={!makeConnected || trend.consumed}
-                  onClick={() => onTransform(trend)}
+                  onClick={async () => {
+                    const toastId = toast.loading("Enviando sinal para a esteira estratégica...");
+                    try {
+                      const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+                      const store = useRevisaoHumanaStore.getState();
+                      
+                      const initialCopy = [
+                        `Título: ${trend.title}`,
+                        "",
+                        `Insight Intelligence: ${trend.summary || ""}`,
+                        `Gancho sugerido: ${trend.hook_idea || ""}`,
+                        "",
+                        `Keywords: ${trend.keywords.join(", ")}`,
+                        `Fonte: ${trend.source_name} (${trend.source_url})`
+                      ].join("\n");
+
+                      const result = await store.sendToReview({
+                        sourceId: trend.id,
+                        title: trend.title,
+                        copy: initialCopy,
+                        category: "Hype",
+                        format: trend.suggested_format === 'feed' ? 'Instagram Feed' : (trend.suggested_format === 'reels' ? 'Reels' : 'Stories'),
+                        prompt: `Gerar post a partir do Trend Hub: ${trend.title}`
+                      });
+
+                      if (result.ok) {
+                        toast.success("Rascunho preparado no Motor de Conteúdo!", { id: toastId });
+                        // Redirect to the new draft in the content engine
+                        window.location.href = `/agenda/acelera-ia?tab=drafts&draftId=${result.item.id}`;
+                      } else {
+                        throw new Error("Falha ao criar rascunho.");
+                      }
+                    } catch (err) {
+                      console.error("[TrendCard] Erro ao gerar post:", err);
+                      toast.error("Não foi possível preparar o rascunho.", { id: toastId });
+                    }
+                  }}
                 >
                   <Zap className="size-3.5" />
                   {trend.consumed ? "Já transformada" : "Transformar em Post"}
