@@ -91,6 +91,12 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
     if (isTweetStyle && post.caption.length > 280) {
       out.push({ icon: "warn", text: "Layout Tweet: Copy longa demais para o formato visual.", type: "structure" });
     }
+
+    // Validação de Coerência antes do agendamento
+    const hasUrgencyInCopy = /\b(agora|hoje|último|vagas)\b/i.test(post.caption);
+    if (hasUrgencyInCopy && (!post.media_url || post.media_url.includes('unsplash'))) {
+      out.push({ icon: "warn", text: "Incoerência: Copy com urgência, mas imagem ainda é genérica.", type: "media" });
+    }
  
    return out;
  }
