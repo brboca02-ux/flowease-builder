@@ -33,6 +33,8 @@ export interface AceleraSetup {
   productInfo: string;
   variations: string[];
   count: number;
+  pain?: string;
+  offer?: string;
 }
 
 export function validateInputs(setup: AceleraSetup): ValidationResult {
@@ -69,7 +71,14 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
   const variations = (setup.variations || [])
     .map((v) => sanitizePrompt(v, 200))
     .filter(Boolean);
+  const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
+  const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
+
   return [
+    "▶ POSICIONAMENTO ESTRATÉGICO:",
+    pain ? `• Dor/Problema: ${pain}` : null,
+    offer ? `• Oferta/Solução: ${offer}` : null,
+    "",
     "▶ CONTEXTO DO PRODUTO/OFERTA:",
     product || "—",
     "",
@@ -89,5 +98,5 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
     "• Variações afetam APENAS cores, expressões, iluminação e tom.",
     "• Layout, headline, CTA e logo NUNCA mudam de posição.",
     "• Resultado deve parecer da MESMA campanha (identidade visual).",
-  ].join("\n");
+  ].filter(line => line !== null).join("\n");
 }
