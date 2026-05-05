@@ -80,6 +80,7 @@ export type ReviewItem = {
    batchId?: string;
    confidenceScore?: number;
   templateId?: string;
+  contentSource?: string;
    isAssistedMode?: boolean;
    isHumanConfirmed?: boolean;
    headlineDraft?: string;
