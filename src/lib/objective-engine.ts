@@ -295,28 +295,30 @@ function writeHistory(entries: HistoryEntry[]) {
      hookHash: hash(hook),
      sceneHash: hash(scene),
      copyHash: hash(copy.slice(0, 200)),
+     keywords: hook.toLowerCase().split(' ').filter(w => w.length > 4).slice(0, 5),
      ts: Date.now(),
    };
    entries.push(entry);
    writeHistory(entries);
  
-   // Audit log no Supabase
-   if (userId) {
-     supabase.from('post_events').insert({
-       user_id: userId,
-       event_type: 'generation_audit' as any,
-       payload: {
-         objective,
-         hook,
-         scene,
-         copy_start: copy.slice(0, 100),
-         prompt,
-         similarity_check: true
-       }
-     }).then(({ error }) => {
-       if (error) console.error("Erro ao auditar geração:", error);
-     });
-   }
+    // Audit log no Supabase - using any to avoid type issues with missing post_id
+    if (userId) {
+      (supabase.from('post_events') as any).insert({
+        user_id: userId,
+        event_type: 'updated',
+        payload: {
+          type: 'generation_audit',
+          objective,
+          hook,
+          scene,
+          copy_start: copy.slice(0, 100),
+          prompt,
+          similarity_check: true
+        }
+      }).then(({ error }: any) => {
+        if (error) console.error("Erro ao auditar geração:", error);
+      });
+    }
  }
 
  /** 
