@@ -1,0 +1,506 @@
+/**
+ * Objective Engine — núcleo estratégico do Acelera IA.
+ *
+ * Define os 6 objetivos editoriais, intensidade do posicionamento (1-3),
+ * camada de "bastidor humano" para quebrar excesso de polimento,
+ * score de originalidade e proteção anti-repetição.
+ *
+ * Toda copy, CTA, hashtag e prompt visual passa por aqui.
+ */
+
+export type Objective =
+  | "authority"
+  | "polemic"
+  | "sales"
+  | "social_proof"
+  | "lifestyle"
+  | "education";
+
+export type Intensity = 1 | 2 | 3; // 1=leve, 2=médio, 3=agressivo
+
+export interface ObjectiveConfig {
+  id: Objective;
+  label: string;
+  emoji: string;
+  voice: string;
+  hooks: string[];
+  ctas: string[];
+  hashtags: string[];
+  visualScene: string;
+  visualSubject: string;
+  forbiddenWords: string[];
+}
+
+export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
+  authority: {
+    id: "authority",
+    label: "Autoridade",
+    emoji: "👑",
+    voice: "mentor calmo, frase curta cortante, sem rodeio",
+    hooks: [
+      "Ninguém te conta isso porque ninguém vive isso.",
+      "Quem está no topo não improvisa.",
+      "A diferença entre amador e profissional cabe em uma frase:",
+      "Se você ainda discute isso, ainda não chegou lá.",
+      "Quem entende, executa. Quem não entende, opina.",
+    ],
+    ctas: [
+      "Chama no Direct. Conversa séria, sem script.",
+      "Salva esse post. Vai precisar dele em 6 meses.",
+      "Marca quem ainda não entendeu isso.",
+    ],
+    hashtags: ["#autoridade", "#mentor", "#alta_performance", "#estrategia", "#lideranca"],
+    visualScene:
+      "silhouette of a man in tailored suit standing by a tall window at night, city lights blurred behind, leather chair, mahogany desk, single brass desk lamp",
+    visualSubject: "executive presence, contemplative power",
+    forbiddenWords: ["acredite", "vai dar certo", "se esforce", "motivação"],
+  },
+  polemic: {
+    id: "polemic",
+    label: "Polêmica",
+    emoji: "🎙️",
+    voice: "direta, sem filtro, opinião assumida e bem fundamentada",
+    hooks: [
+      "Vou dizer o que ninguém quer ouvir:",
+      "Polêmico, mas é a verdade:",
+      "Pode chamar de arrogância. Eu chamo de experiência.",
+      "Coach de internet vai me odiar por isso:",
+      "A indústria depende de você não saber disso.",
+    ],
+    ctas: [
+      "Concorda ou discorda? Comenta aí, sem covardia.",
+      "Marca alguém que precisa ouvir essa verdade.",
+      "Se concordou, salva. Se discordou, comenta o porquê.",
+    ],
+    hashtags: ["#verdade", "#opiniao_dura", "#sem_filtro", "#realidade", "#polemica"],
+    visualScene:
+      "extreme close-up of a vintage condenser microphone on a black studio table, harsh single spotlight, deep black backdrop, smoke faintly visible, brass details",
+    visualSubject: "broadcast booth tension, raw declaration",
+    forbiddenWords: ["talvez", "pode ser", "na minha humilde opinião"],
+  },
+  sales: {
+    id: "sales",
+    label: "Venda",
+    emoji: "💼",
+    voice: "direta ao benefício, urgência real (não inflada), prova de valor",
+    hooks: [
+      "Última semana com vagas no preço atual.",
+      "Você está pagando caro pela versão errada disso.",
+      "3 motivos para fechar ainda esse mês:",
+      "O ROI que ninguém te mostra na proposta:",
+    ],
+    ctas: [
+      "Link na bio. Vagas limitadas, sem virar SLA de loja.",
+      "Comenta INFO que te chamo no Direct.",
+      "Agenda 15min comigo. Sem pitch, só diagnóstico.",
+    ],
+    hashtags: ["#oferta", "#decisao", "#investimento", "#resultado", "#negocios"],
+    visualScene:
+      "luxury wristwatch on a marble surface beside a black fountain pen and a contract page, warm tungsten light, brushed gold accents, shallow depth of field",
+    visualSubject: "decision moment, premium contract",
+    forbiddenWords: ["incrível", "imperdível", "você merece", "garantido 100%"],
+  },
+  social_proof: {
+    id: "social_proof",
+    label: "Prova Social",
+    emoji: "📈",
+    voice: "narrativa em terceira pessoa, número específico, antes/depois honesto",
+    hooks: [
+      "Em 90 dias, ele saiu de R$ 38k para R$ 184k de faturamento. O método foi este:",
+      "Cliente fechou 3 contratos em 21 dias depois de mudar UMA coisa:",
+      "Não é case montado. É captura de tela do dashboard dele:",
+      "Ela tinha medo de cobrar caro. Hoje cobra 4x mais e tem fila.",
+    ],
+    ctas: [
+      "Quer ver o passo a passo? Comenta CASE.",
+      "Manda esse post pra quem ainda duvida do método.",
+      "Salva. Daqui 90 dias você vai querer revisitar.",
+    ],
+    hashtags: ["#case", "#resultado_real", "#cliente", "#prova", "#metodo"],
+    visualScene:
+      "minimal wooden desk with an open notebook showing handwritten numbers, a coffee cup, and a folded business newspaper, soft morning light from the side, no people",
+    visualSubject: "evidence on paper, lived result",
+    forbiddenWords: ["mudou minha vida", "incrível", "milagre"],
+  },
+  lifestyle: {
+    id: "lifestyle",
+    label: "Lifestyle",
+    emoji: "🥃",
+    voice: "evocativa, sensorial, sem ostentação vulgar — clube, não outdoor",
+    hooks: [
+      "O custo real de chegar aqui não é em reais.",
+      "Não é sobre o relógio. É sobre o tempo que ele representa.",
+      "Há ambientes que você não compra entrada. Você constrói.",
+      "Lifestyle não é viagem. É decisão sobre o próximo trimestre.",
+    ],
+    ctas: [
+      "Se você entende isso, comenta com um 🥃.",
+      "Marca quem joga o mesmo jogo.",
+      "Salva. Esse padrão é meta, não conquista.",
+    ],
+    hashtags: ["#lifestyle", "#padrao_premium", "#executivo", "#clube", "#destino"],
+    visualScene:
+      "amber whisky glass on dark walnut bar, leather chair in background, low warm sconce light, cigar tray with brass lighter, faint reflection on mahogany",
+    visualSubject: "private club after-hours, earned silence",
+    forbiddenWords: ["luxo", "rico", "milionário", "ostentação"],
+  },
+  education: {
+    id: "education",
+    label: "Educação",
+    emoji: "📐",
+    voice: "didático e estruturado, framework numerado, exemplo concreto",
+    hooks: [
+      "3 erros que matam ${niche} antes do 6º mês:",
+      "O framework que uso há 7 anos para decidir em 10 minutos:",
+      "Aula de R$ 4.000 em um post. Salva antes que apague:",
+      "Se você só lê 1 post hoje, que seja este:",
+    ],
+    ctas: [
+      "Salva esse post. Vai precisar.",
+      "Comenta qual desses você mais erra.",
+      "Marca quem precisa ver esse framework.",
+    ],
+    hashtags: ["#framework", "#metodo", "#aula", "#bastidor", "#processo"],
+    visualScene:
+      "vintage hardcover books stacked on a mahogany desk, leather notebook open with fountain pen, brass desk lamp pooled light, antique world map partially visible",
+    visualSubject: "professor's study, deliberate craft",
+    forbiddenWords: ["dica rápida", "hack", "atalho mágico"],
+  },
+};
+
+/* ---------------------------------------------------------------- */
+/* INTENSIDADE — controla o "volume" do posicionamento              */
+/* ---------------------------------------------------------------- */
+
+export const INTENSITY_LABELS: Record<Intensity, string> = {
+  1: "Leve — convidativo",
+  2: "Médio — assertivo",
+  3: "Agressivo — confrontador",
+};
+
+export function applyIntensity(text: string, intensity: Intensity): string {
+  if (intensity === 1) return text;
+  if (intensity === 2) return text;
+  // Agressivo: caixa-alta na primeira frase, ponto final virando ponto
+  const firstStop = text.search(/[.!?]/);
+  if (firstStop > 0 && firstStop < 80) {
+    return text.slice(0, firstStop).toUpperCase() + text.slice(firstStop);
+  }
+  return text;
+}
+
+/* ---------------------------------------------------------------- */
+/* CAMADA HUMANA — quebra excesso de polimento                       */
+/* ---------------------------------------------------------------- */
+
+const HUMAN_TEXTURE_FRAGMENTS = [
+  "Outro dia um cliente me disse algo que travei:",
+  "Estou escrevendo isso aqui do café, atrasado em 2 reuniões:",
+  "Não sei se é só comigo, mas:",
+  "Levei 11 anos pra entender isso. Você pode levar 11 minutos:",
+  "Confesso que já fiz exatamente o oposto disso:",
+  "Esse post vai parecer óbvio. Não é.",
+];
+
+const HUMAN_VISUAL_TEXTURES = [
+  "with one slight imperfection visible (a coffee ring, a worn page corner, dust in the light)",
+  "framed slightly off-center, photographed as if grabbed quickly with available light",
+  "one small human detail breaking the perfection (loose papers, a notebook left open, a pen at angle)",
+  "natural film grain, subtle motion blur, not stock-photo perfect",
+];
+
+export function injectHumanTexture(copy: string): string {
+  const fragment = HUMAN_TEXTURE_FRAGMENTS[Math.floor(Math.random() * HUMAN_TEXTURE_FRAGMENTS.length)];
+  return `${fragment}\n\n${copy}`;
+}
+
+export function getHumanVisualTexture(): string {
+  return HUMAN_VISUAL_TEXTURES[Math.floor(Math.random() * HUMAN_VISUAL_TEXTURES.length)];
+}
+
+/* ---------------------------------------------------------------- */
+/* ANTI-REPETIÇÃO — histórico local de hooks/cenas usadas            */
+/* ---------------------------------------------------------------- */
+
+const HISTORY_KEY = "acelera:objective-history:v1";
+const HISTORY_LIMIT = 30;
+
+interface HistoryEntry {
+  objective: Objective;
+  hookHash: string;
+  sceneHash: string;
+  copyHash: string;
+  ts: number;
+}
+
+function hash(s: string): string {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return h.toString(36);
+}
+
+function readHistory(): HistoryEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as HistoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeHistory(entries: HistoryEntry[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.slice(-HISTORY_LIMIT)));
+  } catch {
+    /* noop */
+  }
+}
+
+export function registerGeneration(objective: Objective, hook: string, scene: string, copy: string) {
+  const entries = readHistory();
+  entries.push({
+    objective,
+    hookHash: hash(hook),
+    sceneHash: hash(scene),
+    copyHash: hash(copy.slice(0, 200)),
+    ts: Date.now(),
+  });
+  writeHistory(entries);
+}
+
+/** Pega um hook que NÃO foi usado nas últimas N gerações para o mesmo objetivo. */
+export function pickFreshHook(objective: Objective, niche: string = ""): string {
+  const cfg = OBJECTIVES[objective];
+  const history = readHistory();
+  const recentHashes = new Set(
+    history.filter((h) => h.objective === objective).slice(-10).map((h) => h.hookHash),
+  );
+  const fresh = cfg.hooks.filter((h) => !recentHashes.has(hash(h)));
+  const pool = fresh.length > 0 ? fresh : cfg.hooks;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  return chosen.replace(/\$\{niche\}/g, niche || "negócios");
+}
+
+export function pickFreshScene(objective: Objective): string {
+  const cfg = OBJECTIVES[objective];
+  return cfg.visualScene;
+}
+
+/* ---------------------------------------------------------------- */
+/* SCORE DE ORIGINALIDADE                                            */
+/* ---------------------------------------------------------------- */
+
+const GENERIC_PHRASES = [
+  /acredite em (você|si)/i,
+  /vai dar certo/i,
+  /nunca desista/i,
+  /você consegue/i,
+  /seja a melhor versão/i,
+  /mude sua mentalidade hoje/i,
+  /o segredo do sucesso/i,
+  /pense fora da caixa/i,
+  /transforme sua vida/i,
+  /chegou a hora/i,
+  /imperdível/i,
+  /incrível/i,
+];
+
+const POWER_SIGNALS = [
+  /\b\d{2,}\b/,                  // números concretos
+  /\bR\$\s?[\d.]+/i,             // valor em real
+  /\b\d+\s?(dias|meses|anos|h)\b/i, // tempo concreto
+  /:\s*$/m,                       // dois pontos no final de linha (lista vindo)
+  /^\s*\d+\.\s/m,                 // bullet numerado
+];
+
+export interface OriginalityScore {
+  score: number; // 0-100
+  genericMatches: string[];
+  signalMatches: number;
+  duplicateRecent: boolean;
+  verdict: "original" | "ok" | "generico";
+}
+
+export function scoreOriginality(copy: string): OriginalityScore {
+  const matches: string[] = [];
+  for (const rx of GENERIC_PHRASES) {
+    const m = copy.match(rx);
+    if (m) matches.push(m[0]);
+  }
+
+  let signalCount = 0;
+  for (const rx of POWER_SIGNALS) {
+    if (rx.test(copy)) signalCount++;
+  }
+
+  const history = readHistory();
+  const copyH = hash(copy.slice(0, 200));
+  const duplicate = history.some((h) => h.copyHash === copyH);
+
+  let score = 70;
+  score -= matches.length * 18;
+  score += signalCount * 6;
+  if (duplicate) score -= 25;
+  score = Math.max(0, Math.min(100, score));
+
+  return {
+    score,
+    genericMatches: matches,
+    signalMatches: signalCount,
+    duplicateRecent: duplicate,
+    verdict: score >= 75 ? "original" : score >= 50 ? "ok" : "generico",
+  };
+}
+
+/* ---------------------------------------------------------------- */
+/* BIBLIOTECA DE TOP PERFORMERS                                      */
+/* ---------------------------------------------------------------- */
+
+const LIBRARY_KEY = "acelera:top-performers:v1";
+
+export interface LibraryEntry {
+  id: string;
+  objective: Objective;
+  intensity: Intensity;
+  copy: string;
+  prompt: string;
+  scoreOriginality: number;
+  scoreImpact: number;
+  savedAt: number;
+}
+
+export function loadLibrary(): LibraryEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(LIBRARY_KEY);
+    return raw ? (JSON.parse(raw) as LibraryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveToLibrary(entry: Omit<LibraryEntry, "id" | "savedAt">): LibraryEntry {
+  const full: LibraryEntry = {
+    ...entry,
+    id: crypto.randomUUID(),
+    savedAt: Date.now(),
+  };
+  const lib = loadLibrary();
+  lib.push(full);
+  if (typeof window !== "undefined") {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(lib.slice(-50)));
+  }
+  return full;
+}
+
+export function removeFromLibrary(id: string) {
+  const lib = loadLibrary().filter((e) => e.id !== id);
+  if (typeof window !== "undefined") {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(lib));
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* PROMPT VISUAL POR OBJETIVO                                        */
+/* ---------------------------------------------------------------- */
+
+export function buildObjectiveImagePrompt(opts: {
+  objective: Objective;
+  intensity: Intensity;
+  headline: string;
+  niche: string;
+  brand: string;
+  paletteAccent: string;
+  paletteBg: string;
+  aspect: string;
+  injectHumanTexture?: boolean;
+}): string {
+  const cfg = OBJECTIVES[opts.objective];
+  const humanTex = opts.injectHumanTexture ? getHumanVisualTexture() : "";
+
+  const intensityNote =
+    opts.intensity === 1
+      ? "soft chiaroscuro, restrained contrast, breathable composition"
+      : opts.intensity === 2
+      ? "strong chiaroscuro, deliberate shadow, magazine-cover composition"
+      : "extreme contrast, deep blacks crushing detail, dramatic spotlight, almost noir";
+
+  return [
+    `EDITORIAL PHOTOGRAPHY — ${cfg.label.toUpperCase()} positioning. Aspect ${opts.aspect}.`,
+    `SCENE: ${cfg.visualScene}.`,
+    `SUBJECT: ${cfg.visualSubject}.`,
+    `LIGHTING & CONTRAST: ${intensityNote}.`,
+    `MATERIALS: obsidian marble, brushed brass, dark walnut, supple leather, textured paper, hand-finished metal — never plastic, never glossy clean.`,
+    `COLOR: deep ${opts.paletteBg} shadows with restrained ${opts.paletteAccent} accent. Masculine, sober, sophisticated palette.`,
+    humanTex && `HUMAN TEXTURE (anti-stock): ${humanTex}.`,
+    `MOOD reflects the concept "${opts.headline.slice(0, 100)}" — symbolic, never literal.`,
+    `TECHNICAL: shot on Phase One XF, f/2.8, 8k, sharp on materials, soft falloff, faint film grain.`,
+    `STRICT FORBIDDEN: NO text, NO logos, NO faces unless silhouette, NO bright corporate office, NO open-plan room, NO smiling stock people, NO pastel, NO cartoon 3D, NO floating icons, NO pristine "advertising clean" look. Avoid AI-perfect symmetry — embrace one subtle imperfection.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/* ---------------------------------------------------------------- */
+/* HOOK + CTA + HASHTAGS POR OBJETIVO                                */
+/* ---------------------------------------------------------------- */
+
+export function getObjectiveHook(objective: Objective, niche: string = ""): string {
+  return pickFreshHook(objective, niche);
+}
+
+export function getObjectiveCTA(objective: Objective): string {
+  const cfg = OBJECTIVES[objective];
+  return cfg.ctas[Math.floor(Math.random() * cfg.ctas.length)];
+}
+
+export function getObjectiveHashtags(objective: Objective, extra: string[] = []): string[] {
+  const cfg = OBJECTIVES[objective];
+  return Array.from(new Set([...cfg.hashtags, ...extra])).slice(0, 12);
+}
+
+/* ---------------------------------------------------------------- */
+/* COMPOSIÇÃO COMPLETA                                               */
+/* ---------------------------------------------------------------- */
+
+export interface ObjectiveDraft {
+  hook: string;
+  body: string;
+  cta: string;
+  hashtags: string[];
+  fullCopy: string;
+  objective: Objective;
+  intensity: Intensity;
+  originality: OriginalityScore;
+}
+
+export function composeObjectiveDraft(opts: {
+  objective: Objective;
+  intensity: Intensity;
+  body: string;
+  niche?: string;
+  injectHuman?: boolean;
+  extraHashtags?: string[];
+}): ObjectiveDraft {
+  const hook = applyIntensity(getObjectiveHook(opts.objective, opts.niche || ""), opts.intensity);
+  const cta = getObjectiveCTA(opts.objective);
+  const hashtags = getObjectiveHashtags(opts.objective, opts.extraHashtags || []);
+  let body = opts.body.trim();
+  if (opts.injectHuman) body = injectHumanTexture(body);
+
+  const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
+  const originality = scoreOriginality(fullCopy);
+
+  return {
+    hook,
+    body,
+    cta,
+    hashtags,
+    fullCopy,
+    objective: opts.objective,
+    intensity: opts.intensity,
+    originality,
+  };
+}
