@@ -3139,6 +3139,9 @@ export type Database = {
         | "reconciled"
         | "duplicated"
         | "media_generated"
+        | "apply_objective"
+        | "carousel_edit"
+        | "strategy_audit"
       post_status:
         | "draft"
         | "scheduled"
@@ -3317,6 +3320,9 @@ export const Constants = {
         "reconciled",
         "duplicated",
         "media_generated",
+        "apply_objective",
+        "carousel_edit",
+        "strategy_audit",
       ],
       post_status: [
         "draft",

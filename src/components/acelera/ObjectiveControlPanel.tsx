@@ -1,11 +1,13 @@
  import { useState, useEffect } from "react";
- import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap, Dna } from "lucide-react";
+ import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap, Dna, Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   OBJECTIVES,
   INTENSITY_LABELS,
   type Objective,
   type Intensity,
+  type CarouselSlide,
+  validateSlideText,
   scoreOriginality,
   loadLibrary,
   saveToLibrary,
@@ -37,8 +39,9 @@ interface Props {
    onGenerateArt?: () => void;
    isGeneratingArt?: boolean;
    currentPrompt?: string;
-   coherence?: { score: number; checks: { label: string; passed: boolean; tip?: string }[] };
-   carouselScript?: { step: string; title: string; content: string }[];
+    coherence?: { score: number; checks: { label: string; passed: boolean; tip?: string }[] };
+    carouselScript?: CarouselSlide[];
+    onCarouselEdit?: (script: CarouselSlide[]) => void;
 }
 
  export function ObjectiveControlPanel({
@@ -53,12 +56,14 @@ interface Props {
     onGenerateArt,
     isGeneratingArt,
     currentPrompt,
-    coherence,
-    carouselScript,
- }: Props) {
+     coherence,
+     carouselScript,
+     onCarouselEdit,
+  }: Props) {
     const { user } = useAuth();
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
+    const [editingSlide, setEditingSlide] = useState<number | null>(null);
    const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
    const originality = scoreOriginality(copy);
  
@@ -90,10 +95,17 @@ interface Props {
      }
    };
 
-  const handleRemove = (id: string) => {
-    removeFromLibrary(id);
-    setLibrary(loadLibrary());
-  };
+   const handleRemove = (id: string) => {
+     removeFromLibrary(id);
+     setLibrary(loadLibrary());
+   };
+ 
+   const handleSlideChange = (index: number, field: 'title' | 'content', value: string) => {
+     if (!carouselScript || !onCarouselEdit) return;
+     const newScript = [...carouselScript];
+     newScript[index] = { ...newScript[index], [field]: value };
+     onCarouselEdit(newScript);
+   };
 
   return (
     <div className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-slate-950/80 to-slate-900/80 p-3 space-y-3">
@@ -337,18 +349,53 @@ interface Props {
                {carouselScript && carouselScript.length > 0 && (
                  <div className="space-y-2">
                    <span className="text-[9px] font-bold uppercase tracking-widest text-sky-400/80">
-                     Roteiro de 7 Slides
+                     Roteiro de 7 Slides (Editável)
                    </span>
-                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                     {carouselScript.map((slide, i) => (
-                       <div key={i} className="rounded bg-white/5 p-2 border border-white/5">
-                         <div className="flex items-center justify-between mb-1">
-                           <span className="text-[8px] font-black text-white/30 uppercase">{slide.step}</span>
+                   <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                     {carouselScript.map((slide, i) => {
+                       const validation = validateSlideText(slide.content);
+                       return (
+                         <div key={i} className="rounded bg-white/5 p-2 border border-white/5 group relative">
+                           <div className="flex items-center justify-between mb-1">
+                             <span className="text-[8px] font-black text-white/30 uppercase">{slide.step}</span>
+                             <button 
+                               onClick={() => setEditingSlide(editingSlide === i ? null : i)}
+                               className="text-white/20 hover:text-amber-400 transition-colors"
+                             >
+                               <Edit3 className="size-3" />
+                             </button>
+                           </div>
+                           
+                           {editingSlide === i ? (
+                             <div className="space-y-2 py-1">
+                               <input 
+                                 value={slide.title}
+                                 onChange={(e) => handleSlideChange(i, 'title', e.target.value)}
+                                 className="w-full bg-black/40 border border-amber-500/30 rounded px-1.5 py-0.5 text-[10px] text-amber-200 outline-none"
+                               />
+                               <textarea 
+                                 value={slide.content}
+                                 onChange={(e) => handleSlideChange(i, 'content', e.target.value)}
+                                 rows={3}
+                                 className="w-full bg-black/40 border border-amber-500/30 rounded px-1.5 py-0.5 text-[9px] text-white/80 outline-none resize-none"
+                               />
+                             </div>
+                           ) : (
+                             <>
+                               <div className="text-[10px] font-bold text-amber-200 leading-tight mb-1">{slide.title}</div>
+                               <div className="text-[9px] text-white/60 leading-snug">{slide.content}</div>
+                             </>
+                           )}
+
+                           {!validation.valid && (
+                             <div className="mt-1 flex items-center gap-1 text-[8px] text-rose-400 font-bold uppercase">
+                               <AlertTriangle className="size-2.5" />
+                               {validation.warning}
+                             </div>
+                           )}
                          </div>
-                           <div className="text-[10px] font-bold text-amber-200 leading-tight mb-1">{slide.title}</div>
-                           <div className="text-[9px] text-white/60 leading-snug">{slide.content}</div>
-                       </div>
-                     ))}
+                       );
+                     })}
                    </div>
                  </div>
                )}

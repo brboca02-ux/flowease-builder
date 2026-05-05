@@ -16,6 +16,7 @@
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
+import { supabase } from "@/integrations/supabase/client";
  import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
  import { ObjectiveControlPanel } from "./ObjectiveControlPanel";
  import { EditorialDNAPanel } from "./EditorialDNAPanel";
@@ -164,6 +165,28 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
       });
     }, [strategicObjective, intensity, item.title, item.category, ctx, injectHuman, dna]);
  
+    const logPostEvent = async (type: string, payload: any) => {
+      if (!user) return;
+      try {
+        await supabase.from('post_events').insert({
+          post_id: item.id,
+          user_id: user.id,
+          event_type: type as any,
+          payload
+        });
+      } catch (err) {
+        console.error("Erro ao logar evento:", err);
+      }
+    };
+
+     const handleCarouselEdit = (newScript: any[]) => {
+       setCurrentDraft((prev: any) => ({
+         ...prev,
+         carousel: newScript
+       }));
+       logPostEvent('carousel_edit', { slides: newScript });
+     };
+
      const handleApplyObjective = async () => {
        if (!strategicObjective) return;
        setIsApplying("objective");
@@ -180,11 +203,17 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
          
          setCurrentDraft(draft);
          setShowPreview(true);
+
+          await logPostEvent('apply_objective', {
+            objective: strategicObjective,
+            intensity,
+            draft_summary: draft.fullCopy.slice(0, 100)
+          });
          
          if (post.post_type !== "carousel") {
            await updateCopy(item.id, draft.fullCopy);
          }
-         
+
          toast.success("Estratégia aplicada! Revise o preview.");
        } catch (e) {
          toast.error("Erro ao aplicar estratégia.");
@@ -294,6 +323,12 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
                 post_id: item.id,
                 style_hint: currentPrompt
               });
+
+               await logPostEvent('media_generated', {
+                prompt: currentPrompt,
+                objective: strategicObjective
+              });
+
               toast.success("Arte premium gerada com sucesso!");
               if (fetchItems) await fetchItems();
             } catch (e) {
@@ -306,6 +341,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           currentPrompt={currentPrompt}
           coherence={coherence}
           carouselScript={currentDraft?.carousel}
+          onCarouselEdit={handleCarouselEdit}
         />
 
        {strategicObjective && (
