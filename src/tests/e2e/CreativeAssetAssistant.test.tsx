@@ -87,37 +87,41 @@ describe("DraftAssetGenerator", () => {
     expect(screen.getByText(/CTA ausente!/i)).toBeInTheDocument();
   });
 
-  it("deve mostrar botões condicionais por formato (Reels)", () => {
-    const itemReels = { ...mockItem, format: "Reels" as any };
-    render(<DraftAssetGenerator item={itemReels} />);
-    expect(screen.getByText(/Gerar Script de Reels/i)).toBeInTheDocument();
-  });
-
-  it("deve mostrar botões condicionais por formato (Carrossel)", () => {
-    const itemCarousel = { ...mockItem, format: "Carrossel" as any };
-    render(<DraftAssetGenerator item={itemCarousel} />);
-    expect(screen.getByText(/Gerar Roteiro de 7 Slides/i)).toBeInTheDocument();
-  });
-
-  it("deve copiar o prompt de imagem ao clicar", async () => {
-    render(<DraftAssetGenerator item={mockItem} />);
-    const btn = screen.getByText(/Prompt Imagem/i);
-    fireEvent.click(btn);
-    expect(navigator.clipboard.writeText).toHaveBeenCalled();
-  });
-
-  it("deve disparar geração de imagem real", async () => {
-    const mutateAsync = vi.fn().mockResolvedValue({});
-    (useGeneratePostImage as any).mockReturnValue({
-      mutateAsync,
-      isPending: false,
-    });
-    
-    render(<DraftAssetGenerator item={mockItem} />);
-    const btn = screen.getByText(/Gerar Imagem Real Agora/i);
-    fireEvent.click(btn);
-    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-      post_id: mockItem.id,
-    }));
-  });
+   it("deve mostrar botões condicionais por formato (Reels)", () => {
+     const itemReels = { ...mockItem, format: "Reels" as any };
+     render(<DraftAssetGenerator item={itemReels} />);
+     expect(screen.getByText(/Roteiro de Reels/i)).toBeInTheDocument();
+     // HeyGen não deve aparecer em Reels
+     expect(screen.queryByText(/Script Heygen/i)).not.toBeInTheDocument();
+   });
+ 
+   it("deve mostrar botões condicionais por formato (Carrossel)", () => {
+     const itemCarousel = { ...mockItem, format: "Carrossel" as any };
+     render(<DraftAssetGenerator item={itemCarousel} />);
+     expect(screen.getByText(/Roteiro Carrossel/i)).toBeInTheDocument();
+     // HeyGen não deve aparecer em Carrossel
+     expect(screen.queryByText(/Script Heygen/i)).not.toBeInTheDocument();
+   });
+ 
+   it("deve copiar o prompt de imagem ao clicar", async () => {
+     render(<DraftAssetGenerator item={mockItem} />);
+     const btn = screen.getByText(/Prompt Midjourney/i);
+     fireEvent.click(btn);
+     expect(navigator.clipboard.writeText).toHaveBeenCalled();
+   });
+ 
+   it("deve disparar geração de imagem real", async () => {
+     const mutateAsync = vi.fn().mockResolvedValue({});
+     (useGeneratePostImage as any).mockReturnValue({
+       mutateAsync,
+       isPending: false,
+     });
+     
+     render(<DraftAssetGenerator item={mockItem} />);
+     const btn = screen.getByText(/Gerar Imagem Final agora com IA/i);
+     fireEvent.click(btn);
+     expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+       post_id: mockItem.id,
+     }));
+   });
 });
