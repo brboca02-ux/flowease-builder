@@ -59,27 +59,52 @@ export function ViralNewsPanel() {
   }, [news, logInteraction]);
 
   const handleGeneratePost = async (item: any) => {
-    const toastId = toast.loading("Capturando contexto da notícia e preparando gerador...");
+    const toastId = toast.loading("Preparando rascunho estratégico da notícia...");
+    
     try {
-      await startScrape({
-        url: item.url,
-        template: "anunciar",
-        keywords_alvo: (profile?.monitored_keywords || []).slice(0, 5)
+      const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+      const store = useRevisaoHumanaStore.getState();
+
+      // Construímos uma copy inicial rica com base no diagnóstico da notícia
+      const initialCopy = [
+        `Notícia: ${item.title}`,
+        "",
+        `Problema: ${item.problem}`,
+        `Impacto: ${item.impact}`,
+        `Solução: ${item.solution}`,
+        "",
+        `Sugestão de Gancho: ${item.hookSuggestions?.[0] || ""}`,
+        "",
+        `Fonte: ${item.source} (${item.url})`
+      ].join("\n");
+
+      const result = await store.sendToReview({
+        sourceId: item.id,
+        title: item.title,
+        copy: initialCopy,
+        category: "Viral",
+        format: item.recommendedFormat || "Instagram Feed",
+        prompt: `Gerar post baseado na notícia viral: ${item.title}. URL: ${item.url}`
       });
-      
-      toast.success("Notícia injetada com sucesso! Redirecionando para o editor...", { id: toastId });
-      
-      // Give a brief moment for the user to see the success message
-      setTimeout(() => {
+
+      if (result.ok) {
+        toast.success("Rascunho criado com sucesso!", { id: toastId });
+        
         navigate({ 
           to: "/agenda/acelera-ia" as any,
-          search: { tab: 'drafts' } as any
+          search: { tab: 'drafts', draftId: result.item.id } as any
         });
-      }, 1000);
+      } else {
+        throw new Error("Falha ao criar rascunho na esteira.");
+      }
     } catch (err) {
-      // If aborted, don't show error
-      if ((err as any).name === 'AbortError') return;
-      toast.error("Falha ao injetar notícia no gerador.", { id: toastId });
+      console.error("[ViralNewsPanel] Erro ao gerar post:", err);
+      toast.error("Falha ao preparar rascunho. Tente abrir o editor manualmente.", { id: toastId });
+      
+      navigate({ 
+        to: "/agenda/acelera-ia" as any,
+        search: { tab: 'drafts' } as any
+      });
     }
   };
 
