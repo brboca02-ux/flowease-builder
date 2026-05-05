@@ -281,7 +281,7 @@ describe("Template → Draft (E2E)", () => {
       templateId: "tpl-educativo-61",
     });
 
-    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("expected ok result");
     expect(result.created).toBe(true);
 
     expect(insertSpy).toHaveBeenCalledTimes(1);
@@ -306,7 +306,7 @@ describe("Template → Draft (E2E)", () => {
       templateId: VALID_UUID,
     });
 
-    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("expected ok result");
     const payload = insertSpy.mock.calls[0][0][0];
     expect(payload.template_id).toBe(VALID_UUID);
     expect(payload.source_post_id).toBe(VALID_SOURCE_UUID);
