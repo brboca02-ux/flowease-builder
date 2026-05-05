@@ -186,6 +186,8 @@ Deno.serve(async (req) => {
     const dnaKeywords = Array.isArray(dna.style_keywords) ? dna.style_keywords.join(", ") : "";
     const visualPrefs = dna.visual_preferences || {};
     const dnaMaterials = Array.isArray(visualPrefs.preferred_materials) ? visualPrefs.preferred_materials.join(", ") : "";
+    const dnaLighting = visualPrefs.lighting_style || "";
+    const dnaComposition = visualPrefs.composition_priority || "";
 
     // Adaptive aesthetic logic
     let aesthetic = cp?.visual_aesthetic || "Dark premium, cinematic lighting, high-contrast luxury";
@@ -236,7 +238,7 @@ Deno.serve(async (req) => {
     const basePrompt = style_hint || [
       `MASTERPIECE EDITORIAL PHOTOGRAPHY for ${brand}. Aspect ratio ${aspect}.`,
       objScene ? `SCENE: ${objScene}.` : "",
-      `LIGHTING: ${intensityNote}.`,
+      `LIGHTING: ${dnaLighting || intensityNote}.`,
       humanTex,
       `CORE VIBE: ${aesthetic}. DNA Keywords: ${dnaKeywords}. Mood: ${tone}.`,
       `SUBJECT: A powerful, high-impact visual metaphor representing "${headline}" within the ${niche} niche.`,
@@ -244,7 +246,7 @@ Deno.serve(async (req) => {
         ? `VISUAL STYLE: High-key minimalist editorial, clean airy composition, sophisticated gallery feel.`
         : `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep shadows, dramatic volumetric light rays.`,
       `TEXTURES: Hyper-realistic materials (${dnaMaterials || "cold-brushed steel, obsidian marble, gold-foil veins, supple leather"}).`,
-      `COMPOSITION: Bold, minimalist but massive. Use extreme close-ups or wide architectural shots. Leave empty breathing room for text overlay in post-production.`,
+      `COMPOSITION: ${dnaComposition || "Bold, minimalist but massive. Use extreme close-ups or wide architectural shots."} Leave empty breathing room for text overlay in post-production.`,
       `COLOR SCHEME: ${isBright ? `Clean light background with ${palette.primary} accents` : `Dominated by ${palette.primary} shadows with sharp ${palette.accent} highlights`}.`,
       `TECHNICAL: 8k resolution, shot on Phase One XF, f/2.8, extremely sharp focus on details, professional studio setup.`,
       `FORBIDDEN: NO generic stock photography, NO friendly smiles, NO bright flat backgrounds, NO cartoon 3D, NO floating icons, NO "corporate-clean" look, NO pastel colors.`,
