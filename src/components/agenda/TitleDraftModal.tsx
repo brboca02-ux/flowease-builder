@@ -8,7 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
  import { Skeleton } from "@/components/ui/skeleton";
  import { Textarea } from "@/components/ui/textarea";
- import { Copy, RefreshCw, Save, Sparkles, Pencil, Lock } from "lucide-react";
+  import { Copy, RefreshCw, Save, Sparkles, Pencil, Lock, Zap } from "lucide-react";
+  import { useNavigate } from "@tanstack/react-router";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import {
@@ -78,6 +79,7 @@ export function TitleDraftModal({
   onCacheUpdate,
   onSaveDraft,
 }: Props) {
+  const navigate = useNavigate();
   const cacheKey = `${titulo}::${estilo}`;
   const cached = cache.get(cacheKey)?.draft ?? null;
 
