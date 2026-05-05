@@ -341,12 +341,11 @@ export function ViralNewsPanel() {
                             
                             navigate({ 
                               to: targetPath as any,
-                              search: (prev: any) => ({
-                                ...prev,
+                              search: { 
                                 tab: 'drafts',
                                 source: 'viral_news',
                                 signalId: item.id
-                              })
+                              } as any
                             });
                      }}
                    >
