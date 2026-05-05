@@ -3,8 +3,10 @@
  import { Progress } from "@/components/ui/progress";
  import { Button } from "@/components/ui/button";
  import { Dna, RefreshCw, Zap, Award } from "lucide-react";
- import { dnaEngine } from "@/lib/dna-engine";
- import { loadLibrary, EditorialDNA, DEFAULT_DNA } from "@/lib/objective-engine";
+ import { dnaEngine, DNALogEntry } from "@/lib/dna-engine";
+ import { loadLibrary, EditorialDNA, DEFAULT_DNA, OBJECTIVES } from "@/lib/objective-engine";
+ import { ScrollArea } from "@/components/ui/scroll-area";
+ import { History, ArrowUpRight, TrendingDown } from "lucide-react";
  import { toast } from "sonner";
  import { useAuth } from "@/lib/auth";
  import { Badge } from "@/components/ui/badge";
@@ -12,21 +14,75 @@
  export const EditorialDNAPanel = () => {
    const { user } = useAuth();
    const [dna, setDna] = useState<EditorialDNA>(DEFAULT_DNA);
+   const [logs, setLogs] = useState<DNALogEntry[]>([]);
    const [loading, setLoading] = useState(false);
+   const [showLogs, setShowLogs] = useState(false);
  
-   const fetchDNA = async () => {
+   const fetchData = async () => {
      if (!user) return;
      try {
-       const data = await dnaEngine.getDNA(user.id);
-       setDna(data);
+       const [dnaData, logsData] = await Promise.all([
+         dnaEngine.getDNA(user.id),
+         dnaEngine.getEvolutionLogs(user.id)
+       ]);
+       setDna(dnaData);
+       setLogs(logsData);
      } catch (err) {
-       console.error("Erro ao buscar DNA:", err);
+       console.error("Erro ao buscar dados do DNA:", err);
      }
    };
  
    useEffect(() => {
-     fetchDNA();
+     fetchData();
    }, [user]);
+         <Button
+           variant="ghost"
+           size="sm"
+           onClick={() => setShowLogs(!showLogs)}
+           className="text-zinc-400 hover:text-white ml-auto mr-2"
+         >
+           <History className="w-4 h-4" />
+         </Button>
+ 
+         {showLogs && logs.length > 0 && (
+           <div className="mt-4 pt-4 border-t border-zinc-800">
+             <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-3 flex items-center gap-2">
+               <History className="w-3 h-3" />
+               Log de Evolução Editorial
+             </h4>
+             <ScrollArea className="h-[200px] pr-4">
+               <div className="space-y-4">
+                 {logs.map((log) => (
+                   <div key={log.id} className="p-3 rounded-lg bg-zinc-950/50 border border-zinc-800 space-y-2">
+                     <div className="flex justify-between items-start">
+                       <span className="text-[10px] text-zinc-500">
+                         {new Date(log.created_at).toLocaleDateString()} {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                       </span>
+                       <Badge variant="outline" className="text-[9px] border-emerald-500/20 text-emerald-400 bg-emerald-500/5">
+                         Reforçado
+                       </Badge>
+                     </div>
+                     <p className="text-[11px] text-zinc-300 font-medium">{log.changes.delta}</p>
+                     <ul className="space-y-1">
+                       {log.changes.reinforced.map((r, i) => (
+                         <li key={i} className="text-[10px] text-zinc-400 flex items-center gap-1.5">
+                           <ArrowUpRight className="w-2.5 h-2.5 text-emerald-500" />
+                           {r}
+                         </li>
+                       ))}
+                       {log.changes.penalized.map((p, i) => (
+                         <li key={i} className="text-[10px] text-zinc-400 flex items-center gap-1.5">
+                           <TrendingDown className="w-2.5 h-2.5 text-rose-500" />
+                           {p}
+                         </li>
+                       ))}
+                     </ul>
+                   </div>
+                 ))}
+               </div>
+             </ScrollArea>
+           </div>
+         )}
  
    const handleSync = async () => {
      if (!user) return;
