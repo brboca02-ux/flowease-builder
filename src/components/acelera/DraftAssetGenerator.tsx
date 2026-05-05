@@ -21,12 +21,18 @@ import {
   LayoutGrid,
   Flame,
   Zap,
-  CheckCircle2
+  CheckCircle2,
+  Mail,
+  Trello,
+  Calendar,
+  Share2,
+  ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
 
 interface Suggestion {
   icon: "warn" | "tip" | "media";
@@ -89,20 +95,21 @@ function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
   return out;
 }
 
-type CopyKind = "image" | "image_fear" | "heygen" | "reels" | "carousel";
+type ActionKind = "image" | "image_fear" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
 
 export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
   const ctx = useGenerationContext();
+  const approve = useRevisaoHumanaStore((s) => s.approve);
   const post = adaptReviewItemToPost(item);
   const suggestions = buildSuggestions(post, ctx);
   const generateImage = useGeneratePostImage();
-  const [copied, setCopied] = useState<CopyKind | null>(null);
+  const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
 
   const formatType = post.post_type as PostType;
   const isCarousel = formatType === "carousel";
   const isReels = formatType === "reels";
 
-  async function copyPrompt(kind: CopyKind, ctx: GenerationContext) {
+  async function handleAction(kind: ActionKind, ctx: GenerationContext) {
     let text = "";
     let label = "";
     switch (kind) {
@@ -126,14 +133,44 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
         text = buildCarouselScript(post, ctx);
         label = "Roteiro de Carrossel copiado";
         break;
+      case "copy_all":
+        text = `${post.title ? post.title + "\n\n" : ""}${post.caption}${post.hashtags?.length ? "\n\n" + post.hashtags.map(h => `#${h}`).join(" ") : ""}`;
+        label = "Conteúdo completo copiado";
+        break;
+      case "email":
+        const subject = encodeURIComponent(`Post sugerido: ${post.title || "Sem título"}`);
+        const body = encodeURIComponent(`${post.caption}\n\nEnviado via Acelera IA`);
+        window.open(`mailto:?subject=${subject}&body=${body}`);
+        toast.info("Abrindo cliente de e-mail...");
+        return;
+      case "trello":
+        toast.info("Integração com Trello em breve", {
+          description: "Estamos finalizando a API de conexão direta com quadros."
+        });
+        return;
+      case "schedule":
+        if (item.status === "scheduled") {
+          toast.error("Este item já está agendado.");
+          return;
+        }
+        try {
+          await approve(item.id);
+          toast.success("Post agendado com sucesso!");
+        } catch (e) {
+          toast.error("Erro ao agendar: " + (e as Error).message);
+        }
+        return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(kind);
-      toast.success(label);
-      setTimeout(() => setCopied(null), 1800);
-    } catch {
-      toast.error("Erro ao acessar área de transferência");
+
+    if (text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setActiveAction(kind);
+        toast.success(label);
+        setTimeout(() => setActiveAction(null), 1800);
+      } catch {
+        toast.error("Erro ao acessar área de transferência");
+      }
     }
   }
 
@@ -181,113 +218,142 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
         )}
       </div>
 
-      {/* 1. Assistente de Ativos Criativos (Bloco Visual) */}
+      {/* 1. Conteúdo sugerido para o post (Bloco Visual) */}
       <div 
         className="rounded-xl border p-4 shadow-xl transition-all relative overflow-hidden group"
         style={{ 
-          borderColor: `${ctx.brand_palette.accent}40`,
-          background: `linear-gradient(145deg, ${ctx.brand_palette.primary}CC, ${ctx.brand_palette.secondary}CC)`,
-          boxShadow: `0 8px 32px -8px ${ctx.brand_palette.accent}30`
+          borderColor: `${ctx.brand_palette.accent}50`,
+          background: `linear-gradient(135deg, ${ctx.brand_palette.primary}EE, ${ctx.brand_palette.secondary}EE)`,
+          boxShadow: `0 12px 40px -12px ${ctx.brand_palette.accent}40`
         }}
       >
-        <div className="absolute top-0 right-0 p-8 bg-white/5 rounded-full -mr-4 -mt-4 blur-3xl group-hover:bg-white/10 transition-colors" />
+        <div className="absolute top-0 right-0 p-12 bg-white/5 rounded-full -mr-6 -mt-6 blur-3xl group-hover:bg-white/10 transition-colors" />
         
         <div className="relative z-10">
           <div className="mb-2 flex items-center gap-2 text-sm font-bold" style={{ color: ctx.brand_palette.accent }}>
-            <Wand2 className="size-4" />
-            Assistente de Ativos Criativos
+            <Sparkles className="size-4" />
+            Conteúdo sugerido para o post
           </div>
           
-          <p className="mb-4 text-[11px] leading-relaxed text-white/80">
-            Ativos contextuais para <span className="font-semibold text-white">{ctx.company_name}</span> ({ctx.niche}). 
-            Foco em <span className="font-semibold capitalize text-white">{formatType}</span>.
+          <p className="mb-4 text-[10px] leading-relaxed text-white/70">
+            Ativos premium gerados para <span className="font-semibold text-white">{ctx.company_name}</span>. 
+            Otimizado para <span className="font-semibold capitalize text-white">{formatType}</span>.
           </p>
 
-          <div className="space-y-2">
-            {/* 6. Roteiro de Carrossel */}
-            {isCarousel && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => copyPrompt("carousel", ctx)}
-                className="w-full h-9 brightness-110 contrast-125 shadow-sm active:scale-95 transition-transform font-bold text-xs"
-                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-              >
-                <LayoutGrid className="mr-2 size-3.5" />
-                {copied === "carousel" ? "Roteiro Copiado!" : "Gerar Roteiro de 7 Slides"}
-              </Button>
-            )}
-
-            {/* 5. Script de Reels */}
-            {isReels && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => copyPrompt("reels", ctx)}
-                className="w-full h-9 brightness-110 contrast-125 shadow-sm active:scale-95 transition-transform font-bold text-xs"
-                style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
-              >
-                <Video className="mr-2 size-3.5" />
-                {copied === "reels" ? "Script Copiado!" : "Gerar Script de Reels (15-30s)"}
-              </Button>
-            )}
-
-            {/* 2. Prompt de Imagem & 3. Imagem da Tensão */}
-            <div className="grid gap-2 grid-cols-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => copyPrompt("image", ctx)}
-                className="h-8 border-white/20 bg-white/10 text-[10px] text-white hover:bg-white/20 hover:text-white"
-              >
-                <Copy className="mr-1.5 size-3" />
-                {copied === "image" ? "Copiado!" : "Prompt Imagem"}
-              </Button>
-              
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => copyPrompt("image_fear", ctx)}
-                className="h-8 border-white/20 bg-white/10 text-[10px] text-white hover:bg-white/20 hover:text-white"
-              >
-                <Flame className="mr-1.5 size-3 text-rose-400" />
-                {copied === "image_fear" ? "Copiado!" : "Tensão (Medo)"}
-              </Button>
-            </div>
-
-            {/* 4. Roteiro HeyGen */}
-            {!isReels && !isCarousel && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => copyPrompt("heygen", ctx)}
-                className="w-full h-8 border-white/20 bg-white/10 text-[10px] text-white hover:bg-white/20 hover:text-white"
-              >
-                <Zap className="mr-1.5 size-3 text-amber-400" />
-                {copied === "heygen" ? "Script HeyGen Copiado!" : "Roteiro para Avatar (AI)"}
-              </Button>
-            )}
-
-            {/* 7. Gerar imagem agora com IA */}
+          <div className="grid grid-cols-2 gap-2">
+            {/* 1. Prompt Midjourney / Nano Banana */}
             <Button
               type="button"
               size="sm"
-              onClick={generateNow}
-              disabled={generateImage.isPending}
-              className="mt-1 w-full h-9 brightness-110 contrast-125 shadow-md active:scale-95 transition-transform font-bold text-xs border-t border-white/10"
+              variant="outline"
+              onClick={() => handleAction("image", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <ImageIcon className="mr-2 size-3.5 text-sky-400" />
+              {activeAction === "image" ? "Copiado!" : "Prompt Midjourney"}
+            </Button>
+
+            {/* 2. Script Heygen */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("heygen", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <Zap className="mr-2 size-3.5 text-amber-400" />
+              {activeAction === "heygen" ? "Copiado!" : "Script Heygen"}
+            </Button>
+
+            {/* 3. Roteiro de Reels */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("reels", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <Video className="mr-2 size-3.5 text-rose-400" />
+              {activeAction === "reels" ? "Copiado!" : "Roteiro de Reels"}
+            </Button>
+
+            {/* 4. Roteiro de Carrossel */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("carousel", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <LayoutGrid className="mr-2 size-3.5 text-emerald-400" />
+              {activeAction === "carousel" ? "Copiado!" : "Roteiro de Carrossel"}
+            </Button>
+
+            {/* 5. Copiar Conteúdo */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("copy_all", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <Copy className="mr-2 size-3.5 text-violet-300" />
+              {activeAction === "copy_all" ? "Copiado!" : "Copiar Conteúdo"}
+            </Button>
+
+            {/* 6. Enviar por e-mail */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("email", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <Mail className="mr-2 size-3.5 text-blue-300" />
+              Enviar por e-mail
+            </Button>
+
+            {/* 7. Enviar para Trello */}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleAction("trello", ctx)}
+              className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
+            >
+              <Share2 className="mr-2 size-3.5 text-sky-300" />
+              Enviar para Trello
+            </Button>
+
+            {/* 8. Agendar Postagem */}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => handleAction("schedule", ctx)}
+              className="h-9 brightness-110 shadow-lg active:scale-95 transition-all font-bold text-[10px]"
               style={{ backgroundColor: ctx.brand_palette.accent, color: ctx.brand_palette.bg }}
             >
-              {generateImage.isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              ) : (
-                <Sparkles className="mr-2 size-4" />
-              )}
-              {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem Real Agora"}
+              <Calendar className="mr-2 size-3.5" />
+              Agendar Postagem
             </Button>
           </div>
+
+          {/* Botão de Geração Direta (Extra) */}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={generateNow}
+            disabled={generateImage.isPending}
+            className="mt-3 w-full h-8 text-[9px] text-white/40 hover:text-white hover:bg-white/10 border border-white/5 border-dashed"
+          >
+            {generateImage.isPending ? (
+              <Loader2 className="mr-2 size-3 animate-spin" />
+            ) : (
+              <Wand2 className="mr-2 size-3" />
+            )}
+            {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem Final via IA"}
+          </Button>
         </div>
       </div>
     </div>
