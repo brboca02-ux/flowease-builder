@@ -608,6 +608,8 @@ export interface ObjectiveDraft {
    return { valid: true, length };
  }
  
+ import { supabase } from "@/integrations/supabase/client";
+ 
  /**
   * Gera roteiro de carrossel de 7 slides baseado no objetivo
   * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
