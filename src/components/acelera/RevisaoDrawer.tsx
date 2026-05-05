@@ -47,9 +47,11 @@ import {
   Lock,
   Undo2,
   Clock,
-   Zap,
-   Lock as LockIcon
- } from "lucide-react";
+  Zap,
+  Lock as LockIcon,
+  ArrowUpRight
+} from "lucide-react";
+import { DraftAssetGenerator } from "./DraftAssetGenerator";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
@@ -610,24 +612,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
             </div>
           )}
 
-          {/* Sugestões */}
-          {current.suggestions.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-violet-400/30 bg-violet-500/10 p-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-200">
-                <Lightbulb className="size-3.5" />
-                Sugestões inteligentes
-              </div>
-              <ul className="space-y-1 text-xs text-violet-100/90">
-                {current.suggestions.map((s: string, i: number) => (
-                  <li key={i} className="flex items-start gap-1.5">
-                    <span className="mt-0.5 text-violet-300">→</span>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
+          {/* Assistente de Ativos & Sugestões Reais */}
+          <DraftAssetGenerator item={current} />
+          
           {/* Blocos Independentes */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -820,8 +807,14 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </CollapsibleContent>
             </Collapsible>
 
-          {/* Prompt usado */}
-          <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Metadados Técnicos</span>
+              <ArrowUpRight className="size-3 text-white/20" />
+            </div>
+            
+            {/* Prompt usado */}
+            <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
             <CollapsibleTrigger asChild>
               <button
                 type="button"
@@ -846,6 +839,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
               </pre>
             </CollapsibleContent>
           </Collapsible>
+          </div>
           
           {/* Debug/Test Resilience */}
           <div className="mt-8 pt-8 border-t border-white/5 opacity-30 hover:opacity-100 transition-opacity">
