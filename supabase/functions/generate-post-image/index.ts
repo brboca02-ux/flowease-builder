@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
     const { data: userData } = await userClient.auth.getUser();
     if (!userData.user) return json({ ok: false, error: "unauthenticated" }, 401);
 
-    const { post_id, style_hint } = await req.json().catch(() => ({}));
+    const { post_id, style_hint, objective, intensity, inject_human } = await req.json().catch(() => ({}));
     if (!post_id) return json({ ok: false, error: "post_id obrigatório" }, 400);
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
@@ -203,8 +203,24 @@ Deno.serve(async (req) => {
     const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 120);
     
     // Even more aggressive prompt engineering to avoid generic results
+    // Objective-aware scene mapping
+    const OBJECTIVE_SCENES: Record<string, string> = {
+      authority: "silhouette of a man in tailored suit by a tall window at night, leather chair, mahogany desk, single brass desk lamp",
+      polemic: "extreme close-up of a vintage condenser microphone on black studio table, harsh single spotlight, deep black backdrop, faint smoke",
+      sales: "luxury wristwatch on marble beside a black fountain pen and a contract, warm tungsten light, brushed gold accents, shallow depth of field",
+      social_proof: "minimal wooden desk, open notebook with handwritten numbers, coffee cup, folded business newspaper, soft morning side light",
+      lifestyle: "amber whisky glass on dark walnut bar, leather chair behind, low warm sconce, cigar tray with brass lighter, mahogany reflection",
+      education: "vintage hardcover books stacked on mahogany desk, leather notebook open with fountain pen, brass desk lamp pooled light, antique map",
+    };
+    const objScene = objective && OBJECTIVE_SCENES[objective] ? OBJECTIVE_SCENES[objective] : "";
+    const intensityNote = intensity === 1 ? "soft chiaroscuro, restrained contrast" : intensity === 3 ? "extreme contrast, deep noir blacks, dramatic spotlight" : "strong chiaroscuro, magazine-cover composition";
+    const humanTex = inject_human ? "Include one subtle human imperfection (a coffee ring, worn page corner, papers slightly off-axis, faint film grain). Avoid AI-perfect symmetry." : "";
+
     const basePrompt = style_hint || [
       `MASTERPIECE EDITORIAL PHOTOGRAPHY for ${brand}. Aspect ratio ${aspect}.`,
+      objScene ? `SCENE: ${objScene}.` : "",
+      `LIGHTING: ${intensityNote}.`,
+      humanTex,
       `CORE VIBE: ${aesthetic}. Mood: ${tone}.`,
       `SUBJECT: A powerful, high-impact visual metaphor representing "${headline}" within the ${niche} niche.`,
       `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep-space blacks (#000000), dramatic volumetric light rays.`,
