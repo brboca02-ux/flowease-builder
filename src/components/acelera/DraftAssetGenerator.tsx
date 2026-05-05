@@ -121,9 +121,33 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
      const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
      const [strategicObjective, setStrategicObjective] = useState<Objective | null>(null);
      const [intensity, setIntensity] = useState<Intensity>(2);
-     const [injectHuman, setInjectHuman] = useState(false);
-     const [showPreview, setShowPreview] = useState(false);
-     const [currentDraft, setCurrentDraft] = useState<any>(null);
+    const [injectHuman, setInjectHuman] = useState(false);
+    const [currentDraft, setCurrentDraft] = useState<any>(null);
+ 
+    const coherence = useMemo(() => {
+      if (!strategicObjective) return undefined;
+      return validateCoherence({
+        objective: strategicObjective,
+        copy: item.copy || "",
+        scene: OBJECTIVES[strategicObjective].visualScene,
+        profileComplete: !!ctx.contentProfile?.niche,
+      });
+    }, [strategicObjective, item.copy, ctx.contentProfile]);
+ 
+    const currentPrompt = useMemo(() => {
+      if (!strategicObjective) return undefined;
+      return buildObjectiveImagePrompt({
+        objective: strategicObjective,
+        intensity,
+        headline: item.title || "",
+        niche: item.category || "",
+        brand: ctx.contentProfile?.company_name || "",
+        paletteAccent: "#C9A84C",
+        paletteBg: "#0a0a0a",
+        aspect: "4:5",
+        injectHumanTexture: injectHuman,
+      });
+    }, [strategicObjective, intensity, item.title, item.category, ctx.contentProfile, injectHuman]);
  
      const handleApplyObjective = async () => {
        if (!strategicObjective) return;
