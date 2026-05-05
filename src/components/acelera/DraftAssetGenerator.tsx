@@ -11,13 +11,16 @@
     Wand2
   } from "lucide-react";
  import { toast } from "sonner";
- import { useMemo, useState } from "react";
+ import { useMemo, useState, useEffect } from "react";
  import { cn } from "@/lib/utils";
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
  import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
  import { ObjectiveControlPanel } from "./ObjectiveControlPanel";
+ import { EditorialDNAPanel } from "./EditorialDNAPanel";
+ import { dnaEngine } from "@/lib/dna-engine";
+ import { useAuth } from "@/lib/auth";
  import { 
    OBJECTIVES, 
    type Objective, 
@@ -126,6 +129,15 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
     const [injectHuman, setInjectHuman] = useState(false);
     const [currentDraft, setCurrentDraft] = useState<any>(null);
  
+    const { user } = useAuth();
+    const [dna, setDna] = useState<any>(null);
+
+    useEffect(() => {
+      if (user) {
+        dnaEngine.getDNA(user.id).then(setDna);
+      }
+    }, [user]);
+
     const coherence = useMemo(() => {
       if (!strategicObjective) return undefined;
       return validateCoherence({
@@ -148,8 +160,9 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
         paletteBg: ctx.brand_palette?.bg || "#0a0a0a",
         aspect: "4:5",
         injectHumanTexture: injectHuman,
+        dna,
       });
-    }, [strategicObjective, intensity, item.title, item.category, ctx, injectHuman]);
+    }, [strategicObjective, intensity, item.title, item.category, ctx, injectHuman, dna]);
  
      const handleApplyObjective = async () => {
        if (!strategicObjective) return;
@@ -162,6 +175,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
            format: post.post_type === "carousel" ? "carousel" : "feed",
            niche: item.category || "negócios",
            injectHuman,
+          dna,
          });
          
          setCurrentDraft(draft);
@@ -254,9 +268,11 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
      }
    };
  
-   return (
-     <div className="space-y-4">
-       <ObjectiveControlPanel
+    return (
+      <div className="space-y-4">
+        <EditorialDNAPanel />
+        
+        <ObjectiveControlPanel
          objective={strategicObjective}
          intensity={intensity}
          injectHuman={injectHuman}

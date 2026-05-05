@@ -16,7 +16,37 @@ export type Objective =
   | "lifestyle"
   | "education";
 
-export type Intensity = 1 | 2 | 3; // 1=leve, 2=médio, 3=agressivo
+ export type Intensity = 1 | 2 | 3; // 1=leve, 2=médio, 3=agressivo
+ 
+ export interface EditorialDNA {
+   dominant_objective: Objective | null;
+   avg_intensity: number;
+   style_keywords: string[];
+   top_hooks_patterns: string[];
+   evolution_score: number;
+   last_learned_at: string | null;
+   visual_preferences: {
+     preferred_materials: string[];
+     lighting_style: string | null;
+     composition_priority: string | null;
+   };
+   vocabulary_expansion: string[];
+ }
+ 
+ export const DEFAULT_DNA: EditorialDNA = {
+   dominant_objective: null,
+   avg_intensity: 2,
+   style_keywords: [],
+   top_hooks_patterns: [],
+   evolution_score: 0,
+   last_learned_at: null,
+   visual_preferences: {
+     preferred_materials: [],
+     lighting_style: null,
+     composition_priority: null,
+   },
+   vocabulary_expansion: [],
+ };
 
 export interface ObjectiveConfig {
   id: Objective;
@@ -416,9 +446,12 @@ export function buildObjectiveImagePrompt(opts: {
   paletteBg: string;
   aspect: string;
   injectHumanTexture?: boolean;
+  dna?: EditorialDNA;
 }): string {
   const cfg = OBJECTIVES[opts.objective];
   const humanTex = opts.injectHumanTexture ? getHumanVisualTexture() : "";
+
+  const dnaKeywords = opts.dna?.style_keywords?.join(", ") || "";
 
   const intensityNote =
     opts.intensity === 1
@@ -431,6 +464,7 @@ export function buildObjectiveImagePrompt(opts: {
     `EDITORIAL PHOTOGRAPHY — ${cfg.label.toUpperCase()} positioning. Aspect ${opts.aspect}.`,
     `SCENE: ${cfg.visualScene}.`,
     `SUBJECT: ${cfg.visualSubject}.`,
+    dnaKeywords && `USER DNA STYLE: ${dnaKeywords}.`,
     `LIGHTING & CONTRAST: ${intensityNote}.`,
     `MATERIALS: obsidian marble, brushed brass, dark walnut, supple leather, textured paper, hand-finished metal — never plastic, never glossy clean.`,
     `COLOR: deep ${opts.paletteBg} shadows with restrained ${opts.paletteAccent} accent. Masculine, sober, sophisticated palette.`,
@@ -603,11 +637,24 @@ export interface ObjectiveDraft {
    injectHuman?: boolean;
    profileComplete?: boolean;
   extraHashtags?: string[];
+  dna?: EditorialDNA;
 }): ObjectiveDraft {
-  const hook = applyIntensity(getObjectiveHook(opts.objective, opts.niche || ""), opts.intensity);
+  let effectiveIntensity = opts.intensity;
+  if (opts.dna?.avg_intensity && !opts.intensity) {
+    effectiveIntensity = Math.round(opts.dna.avg_intensity) as Intensity;
+  }
+
+  const hook = applyIntensity(getObjectiveHook(opts.objective, opts.niche || ""), effectiveIntensity);
   const cta = getObjectiveCTA(opts.objective);
   const hashtags = getObjectiveHashtags(opts.objective, opts.extraHashtags || []);
   let body = opts.body.trim();
+  
+  // Injetar vocabulário do DNA
+  if (opts.dna?.vocabulary_expansion?.length) {
+    const signature = opts.dna.vocabulary_expansion[Math.floor(Math.random() * opts.dna.vocabulary_expansion.length)];
+    body = `${body}\n\nNota do DNA: ${signature}`;
+  }
+
   if (opts.injectHuman) body = injectHumanTexture(body);
 
   const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
