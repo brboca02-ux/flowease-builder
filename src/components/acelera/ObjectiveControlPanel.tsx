@@ -49,7 +49,8 @@ export function ObjectiveControlPanel({
    coherence,
    carouselScript,
 }: Props) {
-  const [showLibrary, setShowLibrary] = useState(false);
+   const [showLibrary, setShowLibrary] = useState(false);
+   const [showPreview, setShowPreview] = useState(false);
   const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
   const originality = scoreOriginality(copy);
 
