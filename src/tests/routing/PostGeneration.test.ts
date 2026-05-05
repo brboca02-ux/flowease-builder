@@ -48,7 +48,7 @@ describe('Fluxo de Geração de Post (Roteamento e Contexto)', () => {
       format: 'Instagram Feed' as any
     };
     
-    const result = await store.sendToReview(input);
+    const result: any = await store.sendToReview(input);
     
     expect(result.ok).toBe(true);
     expect(result.item.title).toBe(input.title);
