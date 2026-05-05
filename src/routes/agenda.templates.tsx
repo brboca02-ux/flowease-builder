@@ -40,7 +40,8 @@ export const Route = createFileRoute("/agenda/templates")({
          copy: t.caption,
          category: "Template",
          format: t.post_type === 'feed' ? 'Instagram Feed' : (t.post_type === 'reels' ? 'Reels' : 'Stories'),
-         prompt: `Gerar post a partir do modelo: ${t.name}`
+        prompt: `Gerar post a partir do modelo: ${t.name}`,
+        templateId: t.id
        });
  
        if (result.ok) {
