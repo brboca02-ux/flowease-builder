@@ -374,31 +374,78 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
               <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">
                 {signal.isGeneric ? "Sinal de Mercado" : "Diagnóstico Personalizado"}
               </span>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-7 text-[10px] font-bold uppercase gap-1 hover:bg-indigo-500 hover:text-white transition-all p-0 px-2"
-                onClick={() => {
-                  logInteraction({
-                    signal_id: signal.termo,
-                    signal_type: 'trend',
-                    match_score: signal.matchScore || 0,
-                     match_level: signal.matchLevel as any || 'low',
-                     problem: signal.problem || '',
-                     impact: signal.impact || '',
-                     solution: signal.solution || '',
-                     action: signal.action || '',
-                     action_path: signal.actionPath || '',
-                     clicked: true,
-                     matched_terms: signal.matchedTerms,
-                     semantic_score: signal.semanticCoverage?.score,
-                     context_reliability: signal.contextReliability
-                  });
-                  navigate({ to: (signal.actionPath || "/agenda") as any });
-                }}
-              >
-                {signal.action} <ArrowRight className="size-2.5" />
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-7 text-[10px] font-bold uppercase gap-1 hover:bg-indigo-500 hover:text-white transition-all p-0 px-2"
+                  onClick={() => {
+                    logInteraction({
+                      signal_id: signal.termo,
+                      signal_type: 'trend',
+                      match_score: signal.matchScore || 0,
+                       match_level: signal.matchLevel as any || 'low',
+                       problem: signal.problem || '',
+                       impact: signal.impact || '',
+                       solution: signal.solution || '',
+                       action: signal.action || '',
+                       action_path: signal.actionPath || '',
+                       clicked: true,
+                       matched_terms: signal.matchedTerms,
+                       semantic_score: signal.semanticCoverage?.score,
+                       context_reliability: signal.contextReliability
+                    });
+                    navigate({ to: (signal.actionPath || "/agenda") as any });
+                  }}
+                >
+                  Explorar <ArrowRight className="size-2.5" />
+                </Button>
+                <Button 
+                  size="sm" 
+                  className="h-7 text-[10px] font-bold uppercase gap-1 bg-amber-500 text-slate-950 hover:bg-amber-600 transition-all px-2 shadow-sm"
+                  onClick={async () => {
+                    const toastId = toast.loading("Preparando rascunho do sinal...");
+                    try {
+                      const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+                      const store = useRevisaoHumanaStore.getState();
+                      
+                      const initialCopy = [
+                        `Tópico: ${signal.termo}`,
+                        "",
+                        `Problema: ${signal.problem}`,
+                        `Impacto: ${signal.impact}`,
+                        `Solução Recomendada: ${signal.solution}`,
+                        "",
+                        `Contexto: ${signal.reason || ""}`
+                      ].join("\n");
+
+                      const result = await store.sendToReview({
+                        sourceId: `signal-${idx}-${Date.now()}`,
+                        title: signal.termo,
+                        copy: initialCopy,
+                        category: "Tendência",
+                        format: "Instagram Feed",
+                        prompt: `Gerar post estratégico baseado no sinal: ${signal.termo}.`
+                      });
+
+                      if (result.ok) {
+                        toast.success("Rascunho preparado!", { id: toastId });
+                        navigate({ 
+                          to: "/agenda/acelera-ia" as any, 
+                          search: { tab: 'drafts', draftId: result.item.id } as any 
+                        });
+                      } else {
+                        throw new Error("Falha ao salvar rascunho.");
+                      }
+                    } catch (err) {
+                      console.error("[TrendGrid] Erro ao gerar post:", err);
+                      toast.error("Falha ao preparar rascunho.", { id: toastId });
+                    }
+                  }}
+                >
+                  <Zap className="size-2.5 fill-current" /> Gerar Post
+                </Button>
+              </div>
             </div>
 
             <div className="absolute bottom-0 left-0 h-0.5 bg-indigo-500/10 w-full">
