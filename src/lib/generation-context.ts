@@ -70,6 +70,12 @@ export interface BrandPalette {
   service_groups: any;
   /** true se perfil tem todos os campos críticos confirmados. */
   is_adapted: boolean;
+  /** Persona detalhada do público-alvo. */
+  persona: string;
+  /** Estética visual e estilo (minimalista, bold, etc). */
+  visual_aesthetic: string;
+  /** Pilares editoriais estratégicos. */
+  editorial_pillars: string[];
   /** Versão do motor de prompts. */
   prompt_version: string;
    /** Versão do motor de templates. */
@@ -121,6 +127,9 @@ export const NEUTRAL_PALETTE: BrandPalette = {
     template_topics: [],
     cta_suggestions: [],
     service_groups: {},
+    persona: "",
+    visual_aesthetic: "",
+    editorial_pillars: [],
  };
 
 function val(v: unknown, fallback: string): string {
@@ -225,6 +234,11 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
         : [],
       cta_suggestions: Array.isArray(profile.cta_suggestions)
         ? profile.cta_suggestions.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
+        : [],
+      persona: val(profile.persona, FALLBACK.persona),
+      visual_aesthetic: val(profile.visual_aesthetic, FALLBACK.visual_aesthetic),
+      editorial_pillars: Array.isArray(profile.editorial_pillars)
+        ? profile.editorial_pillars.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
         : [],
       service_groups: profile.service_groups || {},
    };
