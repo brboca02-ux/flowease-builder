@@ -185,39 +185,6 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
 
   return (
     <div className="space-y-4">
-      {/* 8. Sugestões de Melhoria */}
-      <div className={cn(
-        "rounded-xl border p-4 transition-all",
-        suggestions.length === 0 
-          ? "border-emerald-500/30 bg-emerald-500/5" 
-          : "border-amber-500/30 bg-amber-500/5"
-      )}>
-        <div className={cn(
-          "mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider",
-          suggestions.length === 0 ? "text-emerald-300" : "text-amber-300"
-        )}>
-          {suggestions.length === 0 ? <CheckCircle2 className="size-3.5" /> : <Lightbulb className="size-3.5" />}
-          {suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}
-        </div>
-        
-        {suggestions.length === 0 ? (
-          <p className="text-[11px] text-emerald-200/70">
-            Copy e hashtags validadas pelo scorer de qualidade.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {suggestions.map((s, i) => (
-              <li key={i} className="flex items-start gap-2 rounded-lg bg-white/5 p-2 text-[11px]">
-                {s.icon === "warn" && <AlertTriangle className="mt-0.5 size-3 text-red-400" />}
-                {s.icon === "tip" && <Sparkles className="mt-0.5 size-3 text-amber-400" />}
-                {s.icon === "media" && <ImageIcon className="mt-0.5 size-3 text-sky-400" />}
-                <span className="text-white/80">{s.text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
       {/* 1. Conteúdo sugerido para o post (Bloco Visual) */}
       <div 
         className="rounded-xl border p-4 shadow-xl transition-all relative overflow-hidden group"
@@ -355,6 +322,39 @@ export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
             {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem Final via IA"}
           </Button>
         </div>
+      </div>
+
+      {/* 8. Sugestões de Melhoria */}
+      <div className={cn(
+        "rounded-xl border p-4 transition-all",
+        suggestions.length === 0 
+          ? "border-emerald-500/30 bg-emerald-500/5" 
+          : "border-amber-500/30 bg-amber-500/5"
+      )}>
+        <div className={cn(
+          "mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider",
+          suggestions.length === 0 ? "text-emerald-300" : "text-amber-300"
+        )}>
+          {suggestions.length === 0 ? <CheckCircle2 className="size-3.5" /> : <Lightbulb className="size-3.5" />}
+          {suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}
+        </div>
+        
+        {suggestions.length === 0 ? (
+          <p className="text-[11px] text-emerald-200/70">
+            Copy e hashtags validadas pelo scorer de qualidade.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {suggestions.map((s, i) => (
+              <li key={i} className="flex items-start gap-2 rounded-lg bg-white/5 p-2 text-[11px]">
+                {s.icon === "warn" && <AlertTriangle className="mt-0.5 size-3 text-red-400" />}
+                {s.icon === "tip" && <Sparkles className="mt-0.5 size-3 text-amber-400" />}
+                {s.icon === "media" && <ImageIcon className="mt-0.5 size-3 text-sky-400" />}
+                <span className="text-white/80">{s.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
