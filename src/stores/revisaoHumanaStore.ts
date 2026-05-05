@@ -240,13 +240,21 @@ const IS_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function toDbRow(item: ReviewItem, userId: string): any {
   const isSourceUuid = item.sourceId && IS_UUID.test(item.sourceId);
-  const isTemplateUuid = item.templateId && IS_UUID.test(item.templateId);
+  
+  // Nettoyage de l'ID du template si c'est une chaîne composite (ex: "template-tpl-educativo-61+00:00-...")
+  let cleanTemplateId = item.templateId;
+  if (cleanTemplateId && cleanTemplateId.startsWith('template-')) {
+    // On essaie d'extraire la partie centrale si elle ressemble à un ID (ex: "tpl-educativo-61")
+    // Mais pour le banco de dados, on ne doit envoyer que des UUIDs valides
+    cleanTemplateId = null; 
+  }
+  const isTemplateUuid = cleanTemplateId && IS_UUID.test(cleanTemplateId);
 
   return {
     user_id: userId,
     source_post_id: isSourceUuid ? item.sourceId : null,
-    template_id: isTemplateUuid ? item.templateId : null,
-    content_source: item.contentSource || item.sourceId,
+    template_id: isTemplateUuid ? cleanTemplateId : null,
+    content_source: item.templateId || item.contentSource || item.sourceId,
     title: item.title,
     copy: item.copy,
     thumbnail: item.thumbnail,
