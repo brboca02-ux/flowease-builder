@@ -71,7 +71,10 @@ export function ViralNewsPanel() {
       
       // Give a brief moment for the user to see the success message
       setTimeout(() => {
-        navigate({ to: "/acelera-ia" as any });
+        navigate({ 
+          to: "/agenda/acelera-ia" as any,
+          search: { tab: 'drafts' } as any
+        });
       }, 1000);
     } catch (err) {
       // If aborted, don't show error
@@ -301,7 +304,12 @@ export function ViralNewsPanel() {
                           semantic_score: item.semanticCoverage?.score,
                           context_reliability: item.contextReliability
                         });
-                       navigate({ to: (item.actionPath || "/acelera-ia") as any });
+                           const path = item.actionPath || "/agenda/acelera-ia";
+                           const targetPath = path.startsWith("/agenda") ? path : `/agenda${path}`;
+                           navigate({ 
+                             to: targetPath as any,
+                             search: { tab: 'drafts' } as any
+                           });
                      }}
                    >
                      {item.action} <ArrowRight className="size-3" />
