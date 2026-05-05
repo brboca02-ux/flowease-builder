@@ -174,8 +174,8 @@ export function AceleraIAPanel({
       pain,
       offer,
       editorial_pillars: contentProfile?.editorial_pillars as string[],
-      visual_aesthetic: contentProfile?.visual_aesthetic,
-      persona: contentProfile?.persona,
+      visual_aesthetic: contentProfile?.visual_aesthetic || undefined,
+      persona: contentProfile?.persona || undefined,
     }),
     [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer, contentProfile],
   );
