@@ -35,6 +35,9 @@ export interface AceleraSetup {
   count: number;
   pain?: string;
   offer?: string;
+  editorial_pillars?: string[];
+  visual_aesthetic?: string;
+  persona?: string;
 }
 
 export function validateInputs(setup: AceleraSetup): ValidationResult {
@@ -74,14 +77,26 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
     .filter(Boolean);
   const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
   const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
+  const aesthetic = setup.visual_aesthetic ? sanitizePrompt(setup.visual_aesthetic, 300) : "";
+  const persona = setup.persona ? sanitizePrompt(setup.persona, 500) : "";
+  const pillars = (setup.editorial_pillars || []).join(", ");
 
   return [
     "▶ POSICIONAMENTO ESTRATÉGICO:",
     pain ? `• Dor/Problema: ${pain}` : null,
     offer ? `• Oferta/Solução: ${offer}` : null,
+    persona ? `• Persona: ${persona}` : "• Persona: Empreendedores de alto nível buscando autoridade.",
+    aesthetic ? `• Estética: ${aesthetic}` : "• Estética: Chiaroscuro, premium, alto impacto.",
+    pillars ? `• Pilares: ${pillars}` : null,
     "",
     "▶ CONTEXTO DO PRODUTO/OFERTA:",
     product || "—",
+    "",
+    "▶ VISUAL IMPACT RULES (CRITICAL):",
+    "• Use cinematic lighting with deep shadows and high contrast.",
+    "• Textures: marble, brushed metal, polished wood, leather.",
+    "• Sharp focus, 8k editorial photograph quality.",
+    "• Avoid flat corporate looks, avoid soft minimalist icons.",
     "",
     "▶ INSTRUÇÕES BASE DE GERAÇÃO:",
     base || "—",

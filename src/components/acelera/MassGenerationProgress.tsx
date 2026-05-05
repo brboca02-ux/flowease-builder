@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, AlertCircle, Clock, Timer } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Timer, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -47,8 +47,18 @@ export function MassGenerationProgress({
       ? Math.round((elapsed / finished) * remaining)
       : 0;
 
+  const isLowImpact = total > 0 && done > 0 && done < total / 2; // Exemplo de heurística simples
+
   return (
     <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 backdrop-blur">
+      {isRunning && (
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2 py-1.5 animate-pulse">
+          <Sparkles className="size-3 text-amber-400" />
+          <span className="text-[10px] font-bold uppercase tracking-tight text-amber-200">
+            Geração de Alto Impacto em Curso...
+          </span>
+        </div>
+      )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
           <span className="text-white/80">
