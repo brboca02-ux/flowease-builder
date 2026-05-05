@@ -7,22 +7,24 @@
    buildCarouselScript 
  } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
- import {
-   Sparkles,
-   Image as ImageIcon,
-   Copy,
-   Wand2,
-   Loader2,
-   Video,
-   LayoutGrid,
-   Flame,
-   Zap,
-   Mail,
-   Calendar,
-   Share2,
-   ClipboardList,
-   AlertCircle
- } from "lucide-react";
+import {
+  Sparkles,
+  Image as ImageIcon,
+  Copy,
+  Wand2,
+  Loader2,
+  Video,
+  LayoutGrid,
+  Flame,
+  Zap,
+  Mail,
+  Calendar,
+  Share2,
+  ClipboardList,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight
+} from "lucide-react";
  import { Button } from "@/components/ui/button";
  import { toast } from "sonner";
  import { useState } from "react";
@@ -44,8 +46,10 @@
    const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
  
    const formatType = (post.post_type ?? "feed") as PostType;
-   const isCarousel = formatType === "carousel";
-   const isReels = formatType === "reels";
+  const isCarousel = formatType === "carousel";
+  const isReels = formatType === "reels";
+  const [carouselSlide, setCarouselSlide] = useState(0);
+  const carouselTotalSlides = 7;
  
    async function handleAction(kind: ActionKind) {
      let text = "";
