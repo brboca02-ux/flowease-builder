@@ -16,6 +16,7 @@
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
+import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
  
  import { TipType } from "@/lib/quality-score";
  
@@ -240,6 +241,29 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           <ul className="space-y-2">
              {suggestions.map((s, i) => {
                const canFix = s.type && ["question", "cta", "hashtags", "structure", "hook"].includes(s.type);
+               if (s.type === "cta" || s.type === "hashtags") {
+                 return (
+                   <AdaptiveSuggestionItem
+                     key={i}
+                     draftId={item.id}
+                     type={s.type as "cta" | "hashtags"}
+                     copy={item.copy || ""}
+                     category={item.category || ""}
+                     objective={objective}
+                     postScore={item.score}
+                     text={s.text}
+                     icon={s.icon}
+                     onApply={async (nextCopy) => {
+                       try {
+                         await updateCopy(item.id, nextCopy);
+                         toast.success("Variação aplicada!");
+                       } catch {
+                         toast.error("Falha ao aplicar variação");
+                       }
+                     }}
+                   />
+                 );
+               }
                return (
                  <li key={i} className="group flex items-start justify-between gap-2 rounded-lg bg-white/5 p-2 text-[11px] transition-colors hover:bg-white/10">
                    <div className="flex items-start gap-2">
