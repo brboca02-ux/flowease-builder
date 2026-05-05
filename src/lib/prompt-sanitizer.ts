@@ -33,6 +33,8 @@ export interface AceleraSetup {
   productInfo: string;
   variations: string[];
   count: number;
+  pain?: string;
+  offer?: string;
 }
 
 export function validateInputs(setup: AceleraSetup): ValidationResult {
@@ -42,8 +44,9 @@ export function validateInputs(setup: AceleraSetup): ValidationResult {
    // Imagem não é estritamente necessária no início se houver site_url (fallback via automação)
    // Mas para o motor atual, ainda é necessária se não estiver em modo site_import
   const product = sanitizePrompt(setup.productInfo, 800);
-  if (product.length < 20) {
-    errors.push("Descreva a oferta/nicho com pelo menos 20 caracteres.");
+  // Agora facultativo se pain/offer preenchidos para acelerar o fluxo
+  if (product.length < 20 && (!setup.pain || setup.pain.length < 5)) {
+    errors.push("Descreva seu produto ou defina uma Dor/Problema estratégica.");
   }
   const base = sanitizePrompt(setup.basePrompt, 2000);
   if (base.length < 10) {
@@ -69,7 +72,14 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
   const variations = (setup.variations || [])
     .map((v) => sanitizePrompt(v, 200))
     .filter(Boolean);
+  const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
+  const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
+
   return [
+    "▶ POSICIONAMENTO ESTRATÉGICO:",
+    pain ? `• Dor/Problema: ${pain}` : null,
+    offer ? `• Oferta/Solução: ${offer}` : null,
+    "",
     "▶ CONTEXTO DO PRODUTO/OFERTA:",
     product || "—",
     "",
@@ -89,5 +99,5 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
     "• Variações afetam APENAS cores, expressões, iluminação e tom.",
     "• Layout, headline, CTA e logo NUNCA mudam de posição.",
     "• Resultado deve parecer da MESMA campanha (identidade visual).",
-  ].join("\n");
+  ].filter(line => line !== null).join("\n");
 }
