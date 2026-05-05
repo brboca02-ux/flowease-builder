@@ -201,14 +201,27 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
            <div className="flex w-full items-center justify-between">
              <span>{suggestions.length === 0 ? "Otimização Concluída" : `Sugestões de Ajuste (${suggestions.length})`}</span>
              {fixableSuggestions.length > 1 && (
-               <button
-                 onClick={handleFixAll}
-                 disabled={!!isApplying}
-                 className="flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50"
-               >
-                 <Wand2 className="size-3" />
-                 Corrigir Tudo
-               </button>
+                <div className="flex items-center gap-2">
+                  <select 
+                    value={objective || ''} 
+                    onChange={(e) => setObjective(e.target.value as any || undefined)}
+                    className="bg-slate-900 border border-amber-500/30 rounded text-[9px] px-1 py-0.5 text-amber-200 outline-none"
+                  >
+                    <option value="">Objetivo...</option>
+                    <option value="authority">Autoridade</option>
+                    <option value="sales">Venda</option>
+                    <option value="social_proof">Prova Social</option>
+                    <option value="polemic">Polêmica</option>
+                  </select>
+                  <button
+                    onClick={handleFixAll}
+                    disabled={!!isApplying}
+                    className="flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 transition-all hover:bg-amber-500/40 disabled:opacity-50"
+                  >
+                    <Wand2 className="size-3" />
+                    Corrigir Tudo
+                  </button>
+                </div>
              )}
            </div>
         </div>
