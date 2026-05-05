@@ -23,7 +23,7 @@
     expect(result.completeness).toBe(0); 
   });
 
-  it('should be adapted and validated when all critical are confirmed', () => {
+  it('should be ready for personalization and validated when all critical are confirmed', () => {
     const fullProfile = {
       ...mockProfile,
       confirmed_fields: ['company_name', 'niche', 'core_offer', 'primary_cta', 'communication_tone', 'services_list', 'monitored_keywords'],
@@ -32,11 +32,13 @@
       short_description: 'Desc',
       site_url: 'https://site.com',
       signature_phrases: ['test'],
-      main_goal: 'Growth'
+      market_focus: 'National'
     };
     const result = calculateCompleteness(fullProfile);
     expect(result.isAdapted).toBe(true);
-    expect(result.completeness).toBe(100);
+    // 7 critical (70pts) + 5 secondary (target_audience, brand_palette, short_description, site_url, market_focus) (25pts) = 95
+    // Adding signature_phrases (5pts) = 100
+    expect(result.completeness).toBe(100); 
     expect(isUserFullyValidated(fullProfile)).toBe(true);
   });
  
