@@ -1,5 +1,16 @@
  import { supabase } from "@/integrations/supabase/client";
- import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry } from "./objective-engine";
+import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry, OBJECTIVES } from "./objective-engine";
+
+const DNA_FILE_FORMAT = "acelera-dna";
+const DNA_FILE_VERSION = 1;
+
+export interface DNAFile {
+  format: typeof DNA_FILE_FORMAT;
+  version: number;
+  exported_at?: string;
+  _instructions?: Record<string, string>;
+  dna: EditorialDNA;
+}
  
  export interface DNALogEntry {
    id: string;
@@ -123,4 +134,118 @@
  
      return updatedDNA;
    },
- };
+
+  /** Dispara download do DNA atual como arquivo .json versionado */
+  exportDNA(dna: EditorialDNA) {
+    const payload: DNAFile = {
+      format: DNA_FILE_FORMAT,
+      version: DNA_FILE_VERSION,
+      exported_at: new Date().toISOString(),
+      dna,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    a.href = url;
+    a.download = `acelera-dna-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  /** Modelo (template) preenchível com instruções inline */
+  downloadTemplate() {
+    const template: DNAFile = {
+      format: DNA_FILE_FORMAT,
+      version: DNA_FILE_VERSION,
+      _instructions: {
+        dominant_objective: `Escolha um: ${Object.keys(OBJECTIVES).join(" | ")}`,
+        avg_intensity: "Número de 1.0 (leve) a 3.0 (agressivo)",
+        style_keywords: "Lista de 3 a 10 palavras que definem seu estilo. Ex: editorial, premium, confrontador",
+        top_hooks_patterns: "Lista de padrões de gancho recorrentes. Ex: 'A verdade sobre...', 'Pare de...'",
+        evolution_score: "Deixe 0 — será recalculado conforme você valida Top Performers",
+        visual_preferences: "Materiais, iluminação e composição visual recorrentes",
+        vocabulary_expansion: "Vocabulário próprio da marca. Ex: 'patrimônio', 'protocolo', 'ativo'",
+      },
+      dna: { ...DEFAULT_DNA },
+    };
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "acelera-dna-modelo.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  /** Lê arquivo, valida e importa o DNA para o usuário atual */
+  async importDNA(userId: string, file: File): Promise<{ dna: EditorialDNA; warnings: string[] }> {
+    const text = await file.text();
+    let parsed: any;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error("Arquivo inválido: JSON malformado.");
+    }
+    if (!parsed || parsed.format !== DNA_FILE_FORMAT) {
+      throw new Error("Formato não reconhecido. Use um arquivo exportado do Acelera IA.");
+    }
+    const incoming = parsed.dna || {};
+    const warnings: string[] = [];
+
+    // Validações
+    let dominant: Objective | null = null;
+    if (incoming.dominant_objective && OBJECTIVES[incoming.dominant_objective as Objective]) {
+      dominant = incoming.dominant_objective;
+    } else if (incoming.dominant_objective) {
+      warnings.push(`Objetivo "${incoming.dominant_objective}" desconhecido — ignorado.`);
+    }
+
+    const intensityRaw = Number(incoming.avg_intensity);
+    const intensity = Number.isFinite(intensityRaw)
+      ? Math.min(3, Math.max(1, intensityRaw))
+      : DEFAULT_DNA.avg_intensity;
+
+    const sanitizeList = (arr: unknown, max = 20): string[] =>
+      Array.isArray(arr)
+        ? arr.filter((s) => typeof s === "string" && s.trim().length > 0)
+            .map((s) => (s as string).trim().slice(0, 80))
+            .slice(0, max)
+        : [];
+
+    const merged: EditorialDNA = {
+      ...DEFAULT_DNA,
+      ...incoming,
+      dominant_objective: dominant,
+      avg_intensity: intensity,
+      style_keywords: sanitizeList(incoming.style_keywords),
+      top_hooks_patterns: sanitizeList(incoming.top_hooks_patterns),
+      vocabulary_expansion: sanitizeList(incoming.vocabulary_expansion, 50),
+      evolution_score: Math.min(100, Math.max(0, Number(incoming.evolution_score) || 0)),
+      visual_preferences: {
+        ...DEFAULT_DNA.visual_preferences,
+        ...(incoming.visual_preferences || {}),
+        preferred_materials: sanitizeList(incoming.visual_preferences?.preferred_materials),
+      },
+      last_learned_at: new Date().toISOString(),
+    };
+
+    const previous = await this.getDNA(userId);
+    await this.saveDNA(userId, merged);
+    await this.logEvolution(userId, previous, merged, {
+      reinforced: [
+        "DNA importado de arquivo externo",
+        ...(dominant ? [`Objetivo dominante: ${dominant}`] : []),
+        ...(merged.style_keywords.length ? [`${merged.style_keywords.length} palavras-chave aplicadas`] : []),
+      ],
+      penalized: [],
+      delta: "DNA Editorial substituído via importação manual.",
+    });
+
+    return { dna: merged, warnings };
+  },
+};
