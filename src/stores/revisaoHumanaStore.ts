@@ -1,30 +1,3 @@
-   updateThumbnail: (id: string, thumbnail: string) => Promise<void>;
-   updateThumbnail: async (id, thumbnail) => {
-     const cur = get().items[id];
-     if (!cur) return;
-     const { data: { user } } = await supabase.auth.getUser();
-     if (!user) return;
-     
-     const { error } = await supabase
-       .from("creative_drafts")
-       .update({ thumbnail })
-       .eq("id", id);
-       
-     if (error) {
-       console.error("[revisao-store] updateThumbnail failed", error);
-       toast.error("Erro ao atualizar thumbnail.");
-       return;
-     }
-     
-     set(s => ({
-       items: {
-         ...s.items,
-         [id]: { ...cur, thumbnail }
-       }
-     }));
-     
-     toast.success("Thumbnail selecionada com sucesso!");
-   },
 /**
  * Store global — Bloco 5 Revisão Humana.
  * Fonte única de verdade para a esteira de produção.
