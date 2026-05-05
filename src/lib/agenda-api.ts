@@ -1710,7 +1710,6 @@ export function useApplyRegenerate() {
       // Se for um rascunho, o store de revisão humana pode precisar de um refresh
       // Mas geralmente o cache do TanStack Query é suficiente se os componentes usarem useQuery
     },
-    },
   });
 }
 
