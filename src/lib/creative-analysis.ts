@@ -5,20 +5,39 @@
    const tags: string[] = [];
    const lower = (copy + " " + category).toLowerCase();
    
-   // Dicionário básico de hashtags por contexto
-   const dict: Record<string, string[]> = {
-     "educativo": ["#educação", "#aprendizado", "#dicas", "#conhecimento", "#estudos"],
-     "vendas": ["#oferta", "#promoção", "#oportunidade", "#vendaonline", "#ecommerce"],
-     "institucional": ["#negocios", "#branding", "#sucesso", "#empresa", "#liderança"],
-     "reels": ["#reels", "#viral", "#explorar", "#trend", "#conteudodigital"],
-     "fitness": ["#treino", "#saude", "#fitness", "#foco", "#bemestar"],
-     "tecnologia": ["#tech", "#inovação", "#ia", "#tecnologia", "#programação"],
-     "marketing": ["#marketingdigital", "#socialmedia", "#trafego", "#estrategia", "#growth"],
-   };
- 
-   Object.entries(dict).forEach(([key, list]) => {
-     if (lower.includes(key)) tags.push(...list);
-   });
+    // Dicionário estratégico baseado nos pilares solicitados
+    const pillars = [
+      { 
+        keywords: ["mentalidade", "mindset", "sucesso", "desenvolvimento", "pessoal"], 
+        tags: ["#mentalidade", "#mindsetdesucesso", "#desenvolvimentopessoal", "#foco", "#altaperformance"] 
+      },
+      { 
+        keywords: ["negócios", "empreendedor", "gestão", "vendas", "empresa", "empresário"], 
+        tags: ["#negocios", "#empreendedorismo", "#gestao", "#sucesso", "#liderança", "#estrategia"] 
+      },
+      { 
+        keywords: ["finanças", "investimento", "dinheiro", "patrimônio", "ipva", "aluguel"], 
+        tags: ["#financas", "#investimentos", "#liberdadefinanceira", "#patrimonio", "#educacaofinanceira"] 
+      },
+      { 
+        keywords: ["estilo de vida", "lifestyle", "luxo", "viagem", "conquista"], 
+        tags: ["#lifestyle", "#estilodevida", "#conquistas", "#sucessopessoal", "#vidadeluxo"] 
+      },
+      { 
+        keywords: ["polêmica", "verdade", "dura", "chato", "opinião"], 
+        tags: ["#verdadedura", "#opiniao", "#semfiltros", "#autoridade", "#disrupção"] 
+      }
+    ];
+
+    pillars.forEach(p => {
+      if (p.keywords.some(kw => lower.includes(kw))) {
+        tags.push(...p.tags);
+      }
+    });
+
+    // Fallback contextuais
+    if (lower.includes("reels")) tags.push("#reels", "#viral", "#explorar");
+    if (lower.includes("carrossel")) tags.push("#carrossel", "#dicas", "#educativo");
  
    // Fallback se não achou nada
    if (tags.length < 8) {
@@ -32,30 +51,46 @@
   * Sugere uma pergunta de engajamento baseada no conteúdo.
   */
  export function suggestQuestion(copy: string): string {
-   const questions = [
-     "O que você acha disso? Comenta aqui!",
-     "Já passou por algo parecido? Conta sua experiência.",
-     "Faz sentido pra você? Me diz nos comentários.",
-     "Qual sua maior dúvida sobre esse tema?",
-     "Você concorda? Quero saber sua opinião!",
-     "Qual dessas dicas você vai aplicar primeiro?",
-   ];
-   // Simples rotação baseada no tamanho da copy
-   return questions[copy.length % questions.length];
+  const lower = copy.toLowerCase();
+  if (lower.includes("mentalidade") || lower.includes("mindset")) {
+    return "E você, está disposto a pagar o preço pela sua mentalidade? Comenta aqui!";
+  }
+  if (lower.includes("negócios") || lower.includes("venda")) {
+    return "Qual é o maior gargalo do seu negócio hoje? Me conta nos comentários.";
+  }
+  if (lower.includes("finanças") || lower.includes("investimento")) {
+    return "Você prefere segurança ou rentabilidade? Quero saber sua opinião!";
+  }
+  if (lower.includes("polêmica") || lower.includes("verdade")) {
+    return "Concorda ou discorda? A verdade dói, mas liberta. Comenta aí!";
+  }
+
+  const defaultQuestions = [
+    "O que você acha disso? Comenta aqui!",
+    "Já passou por algo parecido? Conta sua experiência.",
+    "Faz sentido pra você? Me diz nos comentários.",
+    "Você concorda? Quero saber sua opinião!",
+  ];
+  return defaultQuestions[copy.length % defaultQuestions.length];
  }
  
  /**
   * Sugere um CTA padrão.
   */
  export function suggestCTA(copy: string): string {
-   const ctas = [
-     "🚀 Clique no link da bio e saiba mais!",
-     "👉 Siga nosso perfil para não perder nada.",
-     "📲 Chama no Direct para tirar suas dúvidas.",
-     "✅ Salve este post para consultar depois!",
-     "🎯 Compartilhe com alguém que precisa ler isso.",
-   ];
-   return ctas[copy.length % ctas.length];
+  const lower = copy.toLowerCase();
+  const ctas = [
+    "🚀 Clique no link da bio e entre para o próximo nível!",
+    "💬 Comenta 'EU QUERO' se você está pronto para mudar.",
+    "💾 Salve este post para nunca mais esquecer essa lição.",
+    "📲 Chama no Direct se você quer meu acompanhamento individual.",
+    "🎯 Compartilhe com quem precisa ouvir essa verdade hoje.",
+  ];
+  
+  if (lower.includes("venda") || lower.includes("oferta")) return "🚀 Clique no link da bio e garanta sua vaga agora!";
+  if (lower.includes("dica") || lower.includes("como")) return "✅ Salve este post para aplicar essas dicas no seu dia a dia.";
+  
+  return ctas[copy.length % ctas.length];
  }
  
 export * from './creative-engine/engine';

@@ -81,8 +81,16 @@ function detectTheme(post: Post, ctx: GenerationContext): string {
   return `Composição minimalista premium com ícone simbólico relacionado a ${ctx.niche}`;
 }
 
-function scriptTone(category: string | null | undefined, ctx: GenerationContext): string {
+ function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
   const base = ctx.communication_tone;
+   const content = text.toLowerCase();
+   
+   // Strategic pillars detection
+   if (content.includes("mentalidade") || content.includes("mindset")) return "Provocativa, disruptiva e inspiradora";
+   if (content.includes("polêmica") || content.includes("verdade")) return "Direta, assertiva e sem filtros";
+   if (content.includes("negócios") || content.includes("empresário")) return "Séria, focada em resultados e autoridade";
+   if (content.includes("estilo de vida") || content.includes("lifestyle")) return "Aspiracional, sofisticada e premium";
+ 
   switch (category) {
     case "sales":
       return `${base}, com leve urgência e clareza no benefício`;
@@ -98,7 +106,7 @@ function scriptTone(category: string | null | undefined, ctx: GenerationContext)
 
 // ----------------- Image prompts -----------------
 
-export type ImagePromptMode = "default" | "fear" | "fear_curve";
+ export type ImagePromptMode = "default" | "fear" | "fear_curve" | "tweet" | "overlay";
 
 export function buildImagePrompt(
   post: Post,
@@ -110,37 +118,63 @@ export function buildImagePrompt(
   const palette = ctx.brand_palette;
   const brand = ctx.company_name;
 
-  if (mode === "fear" || mode === "fear_curve") {
-    const isCurve = mode === "fear_curve";
-    return [
-      isCurve
-        ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
-        : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
-      `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
-      `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
-      `Clear empty space at the top for headline overlay (no text in image).`,
-      `Brand reference: ${brand} — ${ctx.communication_tone}.`,
-      `Mood reference: "${headline}".`,
-      `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
-    ].join(" ");
-  }
-
-  return [
-    `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
-    `${theme}.`,
-    `Cinematic lighting, minimalist composition, 8k resolution.`,
-    `Clear empty space at the top for headline overlay (no text in image).`,
-    `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
-    `Mood reference: "${headline}".`,
-    `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
-  ].join(" ");
+   if (mode === "tweet") {
+     return [
+       `Minimalist UI mockup of a social media post (Twitter/X style).`,
+       `Flat design, clean layout, pure white or very light gray background (#FAFAFA).`,
+       `Circular profile picture placeholder at the top left.`,
+       `Display name "${brand}" and handle "@${brand.toLowerCase().replace(/\s/g, '')}" next to it in black sans-serif font.`,
+       `Main content: "${headline}" in clean, bold, black sans-serif typography, centered vertically.`,
+       `Minimalist interaction icons (heart, bubble, arrows) at the bottom.`,
+       `High resolution, professional graphic design aesthetic, no photographic elements, just UI.`,
+       `Aspect ratio 4:5 (Instagram feed).`,
+     ].join(" ");
+   }
+ 
+   if (mode === "overlay") {
+     return [
+       `High-end lifestyle or business environment background.`,
+       `Atmospheric setting: modern office, luxury interior, or urban night cityscape.`,
+       `Cinematic lighting, depth of field, premium quality.`,
+       `Central focus: text overlay of "${headline}" in bold white sans-serif font.`,
+       `Text should have a subtle drop shadow or be on a slightly darkened area for perfect readability.`,
+       `Mood: success, authority, sophisticated lifestyle.`,
+       `Visual context related to ${ctx.niche}: ${theme}.`,
+       `Aspect ratio 4:5 (Instagram feed).`,
+     ].join(" ");
+   }
+ 
+   if (mode === "fear" || mode === "fear_curve") {
+     const isCurve = mode === "fear_curve";
+     return [
+       isCurve
+         ? `Cinematic split composition: dark side (using ${palette.primary}, heavy shadows, tension) transitioning to bright side (using ${palette.accent}, golden glow of resolution).`
+         : `Cinematic 3D render with dramatic tension, palette built around ${palette.primary} and ${palette.accent}.`,
+       `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
+       `Dramatic lighting, sharp focus, oppressive-to-hopeful mood.`,
+       `Clear empty space at the top for headline overlay (no text in image).`,
+       `Brand reference: ${brand} — ${ctx.communication_tone}.`,
+       `Mood reference: "${headline}".`,
+       `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+     ].join(" ");
+   }
+ 
+   return [
+     `Professional 3D render, palette built around ${palette.primary} (primary) and ${palette.accent} (accent).`,
+     `${theme}.`,
+     `Cinematic lighting, minimalist composition, 8k resolution.`,
+     `Clear empty space at the top for headline overlay (no text in image).`,
+     `Brand reference: ${brand} — ${ctx.communication_tone}, sober and trustworthy.`,
+     `Mood reference: "${headline}".`,
+     `Aspect ratio 4:5 (Instagram feed). No logos, no watermarks, no human faces unless silhouette.`,
+   ].join(" ");
 }
 
 // ----------------- Roteiros -----------------
 
 export function buildHeygenScript(post: Post, ctx: GenerationContext): string {
-  const tone = scriptTone(post.content_category, ctx);
   const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const tone = scriptTone(post.content_category, ctx, post.caption);
   const firstParagraph =
     post.caption.split("\n").find((l) => l.trim().length > 20)?.trim() ?? post.caption.slice(0, 200);
 
@@ -193,8 +227,17 @@ Assinatura visual ${ctx.company_name}.
 export function buildCarouselScript(post: Post, ctx: GenerationContext): string {
   const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
   const body = post.caption.replace(/\n+/g, " ").trim();
+  const tone = scriptTone(post.content_category, ctx, post.caption);
+  
+  // Define theme based on content pillars
+  let theme = "Educativo e Informativo";
+  if (body.toLowerCase().includes("mentalidade")) theme = "Mentalidade e Mindset";
+  if (body.toLowerCase().includes("venda") || body.toLowerCase().includes("oferta")) theme = "Venda Direta e Oferta";
+  if (body.toLowerCase().includes("negócios") || body.toLowerCase().includes("empresário")) theme = "Negócios e Estratégia";
 
   return `🗂️ ROTEIRO CARROSSEL (7 SLIDES) — ${ctx.company_name}
+Tema Estratégico: ${theme}
+Tom Sugerido: ${tone}
 Paleta: ${ctx.brand_palette.primary} + ${ctx.brand_palette.accent}
 Formato: 4:5 (1080x1350)
 

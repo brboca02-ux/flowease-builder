@@ -143,6 +143,46 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
+     id: "authority-strategy",
+     emoji: "👑",
+     title: "Estratégia de Autoridade",
+     description: "Posts polêmicos, mentalidade e prova social para atrair alto ticket.",
+     setupTime: "1 min",
+     flow: ["OpenAI", "Instagram"],
+     niche_tags: ["finance", "marketing", "consulting", "services"],
+    nodes: [
+      {
+        id: "a1",
+        type: "appNode",
+        position: { x: 80, y: 160 },
+        data: {
+          type: "openai",
+          title: "Gerar Conteúdo disruptivo",
+          subtitle: "Estilo Autoridade / Antônio",
+          config: { 
+            model: "gpt-4o-mini", 
+            temperature: 0.8,
+            system: "Você é um mentor de negócios de alto sucesso. Seu tom é direto, assertivo e às vezes polêmico. Fale de mentalidade, resultados reais e verdades difíceis."
+          },
+        },
+      },
+      {
+        id: "a2",
+        type: "socialPublisher",
+        position: { x: 420, y: 160 },
+        data: {
+          type: "socialPublisher",
+          title: "Schedule Post",
+          subtitle: "Buffer → Instagram",
+          config: { profile: "Instagram Business" },
+        },
+      },
+    ],
+    edges: [
+      { id: "ea1-2", source: "a1", target: "a2", type: "animated" },
+    ],
+  },
+  {
      id: "weekly-schedule",
      emoji: "📅",
      title: "Agenda Semanal",
