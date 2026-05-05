@@ -44,8 +44,10 @@ export function ObjectiveControlPanel({
   onObjectiveChange,
   onIntensityChange,
   onInjectHumanChange,
-  onApplyTemplate,
-  currentPrompt,
+   onApplyTemplate,
+   currentPrompt,
+   coherence,
+   carouselScript,
 }: Props) {
   const [showLibrary, setShowLibrary] = useState(false);
   const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
