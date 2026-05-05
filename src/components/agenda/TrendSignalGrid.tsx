@@ -427,26 +427,24 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                         const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
                         const store = useRevisaoHumanaStore.getState();
                         
-                        const initialCopy = [
-                          `Tópico: ${signal.termo}`,
-                          "",
-                          `Problema: ${signal.problem}`,
-                          `Impacto: ${signal.impact}`,
-                          `Solução Recomendada: ${signal.solution}`,
-                          "",
-                          `Diagnóstico: ${signal.reason || ""}`,
-                          `Match: ${Math.round(signal.matchScore || 0)}%`,
-                          `Prioridade: ${signal.prioridade || "Média"}`,
-                          `Fonte: ${signal.fontes.join(", ")}`
-                        ].join("\n");
-
                         const result = await store.sendToReview({
                           sourceId: `signal-${signal.termo.substring(0, 20)}-${Date.now()}`,
                           title: signal.termo,
-                          copy: initialCopy,
+                          copy: [
+                            `Tópico: ${signal.termo}`,
+                            "",
+                            `Problema: ${signal.problem}`,
+                            `Impacto: ${signal.impact}`,
+                            `Solução Recomendada: ${signal.solution}`,
+                            "",
+                            `Diagnóstico: ${signal.reason || ""}`,
+                            `Match: ${Math.round(signal.matchScore || 0)}%`,
+                            `Prioridade: ${signal.prioridade || "Média"}`,
+                            `Fonte: ${signal.fontes.join(", ")}`
+                          ].join("\n"),
                           category: "Tendência",
                           format: "Instagram Feed",
-                          prompt: `Gerar post estratégico baseado no radar de sinais: ${signal.termo}.`
+                          prompt: `Gerar post estratégico baseado no radar de sinais: ${signal.termo}. Contexto: ${signal.reason || ""}`
                         });
 
                         if (result.ok) {
