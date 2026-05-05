@@ -27,9 +27,38 @@ export const Route = createFileRoute("/agenda/templates")({
   component: TemplatesPage,
 });
 
-function TemplatesPage() {
-  return (
-    <div className="h-full overflow-auto p-4">
+ function TemplatesPage() {
+   const store = useRevisaoHumanaStore();
+   const navigate = Route.useNavigate();
+ 
+   async function useTemplate(t: DynamicTemplate) {
+     const toastId = toast.loading("Preparando rascunho a partir do modelo...");
+     try {
+       const result = await store.sendToReview({
+         sourceId: `template-${t.id}-${Date.now()}`,
+         title: t.name,
+         copy: t.caption,
+         category: "Template",
+         format: t.post_type === 'feed' ? 'Instagram Feed' : (t.post_type === 'reels' ? 'Reels' : 'Stories'),
+         prompt: `Gerar post a partir do modelo: ${t.name}`
+       });
+ 
+       if (result.ok) {
+         toast.success(`"${t.name}" enviado ao Motor de Conteúdo!`, { id: toastId });
+         navigate({ 
+           to: "/agenda/acelera-ia" as any, 
+           search: { tab: 'drafts', draftId: result.item.id } as any 
+         });
+       } else {
+         throw new Error("Falha ao criar rascunho.");
+       }
+     } catch (e) {
+       toast.error((e as Error).message, { id: toastId });
+     }
+   }
+ 
+   return (
+     <div className="h-full overflow-auto p-4">
        <Tabs defaultValue="profile" className="space-y-4">
         <TabsList>
            <TabsTrigger value="profile">
@@ -40,22 +69,20 @@ function TemplatesPage() {
           </TabsTrigger>
         </TabsList>
 
-         <TabsContent value="profile">
-           <ProfileTemplatesGrid />
-        </TabsContent>
-
-        <TabsContent value="custom">
-          <CustomTemplates />
-        </TabsContent>
+          <TabsContent value="profile">
+            <ProfileTemplatesGrid onUse={useTemplate} isLoading={store.isLoading} />
+         </TabsContent>
+ 
+         <TabsContent value="custom">
+           <CustomTemplates onUse={useTemplate} />
+         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
-  function ProfileTemplatesGrid() {
-   const store = useRevisaoHumanaStore();
+  function ProfileTemplatesGrid({ onUse, isLoading }: { onUse: (t: DynamicTemplate) => void; isLoading: boolean }) {
    const { data: profile } = useContentProfile();
-   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
   const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
@@ -90,31 +117,6 @@ function TemplatesPage() {
     [filters, templates],
   );
 
-   async function useTemplate(t: DynamicTemplate) {
-     const toastId = toast.loading("Preparando rascunho a partir do modelo...");
-     try {
-       const result = await store.sendToReview({
-         sourceId: `template-${t.id}-${Date.now()}`,
-         title: t.name,
-         copy: t.caption,
-         category: "Template",
-         format: t.post_type === 'feed' ? 'Instagram Feed' : (t.post_type === 'reels' ? 'Reels' : 'Stories'),
-         prompt: `Gerar post a partir do modelo dinâmico: ${t.name}. Hook: ${t.hook}`
-       });
- 
-       if (result.ok) {
-         toast.success(`"${t.name}" enviado ao Motor de Conteúdo!`, { id: toastId });
-         navigate({ 
-           to: "/agenda/acelera-ia" as any, 
-           search: { tab: 'drafts', draftId: result.item.id } as any 
-         });
-       } else {
-         throw new Error("Falha ao criar rascunho.");
-       }
-     } catch (e) {
-       toast.error((e as Error).message, { id: toastId });
-     }
-   }
 
   return (
     <div className="space-y-4">
@@ -148,7 +150,7 @@ function TemplatesPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((t) => (
-              <ProfileTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={store.isLoading} />
+              <ProfileTemplateCard key={t.id} template={t} onUse={() => onUse(t)} pending={isLoading} />
             ))}
         </div>
       )}
@@ -201,7 +203,7 @@ function TemplatesPage() {
 }
 
 
-function CustomTemplates() {
+ function CustomTemplates({ onUse }: { onUse: (t: DynamicTemplate) => void }) {
   const { data: templates = [] } = useTemplates();
   const create = useCreateTemplate();
   const del = useDeleteTemplate();
@@ -307,7 +309,7 @@ function CustomTemplates() {
                        variant="ghost" 
                        className="h-8 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
                        onClick={() => {
-                         void useTemplate({
+                         void onUse({
                            id: t.id,
                            name: t.name,
                            caption: t.caption_template || "",
