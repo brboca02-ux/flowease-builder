@@ -4,12 +4,12 @@ import {
   useTemplates,
   useCreateTemplate,
   useDeleteTemplate,
-  useCreatePost,
-  CATEGORY_META,
-  type PostType,
-  type Post,
-} from "@/lib/agenda-api";
-import { Card } from "@/components/ui/card";
+   CATEGORY_META,
+   type PostType,
+   type Post,
+ } from "@/lib/agenda-api";
+ import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
+ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,9 +27,38 @@ export const Route = createFileRoute("/agenda/templates")({
   component: TemplatesPage,
 });
 
-function TemplatesPage() {
-  return (
-    <div className="h-full overflow-auto p-4">
+ function TemplatesPage() {
+   const store = useRevisaoHumanaStore();
+   const navigate = Route.useNavigate();
+ 
+   async function useTemplate(t: DynamicTemplate) {
+     const toastId = toast.loading("Preparando rascunho a partir do modelo...");
+     try {
+       const result = await store.sendToReview({
+         sourceId: `template-${t.id}-${Date.now()}`,
+         title: t.name,
+         copy: t.caption,
+         category: "Template",
+         format: t.post_type === 'feed' ? 'Instagram Feed' : (t.post_type === 'reels' ? 'Reels' : 'Stories'),
+         prompt: `Gerar post a partir do modelo: ${t.name}`
+       });
+ 
+       if (result.ok) {
+         toast.success(`"${t.name}" enviado ao Motor de Conteúdo!`, { id: toastId });
+         navigate({ 
+           to: "/agenda/acelera-ia" as any, 
+           search: { tab: 'drafts', draftId: result.item.id } as any 
+         });
+       } else {
+         throw new Error("Falha ao criar rascunho.");
+       }
+     } catch (e) {
+       toast.error((e as Error).message, { id: toastId });
+     }
+   }
+ 
+   return (
+     <div className="h-full overflow-auto p-4">
        <Tabs defaultValue="profile" className="space-y-4">
         <TabsList>
            <TabsTrigger value="profile">
@@ -40,21 +69,20 @@ function TemplatesPage() {
           </TabsTrigger>
         </TabsList>
 
-         <TabsContent value="profile">
-           <ProfileTemplatesGrid />
-        </TabsContent>
-
-        <TabsContent value="custom">
-          <CustomTemplates />
-        </TabsContent>
+          <TabsContent value="profile">
+            <ProfileTemplatesGrid onUse={useTemplate} isLoading={store.isLoading} />
+         </TabsContent>
+ 
+         <TabsContent value="custom">
+           <CustomTemplates onUse={useTemplate} />
+         </TabsContent>
       </Tabs>
     </div>
   );
 }
 
- function ProfileTemplatesGrid() {
-  const create = useCreatePost();
-  const { data: profile } = useContentProfile();
+  function ProfileTemplatesGrid({ onUse, isLoading }: { onUse: (t: DynamicTemplate) => void; isLoading: boolean }) {
+   const { data: profile } = useContentProfile();
   const [filters, setFilters] = useState<ModelosFilters>({ format: "all", category: "all" });
 
   const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
@@ -89,23 +117,6 @@ function TemplatesPage() {
     [filters, templates],
   );
 
-  async function useTemplate(t: DynamicTemplate) {
-    try {
-      await create.mutateAsync({
-        title: t.name,
-        caption: t.caption,
-        hashtags: t.hashtags,
-        post_type: t.post_type,
-        status: "draft",
-        source: "template",
-        content_category: t.category,
-        generation_metadata: { template_id: t.id },
-      });
-      toast.success(`"${t.name}" adicionado aos rascunhos`);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
 
   return (
     <div className="space-y-4">
@@ -138,9 +149,9 @@ function TemplatesPage() {
         </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-           {filtered.map((t) => (
-             <ProfileTemplateCard key={t.id} template={t} onUse={() => useTemplate(t)} pending={create.isPending} />
-           ))}
+            {filtered.map((t) => (
+              <ProfileTemplateCard key={t.id} template={t} onUse={() => onUse(t)} pending={isLoading} />
+            ))}
         </div>
       )}
     </div>
@@ -192,7 +203,7 @@ function TemplatesPage() {
 }
 
 
-function CustomTemplates() {
+ function CustomTemplates({ onUse }: { onUse: (t: DynamicTemplate) => void }) {
   const { data: templates = [] } = useTemplates();
   const create = useCreateTemplate();
   const del = useDeleteTemplate();
@@ -292,9 +303,30 @@ function CustomTemplates() {
                       </div>
                     )}
                   </div>
-                  <Button size="sm" variant="ghost" onClick={() => { if (confirm(`Excluir "${t.name}"?`)) void del.mutateAsync(t.id); }}>
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                   <div className="flex gap-1">
+                     <Button 
+                       size="sm" 
+                       variant="ghost" 
+                       className="h-8 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                       onClick={() => {
+                         void onUse({
+                           id: t.id,
+                           name: t.name,
+                           caption: t.caption_template || "",
+                           hashtags: t.hashtags,
+                           post_type: t.post_type,
+                           category: "educational", // Default para custom
+                           kind: "legenda_pronta", // Default para custom
+                           hook: "Modelo customizado"
+                         } as DynamicTemplate);
+                       }}
+                     >
+                       <Wand2 className="size-4" />
+                     </Button>
+                     <Button size="sm" variant="ghost" onClick={() => { if (confirm(`Excluir "${t.name}"?`)) void del.mutateAsync(t.id); }}>
+                       <Trash2 className="size-4 text-destructive" />
+                     </Button>
+                   </div>
                 </div>
               </li>
             ))}
