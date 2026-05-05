@@ -1,4 +1,5 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
+import { AccessControl } from "../auth/AccessControl";
 import { getProfileFingerprint } from "@/lib/profile-utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,27 +30,30 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
   const [lastExternalUpdate, setLastExternalUpdate] = useState<Date | null>(null);
   const prevSignalsRef = useRef<string>("");
   const [isReranking, setIsReranking] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const lastFingerprintRef = useRef<string>("");
   const [page, setPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
  
-   const handleRefresh = async (isAutoRefresh = false) => {
-      try {
-        // Using the unified refresh with force=true for manual calls
-        await refresh(!isAutoRefresh);
-        
-        const now = new Date();
-        setLastUpdated(now);
-        if (!isAutoRefresh) {
-          setLastExternalUpdate(now);
-          toast.success("Sinais atualizados com sucesso");
-        }
-        setPage(1);
-      } catch (error) {
-       console.error("[TrendSignalGrid] Erro ao atualizar:", error);
-       toast.error("Não foi possível atualizar os sinais agora. Verifique sua conexão e tente novamente.");
-     }
-   };
+  const handleRefresh = async (isAutoRefresh = false) => {
+    if (isRefreshing || isRefetching) return;
+    setIsRefreshing(true);
+    try {
+      await refresh(!isAutoRefresh);
+      const now = new Date();
+      setLastUpdated(now);
+      if (!isAutoRefresh) {
+        setLastExternalUpdate(now);
+        toast.success("Radar de diagnóstico atualizado.");
+      }
+      setPage(1);
+    } catch (error) {
+      console.error("[TrendSignalGrid] Erro ao atualizar:", error);
+      toast.error("Falha ao atualizar o radar.");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
  
   // Detect profile/niche change and trigger reranking UI state
   const currentFingerprint = useMemo(() => {
@@ -123,14 +127,16 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between bg-white dark:bg-slate-950 p-3 rounded-lg border border-indigo-100/50 shadow-sm sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            <TrendingUp className="size-5 text-indigo-500" />
+            <div className="p-2 bg-indigo-500/10 rounded-lg">
+              <ShieldAlert className="size-5 text-indigo-600" />
+            </div>
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-tight">Sinais de Hype (Real-time)</h3>
-              {profile?.niche && (
-                <p className="text-[9px] text-muted-foreground font-medium uppercase mt-0.5">
-                  Feed ajustado para: <span className="text-indigo-600 dark:text-indigo-400">{profile.niche}</span>
-                </p>
-              )}
+              <h3 className="text-sm font-black uppercase tracking-tight text-indigo-900 dark:text-indigo-100">
+                Radar de Diagnósticos (Prioritário)
+              </h3>
+              <p className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">
+                Alertas acionáveis {profile?.niche && <>para <span className="text-indigo-600 dark:text-indigo-400 font-bold">{profile.niche}</span></>}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -409,51 +415,56 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                 >
                   Explorar <ArrowRight className="size-2.5" />
                 </Button>
-                <Button 
-                  size="sm" 
-                  className="h-7 text-[10px] font-bold uppercase gap-1 bg-amber-500 text-slate-950 hover:bg-amber-600 transition-all px-2 shadow-sm"
-                  onClick={async () => {
-                    const toastId = toast.loading("Preparando rascunho do sinal...");
-                    try {
-                      const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
-                      const store = useRevisaoHumanaStore.getState();
-                      
-                      const initialCopy = [
-                        `Tópico: ${signal.termo}`,
-                        "",
-                        `Problema: ${signal.problem}`,
-                        `Impacto: ${signal.impact}`,
-                        `Solução Recomendada: ${signal.solution}`,
-                        "",
-                        `Contexto: ${signal.reason || ""}`
-                      ].join("\n");
-
-                      const result = await store.sendToReview({
-                        sourceId: `signal-${idx}-${Date.now()}`,
-                        title: signal.termo,
-                        copy: initialCopy,
-                        category: "Tendência",
-                        format: "Instagram Feed",
-                        prompt: `Gerar post estratégico baseado no sinal: ${signal.termo}.`
-                      });
-
-                      if (result.ok) {
-                        toast.success("Rascunho preparado!", { id: toastId });
-                        navigate({ 
-                          to: "/agenda/acelera-ia" as any, 
-                          search: { tab: 'drafts', draftId: result.item.id } as any 
+                <AccessControl mode="disable">
+                  <Button 
+                    size="sm" 
+                    className="h-7 text-[10px] font-bold uppercase gap-1 bg-amber-500 text-slate-950 hover:bg-amber-600 transition-all px-2 shadow-sm"
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const toastId = toast.loading("Preparando rascunho estratégico...");
+                      try {
+                        const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+                        const store = useRevisaoHumanaStore.getState();
+                        
+                        const result = await store.sendToReview({
+                          sourceId: `signal-${signal.termo.substring(0, 20)}-${Date.now()}`,
+                          title: signal.termo,
+                          copy: [
+                            `Tópico: ${signal.termo}`,
+                            "",
+                            `Problema: ${signal.problem}`,
+                            `Impacto: ${signal.impact}`,
+                            `Solução Recomendada: ${signal.solution}`,
+                            "",
+                            `Diagnóstico: ${signal.reason || ""}`,
+                            `Match: ${Math.round(signal.matchScore || 0)}%`,
+                            `Prioridade: ${signal.prioridade || "Média"}`,
+                            `Fonte: ${signal.fontes.join(", ")}`
+                          ].join("\n"),
+                          category: "Tendência",
+                          format: "Instagram Feed",
+                          prompt: `Gerar post estratégico baseado no radar de sinais: ${signal.termo}. Contexto: ${signal.reason || ""}`
                         });
-                      } else {
-                        throw new Error("Falha ao salvar rascunho.");
+
+                        if (result.ok) {
+                          toast.success("Rascunho preparado!", { id: toastId });
+                          navigate({ 
+                            to: "/agenda/acelera-ia" as any, 
+                            search: { tab: 'drafts', draftId: result.item.id } as any 
+                          });
+                        } else {
+                          throw new Error("Falha ao salvar rascunho.");
+                        }
+                      } catch (err) {
+                        console.error("[TrendGrid] Erro ao gerar post:", err);
+                        toast.error("Falha ao preparar rascunho.", { id: toastId });
                       }
-                    } catch (err) {
-                      console.error("[TrendGrid] Erro ao gerar post:", err);
-                      toast.error("Falha ao preparar rascunho.", { id: toastId });
-                    }
-                  }}
-                >
-                  <Zap className="size-2.5 fill-current" /> Gerar Post
-                </Button>
+                    }}
+                  >
+                    <Zap className="size-2.5 fill-current" /> Gerar Post
+                  </Button>
+                </AccessControl>
               </div>
             </div>
 

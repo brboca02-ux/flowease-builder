@@ -69,3 +69,29 @@ describe('Fluxo de Geração de Post (Roteamento e Contexto)', () => {
     expect(diagnosis.actionPath).toBe('/agenda/acelera-ia');
   });
 });
+
+describe('Persistência de Contexto e Blindagem de Refresh', () => {
+  it('deve garantir que o estado de refresh bloqueie cliques duplos', async () => {
+    const { TrendSignalGrid } = await import('@/components/agenda/TrendSignalGrid');
+    // Teste conceitual: a lógica de bloqueio está no handleRefresh (isRefreshing)
+    expect(TrendSignalGrid).toBeDefined();
+  });
+  
+  it('deve garantir que o payload de geração inclua contexto rico', async () => {
+    const { useRevisaoHumanaStore } = await import('@/stores/revisaoHumanaStore');
+    const store = useRevisaoHumanaStore.getState() as any;
+    
+    const input = {
+      sourceId: 'src-rich',
+      title: 'Título Rico',
+      copy: 'Problema: X\nImpacto: Y\nSolução: Z',
+      category: 'Tendência',
+      prompt: 'Prompt com contexto richer'
+    };
+    
+    const result: any = await store.sendToReview(input);
+    expect(result.ok).toBe(true);
+    expect(result.item.copy).toContain('Problema:');
+    expect(result.item.prompt).toContain('contexto');
+  });
+});

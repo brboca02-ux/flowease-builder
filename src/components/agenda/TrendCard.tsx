@@ -174,28 +174,28 @@ export function TrendCard({ trend, makeConnected, onTransform }: Props) {
                   size="sm"
                   disabled={!makeConnected || trend.consumed}
                   onClick={async () => {
-                    const toastId = toast.loading("Enviando sinal para a esteira estratégica...");
+                    if (!makeConnected || trend.consumed) return;
+                    const toastId = toast.loading("Enviando sinal para o Motor de Conteúdo...");
                     try {
                       const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
                       const store = useRevisaoHumanaStore.getState();
                       
-                      const initialCopy = [
-                        `Título: ${trend.title}`,
-                        "",
-                        `Insight Intelligence: ${trend.summary || ""}`,
-                        `Gancho sugerido: ${trend.hook_idea || ""}`,
-                        "",
-                        `Keywords: ${trend.keywords.join(", ")}`,
-                        `Fonte: ${trend.source_name} (${trend.source_url})`
-                      ].join("\n");
-
                       const result = await store.sendToReview({
                         sourceId: trend.id,
                         title: trend.title,
-                        copy: initialCopy,
+                        copy: [
+                          `Título: ${trend.title}`,
+                          "",
+                          `Insight Intelligence: ${trend.summary || ""}`,
+                          `Gancho sugerido: ${trend.hook_idea || ""}`,
+                          "",
+                          `Diagnóstico: ${((trend as any).analysis_payload?.reason) || ""}`,
+                          `Keywords: ${trend.keywords.join(", ")}`,
+                          `Fonte: ${trend.source_name} (${trend.source_url})`
+                        ].join("\n"),
                         category: "Hype",
                         format: trend.suggested_format === 'feed' ? 'Instagram Feed' : (trend.suggested_format === 'reels' ? 'Reels' : 'Stories'),
-                        prompt: `Gerar post a partir do Trend Hub: ${trend.title}`
+                        prompt: `Gerar post a partir da vitrine de tendências: ${trend.title}. Resumo: ${trend.summary || ""}`
                       });
 
                       if (result.ok) {

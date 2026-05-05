@@ -108,20 +108,24 @@ export function TrendHub() {
     <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
       <div className="flex flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
               <TrendingUp className="size-6 text-primary" />
-              Trend Hub
-            </h1>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">
-                Tendências capturadas pelo cérebro de inteligência. Ordenadas por potencial viral.
-              </p>
-              {contentProfile?.niche && (
-                <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider">
-                  Feed ajustado para: {contentProfile.niche}
+            </div>
+            <div>
+              <h1 className="text-xl font-black uppercase tracking-tight text-slate-900 dark:text-slate-100">
+                Vitrine de Tendências
+              </h1>
+              <div className="space-y-0.5">
+                <p className="text-[10px] text-muted-foreground font-medium uppercase">
+                  Monitoramento global de potencial viral
                 </p>
-              )}
+                {contentProfile?.niche && (
+                  <p className="text-[9px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-widest">
+                    Curadoria: {contentProfile.niche}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
           <Button
@@ -207,7 +211,7 @@ export function TrendHub() {
 
       <div className={cn(
         "transition-all duration-300",
-        (isReranking || isProfileFetching) ? "opacity-40 grayscale-[0.3] scale-[0.99]" : "opacity-100"
+        (isReranking || isProfileFetching || isFetching) ? "opacity-40 grayscale-[0.3] scale-[0.99]" : "opacity-100"
       )}>
         {isLoading ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
