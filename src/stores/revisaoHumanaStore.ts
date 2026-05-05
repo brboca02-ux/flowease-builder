@@ -233,10 +233,15 @@ function takenSlotsFromItems(items: Record<string, ReviewItem>): Set<number> {
   return taken;
 }
 
+const IS_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function toDbRow(item: ReviewItem, userId: string): any {
+  const isSourceUuid = item.sourceId && IS_UUID.test(item.sourceId);
+
   return {
     user_id: userId,
-    source_post_id: (item.sourceId && item.sourceId.includes('-')) ? item.sourceId : null,
+    source_post_id: isSourceUuid ? item.sourceId : null,
+    content_source: item.sourceId,
     title: item.title,
     copy: item.copy,
     thumbnail: item.thumbnail,
@@ -266,7 +271,7 @@ function toDbRow(item: ReviewItem, userId: string): any {
 function fromDbRow(row: any): ReviewItem {
   return {
     id: row.id,
-    sourceId: row.source_post_id || row.id,
+    sourceId: row.content_source || row.source_post_id || row.id,
     title: row.title,
     copy: row.copy,
     thumbnail: row.thumbnail || DEFAULT_THUMB,
