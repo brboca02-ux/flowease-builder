@@ -52,9 +52,18 @@
      }
  
      // Specialized logic for different types of trends (Legislative, Crisis, Opportunity)
-     if (fullText.includes("lei") || fullText.includes("regr") || fullText.includes("norma") || fullText.includes("decisao") || fullText.includes("stj") || fullText.includes("stf")) {
-       problem = `Mudança regulatória ou legislativa impactando o setor de ${niche}.`;
-       impact = `Novas regras podem exigir adaptação imediata da sua estratégia de ${offer}.`;
+      const isLegalTerm = fullText.includes("stj") || fullText.includes("stf") || fullText.includes("tribunal") || fullText.includes("judicial");
+      const isRegulatory = fullText.includes("lei") || fullText.includes("regr") || fullText.includes("norma") || fullText.includes("decisao") || fullText.includes("portaria");
+ 
+      if (isLegalTerm || isRegulatory) {
+        problem = isLegalTerm 
+          ? `Sinal jurídico ou institucional relevante detectado no contexto de ${niche}.`
+          : `Mudança regulatória ou normativa impactando o setor de ${niche}.`;
+        
+        impact = isLegalTerm
+          ? `Decisões de instâncias superiores podem abrir novos precedentes para sua audiência.`
+          : `Novas regras podem exigir adaptação imediata da sua estratégia de ${offer}.`;
+          
        impactLevel = "estrategico";
        solution = "Lançar conteúdo de 'Alerta de Mudança' para educar sua audiência sobre os novos requisitos.";
        action = "Gerar Alerta";
