@@ -30,8 +30,10 @@ interface Props {
   onObjectiveChange: (o: Objective) => void;
   onIntensityChange: (i: Intensity) => void;
   onInjectHumanChange: (v: boolean) => void;
-  onApplyTemplate?: (entry: LibraryEntry) => void;
-  currentPrompt?: string;
+   onApplyTemplate?: (entry: LibraryEntry) => void;
+   currentPrompt?: string;
+   coherence?: { score: number; checks: { label: string; passed: boolean; tip?: string }[] };
+   carouselScript?: { step: string; title: string; content: string }[];
 }
 
 export function ObjectiveControlPanel({
