@@ -124,12 +124,15 @@ export function ViralNewsPanel() {
 
   if (isLoading) {
     return (
-       <Card className="p-8 flex flex-col items-center justify-center space-y-4">
-         <div className="size-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-         <p className="text-sm text-muted-foreground animate-pulse">
-           Detectando notícias virais {profile?.niche ? `no nicho ${profile.niche}` : "para você"}...
-         </p>
-       </Card>
+      <Card className="p-12 flex flex-col items-center justify-center space-y-4 bg-muted/20 border-dashed">
+        <div className="p-3 bg-primary/10 rounded-full">
+          <TrendingUp className="size-8 text-primary animate-pulse" />
+        </div>
+        <div className="text-center space-y-1">
+          <p className="text-sm font-bold uppercase tracking-wider text-primary">Detectando notícias virais...</p>
+          <p className="text-xs text-muted-foreground">Analizando relevância para {profile?.niche || "seu perfil"}</p>
+        </div>
+      </Card>
     );
   }
 
@@ -336,14 +339,15 @@ export function ViralNewsPanel() {
                             const cleanPath = rawPath.split('?')[0];
                             const targetPath = cleanPath.startsWith("/agenda") ? cleanPath : `/agenda${cleanPath}`;
                             
-                           navigate({ 
-                             to: targetPath as any,
-                              search: { 
+                            navigate({ 
+                              to: targetPath as any,
+                              search: (prev: any) => ({
+                                ...prev,
                                 tab: 'drafts',
                                 source: 'viral_news',
                                 signalId: item.id
-                              } as any
-                           });
+                              })
+                            });
                      }}
                    >
                      {item.action} <ArrowRight className="size-3" />

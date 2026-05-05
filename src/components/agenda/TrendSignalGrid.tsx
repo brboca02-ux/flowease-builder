@@ -1,4 +1,5 @@
 import { useTrendingTermSignals, useContentProfile, useLogSignalInteraction } from "@/lib/agenda-api";
+import { AccessControl } from "../auth/AccessControl";
 import { getProfileFingerprint } from "@/lib/profile-utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
