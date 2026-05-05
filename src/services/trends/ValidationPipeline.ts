@@ -103,8 +103,12 @@ export class ValidationPipeline {
         const creditLegalCluster = ["credito", "divida", "acordo", "spc", "serasa", "juridico", "tributario", "liminar", "judicial"];
         const matchedCount = creditLegalCluster.filter(term => normalizedText.includes(term)).length;
         
-        // If 2 or more terms of this cluster appear in a marketing niche without explicit adherence, block.
-        if (matchedCount >= 2) {
+        // If 3 or more terms of this cluster appear in a marketing niche without explicit adherence, block.
+        // Reduced strictness: 2 terms was too aggressive for marketing in financial sector.
+        const educationalTerms = ["como fazer", "tutorial", "dicas", "guia", "estrategia", "conteudo"];
+        const isEducational = educationalTerms.some(t => normalizedText.includes(t));
+        
+        if (matchedCount >= 3 && !isEducational) {
           isBlocked = true;
           reasons.push("Bloqueio por cluster semântico incompatível (Crédito/Jurídico em Marketing)");
         }
