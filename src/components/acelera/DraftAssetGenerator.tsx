@@ -264,16 +264,33 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
          onObjectiveChange={setStrategicObjective}
          onIntensityChange={setIntensity}
          onInjectHumanChange={setInjectHuman}
-         onApplyTemplate={async (entry: LibraryEntry) => {
-           setStrategicObjective(entry.objective);
-           setIntensity(entry.intensity);
-           await updateCopy(item.id, entry.copy);
-           toast.success("Template aplicado a partir da biblioteca.");
-         }}
-         currentPrompt={currentPrompt}
-         coherence={coherence}
-         carouselScript={currentDraft?.carousel}
-       />
+          onApplyTemplate={async (entry: LibraryEntry) => {
+            setStrategicObjective(entry.objective);
+            setIntensity(entry.intensity);
+            await updateCopy(item.id, entry.copy);
+            toast.success("Template aplicado a partir da biblioteca.");
+          }}
+          onGenerateArt={async () => {
+            if (!currentPrompt) return;
+            setIsApplying("generating_art");
+            try {
+              await generateImage.mutateAsync({
+                post_id: item.id,
+                style_hint: currentPrompt
+              });
+              toast.success("Arte premium gerada com sucesso!");
+              if (fetchItems) await fetchItems();
+            } catch (e) {
+              toast.error("Erro ao gerar arte: " + (e as Error).message);
+            } finally {
+              setIsApplying(null);
+            }
+          }}
+          isGeneratingArt={isApplying === "generating_art"}
+          currentPrompt={currentPrompt}
+          coherence={coherence}
+          carouselScript={currentDraft?.carousel}
+        />
 
        {strategicObjective && (
          <button
