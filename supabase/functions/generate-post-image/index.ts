@@ -175,11 +175,18 @@ Deno.serve(async (req) => {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    const niche = cp?.niche ?? "professional services";
-    const brand = cp?.company_name ?? "the brand";
-    const tone = cp?.communication_tone ?? "authoritative and confident";
-    const persona = cp?.persona ?? "";
-    const aesthetic = cp?.visual_aesthetic ?? "high-impact, cinematic, premium";
+    // Smart context fallback for incomplete profiles
+    const niche = cp?.niche || "executive professional services";
+    const brand = cp?.company_name || "Personal Brand";
+    const tone = cp?.communication_tone || "highly authoritative, direct, and sophisticated";
+    const persona = cp?.persona || "High-achieving entrepreneurs and decision-makers";
+    
+    // Aggressive aesthetic fallback: if it sounds generic, force "Dark Luxury"
+    let aesthetic = cp?.visual_aesthetic || "Dark premium, cinematic lighting, high-contrast luxury";
+    if (aesthetic.toLowerCase().includes("clean") || aesthetic.toLowerCase().includes("professional")) {
+      aesthetic = `${aesthetic}, but with high-end editorial contrast and dramatic shadows`;
+    }
+
     const pillars: string[] = Array.isArray(cp?.editorial_pillars) ? cp!.editorial_pillars as string[] : [];
     const offer = cp?.core_offer ?? "";
     const palette = (cp?.instagram_safe_palette as { primary?: string; accent?: string } | null)
@@ -193,22 +200,23 @@ Deno.serve(async (req) => {
     const summary = (postData.caption || "").slice(0, 280);
     const category = postData.content_category ?? "educational";
 
-    // High-impact positioning-aware prompt (English performs better with Gemini Image)
-    const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 140);
-    const prompt = style_hint || [
-      `Ultra high-impact editorial photograph for Instagram, aspect ratio ${aspect}.`,
-      `Brand: ${brand}. Niche: ${niche}.${offer ? ` Core offer: ${offer}.` : ""}`,
-      persona ? `Made for this persona: ${persona}.` : "",
-      `Visual aesthetic: ${aesthetic}.`,
-      `Cinematic dramatic lighting (chiaroscuro), deep shadows, sharp focus, premium textures (marble, brushed metal, dark wood, leather, glass reflections), 8k photorealistic detail.`,
-      `Composition: bold, assertive, magazine-cover quality, with clear negative space at the top for headline overlay.`,
-      `Color palette: anchored on ${palette.primary} with strong ${palette.accent} accents — moody, contrasted, NOT pastel, NOT flat, NOT corporate-clean.`,
-      pillars.length ? `Strategic pillar: ${pillars[0]}.` : "",
-      `Tone of the brand: ${tone}.`,
-      `Conceptual mood (do NOT render as text in the image): "${headline}".`,
-      `Category: ${category}.`,
-      `Strict rules: NO text, NO words, NO letters, NO logos, NO watermarks, NO UI elements, NO captions, NO faces unless powerful silhouettes. Avoid generic stock-photo look, avoid cartoonish 3D, avoid soft minimalist icons floating in empty space.`,
+    const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 120);
+    
+    // Even more aggressive prompt engineering to avoid generic results
+    const basePrompt = style_hint || [
+      `MASTERPIECE EDITORIAL PHOTOGRAPHY for ${brand}. Aspect ratio ${aspect}.`,
+      `CORE VIBE: ${aesthetic}. Mood: ${tone}.`,
+      `SUBJECT: A powerful, high-impact visual metaphor representing "${headline}" within the ${niche} niche.`,
+      `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep-space blacks (#000000), dramatic volumetric light rays.`,
+      `TEXTURES: Hyper-realistic premium materials (cold-brushed steel, dark obsidian marble, gold-foil veins, supple textured leather, sharp glass reflections).`,
+      `COMPOSITION: Bold, minimalist but massive. Use extreme close-ups or wide architectural shots. Leave empty breathing room for text overlay in post-production.`,
+      `COLOR SCHEME: Dominated by ${palette.primary} (deep shadows) with SHARP, AGGRESSIVE ${palette.accent} glows and highlights.`,
+      `TECHNICAL: 8k resolution, shot on Phase One XF, f/2.8, extremely sharp focus on details, professional studio setup.`,
+      `FORBIDDEN: NO generic stock photography, NO friendly smiles, NO bright flat backgrounds, NO cartoon 3D, NO floating icons, NO "corporate-clean" look, NO pastel colors.`,
+      `STRICT: NO TEXT, NO CHARACTERS, NO LOGOS, NO WATERMARKS. JUST PURE VISUAL IMPACT.`,
     ].filter(Boolean).join(" ");
+
+    const prompt = basePrompt;
 
     // 1) Tentar Gemini direto (GEMINI_API_KEY)
     let result = await generateWithGeminiDirect(prompt);
