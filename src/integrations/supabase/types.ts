@@ -3041,6 +3041,7 @@ export type Database = {
         | "manual_retry"
         | "reconciled"
         | "duplicated"
+        | "media_generated"
       post_status:
         | "draft"
         | "scheduled"
@@ -3218,6 +3219,7 @@ export const Constants = {
         "manual_retry",
         "reconciled",
         "duplicated",
+        "media_generated",
       ],
       post_status: [
         "draft",
