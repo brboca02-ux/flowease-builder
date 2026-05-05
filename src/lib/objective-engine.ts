@@ -610,10 +610,6 @@ export interface ObjectiveDraft {
    return { valid: true, length };
  }
  
- import { supabase } from "@/integrations/supabase/client";
- 
- /**
-  * Gera roteiro de carrossel de 7 slides baseado no objetivo
   * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
   */
  export function getCarouselScript(objective: Objective, niche: string, copy: string): CarouselSlide[] {
@@ -748,9 +744,15 @@ export interface ObjectiveDraft {
 
   if (opts.injectHuman) body = injectHumanTexture(body);
 
-  const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
-  const originality = scoreOriginality(fullCopy);
-
+   const fullCopy = `${hook}\n\n${body}\n\n${cta}\n\n${hashtags.join(" ")}`;
+   const originality = scoreOriginality(fullCopy);
+ 
+   // Anti-Repetição: Registrar no histórico local
+   if (typeof window !== "undefined") {
+     const scene = pickFreshScene(opts.objective, opts.niche);
+     registerGeneration("", opts.objective, hook, scene, fullCopy, "");
+   }
+ 
   return {
     hook,
     body,
