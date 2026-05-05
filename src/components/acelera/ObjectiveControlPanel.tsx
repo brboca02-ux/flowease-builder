@@ -1,5 +1,5 @@
-import { useState } from "react";
- import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap } from "lucide-react";
+ import { useState, useEffect } from "react";
+ import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ChevronDown, ChevronUp, Zap, Dna } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   OBJECTIVES,
@@ -10,8 +10,11 @@ import {
   loadLibrary,
   saveToLibrary,
   removeFromLibrary,
-  type LibraryEntry,
-} from "@/lib/objective-engine";
+   type LibraryEntry,
+ } from "@/lib/objective-engine";
+ import { dnaEngine } from "@/lib/dna-engine";
+ import { useAuth } from "@/lib/auth";
+ import { toast } from "sonner";
 
 const OBJECTIVE_ICONS: Record<Objective, any> = {
   authority: Crown,
@@ -38,38 +41,54 @@ interface Props {
    carouselScript?: { step: string; title: string; content: string }[];
 }
 
-export function ObjectiveControlPanel({
-  objective,
-  intensity,
-  injectHuman,
-  copy,
-  onObjectiveChange,
-  onIntensityChange,
-  onInjectHumanChange,
-   onApplyTemplate,
-   onGenerateArt,
-   isGeneratingArt,
-   currentPrompt,
-   coherence,
-   carouselScript,
-}: Props) {
-   const [showLibrary, setShowLibrary] = useState(false);
-   const [showPreview, setShowPreview] = useState(false);
-  const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
-  const originality = scoreOriginality(copy);
-
-  const handleSaveToLibrary = () => {
-    if (!objective) return;
-    saveToLibrary({
-      objective,
-      intensity,
-      copy,
-      prompt: currentPrompt || "",
-      scoreOriginality: originality.score,
-      scoreImpact: 80,
-    });
-    setLibrary(loadLibrary());
-  };
+ export function ObjectiveControlPanel({
+   objective,
+   intensity,
+   injectHuman,
+   copy,
+   onObjectiveChange,
+   onIntensityChange,
+   onInjectHumanChange,
+    onApplyTemplate,
+    onGenerateArt,
+    isGeneratingArt,
+    currentPrompt,
+    coherence,
+    carouselScript,
+ }: Props) {
+    const { user } = useAuth();
+    const [showLibrary, setShowLibrary] = useState(false);
+    const [showPreview, setShowPreview] = useState(false);
+   const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
+   const originality = scoreOriginality(copy);
+ 
+   const handleSaveToLibrary = async () => {
+     if (!objective) return;
+     const entry = saveToLibrary({
+       objective,
+       intensity,
+       copy,
+       prompt: currentPrompt || "",
+       scoreOriginality: originality.score,
+       scoreImpact: 80,
+     });
+     
+     const updatedLib = loadLibrary();
+     setLibrary(updatedLib);
+     
+     // Evolução automática do DNA ao salvar Top Performer
+     if (user) {
+       try {
+         await dnaEngine.learnFromPerformance(user.id, updatedLib);
+         toast.success("DNA Evoluído!", {
+           description: "Seu estilo editorial foi atualizado com base nesta performance.",
+           icon: <Dna className="size-4 text-emerald-400" />,
+         });
+       } catch (err) {
+         console.error("Erro ao evoluir DNA:", err);
+       }
+     }
+   };
 
   const handleRemove = (id: string) => {
     removeFromLibrary(id);
