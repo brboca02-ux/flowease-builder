@@ -41,25 +41,25 @@ function adaptReviewItemToPost(item: ReviewItem): Post {
     id: item.id,
     title: item.title,
     caption: item.copy || "",
-    hashtags: item.hashtags || [],
+    hashtags: [], // ReviewItem não tem hashtags no store, apenas blocos/copy
     post_type: (item.format?.toLowerCase() as PostType) || "feed",
     media_url: item.thumbnail || null,
     content_category: (item.category?.toLowerCase() as any) || "educational",
-    // Campos extras necessários para o motor não quebrar
-    scheduled_at: (item as any).scheduledAt || null,
+    scheduled_at: item.scheduledFor ? new Date(item.scheduledFor).toISOString() : null,
     timezone: "America/Sao_Paulo",
     user_id: (item as any).userId || "",
     created_at: new Date(item.sentAt).toISOString(),
     updated_at: new Date().toISOString(),
     status: "draft",
-    media_type: "image/jpeg",
+    media_type: "image/jpeg" as any,
     quality_score: item.score,
-    published_url: null,
     buffer_post_id: null,
+    buffer_profile_id: null,
     error_message: null,
     metadata: null,
     post_series_id: null,
-  };
+    awaiting_since: null,
+  } as any;
 }
 
 function buildSuggestions(post: Post, ctx: GenerationContext): Suggestion[] {
