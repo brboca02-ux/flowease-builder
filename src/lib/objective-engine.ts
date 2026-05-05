@@ -1,5 +1,7 @@
-/**
- * Objective Engine — núcleo estratégico do Acelera IA.
+ import { supabase } from "@/integrations/supabase/client";
+ 
+ /**
+  * Objective Engine — núcleo estratégico do Acelera IA.
  *
  * Define os 6 objetivos editoriais, intensidade do posicionamento (1-3),
  * camada de "bastidor humano" para quebrar excesso de polimento,
