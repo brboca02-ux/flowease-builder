@@ -246,7 +246,7 @@ function toDbRow(item: ReviewItem, userId: string): any {
   if (cleanTemplateId && cleanTemplateId.startsWith('template-')) {
     // On essaie d'extraire la partie centrale si elle ressemble à un ID (ex: "tpl-educativo-61")
     // Mais pour le banco de dados, on ne doit envoyer que des UUIDs valides
-    cleanTemplateId = null; 
+    cleanTemplateId = undefined; 
   }
   const isTemplateUuid = cleanTemplateId && IS_UUID.test(cleanTemplateId);
 
