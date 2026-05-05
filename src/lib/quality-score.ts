@@ -117,7 +117,7 @@ export function scoreCaption(caption: string, hashtags: string[]): ScoreBreakdow
     hashtags: { score: hashtagsScore, max: 15, label: hashtagsLabel },
     structure: { score: structureScore, max: 10, label: structureLabel },
     total: totalScore,
-    max: 60,
+    max: 80,
     tips,
   };
 }
