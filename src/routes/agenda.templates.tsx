@@ -301,9 +301,30 @@ function CustomTemplates() {
                       </div>
                     )}
                   </div>
-                  <Button size="sm" variant="ghost" onClick={() => { if (confirm(`Excluir "${t.name}"?`)) void del.mutateAsync(t.id); }}>
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                   <div className="flex gap-1">
+                     <Button 
+                       size="sm" 
+                       variant="ghost" 
+                       className="h-8 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                       onClick={() => {
+                         void useTemplate({
+                           id: t.id,
+                           name: t.name,
+                           caption: t.caption_template || "",
+                           hashtags: t.hashtags,
+                           post_type: t.post_type,
+                           category: "educational", // Default para custom
+                           kind: "legenda_pronta", // Default para custom
+                           hook: "Modelo customizado"
+                         } as DynamicTemplate);
+                       }}
+                     >
+                       <Wand2 className="size-4" />
+                     </Button>
+                     <Button size="sm" variant="ghost" onClick={() => { if (confirm(`Excluir "${t.name}"?`)) void del.mutateAsync(t.id); }}>
+                       <Trash2 className="size-4 text-destructive" />
+                     </Button>
+                   </div>
                 </div>
               </li>
             ))}
