@@ -122,7 +122,11 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
               <span className="text-muted-foreground">·</span>
                 {isAdapted ? (
                   <Badge variant="default" className="bg-emerald-500 text-white border-0">
-                    Adaptado
+                    Otimizado
+                  </Badge>
+                ) : completeness > 60 ? (
+                  <Badge variant="outline" className="border-emerald-200 text-emerald-600 bg-emerald-50">
+                    Pronto para Personalização
                   </Badge>
                 ) : profile.profile_status === 'pending_review' ? (
                   <Badge variant="outline" className="border-blue-200 text-blue-600 bg-blue-50">
@@ -130,7 +134,7 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="border-amber-200 text-amber-600 bg-amber-50">
-                    Pendente
+                    Perfil Básico Ativo
                   </Badge>
                 )}
                {profile.profile_source && profile.profile_source !== 'bootstrap' && (
@@ -168,7 +172,7 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
            <div className="space-y-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/10 animate-in fade-in slide-in-from-top-2 duration-500">
              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1.5">
                <Search className="size-3" />
-               {missingCritical.length > 0 ? "Diagnóstico: Campos Obrigatórios" : "Diagnóstico: Otimização Pendente"}
+                {missingCritical.length > 0 ? "Diagnóstico: Recomendado para IA" : "Diagnóstico: Otimização Disponível"}
              </p>
              
              {readablePending.length > 0 ? (
@@ -217,8 +221,8 @@ export function ProfileStatusCard({ onEdit }: { onEdit?: () => void }) {
             {isComplete 
               ? "Seu perfil está 100% blindado e validado. A IA agora opera com precisão total." 
               : onlyMonitoringMissing
-                ? `Seu perfil ainda não foi liberado porque faltam seus ${monitoringPendingLabels.join(" e ")}.`
-                : "Complete os campos acima para liberar o modo de alta performance e automação blindada."}
+                ? `A IA recomenda preencher seus ${monitoringPendingLabels.join(" e ")} para melhor assertividade.`
+                : "Aprimore os campos acima para que a IA gere conteúdos 100% personalizados para seu negócio."}
           </p>
         </div>
       </CardContent>

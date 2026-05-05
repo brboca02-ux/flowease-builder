@@ -84,15 +84,15 @@ export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
      return confirmedFields.includes(f) && val && String(val).trim().length > 0;
    });
 
-   // Profile is adapted only when ALL critical fields are confirmed and have values.
-   // If it's pure bootstrap and still pending_review, it CANNOT be adapted.
-   const isAdapted = allCriticalConfirmed && !(hasBootstrapSource && isInitialPending);
+    // Profile is ready for personalization only when ALL critical fields are confirmed and have values.
+    // This no longer blocks usage, but serves as a "readiness" indicator.
+    const isReadyForPersonalization = allCriticalConfirmed && !(hasBootstrapSource && isInitialPending);
 
     return {
       completeness: Math.floor(Math.min(score, 100)),
       pendingFields,
       unconfirmedFields,
-      isAdapted
+      isAdapted: isReadyForPersonalization // Keep property name for compatibility but updated logic
     };
   }
  
@@ -104,13 +104,10 @@ export type FieldSource = "user_input" | "site_import" | "inferred" | "default";
    
   const { isAdapted } = calculateCompleteness(profile);
 
-  // Source of truth (sem mascaramento de threshold):
-  // O perfil está blindado SE E SOMENTE SE todos os campos críticos
-  // estão confirmados E preenchidos (isAdapted === true).
-  // Campos secundários (market_focus, signature_phrases, brand_palette,
-  // short_description, site_url, target_audience) contam para a maturidade
-  // exibida (completeness %) mas NÃO bloqueiam a liberação.
-  return isAdapted;
+  // Profile is never "blocked" anymore. This check now returns whether it's "Optimized".
+  // We return true to allow most logic to proceed, but internal components 
+  // can check completeness for visual hints.
+  return true; 
  }
  
  /**

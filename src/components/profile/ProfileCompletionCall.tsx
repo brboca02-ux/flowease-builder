@@ -117,13 +117,13 @@ export function ProfileCompletionCall() {
               <div className="flex items-center gap-2 text-amber-700">
                 <AlertCircle className="size-3.5" />
                 <p>
-                  ⚠️ Falta pouco para liberar acesso completo. Conclua seu cadastro para continuar.
+                  ✨ Seu perfil pode ser aprimorado para resultados mais precisos.
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <Button asChild variant="link" size="sm" className="h-auto p-0 font-bold text-amber-700">
                   <Link to="/agenda/ops" search={{ tab: "setup" }}>
-                    Concluir Agora
+                    Aprimorar Perfil
                   </Link>
                 </Button>
                 <button
@@ -153,8 +153,8 @@ export function ProfileCompletionCall() {
                   <Sparkles className="size-3 text-amber-600 dark:text-amber-400" />
                 </div>
                 <p>
-                  <span className="font-bold uppercase tracking-wider text-[10px] mr-2">Otimização IA:</span>
-                  Falta pouco para liberar todo o potencial.{" "}
+                  <span className="font-bold uppercase tracking-wider text-[10px] mr-2">Personalização:</span>
+                  Complete alguns campos para melhorar a assertividade da IA.{" "}
                   <span className="hidden sm:inline">
                     Aperfeiçoe seu perfil para resultados mais assertivos.
                   </span>
@@ -185,10 +185,10 @@ export function ProfileCompletionCall() {
             <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-primary/10 text-primary">
               <Sparkles className="size-6" />
             </div>
-            <DialogTitle className="text-center text-xl">Potencialize sua IA</DialogTitle>
+            <DialogTitle className="text-center text-xl">Melhore seus Resultados</DialogTitle>
             <DialogDescription className="text-center">
-              Falta pouco para liberar todo o potencial da ferramenta. Complete seu perfil para
-              gerar conteúdos e análises muito mais precisas e alinhadas ao seu negócio.
+              Você pode continuar usando a plataforma normalmente, mas completar seu perfil 
+              permite que a IA gere conteúdos muito mais alinhados ao seu negócio.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-4">
@@ -214,11 +214,11 @@ export function ProfileCompletionCall() {
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button asChild className="w-full gap-2 py-6 text-base font-bold shadow-lg shadow-primary/20">
               <Link to="/agenda/ops" search={{ tab: "setup" }} onClick={dismissModal}>
-                Completar agora <ArrowRight className="size-4" />
+                Personalizar agora <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button variant="ghost" className="w-full text-xs text-muted-foreground" onClick={dismissModal}>
-              Continuar assim mesmo
+            <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:bg-transparent" onClick={dismissModal}>
+              Continuar usando normalmente
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -185,11 +185,11 @@ import { toast } from "sonner";
           {hasRealPendencies && (
             <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-3">
               <div className="flex items-center gap-2 text-amber-700">
-                <AlertCircle className="size-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">Atenção: Perfil Incompleto</span>
+                <Info className="size-4" />
+                <span className="text-xs font-bold uppercase tracking-wider">Sugestão de Aprimoramento</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Para validar seu perfil, você precisa preencher os campos críticos abaixo:
+                Para resultados mais precisos na IA, recomendamos preencher os campos abaixo:
               </p>
               <div className="flex flex-wrap gap-2">
                 {getReadablePendingFields(criticalPending).map(field => (
@@ -324,11 +324,11 @@ import { toast } from "sonner";
 
                <div className="flex flex-col sm:flex-row gap-2 shrink-0 justify-end w-full sm:w-auto">
                  {hasRealPendencies && (
-                   <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded border border-amber-200 animate-pulse">
-                     <AlertCircle className="size-3" />
-                     Faltam {criticalPending.length} campos obrigatórios
-                   </div>
-                 )}
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded border border-amber-200">
+                    <Sparkles className="size-3" />
+                    {criticalPending.length} sugestões de melhoria
+                  </div>
+                )}
                  <Button 
                    variant="outline" 
                    size="sm" 
