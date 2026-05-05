@@ -16,7 +16,17 @@
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
-import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
+ import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
+ import { ObjectiveControlPanel } from "./ObjectiveControlPanel";
+ import { 
+   OBJECTIVES, 
+   type Objective, 
+   type Intensity, 
+   composeObjectiveDraft,
+   buildObjectiveImagePrompt,
+   validateCoherence,
+   type LibraryEntry
+ } from "@/lib/objective-engine";
  
  import { TipType } from "@/lib/quality-score";
  
