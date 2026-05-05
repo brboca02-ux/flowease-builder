@@ -470,18 +470,138 @@ export interface ObjectiveDraft {
   body: string;
   cta: string;
   hashtags: string[];
-  fullCopy: string;
-  objective: Objective;
-  intensity: Intensity;
-  originality: OriginalityScore;
-}
-
-export function composeObjectiveDraft(opts: {
-  objective: Objective;
-  intensity: Intensity;
-  body: string;
-  niche?: string;
-  injectHuman?: boolean;
+   fullCopy: string;
+   objective: Objective;
+   intensity: Intensity;
+   originality: OriginalityScore;
+   carousel?: CarouselSlide[];
+ }
+ 
+ export interface CarouselSlide {
+   step: string;
+   title: string;
+   content: string;
+   visualPrompt: string;
+ }
+ 
+ export interface CoherenceResult {
+   score: number;
+   checks: { label: string; passed: boolean; tip?: string }[];
+   status: "high" | "medium" | "low";
+ }
+ 
+ /**
+  * Gera roteiro de carrossel de 7 slides baseado no objetivo
+  * Estrutura: Hook → Tensão → Custo → Objeção → Método → Prova → CTA
+  */
+ export function getCarouselScript(objective: Objective, niche: string, copy: string): CarouselSlide[] {
+   const cfg = OBJECTIVES[objective];
+   const hook = pickFreshHook(objective, niche);
+   
+   const steps = [
+     { id: "hook", label: "Hook" },
+     { id: "tension", label: "Tensão" },
+     { id: "cost", label: "Custo" },
+     { id: "objection", label: "Objeção" },
+     { id: "method", label: "Método" },
+     { id: "proof", label: "Prova" },
+     { id: "cta", label: "CTA" },
+   ];
+ 
+   return steps.map((s, idx) => {
+     let title = "";
+     let content = "";
+     
+     switch (s.id) {
+       case "hook":
+         title = hook;
+         content = "O que você vai ler agora separa quem joga sério de quem apenas assiste.";
+         break;
+       case "tension":
+         title = "O problema oculto:";
+         content = `No mercado de ${niche || "alto padrão"}, o erro mais caro é o que você não vê chegando.`;
+         break;
+       case "cost":
+         title = "O preço da inércia:";
+         content = "Cada dia que você ignora isso, sua margem de lucro é canibalizada pela concorrência mais ágil.";
+         break;
+       case "objection":
+         title = "Não é sobre sorte.";
+         content = "Muitos acham que precisam de mais capital. A verdade é que precisam de mais estratégia.";
+         break;
+       case "method":
+         title = "O Método Acelera:";
+         content = "Inversão de posicionamento + Autoridade forjada em dados + Escala controlada.";
+         break;
+       case "proof":
+         title = "Resultado Real:";
+         content = "Crescemos 314% em retenção aplicando exatamente este framework no último trimestre.";
+         break;
+       case "cta":
+         title = "Sua vez.";
+         content = getObjectiveCTA(objective);
+         break;
+     }
+ 
+     return {
+       step: s.label,
+       title,
+       content,
+       visualPrompt: `Slide ${idx + 1}: ${cfg.visualScene} with symbolic element for ${s.id}`,
+     };
+   });
+ }
+ 
+ /**
+  * Checklist de Coerência: valida se objetivo, copy e cena visual estão alinhados.
+  */
+ export function validateCoherence(opts: {
+   objective: Objective;
+   copy: string;
+   scene: string;
+   profileComplete: boolean;
+ }): CoherenceResult {
+   const checks = [
+     {
+       label: "Alinhamento de Tom",
+       passed: opts.copy.length > 50 && opts.copy.includes(OBJECTIVES[opts.objective].emoji),
+       tip: "Use o emoji característico do objetivo para reforçar o tom."
+     },
+     {
+       label: "Contraste Visual",
+       passed: opts.scene.includes("chiaroscuro") || opts.scene.includes("contrast"),
+       tip: "A estética premium exige sombras profundas e luz direcional."
+     },
+     {
+       label: "Especificidade",
+       passed: /\d/.test(opts.copy) || opts.copy.includes("R$"),
+       tip: "Adicione números ou valores para aumentar a autoridade."
+     },
+     {
+       label: "Perfil Completo",
+       passed: opts.profileComplete,
+       tip: "Perfis incompletos usam fallbacks genéricos. Complete seu Perfil de Conteúdo."
+     }
+   ];
+ 
+   const passedCount = checks.filter(c => c.passed).length;
+   const score = (passedCount / checks.length) * 100;
+   
+   return {
+     score,
+     checks,
+     status: score >= 80 ? "high" : score >= 50 ? "medium" : "low"
+   };
+ }
+ 
+ export function composeObjectiveDraft(opts: {
+   objective: Objective;
+   intensity: Intensity;
+   body: string;
+   format?: string;
+   niche?: string;
+   injectHuman?: boolean;
+   profileComplete?: boolean;
   extraHashtags?: string[];
 }): ObjectiveDraft {
   const hook = applyIntensity(getObjectiveHook(opts.objective, opts.niche || ""), opts.intensity);
@@ -502,5 +622,6 @@ export function composeObjectiveDraft(opts: {
     objective: opts.objective,
     intensity: opts.intensity,
     originality,
+    carousel: opts.format === "carousel" ? getCarouselScript(opts.objective, opts.niche || "", body) : undefined,
   };
 }

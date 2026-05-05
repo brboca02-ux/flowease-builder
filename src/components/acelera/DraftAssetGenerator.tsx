@@ -1,6 +1,6 @@
  import type { ReviewItem } from "@/stores/revisaoHumanaStore";
  import type { Post, PostType } from "@/lib/agenda-api";
- import { useGenerationContext } from "@/lib/agenda-api";
+ import { useGenerationContext, useGeneratePostImage } from "@/lib/agenda-api";
  import { scoreCaption } from "@/lib/quality-score";
  import {
    Lightbulb,
@@ -16,7 +16,17 @@
  import { useRevisaoHumanaStore } from "@/stores/revisaoHumanaStore";
  import { CreativeAssetAssistant } from "./CreativeAssetAssistant";
  import { suggestQuestion, suggestCTA, generateHashtags } from "@/lib/creative-analysis";
-import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
+ import { AdaptiveSuggestionItem } from "./AdaptiveSuggestionItem";
+ import { ObjectiveControlPanel } from "./ObjectiveControlPanel";
+ import { 
+   OBJECTIVES, 
+   type Objective, 
+   type Intensity, 
+   composeObjectiveDraft,
+   buildObjectiveImagePrompt,
+   validateCoherence,
+   type LibraryEntry
+ } from "@/lib/objective-engine";
  
  import { TipType } from "@/lib/quality-score";
  
@@ -104,11 +114,70 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
  
  export function DraftAssetGenerator({ item }: { item: ReviewItem }) {
    const ctx = useGenerationContext();
-   const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
+    const { approve, fetchItems, updateCopy } = useRevisaoHumanaStore();
+    const generateImage = useGeneratePostImage();
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
     const [isApplying, setIsApplying] = useState<string | null>(null);
-    const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+      const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+      const [showPreview, setShowPreview] = useState(false);
+     const [strategicObjective, setStrategicObjective] = useState<Objective | null>(null);
+     const [intensity, setIntensity] = useState<Intensity>(2);
+    const [injectHuman, setInjectHuman] = useState(false);
+    const [currentDraft, setCurrentDraft] = useState<any>(null);
+ 
+    const coherence = useMemo(() => {
+      if (!strategicObjective) return undefined;
+      return validateCoherence({
+        objective: strategicObjective,
+        copy: item.copy || "",
+        scene: OBJECTIVES[strategicObjective].visualScene,
+        profileComplete: ctx.is_adapted,
+      });
+    }, [strategicObjective, item.copy, ctx.is_adapted]);
+ 
+    const currentPrompt = useMemo(() => {
+      if (!strategicObjective) return undefined;
+      return buildObjectiveImagePrompt({
+        objective: strategicObjective,
+        intensity,
+        headline: item.title || "",
+        niche: item.category || ctx.niche || "",
+        brand: ctx.company_name || "",
+        paletteAccent: ctx.brand_palette?.accent || "#C9A84C",
+        paletteBg: ctx.brand_palette?.bg || "#0a0a0a",
+        aspect: "4:5",
+        injectHumanTexture: injectHuman,
+      });
+    }, [strategicObjective, intensity, item.title, item.category, ctx, injectHuman]);
+ 
+     const handleApplyObjective = async () => {
+       if (!strategicObjective) return;
+       setIsApplying("objective");
+       try {
+         const draft = composeObjectiveDraft({
+           objective: strategicObjective,
+           intensity,
+           body: item.copy || "",
+           format: post.post_type === "carousel" ? "carousel" : "feed",
+           niche: item.category || "negócios",
+           injectHuman,
+         });
+         
+         setCurrentDraft(draft);
+         setShowPreview(true);
+         
+         if (post.post_type !== "carousel") {
+           await updateCopy(item.id, draft.fullCopy);
+         }
+         
+         toast.success("Estratégia aplicada! Revise o preview.");
+       } catch (e) {
+         toast.error("Erro ao aplicar estratégia.");
+       } finally {
+         setIsApplying(null);
+       }
+     };
  
    const handleApplySuggestion = async (type: string) => {
      setIsApplying(type);
@@ -195,13 +264,33 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
          onObjectiveChange={setStrategicObjective}
          onIntensityChange={setIntensity}
          onInjectHumanChange={setInjectHuman}
-         onApplyTemplate={async (entry) => {
-           setStrategicObjective(entry.objective);
-           setIntensity(entry.intensity);
-           await updateCopy(item.id, entry.copy);
-           toast.success("Template aplicado a partir da biblioteca.");
-         }}
-       />
+          onApplyTemplate={async (entry: LibraryEntry) => {
+            setStrategicObjective(entry.objective);
+            setIntensity(entry.intensity);
+            await updateCopy(item.id, entry.copy);
+            toast.success("Template aplicado a partir da biblioteca.");
+          }}
+          onGenerateArt={async () => {
+            if (!currentPrompt) return;
+            setIsApplying("generating_art");
+            try {
+              await generateImage.mutateAsync({
+                post_id: item.id,
+                style_hint: currentPrompt
+              });
+              toast.success("Arte premium gerada com sucesso!");
+              if (fetchItems) await fetchItems();
+            } catch (e) {
+              toast.error("Erro ao gerar arte: " + (e as Error).message);
+            } finally {
+              setIsApplying(null);
+            }
+          }}
+          isGeneratingArt={isApplying === "generating_art"}
+          currentPrompt={currentPrompt}
+          coherence={coherence}
+          carouselScript={currentDraft?.carousel}
+        />
 
        {strategicObjective && (
          <button
