@@ -47,6 +47,8 @@ export function ObjectiveControlPanel({
   onIntensityChange,
   onInjectHumanChange,
    onApplyTemplate,
+   onGenerateArt,
+   isGeneratingArt,
    currentPrompt,
    coherence,
    carouselScript,
