@@ -61,7 +61,6 @@ export function TrendHub() {
    // Simulating connection check, in real scenario this would check specific automation settings
    const makeConnected = true; // Temporary override for premium feel as most users won't have this connected yet
    const tz = profile?.timezone ?? "America/Sao_Paulo";
-  const tz = profile?.timezone ?? "America/Sao_Paulo";
 
   const sources = useMemo(() => {
     const set = new Set<string>();
