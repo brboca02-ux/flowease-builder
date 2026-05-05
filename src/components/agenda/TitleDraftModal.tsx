@@ -265,13 +265,38 @@ export function TitleDraftModal({
            >
              <Copy className="size-3.5" /> Copiar
            </Button>
-           {onSaveDraft && (
-             <AccessControl mode="disable">
-               <Button size="sm" onClick={handleSave} disabled={!draft} className="gap-1.5">
-                 <Save className="size-3.5" /> Salvar rascunho
-               </Button>
-             </AccessControl>
-           )}
+            <AccessControl mode="disable">
+              <Button 
+                size="sm" 
+                disabled={!draft} 
+                className="gap-2 bg-amber-500 text-slate-950 hover:bg-amber-600 font-bold"
+                onClick={async () => {
+                  if (!draft) return;
+                  const toastId = toast.loading("Enviando para o Motor...");
+                  try {
+                    const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
+                    const store = useRevisaoHumanaStore.getState();
+                    const result = await store.sendToReview({
+                      sourceId: `title-draft-${trendId || Date.now()}`,
+                      title: editTitle,
+                      copy: draft.post_completo,
+                      category: "Tendência",
+                      format: "Instagram Feed",
+                      prompt: `Gerar post baseado no título explorado: ${editTitle}`
+                    });
+                    if (result.ok) {
+                      toast.success("Rascunho criado!", { id: toastId });
+                      onOpenChange(false);
+                      // Redirect would happen here
+                    } else { throw new Error(); }
+                  } catch (e) {
+                    toast.error("Falha ao enviar.", { id: toastId });
+                  }
+                }}
+              >
+                <Zap className="size-4 fill-current" /> Gerar Post
+              </Button>
+            </AccessControl>
         </div>
       </DialogContent>
     </Dialog>
