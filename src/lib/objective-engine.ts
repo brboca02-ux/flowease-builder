@@ -16,7 +16,8 @@ export type Objective =
   | "sales"
   | "social_proof"
   | "lifestyle"
-  | "education";
+  | "education"
+  | "founder_native";
 
  export type Intensity = 1 | 2 | 3; // 1=leve, 2=médio, 3=agressivo
  
@@ -191,6 +192,28 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
     visualScene: "Authentic study environment of a mentor. Heavy wooden desk with ink stains, stacks of well-read books, a classic pen resting on a real notebook. Naturalistic dramatic lighting, cinematic depth.",
     visualSubject: "Intellectual authority through deliberate craft, documentary realism, textured environment, natural framing.",
     forbiddenWords: ["dica rápida", "hack", "atalho mágico"],
+  },
+  founder_native: {
+    id: "founder_native",
+    label: "Founder Native Post",
+    emoji: "🎯",
+    voice: "fundador focado em execução, transparente, narrativa pessoal de crescimento, sem rodeios corporativos",
+    hooks: [
+      "O que ninguém te conta sobre escalar uma operação real:",
+      "Crescimento dói. Aqui está o bastidor da última semana:",
+      "Não é sobre a ideia, é sobre quem está na trincheira comigo.",
+      "Números não mentem, mas o esforço por trás deles é invisível.",
+      "Escritório cheio, metas batidas. Mas o foco é o que vem agora.",
+    ],
+    ctas: [
+      "Me conta nos comentários: qual sua maior dor na operação hoje?",
+      "Marca um founder que precisa ver esse bastidor.",
+      "Manda esse post no grupo da sua equipe.",
+    ],
+    hashtags: ["#founders", "#startup", "#operacao_real", "#growth", "#bastidores"],
+    visualScene: "Raw, unposed photo inside a real working office. Lived-in environment with monitors showing dashboards, people collaborating in the background, authentic everyday office lighting (fluorescent or natural mix), slightly cluttered but productive. No artificial luxury or clean advertising aesthetic.",
+    visualSubject: "Candid snapshot of a founder in their natural element, authentic smartphone-style framing, natural textures, realistic skin, focus on the credibility of a real workplace. High credibility, zero art direction exaggeration.",
+    forbiddenWords: ["luxo", "ostentação", "editorial", "campanha", "perfeito"],
   },
 };
 
