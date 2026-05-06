@@ -146,14 +146,21 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   
   if (isDeterministic) {
     try {
-      const resultContent = await generateDeterministicContent(supabase, job, template);
+      const finalPrompt = buildFinalPrompt(job);
+      const promptHash = await getPromptHash(finalPrompt);
+      const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
       await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
         result_content: resultContent,
         completed_at: new Date().toISOString(),
-        error_message: null
+        error_message: null,
+        metadata: {
+          ...(job.metadata || {}),
+          final_sent_prompt: finalPrompt,
+          prompt_hash: promptHash
+        }
       }).eq("id", job.id);
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
@@ -387,6 +394,18 @@ async function generateWithReplicate(job: any) {
     if (pollData.status === "failed") throw new Error("Replicate falhou.");
   }
   throw new Error("Timeout Replicate.");
+}
+
+/**
+ * Gera um hash SHA-256 (substring) para conferência de integridade.
+ * Implementação nativa usando Web Crypto API (disponível no Deno).
+ */
+async function getPromptHash(text: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashHex.substring(0, 12).toUpperCase();
 }
 
 function buildFinalPrompt(job: any) {

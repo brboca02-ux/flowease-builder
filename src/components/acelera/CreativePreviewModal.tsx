@@ -1,10 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera } from "lucide-react";
+import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
 import { DeterministicRenderer } from "./DeterministicRenderer";
 import { toPng } from "html-to-image";
-import { useRef } from "react";
+import { useRef, useMemo } from "react";
+import CryptoJS from "crypto-js";
 
 interface Props {
   slot: BatchSlotEvent | null;
@@ -14,6 +15,13 @@ interface Props {
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
   const previewRef = useRef<HTMLDivElement>(null);
+  
+  const promptHash = useMemo(() => {
+    if (!prompt) return null;
+    // O hash deve ser calculado sobre o prompt original sem o bloco extra de slot se possível, 
+    // mas aqui recebemos o prompt completo que foi enviado.
+    return CryptoJS.SHA256(prompt).toString().substring(0, 12).toUpperCase();
+  }, [prompt]);
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
   const isError = slot?.status === "error" || (slot?.status as string) === "failed";
@@ -162,9 +170,17 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                 </div>
               )}
 
-              <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
-                Prompt usado neste slot
-              </p>
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
+                  Prompt usado
+                </p>
+                {promptHash && (
+                  <div className="flex items-center gap-1">
+                    <Fingerprint className="size-2.5 text-amber-500/40" />
+                    <span className="font-mono text-[9px] text-amber-500/60 font-bold">{promptHash}</span>
+                  </div>
+                )}
+              </div>
               <pre className="flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-white/70">
                 {prompt || "—"}
               </pre>
