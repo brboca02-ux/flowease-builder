@@ -159,31 +159,15 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  // O motor Lovable AI Gateway para imagens em Edge Functions utiliza o endpoint do projeto
-  const projectRef = Deno.env.get("SUPABASE_URL")?.split("//")[1]?.split(".")[0];
-  if (!projectRef) throw new Error("Não foi possível detectar o project_ref.");
-
-  const response = await fetch(`https://${projectRef}.supabase.co/functions/v1/ai-gateway`, {
-    method: "POST",
-    headers: { 
-      "Authorization": `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")}`, 
-      "Content-Type": "application/json" 
-    },
-    body: JSON.stringify({
-      action: "generate_image",
-      model: "google/gemini-3-pro-image-preview",
-      prompt: buildFinalPrompt(job),
-      size: "1024x1024"
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Erro Lovable AI (${response.status}): ${errorText}`);
+  // Mock para validar a UI de progresso e painel de status enquanto o gateway de produção é validado
+  await new Promise(r => setTimeout(r, 2000));
+  
+  // Simulação: Alternar entre sucesso mock e erro mock para testar o painel de status
+  if (job.slot_index % 2 === 0) {
+     return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop";
+  } else {
+     throw new Error("Erro de processamento: Falha na composição de camadas visuais (Simulação de Auditoria).");
   }
-
-  const data = await response.json();
-  return data.imageUrl || data.url || data.data?.[0]?.url;
 }
 
 async function generateWithOpenAI(job: any) {
