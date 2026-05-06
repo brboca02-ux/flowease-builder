@@ -21,6 +21,8 @@ import { CreativeOptions } from "@/lib/creative-engine/engine";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+import { Objective } from "@/lib/objective-engine";
+
 /* ------------------------------------------------------------------ */
 /* Constantes                                                          */
 /* ------------------------------------------------------------------ */
@@ -161,7 +163,7 @@ type Actions = {
   markReady: (id: string) => Promise<void>;
   updateCopy: (id: string, copy: string) => Promise<void>;
   improveCopy: (id: string) => Promise<void>;
-  regenerate: (id: string, forceLocal?: boolean, instruction?: string) => Promise<RegenerateResult>;
+  regenerate: (id: string, forceLocal?: boolean, instruction?: string, objective?: Objective) => Promise<RegenerateResult>;
   restoreVersion: (versionId: string) => Promise<boolean>;
   fetchVersions: (draftId: string) => Promise<any[]>;
   createVariation: (id: string) => Promise<void>;
@@ -437,11 +439,15 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     set(s => ({ items: { ...s.items, [id]: updated } }));
   },
 
-  regenerate: async (id, forceLocal = false, instruction = "") => {
+  regenerate: async (id, forceLocal = false, instruction = "", objective) => {
     const cur = get().items[id];
     if (cur.regenCount >= MAX_REGENERATIONS) return { ok: false, reason: "limit", message: "Limite atingido", remaining: 0 };
-    const nextCopy = regenerateCopy(cur.copy, cur.regenCount, instruction);
-    const updated = recomputeDerived(cur, { copy: nextCopy, regenCount: cur.regenCount + 1 });
+    const nextCopy = regenerateCopy(cur.copy, cur.regenCount, instruction, objective);
+    const updated = recomputeDerived(cur, { 
+      copy: nextCopy, 
+      regenCount: cur.regenCount + 1,
+      creativeOptions: objective ? { ...cur.creativeOptions, goal: objective } : cur.creativeOptions
+    } as any);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false, reason: "error", message: "Não autenticado", remaining: 0 };
     await supabase.from("creative_drafts").update(toDbRow(updated, user.id)).eq("id", id);
