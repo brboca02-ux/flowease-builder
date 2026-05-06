@@ -1,5 +1,6 @@
  import { useState, useEffect } from "react";
- import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ShieldAlert, ChevronDown, ChevronUp, Zap, Dna, Edit3 } from "lucide-react";
+import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ShieldAlert, ChevronDown, ChevronUp, Zap, Dna, Edit3, Twitter } from "lucide-react";
+import { TwitterPostPreview } from "./TwitterPostPreview";
 import { cn } from "@/lib/utils";
 import {
   OBJECTIVES,
@@ -12,9 +13,10 @@ import {
   loadLibrary,
   saveToLibrary,
   removeFromLibrary,
-   type LibraryEntry,
-   composeObjectiveDraft,
- } from "@/lib/objective-engine";
+  type LibraryEntry,
+  composeObjectiveDraft,
+  generateVariations,
+} from "@/lib/objective-engine";
  import { dnaEngine } from "@/lib/dna-engine";
  import { useAuth } from "@/lib/auth";
  import { toast } from "sonner";
@@ -67,9 +69,16 @@ interface Props {
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [editingSlide, setEditingSlide] = useState<number | null>(null);
-   const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
-   const originality = scoreOriginality(copy);
- 
+    const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
+    const [variations, setVariations] = useState<{ hook: string; body: string; cta: string }[] | null>(null);
+    const originality = scoreOriginality(copy);
+
+    const handleGenerateVariations = () => {
+      if (!objective) return;
+      const vars = generateVariations(objective, copy);
+      setVariations(vars);
+    };
+
    const handleSaveToLibrary = async () => {
      if (!objective) return;
      const entry = saveToLibrary({
@@ -172,27 +181,42 @@ interface Props {
            {OBJECTIVES[objective].examples && (
              <div className="space-y-1.5">
                <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/60 block px-1">Referências Estratégicas</span>
-               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
-                 {OBJECTIVES[objective].examples.map((ex, i) => (
-                   <button
-                     key={i}
-                     onClick={() => onApplyTemplate?.({
-                       id: `example-${objective}-${i}`,
-                       objective,
-                       intensity: 2,
-                       copy: `${ex.hook}\n\n${ex.body}\n\n${ex.cta}`,
-                       prompt: "",
-                       scoreOriginality: 90,
-                       scoreImpact: 85,
-                       savedAt: Date.now()
-                     })}
-                     className="flex-shrink-0 w-32 p-2 rounded-lg bg-white/5 border border-white/5 hover:border-amber-500/30 transition-all text-left snap-start group"
-                   >
-                     <div className="text-[9px] font-bold text-amber-200 mb-1 line-clamp-1 group-hover:text-amber-100 transition-colors">{ex.title}</div>
-                     <div className="text-[8px] text-white/40 line-clamp-2 leading-tight">{ex.body}</div>
-                   </button>
-                 ))}
-               </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x px-0.5">
+                  {OBJECTIVES[objective].examples.map((ex, i) => {
+                    const fullCopy = `${ex.hook}\n\n${ex.body}\n\n${ex.cta}`;
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => onApplyTemplate?.({
+                          id: `example-${objective}-${i}`,
+                          objective,
+                          intensity: 2,
+                          copy: fullCopy,
+                          prompt: "",
+                          scoreOriginality: 90,
+                          scoreImpact: 85,
+                          savedAt: Date.now()
+                        })}
+                        className="flex-shrink-0 w-[260px] snap-start group text-left transition-transform active:scale-[0.98]"
+                      >
+                        {objective === 'founder_native' ? (
+                          <TwitterPostPreview 
+                            name="Founder" 
+                            handle="@founder_real" 
+                            content={`${ex.hook}\n\n${ex.body}`}
+                            className="scale-90 origin-top-left border-white/10 group-hover:border-amber-500/30 transition-colors"
+                          />
+                        ) : (
+                          <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 group-hover:border-amber-500/30 transition-all h-full">
+                            <div className="text-[9px] font-bold text-amber-200 mb-1 line-clamp-1 group-hover:text-amber-100 transition-colors">{ex.title}</div>
+                            <div className="text-[8px] text-white/40 line-clamp-3 leading-relaxed italic">"{ex.hook}"</div>
+                            <div className="mt-2 text-[8px] text-white/60 line-clamp-2 leading-tight">{ex.body}</div>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
              </div>
            )}
          </div>
@@ -308,27 +332,53 @@ interface Props {
               <Library className="size-3" />
                Salvar Top
              </button>
-             <div className="flex-1 flex flex-col gap-1">
-               <button
-                 onClick={async () => {
-                   if (!onObjectiveChange || !objective) return;
-                   toast.promise(
-                     (async () => {
-                       onObjectiveChange(objective);
-                     })(),
-                     {
-                       loading: 'Gerando variações...',
-                       success: 'Variações aplicadas!',
-                       error: 'Erro ao gerar variações'
-                     }
-                   );
-                 }}
-                 className="w-full rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
-               >
-                 <Zap className="size-3" />
-                 Variar (Rotacionar)
-               </button>
-             </div>
+              <div className="flex-1 flex flex-col gap-1">
+                <button
+                  onClick={handleGenerateVariations}
+                  className="w-full rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
+                >
+                  <Zap className="size-3" />
+                  Variar 3x (Native)
+                </button>
+              </div>
+      {/* VARIAÇÕES NATIVAS */}
+      {variations && (
+        <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/80">Escolha uma Variação</span>
+            <button onClick={() => setVariations(null)} className="text-[9px] text-white/40 hover:text-white">Fechar</button>
+          </div>
+          <div className="grid gap-2">
+            {variations.map((v, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  onApplyTemplate?.({
+                    id: `var-${i}`,
+                    objective: objective!,
+                    intensity,
+                    copy: `${v.hook}\n\n${v.body}\n\n${v.cta}`,
+                    prompt: "",
+                    scoreOriginality: 90,
+                    scoreImpact: 85,
+                    savedAt: Date.now()
+                  });
+                  setVariations(null);
+                }}
+                className="text-left group transition-transform active:scale-[0.98]"
+              >
+                <TwitterPostPreview 
+                  name="Founder" 
+                  handle="@founder_real" 
+                  content={`${v.hook}\n\n${v.body}`}
+                  className="border-white/10 group-hover:border-amber-500/30 transition-colors py-3"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
            </div>
         )}
 
