@@ -540,17 +540,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                    <History className="size-3" />
                    Versões da Imagem ({mediaVersions.length})
                  </div>
-                 <div className="grid grid-cols-4 gap-2">
-                   {mediaVersions.map((v) => (
-                     <MediaThumbnail 
-                       key={v.path} 
-                       path={v.path} 
-                       postId={current.id}
-                       isSelected={current.thumbnail === v.path}
-                       onClick={() => updateThumbnail(current.id, v.path)}
-                     />
-                   ))}
-                 </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {/* MediaThumbnail temporarily disabled to debug crash */}
+                  </div>
                </div>
              )}
            </div>
