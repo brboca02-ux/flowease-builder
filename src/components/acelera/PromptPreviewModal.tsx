@@ -1,6 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Rocket, AlertCircle, CheckCircle2 } from "lucide-react";
+import { X, Rocket, AlertCircle, CheckCircle2, Fingerprint } from "lucide-react";
 import { buildFinalPromptPreview, validateInputs, type AceleraSetup } from "@/lib/prompt-sanitizer";
+import CryptoJS from "crypto-js";
+import { useMemo } from "react";
 
 interface Props {
   open: boolean;
@@ -16,6 +18,10 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
   // Validação de integridade: O prompt mostrado deve ser idêntico ao que o sanitizer gera agora
   const currentSanitizedPreview = buildFinalPromptPreview(setup);
   const isIntegrityOK = fullPrompt === currentSanitizedPreview;
+
+  const promptHash = useMemo(() => {
+    return CryptoJS.SHA256(fullPrompt).toString().substring(0, 12).toUpperCase();
+  }, [fullPrompt]);
 
   return (
     <AnimatePresence>
