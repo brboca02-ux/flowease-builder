@@ -1,27 +1,38 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Rocket, AlertCircle, CheckCircle2, Fingerprint } from "lucide-react";
+import { X, Rocket, AlertCircle, CheckCircle2, Fingerprint, Edit3, Save, RefreshCcw } from "lucide-react";
 import { buildFinalPromptPreview, validateInputs, type AceleraSetup } from "@/lib/prompt-sanitizer";
 import CryptoJS from "crypto-js";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { PromptDiffViewer } from "./PromptDiffViewer";
+import { toast } from "sonner";
 
-interface Props {
+export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm }: {
   open: boolean;
   setup: AceleraSetup;
-  fullPrompt: string; // O prompt que foi calculado no componente pai
+  fullPrompt: string;
   onClose: () => void;
-  onConfirm: () => void;
-}
+  onConfirm: (overrides?: { finalPrompt: string }) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedPrompt, setEditedPrompt] = useState(fullPrompt);
 
-export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm }: Props) {
+  // Sync if fullPrompt changes from parent
+  useEffect(() => {
+    setEditedPrompt(fullPrompt);
+  }, [fullPrompt]);
+
   const v = validateInputs(setup);
   
   // Validação de integridade: O prompt mostrado deve ser idêntico ao que o sanitizer gera agora
   const currentSanitizedPreview = buildFinalPromptPreview(setup);
   const isIntegrityOK = fullPrompt === currentSanitizedPreview;
 
+  const currentPrompt = isEditing ? editedPrompt : (editedPrompt || fullPrompt);
+  const isPromptModified = editedPrompt !== fullPrompt;
+
   const promptHash = useMemo(() => {
-    return CryptoJS.SHA256(fullPrompt).toString().substring(0, 12).toUpperCase();
-  }, [fullPrompt]);
+    return CryptoJS.SHA256(currentPrompt).toString().substring(0, 12).toUpperCase();
+  }, [currentPrompt]);
 
   return (
     <AnimatePresence>
