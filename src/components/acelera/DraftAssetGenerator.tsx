@@ -353,9 +353,10 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           currentPrompt={currentPrompt}
            coherence={coherence}
            carouselScript={currentDraft?.carousel}
-           onCarouselEdit={handleCarouselEdit}
-           similarityScore={similarityScore}
-          />
+            onCarouselEdit={handleCarouselEdit}
+            similarityScore={similarityScore}
+            dna={dna}
+           />
 
        {strategicObjective && (
          <button
