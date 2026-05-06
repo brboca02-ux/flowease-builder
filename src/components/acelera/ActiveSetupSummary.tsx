@@ -30,11 +30,13 @@ export function ActiveSetupSummary({
           <ArrowLeft className="size-3" /> Setup
         </button>
 
-        <img
-          src={referenceImageUrl}
-          alt="Ref"
-          className="size-14 shrink-0 rounded-lg border border-amber-400/30 object-cover"
-        />
+        {referenceImageUrl && (
+          <img
+            src={referenceImageUrl}
+            alt="Ref"
+            className="size-14 shrink-0 rounded-lg border border-amber-400/30 object-cover"
+          />
+        )}
 
         <div className="flex-1 overflow-hidden">
           <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-amber-300/80">

@@ -847,7 +847,9 @@ export type Database = {
       }
       creative_jobs: {
         Row: {
+          attempts: number | null
           batch_id: string | null
+          completed_at: string | null
           created_at: string
           deadline_at: string | null
           done: number
@@ -859,12 +861,14 @@ export type Database = {
           finished_at: string | null
           id: string
           idempotency_key: string | null
+          image_url: string | null
           last_heartbeat_at: string | null
           layout_spec: Json
           migrated_from_anon: boolean | null
           priority: number | null
           prompt: string | null
           prompt_version: string
+          provider: string | null
           result_content: Json | null
           slot_index: number | null
           started_at: string | null
@@ -875,7 +879,9 @@ export type Database = {
           variation: string | null
         }
         Insert: {
+          attempts?: number | null
           batch_id?: string | null
+          completed_at?: string | null
           created_at?: string
           deadline_at?: string | null
           done?: number
@@ -887,12 +893,14 @@ export type Database = {
           finished_at?: string | null
           id?: string
           idempotency_key?: string | null
+          image_url?: string | null
           last_heartbeat_at?: string | null
           layout_spec?: Json
           migrated_from_anon?: boolean | null
           priority?: number | null
           prompt?: string | null
           prompt_version?: string
+          provider?: string | null
           result_content?: Json | null
           slot_index?: number | null
           started_at?: string | null
@@ -903,7 +911,9 @@ export type Database = {
           variation?: string | null
         }
         Update: {
+          attempts?: number | null
           batch_id?: string | null
+          completed_at?: string | null
           created_at?: string
           deadline_at?: string | null
           done?: number
@@ -915,12 +925,14 @@ export type Database = {
           finished_at?: string | null
           id?: string
           idempotency_key?: string | null
+          image_url?: string | null
           last_heartbeat_at?: string | null
           layout_spec?: Json
           migrated_from_anon?: boolean | null
           priority?: number | null
           prompt?: string | null
           prompt_version?: string
+          provider?: string | null
           result_content?: Json | null
           slot_index?: number | null
           started_at?: string | null
