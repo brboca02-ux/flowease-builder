@@ -245,9 +245,25 @@ Responda APENAS JSON puro:
   }
 
   const data = await response.json();
-  const content = JSON.parse(data.choices[0].message.content);
+  let rawContent = data.choices[0].message.content;
   
-  return content;
+  // Limpar possíveis markdown code blocks
+  rawContent = rawContent.replace(/```json\n?/, '').replace(/\n?```/, '').trim();
+  
+  try {
+    const content = JSON.parse(rawContent);
+    return content;
+  } catch (e) {
+    console.error("Erro ao parsear JSON da IA:", rawContent);
+    // Fallback básico se o JSON falhar
+    return {
+      name: profile?.company_name || "Founder",
+      handle: "@founder",
+      content: rawContent.slice(0, 280),
+      type: "deterministic",
+      template_slug: template?.slug
+    };
+  }
 }
 
 
