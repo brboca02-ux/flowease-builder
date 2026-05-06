@@ -363,6 +363,7 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    try {
      if (lovableKey) {
        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
+        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
         data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
      } else {
        throw new Error("No Lovable Key");
@@ -370,7 +371,8 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    } catch (err) {
      console.warn(`[deterministic] Lovable Gateway falhou (${err.message.slice(0, 50)}), tentando Gemini Direto...`);
      if (geminiKey) {
-       data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash-latest");
+        console.info(`[deterministic] Fallback para Modelo: gemini-1.5-flash`);
+        data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash");
      } else {
        throw err;
      }
