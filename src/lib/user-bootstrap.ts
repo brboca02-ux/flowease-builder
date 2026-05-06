@@ -204,45 +204,45 @@
         updated_at: new Date().toISOString()
       };
 
-     // ignoreDuplicates evita sobrescrever campos já enriquecidos pelo usuário
-     const contentQuery = supabase
-       .from("user_content_profile")
-       .upsert(contentDefaults as any, { onConflict: 'user_id', ignoreDuplicates: true })
-       .select("*")
-       .maybeSingle();
+      // Tenta buscar primeiro para evitar upsert com cache de schema desatualizado
+      const fetchQuery = supabase
+        .from("user_content_profile")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-     contentRow = await Promise.race([
-       handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
-         table: "user_content_profile",
-         operation: "upsert",
-         filter: `user_id=${user.id}`,
-         origin: "bootstrapUserProfile:content_profile"
-       }, { required: false }),
-       new Promise<never>((_, reject) => 
-         setTimeout(() => reject(new Error("Timeout: content_profile_upsert")), 15000)
-       )
-     ]);
+      contentRow = await Promise.race([
+        handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(fetchQuery, {
+          table: "user_content_profile",
+          operation: "select",
+          filter: `user_id=${user.id}`,
+          origin: "bootstrapUserProfile:content_profile_initial_check"
+        }, { required: false }),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error("Timeout: content_profile_initial_check")), 15000)
+        )
+      ]);
 
-     // Se já existia (ignoreDuplicates não retorna), busca
-     if (!contentRow) {
-       const fetchQuery = supabase
-         .from("user_content_profile")
-         .select("*")
-         .eq("user_id", user.id)
-         .maybeSingle();
-       
-       contentRow = await Promise.race([
-         handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(fetchQuery, {
-           table: "user_content_profile",
-           operation: "select",
-           filter: `user_id=${user.id}`,
-           origin: "bootstrapUserProfile:content_profile_refetch"
-         }, { required: false }),
-         new Promise<never>((_, reject) => 
-           setTimeout(() => reject(new Error("Timeout: content_profile_refetch")), 15000)
-         )
-       ]);
-     }
+      if (!contentRow) {
+        console.log(`[Bootstrap:${traceId}] Creating new content profile for ${user.id}`);
+        const contentQuery = supabase
+          .from("user_content_profile")
+          .insert(contentDefaults as any)
+          .select("*")
+          .maybeSingle();
+
+        contentRow = await Promise.race([
+          handleSingleQuery<Database["public"]["Tables"]["user_content_profile"]["Row"]>(contentQuery, {
+            table: "user_content_profile",
+            operation: "insert",
+            filter: `user_id=${user.id}`,
+            origin: "bootstrapUserProfile:content_profile_insert"
+          }, { required: false }),
+          new Promise<never>((_, reject) => 
+            setTimeout(() => reject(new Error("Timeout: content_profile_insert")), 15000)
+          )
+        ]);
+      }
    } catch (err) {
      await logBootstrapError(user, "content_profile_upsert", attempt, err, traceId);
      throw err;
