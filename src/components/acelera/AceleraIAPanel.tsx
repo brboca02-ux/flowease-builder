@@ -38,6 +38,7 @@ import { ActiveSetupSummary } from "./ActiveSetupSummary";
 import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
+import { AIUsageCounter } from "./AIUsageCounter";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
@@ -810,8 +811,9 @@ export function AceleraIAPanel({
               )}
 
               {showSummary && (
-                <div className="mb-4"><AIUsageCounter /></div>
-            <BatchSummary
+                <>
+                  <div className="mb-4"><AIUsageCounter /></div>
+                  <BatchSummary
                   total={state.total || count}
                   done={state.done}
                   failed={state.failed}
@@ -821,6 +823,7 @@ export function AceleraIAPanel({
                   onNewBatch={handleNewBatch}
                   hasFailed={state.failed > 0}
                 />
+                </>
               )}
 
               <CreativeGrid
