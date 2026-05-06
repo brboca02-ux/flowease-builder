@@ -268,35 +268,39 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
     .maybeSingle();
 
   const isTweet = template?.format === "Tweet Style";
-  const brandName = profile?.company_name || "Founder";
-  const handle = "@" + brandName.toLowerCase().replace(/\s+/g, '');
+  const brandName = profile?.company_name || "Infinda Digital";
+  const handle = profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital";
   const promptToUse = finalPrompt || job.prompt;
 
   const system = `Você é um Copywriter Senior especialista em posts virais de fundadores estilo "Founder Native" — parecem prints reais de redes sociais com autoridade orgânica.
 
 Marca: ${brandName}
-Nicho: ${profile?.niche || "Negócios"}
-Tom: ${profile?.communication_tone || "Direto, provocativo, credível"}
+Nicho: ${profile?.niche || "Autoridade e Posicionamento Digital"}
+Tom: ${profile?.communication_tone || "Minimalista, clean, autoridade, direto"}
 
 Baseie-se no prompt: "${promptToUse}"
 
 ${isTweet 
-  ? "ESTILO TWEET: hook curto no campo content (máx 240 chars). Pode deixar headline/quote/body vazios."
-  : `ESTILO FOUNDER NATIVE — Estrutura OBRIGATÓRIA:
-1. headline: TÍTULO em CAIXA ALTA, 4-8 palavras (ex: "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS")
-2. quote: citação curta entre aspas representando o mito errado, terminando com "— ERRADO." ou similar
-3. highlight: a palavra de destaque que aparecerá em VERMELHO (ex: "ERRADO", "MENTIRA", "FALSO")
-4. body: parágrafo curto (2-4 linhas) com a verdade, começando com "Na ${brandName}, ajudamos..." ou "A realidade é..."`}
+  ? "ESTILO TWEET: Texto curto e impactante no campo content (máx 240 chars)."
+  : `ESTILO FOUNDER NATIVE (Instagram/Twitter Print Style) — Estrutura OBRIGATÓRIA:
+1. headline: TÍTULO EM CAIXA ALTA, impactante, focado em mitos ou verdades do nicho (ex: "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS").
+2. quote: Uma frase curta (citação) que represente um senso comum ERRADO. NÃO inclua "— ERRADO." aqui, pois o renderer já adiciona.
+3. highlight: Sempre use "ERRADO".
+4. body: Um parágrafo explicativo curto (2-3 linhas) que traga a solução ou a visão da Infinda. Comece com "Na Infinda, ajudamos..." ou similar.`}
 
-Responda APENAS JSON puro, sem markdown:
+REGRAS DE FORMATAÇÃO:
+- Use quebras de linha naturais (\n) para simular um post mobile real.
+- Mantenha o tom profissional e minimalista.
+- Responda APENAS JSON puro.
+
+JSON SCHEMA:
 {
   "name": "${brandName}",
   "handle": "${handle}",
   "headline": "TÍTULO EM CAIXA ALTA",
-  "quote": "\"frase do mito.\" — ERRADO.",
+  "quote": "Citação do mito (sem o — ERRADO)",
   "highlight": "ERRADO",
-  "body": "Parágrafo explicativo da verdade.",
-  "content": "texto único de fallback",
+  "body": "Texto explicativo curto com quebras de linha se necessário.",
   "type": "deterministic",
   "template_slug": "${template?.slug}"
 }`;
