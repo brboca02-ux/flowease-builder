@@ -42,11 +42,28 @@
      toast.success("Variação aplicada!");
    };
  
-   const data = { headline, body, cta, objective };
- 
-   return (
-     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-       <div className="grid gap-4">
+    const data = { headline, body, cta, objective };
+  
+    return (
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* Live Preview Section */}
+        <div className="rounded-2xl border border-white/5 bg-black/40 p-6 flex flex-col items-center justify-center gap-4">
+          <div className="w-full flex items-center justify-between mb-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Visualização em Tempo Real (Modelo Twitter)</span>
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[9px] font-bold text-blue-400">
+              <User className="size-2.5" /> Founder Native
+            </div>
+          </div>
+          
+          <TwitterPostPreview 
+            name="Founder" 
+            handle="@founder_real" 
+            content={body || "O que você está pensando agora? Digite no campo abaixo..."}
+            className="w-full max-w-md shadow-2xl border-white/10"
+          />
+        </div>
+
+        <div className="grid gap-4">
          {/* Headline */}
          <div className="space-y-2">
            <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
