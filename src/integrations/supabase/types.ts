@@ -847,6 +847,7 @@ export type Database = {
       }
       creative_jobs: {
         Row: {
+          attempts: number | null
           batch_id: string | null
           created_at: string
           deadline_at: string | null
@@ -875,6 +876,7 @@ export type Database = {
           variation: string | null
         }
         Insert: {
+          attempts?: number | null
           batch_id?: string | null
           created_at?: string
           deadline_at?: string | null
@@ -903,6 +905,7 @@ export type Database = {
           variation?: string | null
         }
         Update: {
+          attempts?: number | null
           batch_id?: string | null
           created_at?: string
           deadline_at?: string | null

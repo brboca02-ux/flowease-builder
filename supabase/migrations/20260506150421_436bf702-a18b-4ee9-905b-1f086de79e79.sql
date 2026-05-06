@@ -1,0 +1,1 @@
+ALTER TABLE public.creative_jobs ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0;
