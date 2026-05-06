@@ -77,9 +77,12 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="acelera-shimmer absolute inset-0" />
           <div className="absolute inset-0 grid place-items-center">
-            <div className="flex flex-col items-center gap-2 text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
-              <Loader2 className="size-8 animate-spin" />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest">Acelerando</span>
+            <div className="flex flex-col items-center gap-2 text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] bg-slate-950/40 p-2 rounded-lg backdrop-blur-sm border border-amber-500/20">
+              <Loader2 className="size-6 animate-spin" />
+              <div className="flex flex-col items-center">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest">Acelerando</span>
+                <span className="text-[7px] text-white/40 uppercase mt-0.5 animate-pulse">Compondo Arte Final...</span>
+              </div>
             </div>
           </div>
         </div>

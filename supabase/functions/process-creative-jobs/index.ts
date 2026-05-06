@@ -358,22 +358,23 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
     return await res.json();
   };
 
-  let data;
-  try {
-    if (geminiKey) {
-      console.log("[deterministic] Tentando Gemini...");
-      data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash");
-    } else {
-      throw new Error("No Gemini Key");
-    }
-  } catch (err) {
-    console.warn(`[deterministic] Gemini falhou (${err.message.slice(0, 50)}), tentando Lovable Gateway...`);
-    if (lovableKey) {
-      data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
-    } else {
-      throw err;
-    }
-  }
+   let data;
+   // 1. Prioridade para Lovable Gateway conforme solicitado ("IA Nativa Lovable como principal")
+   try {
+     if (lovableKey) {
+       console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
+       data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+     } else {
+       throw new Error("No Lovable Key");
+     }
+   } catch (err) {
+     console.warn(`[deterministic] Lovable Gateway falhou (${err.message.slice(0, 50)}), tentando Gemini Direto...`);
+     if (geminiKey) {
+       data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash-latest");
+     } else {
+       throw err;
+     }
+   }
   let rawContent = data.choices[0].message.content;
   
   // Limpar possíveis markdown code blocks
