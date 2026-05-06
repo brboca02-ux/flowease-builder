@@ -41,6 +41,7 @@ import { BatchEventLog } from "./BatchEventLog";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
+import { QuickTemplateShortcuts, type AppliedTemplate } from "./QuickTemplateShortcuts";
  import { TemplateConfigEditor } from "./TemplateConfigEditor";
  import { SiteImportDialog } from "@/components/agenda/SiteImportDialog";
  import { ProfileProgressCard } from "@/components/profile/ProfileProgressCard";
@@ -610,19 +611,34 @@ export function AceleraIAPanel({
                    <div className="mb-4 flex items-center justify-between">
                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
                        <ShieldCheck className="size-4 text-amber-500" />
-                       Biblioteca de Templates
+                       Atalhos rápidos
                      </h2>
+                    <span className="text-[10px] uppercase tracking-wider text-white/30">
+                      Clique para preencher o motor
+                    </span>
                    </div>
-                   <CreativeTemplateLibrary 
-                     onSelect={(template) => {
-                       setSelectedTemplate(template);
-                       toast.success(`Template "${template.name}" selecionado.`);
+                   <QuickTemplateShortcuts
+                     selectedId={selectedTemplate?.id ?? null}
+                     onUseTemplate={(applied: AppliedTemplate) => {
+                       setRenderConfig((prev) => ({ ...prev, headline: applied.headline, cta: applied.cta }));
+                       setPain(applied.body);
+                       setSelectedTemplate({
+                         id: applied.id,
+                         slug: applied.template.kind,
+                         name: applied.template.name,
+                         description: applied.template.hook,
+                         format: applied.template.post_type,
+                         layout_definition: { hook: applied.template.hook, body: applied.template.caption },
+                       } as CreativeTemplate);
+                       toast.success("Template aplicado — edite e gere abaixo.");
+                       requestAnimationFrame(() => {
+                         document.getElementById("motor-conteudo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                       });
                      }}
-                     selectedId={selectedTemplate?.id}
                    />
                  </section>
 
-                 <div className="max-w-3xl mx-auto w-full">
+                 <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24">
                    <div className="mb-4 flex items-center justify-between">
                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
                        <Wand2 className="size-4 text-amber-500" />
@@ -630,6 +646,7 @@ export function AceleraIAPanel({
                      </h2>
                    </div>
                    <FastPostCreator 
+                   key={selectedTemplate?.id ?? 'blank'}
                    onGenerateImage={(headline: string) => {
                      setRenderConfig(prev => ({ ...prev, headline }));
                      handleOpenPreview();
