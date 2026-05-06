@@ -858,7 +858,7 @@ export function AceleraIAPanel({
             setup={setup}
             fullPrompt={finalPrompt}
             onClose={() => setPreviewOpen(false)}
-            onConfirm={() => void handleConfirmGenerate()}
+            onConfirm={(overrides) => void handleConfirmGenerate(overrides)}
           />
         )}
         {zoomSlot && (
