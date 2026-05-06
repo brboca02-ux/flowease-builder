@@ -2927,7 +2927,7 @@ export type Database = {
         Returns: boolean
       }
       claim_creative_jobs: {
-        Args: { p_limit?: number; p_user_id: string }
+        Args: { p_limit?: number; p_user_id?: string }
         Returns: {
           job_id: string
         }[]

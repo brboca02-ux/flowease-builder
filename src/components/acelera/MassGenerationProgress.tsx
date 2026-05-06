@@ -92,7 +92,7 @@ export function MassGenerationProgress({
             </span>
           )}
           <span className="font-mono text-xs font-black tabular-nums text-amber-300">{pct}%</span>
-          {onRetryStuck && !isRunning && (finished < total) && (
+          {onRetryStuck && (finished < total) && (
             <button
               onClick={onRetryStuck}
               className="flex items-center gap-1 rounded bg-amber-500/10 px-2 py-1 text-[9px] font-bold text-amber-400 hover:bg-amber-500/20 transition-all border border-amber-500/20"

@@ -29,11 +29,9 @@ serve(async (req) => {
     
     const activeProviders = healthyProviders?.map(p => p.provider_name) || [];
 
-    // 2. CLAIM JOBS (SKIP LOCKED): Garante claim atômico e evita concorrência
-    // Adicionado filtro de deadline para limpar jobs travados automaticamente
+    // 2. CLAIM JOBS: Pegar até 10 jobs por vez para processamento paralelo
     const { data: jobIds, error: claimError } = await supabase.rpc('claim_creative_jobs', {
-      p_user_id: null,
-      p_limit: 5
+      p_limit: 10
     });
 
     if (claimError) throw claimError;
@@ -64,11 +62,22 @@ serve(async (req) => {
     
     const templateMap = Object.fromEntries(templates?.map(t => [t.id, t]) || []);
 
+    // 4. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
-    for (const job of jobs) {
-      const template = templateMap[job.layout_spec?.template_id];
-      const result = await processJobWithCircuitBreaker(supabase, job, activeProviders, template);
-      results.push(result);
+    const concurrencyLimit = 5;
+    const chunks = [];
+    for (let i = 0; i < jobs.length; i += concurrencyLimit) {
+      chunks.push(jobs.slice(i, i + concurrencyLimit));
+    }
+
+    for (const chunk of chunks) {
+      const chunkResults = await Promise.all(
+        chunk.map(async (job) => {
+          const template = templateMap[job.layout_spec?.template_id];
+          return await processJobWithCircuitBreaker(supabase, job, activeProviders, template);
+        })
+      );
+      results.push(...chunkResults);
     }
 
     const executionTime = Date.now() - startTime;
@@ -83,8 +92,22 @@ serve(async (req) => {
       metadata: { results, activeProviders }
     });
 
+    // 5. RE-TRIGGER: Se processamos o limite, provavelmente há mais na fila
+    let moreInQueue = results.length >= 10;
+    if (moreInQueue) {
+      console.log("[worker] Mais jobs na fila, disparando re-trigger assíncrono...");
+      // Disparo fire-and-forget
+      fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/process-creative-jobs`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          'Content-Type': 'application/json'
+        }
+      }).catch(err => console.error("[worker-retrigger-error]", err));
+    }
+
     return new Response(
-      JSON.stringify({ success: true, processed: results.length, results }),
+      JSON.stringify({ success: true, processed: results.length, moreInQueue, results }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

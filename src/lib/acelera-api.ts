@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { handleSingleQuery } from "./supabase-utils";
 import { toast } from "sonner";
@@ -147,11 +147,14 @@ export function useAceleraBatch() {
   }, [pushLog]);
 
 
-  // Polling reescrito para compatibilidade e performance
+  // Polling & Worker Watchdog
+  const lastWorkerCallRef = useRef<number>(0);
+
   useEffect(() => {
     if (!state.batchId || !state.isRunning) return;
 
     const interval = setInterval(async () => {
+      const now = Date.now();
       // Usar a tabela creative_batches do Supabase (ignorar acelera_creatives antiga)
       const promise = (supabase as any)
         .from("creative_batches")
@@ -205,13 +208,23 @@ export function useAceleraBatch() {
         const total = batch.total_jobs;
         const isFinished = (done + failed >= total) && total > 0;
 
+        const processingCount = jobs.filter((j: any) => j.status === "processing").length;
+        const queuedCount = jobs.filter((j: any) => j.status === "pending" || j.status === "queued").length;
+
+        // Watchdog: Se houver jobs na fila e o worker não foi chamado recentemente, reforçar chamada
+        if ((queuedCount > 0 || processingCount > 0) && (now - lastWorkerCallRef.current > 15000)) {
+          lastWorkerCallRef.current = now;
+          console.log("[watchdog] Ativando worker para jobs pendentes...", { queuedCount, processingCount });
+          void supabase.functions.invoke("process-creative-jobs");
+        }
+
         return {
           ...s,
           slots: newSlots,
           done,
           failed,
-          processing: jobs.filter((j: any) => j.status === "processing").length,
-          queued: jobs.filter((j: any) => j.status === "pending" || j.status === "queued").length,
+          processing: processingCount,
+          queued: queuedCount,
           isRunning: !isFinished,
           finishedAt: isFinished ? (s.finishedAt || Date.now()) : null
         };
