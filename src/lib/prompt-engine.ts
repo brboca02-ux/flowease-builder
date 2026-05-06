@@ -72,38 +72,21 @@ export function enrichHashtags(
 
 // ----------------- Tema visual -----------------
 
-function detectTheme(post: Post, ctx: GenerationContext): string {
-  const text = `${post.title ?? ""} ${post.caption}`.toLowerCase();
-  const matched = ctx.keywords.find((k) => text.includes(k.toLowerCase()));
-  const aesthetic = ctx.visual_aesthetic ? `, following a ${ctx.visual_aesthetic} aesthetic` : "";
-  
-  if (matched) {
-    return `High-impact composition featuring a symbolic representation of "${matched}"${aesthetic}, focused on ${ctx.niche}`;
-  }
-  return `Premium high-impact composition related to ${ctx.niche}${aesthetic}`;
-}
-
 function getAestheticKeywords(ctx: GenerationContext): string {
-  const base = ctx.visual_aesthetic.toLowerCase();
-  
-  // If aesthetic is clearly "Bright" or "Clean", avoid dark forcing
-  const isBright = base.includes("clean") || base.includes("bright") || base.includes("clear") || base.includes("white") || base.includes("minimalista") || base.includes("clean");
-  const isDark = base.includes("dark") || base.includes("black") || base.includes("night") || base.includes("luxury") || base.includes("premium");
-
-  if (isBright && !isDark) {
-    return "Minimalist clean editorial, bright high-key lighting, airy atmosphere, massive negative space, sophisticated monochromatic palette, gallery lighting, matte textures, 8k resolution.";
-  }
-
-  if (base.includes("luxury") || base.includes("premium") || base.includes("alto padrão")) {
-    return "Dramatic high-contrast, premium materials, brushed gold veins, volumetric shadows, cinematic chiaroscuro, luxury studio lighting, 8k textures.";
-  }
-  if (base.includes("bold") || base.includes("impacto") || base.includes("autoridade")) {
-    return "Extreme contrast, deep shadows, sharp metallic highlights, intense directional light, bold silhouettes, aggressive textures, raw authority.";
-  }
-  if (base.includes("tech") || base.includes("ia") || base.includes("digital")) {
-    return "Hyper-tech aesthetic, subtle glowing accents, glass reflections, high-tech textures, futuristic professional atmosphere.";
-  }
-  return "Professional editorial photography, balanced cinematic lighting, 8k resolution, hyper-realistic textures.";
+  return [
+    "Documentary editorial photography",
+    "captured on 35mm film",
+    "Kodak Portra 400 aesthetic",
+    "lived-in environment",
+    "natural framing",
+    "candid cinematic moment",
+    "realistic dramatic lighting",
+    "subtle human imperfections",
+    "raw textures",
+    "high-end magazine spread look",
+    "not a render",
+    "not stock photography"
+  ].join(", ");
 }
 
  function scriptTone(category: string | null | undefined, ctx: GenerationContext, text: string = ""): string {
@@ -148,67 +131,46 @@ export function buildImagePrompt(
 
    if (mode === "tweet") {
      return [
-       `Minimalist UI mockup of a social media post (Twitter/X style).`,
-       `Flat design, clean layout, pure white or very light gray background (#FAFAFA).`,
-       `Circular profile picture placeholder at the top left.`,
-       `Display name "${brand}" and handle "@${brand.toLowerCase().replace(/\s/g, '')}" next to it in black sans-serif font.`,
-       `Main content: "${headline}" in clean, bold, black sans-serif typography, centered vertically.`,
-       `Minimalist interaction icons (heart, bubble, arrows) at the bottom.`,
-       `High resolution, professional graphic design aesthetic, no photographic elements, just UI.`,
-       `Aspect ratio 4:5 (Instagram feed).`,
+       `Documentary-style photographic background of an authentic workspace related to ${ctx.niche}.`,
+       `Lived-in environment, realistic light.`,
+       `UI OVERLAY: A realistic social media post (Twitter/X style) floating naturally in the frame.`,
+       `Profile handle "@${brand.toLowerCase().replace(/\s/g, '')}".`,
+       `Aggressive Hook Content: "${headline}".`,
+       `High resolution, editorial feel, cinematic depth.`,
+       `Aspect ratio 4:5.`,
      ].join(" ");
    }
  
    if (mode === "overlay") {
      return [
-       `High-impact visual for social media.`,
-       `Background: ${aesthetic}.`,
-       `Atmospheric setting: professional environment reflecting ${ctx.niche} and ${pillarMatch} pillar.`,
-       personaVibe,
-       `Cinematic lighting, deep shadows, premium quality.`,
-       `Central focus: text overlay of "${headline}" in bold white sans-serif font.`,
-       `Text should have a subtle drop shadow or be on a slightly darkened area for perfect readability.`,
-       `Mood: success, authority, sophisticated lifestyle.`,
-       `Visual context related to ${ctx.niche}: ${theme}.`,
-       `Aspect ratio 4:5 (Instagram feed).`,
+       `RAW DOCUMENTARY EDITORIAL photography. Atmospheric professional environment reflecting ${ctx.niche}.`,
+       `Lived-in private office, natural side lighting, realistic shadows, grain, human texture.`,
+       `CENTRAL TYPOGRAPHY: "${headline}" in bold, minimal sans-serif, high-contrast.`,
+       `Text should look integrated into the scene's mood.`,
+       `Mood: success, authority, sophisticated but real lifestyle.`,
+       `Aspect ratio 4:5.`,
      ].join(" ");
    }
  
    if (mode === "fear" || mode === "fear_curve") {
-     const isCurve = mode === "fear_curve";
      return [
-       `Dramatic high-impact composition.`,
-       personaVibe,
-       isCurve
-          ? `Cinematic split composition: tension-filled dark side transitioning to a powerful resolved bright side.`
-          : `Dramatic visual with extreme tension and authority.`,
-       `Textures: ${aesthetic}.`,
-       `Colors: emphasizing ${palette.primary} and ${palette.accent}.`,
-       `Visual metaphor relevant to ${ctx.niche}: ${theme}.`,
-       `Moody lighting, sharp focus, authoritative and impactful.`,
-       `Clear space for overlay text.`,
-       `Mood: "${headline}".`,
-       `Aspect ratio 4:5. No logos, no text, no human faces unless silhouette.`,
+       `Tension-filled documentary frame. Lived-in gritty environment.`,
+       `Visual narrative of pressure and authority within ${ctx.niche}.`,
+       `Moody low-key lighting, naturalistic framing, subtle lens flare, realistic depth of field.`,
+       `CONCEPT: "${headline}".`,
+       `Aspect ratio 4:5. NO 3D, NO stock-photo smiles, NO artificial luxury renders.`,
      ].join(" ");
    }
  
-    const base = ctx.visual_aesthetic.toLowerCase();
-    const isBright = base.includes("clean") || base.includes("bright") || base.includes("clear") || base.includes("white");
-
     return [
-      `ULTRA HIGH-IMPACT EDITORIAL for ${ctx.niche}.`,
-      `AESTHETIC: ${aesthetic}.`,
+      `MASTERPIECE DOCUMENTARY EDITORIAL for ${ctx.niche}.`,
+      `STYLE: ${aesthetic}.`,
       personaVibe,
-      `THEME: ${theme}. CONCEPT: "${headline}".`,
-      isBright 
-        ? `COLORS: Sophisticated ${palette.primary} accents in a predominantly light and bright composition.`
-        : `COLORS: Deep ${palette.primary} shadows with aggressive ${palette.accent} highlights.`,
-      isBright
-        ? `LIGHTING: Soft diffused gallery light, high-key atmosphere, elegant clarity.`
-        : `LIGHTING: Cinematic Chiaroscuro, volumetric light, dramatic mood.`,
-      `TECHNICAL: 8k resolution, Phase One quality, hyper-realistic textures.`,
-      `COMPOSITION: Bold minimalist subject, wide negative space for headline overlay.`,
-      `STRICT RULES: NO text, NO logos, NO stock-photo feel, NO friendly faces. PURE VISUAL POWER.`,
+      `CONCEPT: "${headline}". Lived-in authentic environment, natural cinematic framing.`,
+      `COLORS: Deep ${palette.primary} shadows with realistic highlights.`,
+      `LIGHTING: Naturalistic dramatic light, volumetric dust, soft window rays.`,
+      `TECHNICAL: 8k resolution, shot on Leica, authentic film grain, high-end editorial textures.`,
+      `STRICT FORBIDDEN: NO 3D, NO stock photography, NO floating icons, NO clean corporate office, NO cliché luxury renders, NO artificial visuals.`,
       `Aspect ratio 4:5.`,
     ].join(" ");
 }
@@ -267,49 +229,41 @@ Assinatura visual ${ctx.company_name}.
 ═══════════════════════════════════════`;
 }
 
-export function buildCarouselScript(post: Post, ctx: GenerationContext): string {
-  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
-  const body = post.caption.replace(/\n+/g, " ").trim();
-  const tone = scriptTone(post.content_category, ctx, post.caption);
-  
-  // Define theme based on content pillars
-  let theme = "Educativo e Informativo";
-  if (body.toLowerCase().includes("mentalidade")) theme = "Mentalidade e Mindset";
-  if (body.toLowerCase().includes("venda") || body.toLowerCase().includes("oferta")) theme = "Venda Direta e Oferta";
-  if (body.toLowerCase().includes("negócios") || body.toLowerCase().includes("empresário")) theme = "Negócios e Estratégia";
-
-  return `🗂️ ROTEIRO CARROSSEL (7 SLIDES) — ${ctx.company_name}
-Tema Estratégico: ${theme}
-Tom Sugerido: ${tone}
-Paleta: ${ctx.brand_palette.primary} + ${ctx.brand_palette.accent}
-Formato: 4:5 (1080x1350)
-
-═══════════════════════════════════════
-SLIDE 1 — HOOK (Capa)
-"${headline}"
-Subtítulo: "Arrasta para entender →"
-
-SLIDE 2 — A REALIDADE
-Fato relevante para ${ctx.target_audience} no contexto de ${ctx.niche}.
-
-SLIDE 3 — O CUSTO DE NÃO AGIR
-3 consequências práticas de adiar ${ctx.core_offer}.
-
-SLIDE 4 — QUEBRA DE OBJEÇÃO
-Desmonte uma crença comum sobre ${ctx.niche}.
-
-SLIDE 5 — A SOLUÇÃO
-Como ${ctx.company_name} resolve em 3 passos: ${ctx.core_offer}.
-Tom: ${ctx.communication_tone}.
-
-SLIDE 6 — A PROVA
-Depoimento curto ou número que valide o método.
-
-SLIDE 7 — CTA FINAL
-"${ctx.primary_cta}"
-Assinatura ${ctx.company_name}.
-═══════════════════════════════════════
-
-📝 CONTEÚDO BASE:
-${body}`;
-}
+ export function buildCarouselScript(post: Post, ctx: GenerationContext): string {
+   const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+   const body = post.caption.replace(/\n+/g, " ").trim();
+   const tone = scriptTone(post.content_category, ctx, post.caption);
+   const tags = deriveAnchorTags(ctx).join(" ");
+   
+   return `🗂️ ROTEIRO CARROSSEL AGRESSIVO (7 SLIDES) — ${ctx.company_name}
+ Tom Sugerido: ${tone}
+ Formato: 4:5 Documentary Aesthetic
+ 
+ ═══════════════════════════════════════
+ SLIDE 1 — HOOK AGRESSIVO (Capa)
+ "${headline}"
+ Visual: Documentary frame of a leader in focus.
+ 
+ SLIDE 2 — A REALIDADE DURA
+ Mensagem curta sobre a verdade do mercado para ${ctx.target_audience}.
+ 
+ SLIDE 3 — TENSÃO DO CUSTO
+ "O custo de não ter ${ctx.core_offer} é maior que o investimento."
+ 
+ SLIDE 4 — QUEBRA DE OBJEÇÃO DIRETA
+ "O mercado mente. A verdade é esta: ${ctx.niche} exige método."
+ 
+ SLIDE 5 — O MÉTODO REAL
+ "Como entregamos ${ctx.core_offer} sem promessas rasas."
+ 
+ SLIDE 6 — PROVA DOCUMENTAL
+ Visual: Candid close-up of real data or results.
+ 
+ SLIDE 7 — CTA CONTEXTUAL
+ "${ctx.primary_cta}"
+ hashtags: ${tags}
+ ═══════════════════════════════════════
+ 
+ 📝 CONTEÚDO BASE:
+ ${body}`;
+ }
