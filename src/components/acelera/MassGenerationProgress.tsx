@@ -34,12 +34,24 @@ export function MassGenerationProgress({
   const pct = total > 0 ? Math.round((finished / total) * 100) : 0;
 
   // ETA reativo: recalcula a cada 1s enquanto rodando
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!isRunning) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [isRunning]);
+   const [now, setNow] = useState(() => Date.now());
+   const [elapsedTime, setElapsedTime] = useState(0);
+ 
+   useEffect(() => {
+     if (!isRunning || !startedAt) {
+       if (!isRunning && startedAt) {
+         setElapsedTime(Math.round((Date.now() - startedAt) / 1000));
+       }
+       return;
+     }
+     const t = setInterval(() => {
+       const currentNow = Date.now();
+       setNow(currentNow);
+       setElapsedTime(Math.round((currentNow - startedAt) / 1000));
+     }, 1000);
+     return () => clearInterval(t);
+   }, [isRunning, startedAt]);
+ 
 
   const elapsed = startedAt ? now - startedAt : 0;
   const remaining = total - finished;
@@ -48,17 +60,27 @@ export function MassGenerationProgress({
       ? Math.round((elapsed / finished) * remaining)
       : 0;
 
-  const isLowImpact = total > 0 && done > 0 && done < total / 2; // Exemplo de heurística simples
+   const isLowImpact = total > 0 && done > 0 && done < total / 2;
+   const isTakingTooLong = elapsedTime > 45 && finished < total;
 
   return (
     <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 backdrop-blur">
-      {isRunning && (
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2 py-1.5 animate-pulse">
-          <Sparkles className="size-3 text-amber-400" />
-          <span className="text-[10px] font-bold uppercase tracking-tight text-amber-200">
-            Geração de Alto Impacto em Curso...
-          </span>
-        </div>
+       {(isRunning || isTakingTooLong) && (
+         <div className={cn(
+           "mb-3 flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5",
+           isTakingTooLong ? "border-red-500/30 bg-red-500/5" : "border-amber-500/20 bg-amber-500/5 animate-pulse"
+         )}>
+           <div className="flex items-center gap-2">
+             <Sparkles className={cn("size-3", isTakingTooLong ? "text-red-400" : "text-amber-400")} />
+             <span className={cn("text-[10px] font-bold uppercase tracking-tight", isTakingTooLong ? "text-red-200" : "text-amber-200")}>
+               {isTakingTooLong ? "Geração Lenta: Finalizando Composição..." : "Geração de Alto Impacto em Curso..."}
+             </span>
+           </div>
+           <div className="flex items-center gap-1 font-mono text-[10px] font-bold text-white/50">
+             <Timer className="size-3" />
+             {elapsedTime}s
+           </div>
+         </div>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">

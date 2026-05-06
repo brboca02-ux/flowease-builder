@@ -138,6 +138,7 @@ export function AceleraIAPanel({
    const [renderConfig, setRenderConfig] = useState({ headline: "", cta: "Saiba Mais" });
    const [assistedMode, setAssistedMode] = useState(false);
    const [isGenerating, setIsGenerating] = useState(false);
+   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
 
   const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
 
@@ -407,7 +408,8 @@ export function AceleraIAPanel({
       return;
     }
 
-    setIsGenerating(true);
+     setIsGenerating(true);
+     setGenerationStartTime(Date.now());
     setPreviewOpen(false);
     setActiveTab("active");
     
