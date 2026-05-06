@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink } from "lucide-react";
+import { X, Download, ExternalLink, Info, AlertTriangle, Cpu } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
 
@@ -10,7 +10,9 @@ interface Props {
 }
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
-  const open = slot !== null && (slot.status === "done" || (slot.status as string) === "completed") && !!slot.imageUrl;
+  const open = slot !== null;
+  const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
+  const isError = slot?.status === "error" || (slot?.status as string) === "failed";
 
   async function download() {
     if (!slot?.imageUrl) return;
@@ -49,12 +51,31 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="grid place-items-center bg-slate-950 p-4">
-              {slot.imageUrl && (
+              {isDone && slot.imageUrl ? (
                 <img
                   src={slot.imageUrl}
                   alt={`Criativo ${slot.index + 1}`}
                   className="max-h-[80vh] w-auto rounded-lg object-contain"
                 />
+              ) : isError ? (
+                <div className="flex flex-col items-center gap-4 text-red-400">
+                  <AlertTriangle className="size-16" />
+                  <div className="text-center">
+                    <h4 className="text-lg font-bold uppercase tracking-wider">Falha na Geração</h4>
+                    <p className="mt-2 text-sm text-red-200/60 max-w-xs">{slot.error || "Erro desconhecido durante o processamento."}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-6">
+                  <div className="relative">
+                    <div className="size-32 rounded-full border-2 border-amber-500/20 border-t-amber-500 animate-spin" />
+                    <Cpu className="absolute inset-0 m-auto size-12 text-amber-500/40 animate-pulse" />
+                  </div>
+                  <div className="text-center">
+                    <h4 className="text-lg font-bold uppercase tracking-wider text-amber-200">Processando Arte</h4>
+                    <p className="mt-2 text-sm text-white/40">O motor de IA está compondo os elementos visuais e textuais.</p>
+                  </div>
+                </div>
               )}
             </div>
             <div className="flex flex-col border-l border-white/10 bg-slate-900/60 p-4">
@@ -74,24 +95,44 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                 </button>
               </div>
 
-              <div className="mb-3 flex gap-2">
-                <button
-                  onClick={download}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
-                >
-                  <Download className="size-3.5" /> Baixar
-                </button>
-                {slot.imageUrl && (
-                  <a
-                    href={slot.imageUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white/80 transition hover:bg-white/10"
-                  >
-                    <ExternalLink className="size-3.5" />
-                  </a>
-                )}
+              {/* Status Debug Info Panel */}
+              <div className="mb-4 space-y-2">
+                 <div className="flex items-center justify-between rounded-lg bg-black/40 border border-white/5 p-2 text-[10px] font-bold uppercase">
+                    <span className="text-white/40">Status:</span>
+                    <span className={isDone ? "text-emerald-400" : isError ? "text-red-400" : "text-amber-400"}>
+                       {slot.status}
+                    </span>
+                 </div>
+                 <div className="flex items-center justify-between rounded-lg bg-black/40 border border-white/5 p-2 text-[10px] font-bold uppercase">
+                    <span className="text-white/40 text-[9px]">Provedor:</span>
+                    <span className="text-amber-200">{slot.provider || "pendente"}</span>
+                 </div>
+                 <div className="flex items-center justify-between rounded-lg bg-black/40 border border-white/5 p-2 text-[10px] font-bold uppercase">
+                    <span className="text-white/40">Tentativas:</span>
+                    <span className="text-white">{slot.attempts || 0} / 3</span>
+                 </div>
               </div>
+
+              {isDone && (
+                <div className="mb-4 flex gap-2">
+                  <button
+                    onClick={download}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
+                  >
+                    <Download className="size-3.5" /> Baixar
+                  </button>
+                  {slot.imageUrl && (
+                    <a
+                      href={slot.imageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white/80 transition hover:bg-white/10"
+                    >
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
 
               <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
                 Prompt usado neste slot
