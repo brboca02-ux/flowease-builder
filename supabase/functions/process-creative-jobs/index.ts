@@ -164,30 +164,41 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   
   if (isDeterministic) {
     try {
-      const finalPrompt = job.prompt; // O frontend já envia o prompt final pronto
-      const promptHash = await getPromptHash(finalPrompt);
+       const finalPrompt = job.prompt;
+       const promptHash = await getPromptHash(finalPrompt);
+       const originalPrompt = job.layout_spec?.original_prompt || finalPrompt;
       
       console.log(`[deterministic] Processando job ${job.id} com prompt hash ${promptHash}`);
 
-      const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
-      
-      // Injetar o hash no conteúdo para que o Renderer possa exibir
-      if (typeof resultContent === 'object' && resultContent !== null) {
-        resultContent.prompt_hash = promptHash;
-      }
-      
-      const { error: updateError } = await supabase.from("creative_jobs").update({
-        status: "completed",
-        provider: "deterministic-renderer",
-        result_content: resultContent,
-        completed_at: new Date().toISOString(),
-        error_message: null,
-        layout_spec: {
-          ...(job.layout_spec || {}),
-          final_sent_prompt: finalPrompt,
-          prompt_hash: promptHash
-        }
-      }).eq("id", job.id);
+       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
+       
+       // 1. CHECAGEM ESTRUTURAL
+       const requiredFields = ["headline", "quote", "body"];
+       const missingFields = requiredFields.filter(f => !resultContent[f]);
+       const structuralCheckPassed = missingFields.length === 0;
+
+       // Injetar o hash no conteúdo para que o Renderer possa exibir
+       if (typeof resultContent === 'object' && resultContent !== null) {
+         resultContent.prompt_hash = promptHash;
+         resultContent.structural_check = structuralCheckPassed ? "passed" : `missing_${missingFields.join('_')}`;
+       }
+       
+       const { error: updateError } = await supabase.from("creative_jobs").update({
+         status: "completed",
+         provider: "deterministic-renderer",
+         result_content: resultContent,
+         completed_at: new Date().toISOString(),
+         error_message: null,
+         prompt_hash: promptHash,
+         layout_spec: {
+           ...(job.layout_spec || {}),
+           original_prompt: originalPrompt,
+           final_sent_prompt: finalPrompt,
+           prompt_hash: promptHash,
+           structural_check_passed: structuralCheckPassed,
+           missing_fields: missingFields
+         }
+       }).eq("id", job.id);
 
       if (updateError) throw updateError;
 
