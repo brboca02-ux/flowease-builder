@@ -58,7 +58,8 @@ export function validateInputs(setup: AceleraSetup): ValidationResult {
   if (base.length < 10) {
     errors.push("Prompt-base vazio ou muito curto. Use o botão 'Regerar prompt'.");
   }
-  if (!Number.isFinite(setup.count) || setup.count < 6 || setup.count > 48) {
+  const isSimpleMode = setup.visualMode === "founder_native" || setup.visualMode === "tweet_style";
+  if (!isSimpleMode && (!Number.isFinite(setup.count) || setup.count < 6 || setup.count > 48)) {
     errors.push("Quantidade deve estar entre 6 e 48 criativos.");
   }
   const variations = (setup.variations || []).map((v) => sanitizePrompt(v, 200)).filter(Boolean);
