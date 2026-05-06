@@ -67,13 +67,16 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
   return (
     <div className={cn("w-full h-full bg-white flex items-center justify-center", className)}>
       <div className={cn(
-        "w-full bg-white text-slate-900 flex flex-col font-sans",
+        "w-full bg-white text-[#0F172A] flex flex-col font-sans relative",
         aspectRatioClass
-      )} style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+      )} style={{ 
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        letterSpacing: "-0.01em"
+      }}>
         
         {/* Header: avatar + nome + handle */}
-        <div className="flex items-center gap-3 px-8 pt-8 pb-4">
-          <div className="size-14 rounded-full bg-slate-900 flex items-center justify-center overflow-hidden flex-shrink-0">
+        <div className="flex items-center gap-4 px-10 pt-12 pb-6">
+          <div className="size-14 rounded-full bg-[#0F172A] flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
             {data.avatar_url ? (
               <img src={data.avatar_url} alt={data.name} className="size-full object-cover" />
             ) : (
@@ -82,55 +85,67 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-slate-900 text-[20px] leading-tight">{data.name}</span>
-              <CheckCircle2 className="size-4 text-sky-500 fill-sky-500" strokeWidth={0} />
-              <span className="absolute"><span className="text-white text-[10px]">✓</span></span>
+              <span className="font-bold text-[#0F172A] text-[22px] leading-tight tracking-tight">
+                {data.name || "Infinda Digital"}
+              </span>
+              <div className="relative flex items-center justify-center">
+                <CheckCircle2 className="size-[18px] text-[#0095F6] fill-[#0095F6]" strokeWidth={0} />
+                <span className="absolute text-white text-[9px] font-bold mb-[1px]">✓</span>
+              </div>
             </div>
-            <span className="text-slate-500 text-[14px] leading-tight mt-0.5">
-              {data.handle} · 2h
+            <span className="text-slate-500 text-[16px] leading-tight mt-0.5">
+              {data.handle || "@infindadigital"} · 2h
             </span>
           </div>
         </div>
         
         {/* Conteúdo principal */}
-        <div className="flex-1 flex flex-col px-8 gap-4">
+        <div className="flex-1 flex flex-col px-10 gap-8 justify-center -mt-6">
           {headline && (
-            <h2 className="font-bold text-slate-900 text-[26px] leading-[1.15] uppercase tracking-tight">
+            <h2 className="font-bold text-[#0F172A] text-[32px] leading-[1.1] uppercase tracking-tight max-w-[90%]">
               {headline}
             </h2>
           )}
           
           {quote && (
-            <p className="text-slate-900 text-[20px] leading-snug font-normal">
-              {renderQuote()}
-            </p>
+            <div className="space-y-4">
+              <p className="text-[#0F172A] text-[24px] leading-relaxed font-normal italic opacity-90">
+                "{quote.replace(/^["']|["']$/g, '')}"
+              </p>
+              <p className="text-[24px] font-bold">
+                — <span className="text-red-600">ERRADO.</span>
+              </p>
+            </div>
           )}
           
           {body && (
-            <p className="text-slate-900 text-[20px] leading-snug font-normal whitespace-pre-wrap">
+            <p className="text-[#0F172A] text-[24px] leading-relaxed font-normal opacity-90 whitespace-pre-wrap max-w-[95%]">
               {body}
             </p>
           )}
           
           {!headline && !quote && !body && data.content && (
-            <p className="text-slate-900 text-[20px] leading-snug whitespace-pre-wrap">
+            <p className="text-[#0F172A] text-[24px] leading-relaxed whitespace-pre-wrap">
               {data.content}
             </p>
           )}
         </div>
         
         {/* Footer: stats nativos */}
-        <div className="px-8 pb-8 pt-4 mt-auto">
-          <div className="border-t border-slate-200 pt-3">
-            <div className="flex items-center gap-3 text-slate-500 text-[14px]">
-              <span><span className="font-semibold text-slate-700">{likes.toLocaleString('pt-BR')}</span> curtidas</span>
-              <span className="text-slate-300">·</span>
-              <span><span className="font-semibold text-slate-700">{comments}</span> comentários</span>
-              <span className="text-slate-300">·</span>
-              <span><span className="font-semibold text-slate-700">{shares}</span> compart.</span>
+        <div className="px-10 pb-12 pt-6 mt-auto">
+          <div className="border-t border-slate-100 pt-6">
+            <div className="flex items-center gap-2 text-slate-500 text-[15px]">
+              <span className="font-semibold text-slate-800">{likes.toLocaleString('pt-BR')}</span>
+              <span>curtidas</span>
+              <span className="mx-1 opacity-30">•</span>
+              <span className="font-semibold text-slate-800">{comments}</span>
+              <span>comentários</span>
+              <span className="mx-1 opacity-30">•</span>
+              <span className="font-semibold text-slate-800">{shares}</span>
+              <span>compart.</span>
             </div>
-            <p className="text-slate-900 text-[13px] font-bold mt-2">
-              Curtido por {likedBy} e outros
+            <p className="text-slate-900 text-[15px] font-medium mt-3">
+              Curtido por <span className="font-bold">{likedBy}</span> e <span className="font-bold">outros</span>
             </p>
           </div>
         </div>
