@@ -112,6 +112,15 @@ function getAestheticKeywords(ctx: GenerationContext): string {
   }
 }
 
+function detectDocumentaryTheme(post: Post, ctx: GenerationContext): string {
+  const text = `${post.title ?? ""} ${post.caption}`.toLowerCase();
+  const matched = ctx.keywords.find((k) => text.includes(k.toLowerCase()));
+  if (matched) {
+    return `Visual narrative representing the reality of "${matched}" within ${ctx.niche}.`;
+  }
+  return `A candid editorial frame relevant to ${ctx.niche} and the authority profile.`;
+}
+
 // ----------------- Image prompts -----------------
 
  export type ImagePromptMode = "default" | "fear" | "fear_curve" | "tweet" | "overlay";
@@ -121,7 +130,7 @@ export function buildImagePrompt(
   ctx: GenerationContext,
   mode: ImagePromptMode = "default",
 ): string {
-  const theme = detectTheme(post, ctx);
+  const theme = detectDocumentaryTheme(post, ctx);
   const headline = (post.title ?? post.caption.slice(0, 60)).replace(/["\n]/g, " ").trim();
   const palette = ctx.brand_palette;
   const brand = ctx.company_name;
