@@ -1,3 +1,27 @@
+/**
+ * Gera 3 variações de texto mantendo o contexto.
+ */
+export function generateVariations(objective: Objective, text: string): { hook: string; body: string; cta: string }[] {
+  const config = OBJECTIVES[objective];
+  const variations: { hook: string; body: string; cta: string }[] = [];
+  
+  for (let i = 0; i < 3; i++) {
+    const randomHook = config.hooks[Math.floor(Math.random() * config.hooks.length)];
+    const randomCTA = config.ctas[Math.floor(Math.random() * config.ctas.length)];
+    
+    // Simulamos uma variação no corpo mantendo o sentido original ou usando um exemplo
+    const example = config.examples?.[Math.floor(Math.random() * (config.examples?.length || 1))];
+    
+    variations.push({
+      hook: randomHook,
+      body: example?.body || text.slice(0, 150) + "...",
+      cta: randomCTA
+    });
+  }
+  
+  return variations;
+}
+
  import { supabase } from "@/integrations/supabase/client";
  
  /**
