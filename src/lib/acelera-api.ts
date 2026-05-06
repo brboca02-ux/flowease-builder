@@ -147,45 +147,36 @@ export function useAceleraBatch() {
   }, [pushLog]);
 
 
-  // Polling & Worker Watchdog
+  // Real-time Subscription & Watchdog
   const lastWorkerCallRef = useRef<number>(0);
 
   useEffect(() => {
     if (!state.batchId || !state.isRunning) return;
 
-    const interval = setInterval(async () => {
-      const now = Date.now();
-      // Usar a tabela creative_batches do Supabase (ignorar acelera_creatives antiga)
-      const promise = (supabase as any)
+    // 1. Initial Load
+    const syncAll = async () => {
+      const { data: batch } = await (supabase as any)
         .from("creative_batches")
         .select("*")
         .eq("id", state.batchId)
-        .limit(1)
         .maybeSingle();
 
-      const batch = await handleSingleQuery<any>(promise, {
-        table: "creative_batches",
-        operation: "select",
-        filter: `id=${state.batchId}`,
-        origin: "useAceleraBatch:polling"
-      }, { required: false });
-
-      if (!batch) return;
-
-      const { data: jobs, error: jErr } = await (supabase as any)
+      const { data: jobs } = await (supabase as any)
         .from("creative_jobs")
         .select("*")
         .eq("batch_id", state.batchId);
 
-      if (jErr || !jobs) return;
+      if (batch && jobs) {
+        updateState(batch, jobs);
+      }
+    };
 
+    const updateState = (batch: any, jobs: any[]) => {
       setState(s => {
+        const now = Date.now();
         const newSlots = new Map(s.slots);
         jobs.forEach((job: any) => {
           let status = job.status as CreativeStatus;
-          const jobId = job.id;
-          
-          // Mapeamento de compatibilidade para UI antiga que usa 'done', 'error', 'queued'
           if (status === "completed" || (status as string) === "done") status = "done" as any;
           if (status === "failed" || (status as string) === "error") status = "error" as any;
           if (status === "pending" || (status as string) === "queued") status = "queued" as any;
@@ -197,24 +188,23 @@ export function useAceleraBatch() {
             variation: job.variation,
             error: job.error_message,
             resultContent: job.result_content,
-            jobId, // Guardar ID para reprocessar
+            jobId: job.id,
             attempts: job.attempts,
             provider: job.provider
           } as any);
         });
 
-        const done = batch.completed_jobs;
-        const failed = batch.failed_jobs;
-        const total = batch.total_jobs;
+        const done = batch.completed_jobs || 0;
+        const failed = batch.failed_jobs || 0;
+        const total = batch.total_jobs || 0;
         const isFinished = (done + failed >= total) && total > 0;
 
         const processingCount = jobs.filter((j: any) => j.status === "processing").length;
         const queuedCount = jobs.filter((j: any) => j.status === "pending" || j.status === "queued").length;
 
-        // Watchdog: Se houver jobs na fila e o worker não foi chamado recentemente, reforçar chamada
+        // Watchdog
         if ((queuedCount > 0 || processingCount > 0) && (now - lastWorkerCallRef.current > 15000)) {
           lastWorkerCallRef.current = now;
-          console.log("[watchdog] Ativando worker para jobs pendentes...", { queuedCount, processingCount });
           void supabase.functions.invoke("process-creative-jobs");
         }
 
@@ -226,12 +216,41 @@ export function useAceleraBatch() {
           processing: processingCount,
           queued: queuedCount,
           isRunning: !isFinished,
-          finishedAt: isFinished ? (s.finishedAt || Date.now()) : null
+          finishedAt: isFinished ? (s.finishedAt || now) : null
         };
       });
-    }, 3000);
+    };
 
-    return () => clearInterval(interval);
+    syncAll();
+
+    // 2. Real-time Subscription
+    const channel = supabase
+      .channel(`batch_${state.batchId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'creative_jobs',
+          filter: `batch_id=eq.${state.batchId}`
+        },
+        () => syncAll() // Re-sync everything on any change to jobs
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'creative_batches',
+          filter: `id=eq.${state.batchId}`
+        },
+        () => syncAll()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [state.batchId, state.isRunning]);
 
   const reset = useCallback(() => setState(emptyState()), []);
