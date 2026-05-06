@@ -147,9 +147,9 @@ async function generateWithLovable(job: any) {
   const apiKey = Deno.env.get("LOVABLE_API_KEY");
   if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
 
-  // NOTA: O endpoint correto para Lovable AI via Cloudflare Worker/Edge é o gateway.
-  // Como não há SDK disponível para imagem aqui, usamos o gateway unificado se existir ou OpenAI compatível.
-  const response = await fetch("https://api.lovable.app/v1/ai/images/generations", {
+  // NOTA: O endpoint correto para Lovable AI no ambiente Cloud (Supabase Edge Functions)
+  // é o gateway direto para o modelo desejado.
+  const response = await fetch("https://api.lovable.ai/v1/ai/images/generations", {
     method: "POST",
     headers: { 
       "Authorization": `Bearer ${apiKey}`, 
