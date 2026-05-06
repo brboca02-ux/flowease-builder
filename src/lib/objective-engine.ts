@@ -211,8 +211,8 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
       "Manda esse post no grupo da sua equipe.",
     ],
     hashtags: ["#founders", "#startup", "#operacao_real", "#growth", "#bastidores"],
-    visualScene: "Raw, unposed photo inside a real working office. Lived-in environment with monitors showing dashboards, people collaborating in the background, authentic everyday office lighting (fluorescent or natural mix), slightly cluttered but productive. No artificial luxury or clean advertising aesthetic.",
-    visualSubject: "Candid snapshot of a founder in their natural element, authentic smartphone-style framing, natural textures, realistic skin, focus on the credibility of a real workplace. High credibility, zero art direction exaggeration.",
+    visualScene: "Raw, unposed, low-quality smartphone snapshot from a busy founder's perspective. Real-world chaotic but productive office, cluttered desk with paper and half-full coffee mugs, authentic ugly fluorescent overhead lighting, slight motion blur, digital noise, high compression artifacts, uncurated business environment. No professional lighting, no studio setup, no curated aesthetics.",
+    visualSubject: "Candid, non-artistic photo of a real operational moment, accidental framing, natural skin textures with real imperfections, person in the middle of intense work, authentic messy workspace reflecting high-velocity startup reality. High credibility through raw human context.",
     forbiddenWords: ["luxo", "ostentação", "editorial", "campanha", "perfeito"],
   },
 };

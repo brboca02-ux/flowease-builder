@@ -173,12 +173,13 @@ export function buildImagePrompt(
 
    if (mode === "founder_native") {
      return [
-       `RAW UNPOSED smartphone-style photography inside a real working office for ${ctx.niche}.`,
-       `Authentic everyday environment: monitors with dashboards, team collaborating in the background, papers, coffee mugs.`,
-       `Natural, common indoor lighting. Candid, spontaneous framing, not artistically composed.`,
-       `Credible business reality, zero artificiality, zero luxury clichés.`,
+       `RAW UNPOSED mobile phone snapshot from a busy founder's perspective for ${ctx.niche}.`,
+       `High-speed operational reality: messy office desks, half-full coffee mugs, stacks of paper, background motion, real operational chaos.`,
+       `Ugly natural indoor lighting, fluorescent glare, high digital noise, subtle motion blur, high JPEG compression artifacts.`,
+       `Spontaneous, off-center framing, accidental-style composition, zero art direction, zero curation.`,
+       `AUTHENTIC STARTUP VIBE: not a studio, not a render, just a real moment of intense work.`,
        `CONCEPT: "${headline}".`,
-       `Aspect ratio 4:5. NO 3D, NO studio lighting, NO professional models, NO AI-perfect symmetry.`,
+       `Aspect ratio 4:5. NO professional photography, NO clean minimalist aesthetics, NO luxury props, NO studio lighting.`,
      ].join(" ");
    }
  
