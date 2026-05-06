@@ -152,9 +152,16 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                            ) : (
                              <AlertTriangle className="size-4 text-red-400" />
                            )}
-                           <span className={`text-xs font-bold ${structuralCheck === 'passed' ? 'text-emerald-400' : 'text-red-400'}`}>
-                             {structuralCheck === 'passed' ? 'PASSOU (Headline/Quote/Body OK)' : `FALHOU: ${structuralCheck}`}
-                           </span>
+                            <div className="flex flex-col">
+                              <span className={`text-xs font-bold ${structuralCheck === 'passed' ? 'text-emerald-400' : 'text-red-400'}`}>
+                                {structuralCheck === 'passed' ? 'CONFORMIDADE TOTAL' : 'DIVERGÊNCIA ESTRUTURAL'}
+                              </span>
+                              <span className="text-[9px] text-white/30">
+                                {structuralCheck === 'passed' 
+                                  ? 'Headline, Quote e Body validados.' 
+                                  : `Campos ausentes: ${structuralCheck.replace('missing_', '').replace(/_/g, ', ')}`}
+                              </span>
+                            </div>
                          </div>
                        </div>
                        <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
