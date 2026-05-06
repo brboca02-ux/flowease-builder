@@ -99,7 +99,7 @@ export function generateHashtags(copy: string, category: string, includeVolumeVa
  /**
   * Sugere um CTA padrão.
   */
- export function suggestCTA(copy: string, objective?: 'authority' | 'sales' | 'social_proof' | 'polemic' | 'founder_native'): string {
+ export function suggestCTA(copy: string, objective?: Objective): string {
   const lower = copy.toLowerCase();
   
   if (objective === 'authority') {
