@@ -17,6 +17,7 @@ interface DeterministicRendererProps {
     comments?: number;
     shares?: number;
     liked_by?: string;       // nome do "curtido por"
+    prompt_hash?: string;    // ID do prompt para auditoria
   };
   className?: string;
 }
@@ -147,6 +148,11 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
             <p className="text-slate-900 text-[15px] font-medium mt-3">
               Curtido por <span className="font-bold">{likedBy}</span> e <span className="font-bold">outros</span>
             </p>
+            {data.prompt_hash && (
+              <div className="flex justify-end mt-2 opacity-30">
+                <span className="font-mono text-[8px] tracking-widest text-slate-400">ID: {data.prompt_hash}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
