@@ -53,16 +53,18 @@ serve(async (req) => {
       });
     }
 
-    // Buscar templates para identificar os que são determinísticos
+    // 4. RESOLVER TEMPLATES: Diferenciar entre UUIDs do banco e IDs dinâmicos (tpl-*)
     const templateIds = jobs.map(j => j.layout_spec?.template_id).filter(Boolean);
+    const uuidTemplateIds = templateIds.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+
     const { data: templates } = await supabase
       .from("creative_templates")
       .select("id, slug, format")
-      .in("id", templateIds);
+      .in("id", uuidTemplateIds);
     
     const templateMap = Object.fromEntries(templates?.map(t => [t.id, t]) || []);
 
-    // 4. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
+    // 5. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
     const concurrencyLimit = 5;
     const chunks = [];
@@ -73,7 +75,23 @@ serve(async (req) => {
     for (const chunk of chunks) {
       const chunkResults = await Promise.all(
         chunk.map(async (job) => {
-          const template = templateMap[job.layout_spec?.template_id];
+          const rawId = job.layout_spec?.template_id;
+          let template = templateMap[rawId];
+          
+          // Fallback para templates dinâmicos tpl-*
+          if (!template && rawId?.startsWith('tpl-')) {
+            const parts = rawId.split('-');
+            const kind = parts[1];
+            
+            // Todos os templates dinâmicos tpl-* agora seguem o estilo nativo de fundador
+            // conforme solicitado pelo usuário para autoridade e credibilidade.
+            template = {
+              id: rawId,
+              slug: rawId,
+              format: rawId.includes('tweet') ? "Tweet Style" : "Founder Native Style"
+            };
+          }
+
           return await processJobWithCircuitBreaker(supabase, job, activeProviders, template);
         })
       );
@@ -150,18 +168,20 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       const promptHash = await getPromptHash(finalPrompt);
       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
         result_content: resultContent,
         completed_at: new Date().toISOString(),
         error_message: null,
-        metadata: {
-          ...(job.metadata || {}),
+        layout_spec: {
+          ...(job.layout_spec || {}),
           final_sent_prompt: finalPrompt,
           prompt_hash: promptHash
         }
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
@@ -177,13 +197,15 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         is_fallback: true
       };
 
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-fallback",
         result_content: fallbackContent,
         completed_at: new Date().toISOString(),
         error_message: `Fallback (IA Indisponível): ${error.message}`
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
       
       return { jobId: job.id, success: true, provider: "deterministic-fallback" };
     }
@@ -207,17 +229,19 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
       }
 
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider,
         image_url: imageUrl,
         completed_at: new Date().toISOString(),
         error_message: null, // Limpar erros anteriores em caso de sucesso no retry
-        metadata: {
-          ...(job.metadata || {}),
+        layout_spec: {
+          ...(job.layout_spec || {}),
           final_sent_prompt: finalPrompt
         }
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
 
       // Event Sourcing
       await supabase.from("creative_system_events").insert({
@@ -325,6 +349,14 @@ Responda APENAS JSON puro, sem markdown:
   }
 }
 
+
+  // 5. SE CHEGOU AQUI, TUDO FALHOU (AI Providers Loop Finished)
+  const { error: failError } = await supabase.from("creative_jobs").update({
+    status: 'failed',
+    error_message: 'Todos os provedores de IA falharam ou retornaram erro técnico.'
+  }).eq('id', job.id);
+
+  if (failError) console.error(`[final-fail-update-error] ${failError.message}`);
 
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
