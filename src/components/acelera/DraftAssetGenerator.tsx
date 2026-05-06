@@ -243,7 +243,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           const q = suggestQuestion(nextCopy);
           nextCopy = `${nextCopy.trim()}\n\n${q}`;
         } else if (type === "cta") {
-          const cta = suggestCTA(nextCopy, objective);
+           const cta = suggestCTA(nextCopy, objective as any);
           nextCopy = `${nextCopy.trim()}\n\n${cta}`;
         } else if (type === "hashtags") {
          const tags = generateHashtags(nextCopy, item.category || "");
