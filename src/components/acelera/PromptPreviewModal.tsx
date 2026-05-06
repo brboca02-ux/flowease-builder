@@ -47,9 +47,15 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
                 <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
                   ◆ Preview do Prompt Final
                 </h2>
-                <p className="mt-0.5 text-[11px] text-white/50">
-                  Confira antes de gerar {setup.count} criativos
-                </p>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <p className="text-[11px] text-white/50">
+                    Confira antes de gerar {setup.count} criativos
+                  </p>
+                  <div className="flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-[9px] font-mono text-amber-400/70 border border-amber-500/20">
+                    <Fingerprint className="size-2.5" />
+                    ID: {promptHash}
+                  </div>
+                </div>
               </div>
               <button
                 onClick={onClose}
