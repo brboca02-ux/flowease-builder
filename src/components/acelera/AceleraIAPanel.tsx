@@ -67,8 +67,6 @@ import {
   type AceleraSetup,
 } from "@/lib/prompt-sanitizer";
 
-type Stage = "setup" | "active";
-
 const DEFAULT_BASE_PROMPT = `Criar criativos de anúncio para Instagram Feed (1:1) com identidade visual da campanha original. Manter consistência de marca, hierarquia visual e legibilidade da headline. Estilo: profissional, alto impacto, persuasivo. Texto sempre em português do Brasil, nítido, sem lorem ipsum nem watermarks.`;
 
 function regeneratePromptFromProduct(productInfo: string): string {
@@ -94,7 +92,6 @@ export function AceleraIAPanel({
    const navigate = useNavigate();
    const searchParams = useSearch({ from: '__root__' }) as any;
    const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
-  const [stage, setStage] = useState<Stage>("setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
   const [useAI, setUseAI] = useState(false); // Novo: Default para motor determinístico
@@ -298,7 +295,19 @@ export function AceleraIAPanel({
     toast.success("Prompt regenerado com base na oferta.");
   }
 
-  async function handleOpenPreview() {
+  async function handleOpenPreview(overrides?: { renderConfig?: any }) {
+    const currentRenderConfig = overrides?.renderConfig ?? renderConfig;
+    
+    // Validação local rápida
+    if (!selectedTemplate) {
+      toast.error("Selecione um template de design.");
+      return;
+    }
+    if (!currentRenderConfig.headline) {
+      toast.error("Defina a Headline do post.");
+      return;
+    }
+
     if (!validation.ok) {
       const first = validation.errors[0] || "Setup incompleto";
       toast.error(first);
@@ -326,23 +335,40 @@ export function AceleraIAPanel({
     setPreviewOpen(true);
   }
 
-  const handleConfirmGenerate = useCallback(async () => {
-    if (!referenceImageUrl || isGenerating || state.isRunning) {
-      if (isGenerating || state.isRunning) {
-        console.warn("[AceleraIAPanel] Bloqueio de reentrada: Geração já em curso.");
-        toast.info("Uma geração já está em andamento. Aguarde a conclusão.");
-      }
+  const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any }) => {
+    const finalPain = overrides?.pain ?? pain;
+    const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+    const finalRefImage = referenceImageUrl || "";
+
+    console.log("[AceleraIAPanel] handleConfirmGenerate chamado", {
+      hasRefImage: !!finalRefImage,
+      hasTemplate: !!selectedTemplate,
+      isGenerating,
+      isRunning: state.isRunning
+    });
+
+    if (isGenerating || state.isRunning) {
+      toast.info("Geração em andamento...");
+      return;
+    }
+
+    if (!finalRefImage && !selectedTemplate) {
+      toast.error("Selecione um template ou envie uma imagem de referência.");
       return;
     }
     
+    if (!finalRenderConfig.headline) {
+      toast.error("Defina um título (headline) para o post.");
+      return;
+    }
+
     setIsGenerating(true);
     setPreviewOpen(false);
-    setStage("active");
+    setActiveTab("active");
     
     try {
-      console.log("[AceleraIAPanel] Iniciando lote de criativos...");
       await start({
-        referenceImageUrl: referenceImageUrl || "",
+        referenceImageUrl: finalRefImage,
         basePrompt,
         productInfo,
         variations,
@@ -350,20 +376,20 @@ export function AceleraIAPanel({
         layoutSpec,
         useAI,
         setup: { 
-          pain, 
+          pain: finalPain, 
           offer,
           template_id: selectedTemplate?.id,
-          render_config: renderConfig,
+          render_config: finalRenderConfig,
           is_assisted_mode: assistedMode
         }
       });
     } catch (e) {
-      console.error("[AceleraIAPanel] Erro fatal no fluxo de geração:", e);
-      toast.error("Erro na Geração", { 
-        description: e instanceof Error ? e.message : "Não foi possível iniciar o lote. Tente novamente." 
+      console.error("[AceleraIAPanel] Erro fatal:", e);
+      toast.error("Erro ao iniciar lote", { 
+        description: e instanceof Error ? e.message : "Tente novamente." 
       });
       setIsGenerating(false);
-      setStage("setup");
+      setActiveTab("setup");
     }
   }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, count, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode]);
 
@@ -375,7 +401,7 @@ export function AceleraIAPanel({
       if (!ok) return;
       abort();
     }
-    setStage("setup");
+    setActiveTab("setup");
   }
 
   function handleNewBatch() {
@@ -383,7 +409,7 @@ export function AceleraIAPanel({
     completeAnnouncedRef.current = null;
     lastErrorCodeRef.current = null;
     lastErrorMsgRef.current = null;
-    setStage("setup");
+    setActiveTab("setup");
   }
 
   const handleRetrySlot = useCallback(
@@ -587,17 +613,7 @@ export function AceleraIAPanel({
         </div>
 
         <AnimatePresence mode="wait">
-          {activeTab === "drafts" ? (
-            <motion.div
-              key="drafts"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25 }}
-            >
-              <RevisaoHumanaBlock initialSelectedId={initialDraftId} />
-            </motion.div>
-          ) : activeTab === "setup" ? (
+          {activeTab === "setup" ? (
             <motion.div
               key="setup"
               initial={{ opacity: 0, x: -12 }}
@@ -608,68 +624,71 @@ export function AceleraIAPanel({
             >
                <div className="lg:col-span-2 space-y-8">
                  <section>
-                   <div className="mb-4 flex items-center justify-between">
-                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
-                       <ShieldCheck className="size-4 text-amber-500" />
-                       Atalhos rápidos
-                     </h2>
-                    <span className="text-[10px] uppercase tracking-wider text-white/30">
-                      Clique para preencher o motor
-                    </span>
-                   </div>
-                   <QuickTemplateShortcuts
-                     selectedId={selectedTemplate?.id ?? null}
-                     onUseTemplate={(applied: AppliedTemplate) => {
-                       setRenderConfig((prev) => ({ ...prev, headline: applied.headline, cta: applied.cta }));
-                       setPain(applied.body);
-                       setSelectedTemplate({
-                         id: applied.id,
-                         slug: applied.template.kind,
-                         name: applied.template.name,
-                         description: applied.template.hook,
-                         format: applied.template.post_type,
-                         layout_definition: { hook: applied.template.hook, body: applied.template.caption },
-                       } as CreativeTemplate);
-                       toast.success("Template aplicado — edite e gere abaixo.");
-                       requestAnimationFrame(() => {
-                         document.getElementById("motor-conteudo")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                       });
-                     }}
-                   />
-                 </section>
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                        <ShieldCheck className="size-4 text-amber-500" />
+                        Atalhos rápidos
+                      </h2>
+                      <span className="text-[10px] uppercase tracking-wider text-white/30">
+                        Clique para preencher o motor
+                      </span>
+                    </div>
+                    <QuickTemplateShortcuts
+                      selectedId={selectedTemplate?.id ?? null}
+                      onUseTemplate={(applied: AppliedTemplate) => {
+                        setRenderConfig((prev) => ({ ...prev, headline: applied.headline, cta: applied.cta }));
+                        setPain(applied.body);
+                        setSelectedTemplate({
+                          id: applied.id,
+                          slug: applied.template.kind,
+                          name: applied.template.name,
+                          description: applied.template.hook,
+                          format: applied.template.post_type,
+                          layout_definition: { hook: applied.template.hook, body: applied.template.caption },
+                        } as CreativeTemplate);
+                        toast.success("Template aplicado — edite e gere abaixo.");
+                        requestAnimationFrame(() => {
+                          document.getElementById("motor-conteudo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        });
+                      }}
+                    />
+                  </section>
 
-                 <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24">
-                   <div className="mb-4 flex items-center justify-between">
-                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
-                       <Wand2 className="size-4 text-amber-500" />
-                       Motor de Conteúdo
-                     </h2>
-                   </div>
-                   <FastPostCreator 
-                   key={selectedTemplate?.id ?? 'blank'}
-                   onGenerateImage={(headline: string) => {
-                     setRenderConfig(prev => ({ ...prev, headline }));
-                     handleOpenPreview();
-                   }}
-                   onGenerateFull={(data: any) => {
-                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                     setPain(data.body);
-                     handleConfirmGenerate();
-                   }}
-                   onSaveDraft={(data: any) => {
-                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                     setPain(data.body);
-                     handleSaveDraft();
-                   }}
-                   initialData={{
-                     headline: renderConfig.headline,
-                     body: pain,
-                     cta: renderConfig.cta,
-                     objective: 'authority'
-                   }}
-                 />
-               </div>
-             </div>
+                  <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                        <Wand2 className="size-4 text-amber-500" />
+                        Motor de Conteúdo
+                      </h2>
+                    </div>
+                    <FastPostCreator 
+                    key={selectedTemplate?.id ?? 'blank'}
+                    onGenerateImage={(headline: string) => {
+                      const newConfig = { ...renderConfig, headline };
+                      setRenderConfig(newConfig);
+                      handleOpenPreview({ renderConfig: newConfig });
+                    }}
+                    onGenerateFull={(data: any) => {
+                      const newConfig = { headline: data.headline, cta: data.cta };
+                      const newPain = data.body;
+                      setRenderConfig(newConfig);
+                      setPain(newPain);
+                      handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
+                    }}
+                    onSaveDraft={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleSaveDraft();
+                    }}
+                    initialData={{
+                      headline: renderConfig.headline,
+                      body: pain,
+                      cta: renderConfig.cta,
+                      objective: 'authority'
+                    }}
+                  />
+                </div>
+              </div>
             </motion.div>
           ) : activeTab === "drafts" ? (
             <motion.div
@@ -677,49 +696,9 @@ export function AceleraIAPanel({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              transition={{ duration: 0.25 }}
             >
-              {localDrafts.length === 0 ? (
-                <div className="col-span-full flex flex-col items-center justify-center py-20 text-center">
-                  <FileEdit className="mb-4 size-12 text-white/10" />
-                  <h3 className="text-sm font-bold text-white/60">Nenhum rascunho</h3>
-                  <p className="mt-1 text-xs text-white/30">Salve seus setups para acessá-los mais tarde.</p>
-                </div>
-              ) : (
-                localDrafts.map((draft) => (
-                  <Card key={draft.id} className="relative overflow-hidden border-white/10 bg-slate-900/40 p-5 transition hover:border-amber-500/30">
-                    <div className="mb-4 flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="rounded-lg bg-amber-500/10 p-2 text-amber-500">
-                          <Clock className="size-4" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-white/80">Rascunho Local</div>
-                          <div className="text-[10px] text-white/40">{new Date(draft.created_at).toLocaleString()}</div>
-                        </div>
-                      </div>
-                      <button 
-                        onClick={() => removeLocalDraft(draft.id)}
-                        className="rounded-lg p-2 text-white/20 hover:bg-red-500/10 hover:text-red-500"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
-                    
-                    <p className="mb-6 line-clamp-2 text-xs text-white/60">
-                      {draft.setup.productInfo || "Sem descrição do produto"}
-                    </p>
-                    
-                    <button
-                      onClick={() => handleLoadDraft(draft)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
-                    >
-                      <Sparkles className="size-3.5" />
-                      Carregar
-                    </button>
-                  </Card>
-                ))
-              )}
+              <RevisaoHumanaBlock initialSelectedId={initialDraftId} />
             </motion.div>
           ) : activeTab === "active" ? (
             <motion.div
