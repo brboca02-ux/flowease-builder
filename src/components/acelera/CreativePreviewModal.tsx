@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint } from "lucide-react";
+ import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2 } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
-import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { PromptDiffViewer } from "./PromptDiffViewer";
+ import { PromptHistoryPanel } from "./PromptHistoryPanel";
 import { toPng } from "html-to-image";
-import { useRef, useMemo } from "react";
+ import { useRef, useMemo, useState } from "react";
 import CryptoJS from "crypto-js";
 
 interface Props {
@@ -14,14 +16,17 @@ interface Props {
 }
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
-  const previewRef = useRef<HTMLDivElement>(null);
-  
-  const promptHash = useMemo(() => {
-    if (!prompt) return null;
-    // O hash deve ser calculado sobre o prompt original sem o bloco extra de slot se possível, 
-    // mas aqui recebemos o prompt completo que foi enviado.
-    return CryptoJS.SHA256(prompt).toString().substring(0, 12).toUpperCase();
-  }, [prompt]);
+   const previewRef = useRef<HTMLDivElement>(null);
+   const [activeTab, setActiveTab] = useState<"visual" | "audit">("visual");
+ 
+   const promptHash = useMemo(() => {
+     if (!prompt) return null;
+     return CryptoJS.SHA256(prompt).toString().substring(0, 12).toUpperCase();
+   }, [prompt]);
+ 
+   const originalPrompt = (slot as any)?.layoutSpec?.original_prompt || prompt;
+   const finalSentPrompt = (slot as any)?.layoutSpec?.final_sent_prompt || prompt;
+   const structuralCheck = (slot?.resultContent as any)?.structural_check || "unknown";
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
   const isError = slot?.status === "error" || (slot?.status as string) === "failed";
@@ -72,28 +77,50 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div ref={previewRef} className="grid place-items-center bg-slate-950 p-0 overflow-hidden">
-              {isDone ? (
-                slot.resultContent?.type === "deterministic" ? (
-                  <div className="w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center">
-                    <DeterministicRenderer 
-                      data={slot.resultContent} 
-                      className="w-full max-w-[600px] aspect-square"
-                    />
-                  </div>
-                ) : slot.imageUrl ? (
-                  <img
-                    src={slot.imageUrl}
-                    alt={`Criativo ${slot.index + 1}`}
-                    className="max-h-[80vh] w-auto rounded-lg object-contain"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-4 text-white/20">
-                    <FileText className="size-16" />
-                    <p className="font-bold uppercase tracking-wider">Conteúdo Gerado (Texto)</p>
-                  </div>
-                )
-              ) : isError ? (
+             <div className="flex flex-col overflow-hidden bg-slate-950">
+               <div className="flex border-b border-white/10 bg-black/20 p-1">
+                 <button 
+                   onClick={() => setActiveTab("visual")}
+                   className={`flex-1 rounded-md py-2 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'visual' ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-white/40 hover:text-white/60'}`}
+                 >
+                   <div className="flex items-center justify-center gap-2">
+                     <Camera className="size-3" /> Visual
+                   </div>
+                 </button>
+                 <button 
+                   onClick={() => setActiveTab("audit")}
+                   className={`flex-1 rounded-md py-2 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'audit' ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-white/40 hover:text-white/60'}`}
+                 >
+                   <div className="flex items-center justify-center gap-2">
+                     <Fingerprint className="size-3" /> Auditoria & Diff
+                   </div>
+                 </button>
+               </div>
+ 
+               <div ref={previewRef} className="flex-1 grid place-items-center p-0 overflow-hidden">
+                 {activeTab === "visual" ? (
+                   <>
+                     {isDone ? (
+                       slot.resultContent?.type === "deterministic" ? (
+                         <div className="w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center">
+                           <DeterministicRenderer 
+                             data={slot.resultContent} 
+                             className="w-full max-w-[600px] aspect-square"
+                           />
+                         </div>
+                       ) : slot.imageUrl ? (
+                         <img
+                           src={slot.imageUrl}
+                           alt={`Criativo ${slot.index + 1}`}
+                           className="max-h-[80vh] w-auto rounded-lg object-contain"
+                         />
+                       ) : (
+                         <div className="flex flex-col items-center gap-4 text-white/20">
+                           <FileText className="size-16" />
+                           <p className="font-bold uppercase tracking-wider">Conteúdo Gerado (Texto)</p>
+                         </div>
+                       )
+                     ) : isError ? (
                 <div className="flex flex-col items-center gap-4 text-red-400">
                   <AlertTriangle className="size-16" />
                   <div className="text-center">
@@ -112,9 +139,51 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                     <p className="mt-2 text-sm text-white/40">O motor de IA está compondo os elementos visuais e textuais.</p>
                   </div>
                 </div>
-              )}
-            </div>
-            <div className="flex flex-col border-l border-white/10 bg-slate-900/60 p-4">
+               )}
+               </>
+                 ) : (
+                   <div className="w-full h-full overflow-y-auto p-6 space-y-6">
+                     <div className="grid grid-cols-2 gap-4">
+                       <div className={`rounded-xl border p-4 ${structuralCheck === 'passed' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-red-500/30 bg-red-500/5'}`}>
+                         <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Check Estrutural</p>
+                         <div className="flex items-center gap-2">
+                           {structuralCheck === 'passed' ? (
+                             <CheckCircle2 className="size-4 text-emerald-400" />
+                           ) : (
+                             <AlertTriangle className="size-4 text-red-400" />
+                           )}
+                           <span className={`text-xs font-bold ${structuralCheck === 'passed' ? 'text-emerald-400' : 'text-red-400'}`}>
+                             {structuralCheck === 'passed' ? 'PASSOU (Headline/Quote/Body OK)' : `FALHOU: ${structuralCheck}`}
+                           </span>
+                         </div>
+                       </div>
+                       <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
+                         <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Integridade Hash</p>
+                         <div className="flex items-center gap-2 text-blue-400">
+                           <Fingerprint className="size-4" />
+                           <span className="text-xs font-bold">{slot?.promptHash || promptHash}</span>
+                         </div>
+                       </div>
+                     </div>
+ 
+                     <PromptDiffViewer 
+                       oldText={originalPrompt} 
+                       newText={finalSentPrompt} 
+                       oldLabel="Input do Preview"
+                       newLabel="Enviado para a IA"
+                     />
+ 
+                     {slot?.batchId && (
+                        <PromptHistoryPanel 
+                          batchId={slot.batchId} 
+                          currentPromptHash={slot.promptHash || promptHash || undefined} 
+                        />
+                     )}
+                   </div>
+                 )}
+               </div>
+             </div>
+             <div className="flex flex-col border-l border-white/10 bg-slate-900/60 p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div>
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
