@@ -171,6 +171,11 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
+      // Injetar o hash no conteúdo para que o Renderer possa exibir
+      if (typeof resultContent === 'object' && resultContent !== null) {
+        resultContent.prompt_hash = promptHash;
+      }
+      
       const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
@@ -284,67 +289,73 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   const handle = profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital";
   const promptToUse = finalPrompt || job.prompt;
 
-  const system = `Você é um Copywriter Senior especialista em posts virais de fundadores estilo "Founder Native" — parecem prints reais de redes sociais com autoridade orgânica.
+  const system = `Você é um Copywriter Senior especialista em posts virais "Founder Native" (estilo print orgânico de Twitter/Instagram).
+ 
+ Marca: ${brandName}
+ Nicho: ${profile?.niche || "Autoridade Digital"}
+ Tom: Minimalista, clean, autoridade máxima.
+ 
+ INSTRUÇÕES DE CONTEÚDO:
+ 1. HEADLINE: Título em CAIXA ALTA focado em MITOS ou VERDADES (Ex: MITO QUE ATRAPALHA AUTÔNOMOS).
+ 2. QUOTE: Uma frase entre aspas que represente um senso comum equivocado.
+ 3. HIGHLIGHT: Use sempre "ERRADO".
+ 4. BODY: Um parágrafo curto (máx 3 linhas) explicando a verdade ou a solução da ${brandName}.
+ 
+ REGRAS CRÍTICAS:
+ - Não use emojis exagerados.
+ - O texto deve parecer um pensamento profundo de um fundador.
+ - Responda APENAS JSON puro, sem markdown.
+ 
+ CONTEXTO: ${promptToUse}
+ 
+ JSON SCHEMA:
+ {
+   "name": "${brandName}",
+   "handle": "${handle}",
+   "headline": "TÍTULO EM CAIXA ALTA",
+   "quote": "Citação do mito",
+   "highlight": "ERRADO",
+   "body": "Explicação estratégica curta.",
+   "type": "deterministic",
+   "template_slug": "${template?.slug}"
+ }`;
 
-Marca: ${brandName}
-Nicho: ${profile?.niche || "Autoridade e Posicionamento Digital"}
-Tom: ${profile?.communication_tone || "Minimalista, clean, autoridade, direto"}
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  
+  const tryIA = async (key: string, url: string, model: string) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: `Gere o post: ${promptToUse}` }
+        ],
+        response_format: { type: "json_object" }
+      }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+  };
 
-Baseie-se no prompt: "${promptToUse}"
-
-${isTweet 
-  ? "ESTILO TWEET: Texto curto e impactante no campo content (máx 240 chars)."
-  : `ESTILO FOUNDER NATIVE (Instagram/Twitter Print Style) — Estrutura OBRIGATÓRIA:
-1. headline: TÍTULO EM CAIXA ALTA, impactante, focado em mitos ou verdades do nicho (ex: "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS").
-2. quote: Uma frase curta (citação) que represente um senso comum ERRADO. NÃO inclua "— ERRADO." aqui, pois o renderer já adiciona.
-3. highlight: Sempre use "ERRADO".
-4. body: Um parágrafo explicativo curto (2-3 linhas) que traga a solução ou a visão da Infinda. Comece com "Na Infinda, ajudamos..." ou similar.`}
-
-REGRAS DE FORMATAÇÃO:
-- Use quebras de linha naturais (\n) para simular um post mobile real.
-- Mantenha o tom profissional e minimalista.
-- Responda APENAS JSON puro.
-
-JSON SCHEMA:
-{
-  "name": "${brandName}",
-  "handle": "${handle}",
-  "headline": "TÍTULO EM CAIXA ALTA",
-  "quote": "Citação do mito (sem o — ERRADO)",
-  "highlight": "ERRADO",
-  "body": "Texto explicativo curto com quebras de linha se necessário.",
-  "type": "deterministic",
-  "template_slug": "${template?.slug}"
-}`;
-
-  const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
-  const baseUrl = Deno.env.get("GEMINI_API_KEY") 
-    ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    : "https://ai.gateway.lovable.dev/v1/chat/completions";
-
-  const response = await fetch(baseUrl, {
-    method: "POST",
-    headers: { 
-      "Authorization": `Bearer ${apiKey}`, 
-      "Content-Type": "application/json" 
-    },
-    body: JSON.stringify({
-      // Fallback para modelos menores ou diferentes se o flash estiver ocupado
-      model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: `Gere o post com base nas instruções: ${promptToUse}` }
-      ],
-      response_format: { type: "json_object" }
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Erro na IA (Text): ${errText.slice(0, 100)}`);
+  let data;
+  try {
+    if (geminiKey) {
+      console.log("[deterministic] Tentando Gemini...");
+      data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.0-flash");
+    } else {
+      throw new Error("No Gemini Key");
+    }
+  } catch (err) {
+    console.warn(`[deterministic] Gemini falhou (${err.message.slice(0, 50)}), tentando Lovable Gateway...`);
+    if (lovableKey) {
+      data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+    } else {
+      throw err;
+    }
   }
-
-  const data = await response.json();
   let rawContent = data.choices[0].message.content;
   
   // Limpar possíveis markdown code blocks
