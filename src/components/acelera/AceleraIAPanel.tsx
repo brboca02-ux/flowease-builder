@@ -777,6 +777,7 @@ export function AceleraIAPanel({
                 promptSummary={promptSummary}
                 fullPrompt={finalPrompt}
                 onBack={() => setActiveTab("setup")}
+                batchId={state.batchId}
               />
 
               <MassGenerationProgress
