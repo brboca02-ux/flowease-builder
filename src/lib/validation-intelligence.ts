@@ -47,7 +47,7 @@ function clamp(n: number) {
 
 function ctaHeuristic(
   text: string,
-  objective?: Objective,
+   objective?: StrategicObjective,
   history?: { thumbs_up: number; thumbs_down: number; used_count: number; avg_post_score: number | null },
 ): ImpactScore {
   const factors: { label: string; weight: number }[] = [];
