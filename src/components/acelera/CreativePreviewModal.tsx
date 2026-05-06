@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint } from "lucide-react";
+ import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2 } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
-import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { PromptDiffViewer } from "./PromptDiffViewer";
+ import { PromptHistoryPanel } from "./PromptHistoryPanel";
 import { toPng } from "html-to-image";
-import { useRef, useMemo } from "react";
+ import { useRef, useMemo, useState } from "react";
 import CryptoJS from "crypto-js";
 
 interface Props {
@@ -14,14 +16,17 @@ interface Props {
 }
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
-  const previewRef = useRef<HTMLDivElement>(null);
-  
-  const promptHash = useMemo(() => {
-    if (!prompt) return null;
-    // O hash deve ser calculado sobre o prompt original sem o bloco extra de slot se possível, 
-    // mas aqui recebemos o prompt completo que foi enviado.
-    return CryptoJS.SHA256(prompt).toString().substring(0, 12).toUpperCase();
-  }, [prompt]);
+   const previewRef = useRef<HTMLDivElement>(null);
+   const [activeTab, setActiveTab] = useState<"visual" | "audit">("visual");
+ 
+   const promptHash = useMemo(() => {
+     if (!prompt) return null;
+     return CryptoJS.SHA256(prompt).toString().substring(0, 12).toUpperCase();
+   }, [prompt]);
+ 
+   const originalPrompt = (slot as any)?.layoutSpec?.original_prompt || prompt;
+   const finalSentPrompt = (slot as any)?.layoutSpec?.final_sent_prompt || prompt;
+   const structuralCheck = (slot?.resultContent as any)?.structural_check || "unknown";
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
   const isError = slot?.status === "error" || (slot?.status as string) === "failed";
