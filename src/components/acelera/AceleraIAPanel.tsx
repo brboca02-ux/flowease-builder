@@ -94,7 +94,7 @@ export function AceleraIAPanel({
    const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
-  const [useAI, setUseAI] = useState(false); // Novo: Default para motor determinístico
+  const [useAI, setUseAI] = useState(true); // Default para motor de IA (Acelera IA)
   const [pain, setPain] = useState("");
   const [offer, setOffer] = useState("");
    const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
@@ -673,6 +673,7 @@ export function AceleraIAPanel({
                       const newPain = data.body;
                       setRenderConfig(newConfig);
                       setPain(newPain);
+                      setUseAI(true); // Garante que a geração completa use IA
                       handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
                     }}
                     onSaveDraft={(data: any) => {
