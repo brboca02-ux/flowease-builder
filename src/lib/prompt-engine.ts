@@ -123,7 +123,7 @@ function detectDocumentaryTheme(post: Post, ctx: GenerationContext): string {
 
 // ----------------- Image prompts -----------------
 
- export type ImagePromptMode = "default" | "fear" | "fear_curve" | "tweet" | "overlay";
+ export type ImagePromptMode = "default" | "fear" | "fear_curve" | "tweet" | "overlay" | "founder_native";
 
 export function buildImagePrompt(
   post: Post,
@@ -168,6 +168,17 @@ export function buildImagePrompt(
        `Moody low-key lighting, naturalistic framing, subtle lens flare, realistic depth of field.`,
        `CONCEPT: "${headline}".`,
        `Aspect ratio 4:5. NO 3D, NO stock-photo smiles, NO artificial luxury renders.`,
+     ].join(" ");
+   }
+
+   if (mode === "founder_native") {
+     return [
+       `RAW UNPOSED smartphone-style photography inside a real working office for ${ctx.niche}.`,
+       `Authentic everyday environment: monitors with dashboards, team collaborating in the background, papers, coffee mugs.`,
+       `Natural, common indoor lighting. Candid, spontaneous framing, not artistically composed.`,
+       `Credible business reality, zero artificiality, zero luxury clichés.`,
+       `CONCEPT: "${headline}".`,
+       `Aspect ratio 4:5. NO 3D, NO studio lighting, NO professional models, NO AI-perfect symmetry.`,
      ].join(" ");
    }
  
