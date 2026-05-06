@@ -19,14 +19,14 @@ import {
  import { toast } from "sonner";
 
 const OBJECTIVE_ICONS: Record<Objective, any> = {
-  authority: Crown,
-  polemic: Mic2,
-  sales: Briefcase,
-  social_proof: TrendingUp,
-  lifestyle: GlassWater,
-  education: Compass,
-  founder_native: User,
-};
+   authority: { icon: Crown, label: "Autoridade" },
+   polemic: { icon: Mic2, label: "Polêmica" },
+   sales: { icon: Briefcase, label: "Venda" },
+   social_proof: { icon: TrendingUp, label: "Prova Social" },
+   lifestyle: { icon: GlassWater, label: "Lifestyle" },
+   education: { icon: Compass, label: "Educação" },
+   founder_native: { icon: User, label: "Founder Native" },
+ };
 
 interface Props {
   objective: Objective | null;
@@ -140,26 +140,26 @@ interface Props {
 
       {/* PICKER DE OBJETIVO */}
       <div className="grid grid-cols-3 gap-1.5">
-        {(Object.keys(OBJECTIVES) as Objective[]).map((key) => {
-          const cfg = OBJECTIVES[key];
-          const Icon = OBJECTIVE_ICONS[key];
-          const active = objective === key;
-          return (
-            <button
-              key={key}
-              onClick={() => onObjectiveChange(key)}
-              className={cn(
-                "flex flex-col items-center gap-0.5 rounded-lg border p-2 text-[9px] font-bold uppercase tracking-wide transition-all",
-                active
-                  ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_0_1px] shadow-amber-400/20"
-                  : "border-white/5 bg-white/5 text-white/50 hover:border-white/15 hover:text-white/80",
-              )}
-            >
-              <Icon className="size-3.5" />
-              {cfg.label}
-            </button>
-          );
-        })}
+         {(Object.keys(OBJECTIVES) as Objective[]).map((key) => {
+           const Icon = OBJECTIVE_ICONS[key].icon;
+           const label = OBJECTIVE_ICONS[key].label;
+           const active = objective === key;
+           return (
+             <button
+               key={key}
+               onClick={() => onObjectiveChange(key)}
+               className={cn(
+                 "flex flex-col items-center gap-0.5 rounded-lg border p-2 text-[9px] font-bold uppercase tracking-wide transition-all",
+                 active
+                   ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_0_1px] shadow-amber-400/20"
+                   : "border-white/5 bg-white/5 text-white/50 hover:border-white/15 hover:text-white/80",
+               )}
+             >
+               <Icon className="size-3.5" />
+               {label}
+             </button>
+           );
+         })}
       </div>
 
       {objective && (
