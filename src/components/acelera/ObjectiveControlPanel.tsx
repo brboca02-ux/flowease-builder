@@ -17,15 +17,6 @@ import {
   composeObjectiveDraft,
   generateVariations,
 } from "@/lib/objective-engine";
-  const [variations, setVariations] = useState<{ hook: string; body: string; cta: string }[] | null>(null);
-
-  const handleGenerateVariations = () => {
-    if (!objective) return;
-    const vars = generateVariations(objective, copy);
-    setVariations(vars);
-    toast.success("3 variações geradas!");
-  };
-
  import { dnaEngine } from "@/lib/dna-engine";
  import { useAuth } from "@/lib/auth";
  import { toast } from "sonner";
@@ -78,9 +69,16 @@ interface Props {
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [editingSlide, setEditingSlide] = useState<number | null>(null);
-   const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
-   const originality = scoreOriginality(copy);
- 
+    const [library, setLibrary] = useState<LibraryEntry[]>(loadLibrary());
+    const [variations, setVariations] = useState<{ hook: string; body: string; cta: string }[] | null>(null);
+    const originality = scoreOriginality(copy);
+
+    const handleGenerateVariations = () => {
+      if (!objective) return;
+      const vars = generateVariations(objective, copy);
+      setVariations(vars);
+    };
+
    const handleSaveToLibrary = async () => {
      if (!objective) return;
      const entry = saveToLibrary({
