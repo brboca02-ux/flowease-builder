@@ -159,12 +159,26 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
       console.error(`[deterministic-fail] ${error.message}`);
-      // Se falhar o determinístico, não tentamos imagem (regra do usuário)
+      
+      // FALLBACK DETERMINÍSTICO SE A IA FALHAR (Evitar erro de cota)
+      const fallbackContent = {
+        name: "Founder",
+        handle: "@founder",
+        content: job.prompt.slice(0, 200),
+        type: "deterministic",
+        template_slug: template?.slug,
+        is_fallback: true
+      };
+
       await supabase.from("creative_jobs").update({
-        status: 'failed',
-        error_message: `Falha na geração de texto determinístico: ${error.message}`
-      }).eq('id', job.id);
-      return { jobId: job.id, success: false, reason: 'deterministic_failed' };
+        status: "completed",
+        provider: "deterministic-fallback",
+        result_content: fallbackContent,
+        completed_at: new Date().toISOString(),
+        error_message: `Fallback (IA Indisponível): ${error.message}`
+      }).eq("id", job.id);
+      
+      return { jobId: job.id, success: true, provider: "deterministic-fallback" };
     }
   }
 
