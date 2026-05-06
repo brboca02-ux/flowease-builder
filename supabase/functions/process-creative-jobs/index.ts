@@ -159,15 +159,29 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  // Mock para validar a UI de progresso e painel de status enquanto o gateway de produção é validado
-  await new Promise(r => setTimeout(r, 2000));
-  
-  // Simulação: Alternar entre sucesso mock e erro mock para testar o painel de status
-  if (job.slot_index % 2 === 0) {
-     return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop";
-  } else {
-     throw new Error("Erro de processamento: Falha na composição de camadas visuais (Simulação de Auditoria).");
+  // NOTA: Para Edge Functions externas ao runtime do Lovable Editor, 
+  // o acesso à Lovable AI é feito via Gateway de Produção.
+  const response = await fetch("https://api.lovable.ai/v1/ai/images/generations", {
+    method: "POST",
+    headers: { 
+      "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`, 
+      "Content-Type": "application/json",
+      "X-Lovable-Project-Id": Deno.env.get("VITE_SUPABASE_PROJECT_ID") || ""
+    },
+    body: JSON.stringify({
+      model: "google/gemini-3.1-flash-image-preview",
+      prompt: buildFinalPrompt(job),
+      size: "1024x1024",
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Erro Lovable AI (${response.status}): ${errorText}`);
   }
+
+  const data = await response.json();
+  return data.data?.[0]?.url || data.url;
 }
 
 async function generateWithOpenAI(job: any) {
