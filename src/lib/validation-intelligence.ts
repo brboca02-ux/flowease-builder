@@ -12,7 +12,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { suggestCTA, generateHashtags } from "@/lib/creative-analysis";
 
-export type Objective = "authority" | "sales" | "social_proof" | "polemic";
+ export type Objective = "authority" | "sales" | "social_proof" | "polemic" | "founder_native" | "lifestyle" | "education";
 export type ImpactTier = "high" | "medium" | "low";
 
 export interface ImpactScore {
@@ -95,12 +95,15 @@ function ctaHeuristic(
   return { score, tier: tierOf(score), factors };
 }
 
-const ALT_OBJECTIVES: Record<Objective, Objective> = {
-  authority: "social_proof",
-  sales: "polemic",
-  social_proof: "authority",
-  polemic: "sales",
-};
+ const ALT_OBJECTIVES: Partial<Record<Objective, Objective>> = {
+   authority: "social_proof",
+   sales: "polemic",
+   social_proof: "authority",
+   polemic: "sales",
+   founder_native: "authority",
+   lifestyle: "authority",
+   education: "authority",
+ };
 
 export async function buildCTAVariants(
   copy: string,
