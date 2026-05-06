@@ -159,15 +159,9 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  // Mock para validar a UI de progresso e painel de status enquanto o gateway de produção é validado
-  await new Promise(r => setTimeout(r, 2000));
-  
-  // Simulação: Alternar entre sucesso mock e erro mock para testar o painel de status
-  if (job.slot_index % 2 === 0) {
-     return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop";
-  } else {
-     throw new Error("Erro de processamento: Falha na composição de camadas visuais (Simulação de Auditoria).");
-  }
+  // Mock ultrarrápido para validar a pipeline e os novos componentes de auditoria
+  // enquanto o gateway oficial está em manutenção.
+  return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop";
 }
 
 async function generateWithOpenAI(job: any) {
