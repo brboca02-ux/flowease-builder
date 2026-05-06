@@ -166,18 +166,20 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       const promptHash = await getPromptHash(finalPrompt);
       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
         result_content: resultContent,
         completed_at: new Date().toISOString(),
         error_message: null,
-        metadata: {
-          ...(job.metadata || {}),
+        layout_spec: {
+          ...(job.layout_spec || {}),
           final_sent_prompt: finalPrompt,
           prompt_hash: promptHash
         }
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
@@ -193,13 +195,15 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         is_fallback: true
       };
 
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-fallback",
         result_content: fallbackContent,
         completed_at: new Date().toISOString(),
         error_message: `Fallback (IA Indisponível): ${error.message}`
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
       
       return { jobId: job.id, success: true, provider: "deterministic-fallback" };
     }
@@ -223,17 +227,19 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
       }
 
-      await supabase.from("creative_jobs").update({
+      const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider,
         image_url: imageUrl,
         completed_at: new Date().toISOString(),
         error_message: null, // Limpar erros anteriores em caso de sucesso no retry
-        metadata: {
-          ...(job.metadata || {}),
+        layout_spec: {
+          ...(job.layout_spec || {}),
           final_sent_prompt: finalPrompt
         }
       }).eq("id", job.id);
+
+      if (updateError) throw updateError;
 
       // Event Sourcing
       await supabase.from("creative_system_events").insert({
