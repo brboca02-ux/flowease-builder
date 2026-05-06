@@ -605,8 +605,31 @@ export function AceleraIAPanel({
               transition={{ duration: 0.25 }}
               className="grid gap-4 lg:grid-cols-2"
             >
-               <div className="lg:col-span-2 max-w-3xl mx-auto w-full">
-                 <FastPostCreator 
+               <div className="lg:col-span-2 space-y-8">
+                 <section>
+                   <div className="mb-4 flex items-center justify-between">
+                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                       <ShieldCheck className="size-4 text-amber-500" />
+                       Biblioteca de Templates
+                     </h2>
+                   </div>
+                   <CreativeTemplateLibrary 
+                     onSelect={(template) => {
+                       setSelectedTemplate(template);
+                       toast.success(`Template "${template.name}" selecionado.`);
+                     }}
+                     selectedId={selectedTemplate?.id}
+                   />
+                 </section>
+
+                 <div className="max-w-3xl mx-auto w-full">
+                   <div className="mb-4 flex items-center justify-between">
+                     <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                       <Wand2 className="size-4 text-amber-500" />
+                       Motor de Conteúdo
+                     </h2>
+                   </div>
+                   <FastPostCreator 
                    onGenerateImage={(headline: string) => {
                      setRenderConfig(prev => ({ ...prev, headline }));
                      handleOpenPreview();
@@ -629,6 +652,7 @@ export function AceleraIAPanel({
                    }}
                  />
                </div>
+             </div>
             </motion.div>
           ) : activeTab === "drafts" ? (
             <motion.div
