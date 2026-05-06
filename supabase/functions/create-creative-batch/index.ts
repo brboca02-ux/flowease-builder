@@ -62,7 +62,21 @@ serve(async (req) => {
     // Removendo substituição de caracteres [<>] para manter integridade do hash SHA-256 entre front/back
     prompt = prompt.substring(0, 4000).trim();
     
-    const count = Math.min(Number(body.count || setup?.count || 1), 48); // Hard cap de 48 slots
+    // 🔒 MODO SIMPLES: Quando o usuário está em modo Founder Native/Tweet (post nativo único),
+    // forçamos APENAS 1 imagem por ação. Variações adicionais devem ser solicitadas
+    // explicitamente pelo botão "Gerar nova versão".
+    const visualMode = setup?.visualMode || body.visualMode || "default";
+    const isSimpleMode =
+      body.simple_mode === true ||
+      visualMode === "founder_native" ||
+      visualMode === "tweet_style";
+
+    const requestedCount = Number(body.count || setup?.count || 1);
+    const count = isSimpleMode ? 1 : Math.min(requestedCount, 48); // Hard cap de 48 slots
+
+    if (isSimpleMode && requestedCount > 1) {
+      console.log(`[simple-mode] Forçando count=1 (recebido ${requestedCount}) — visualMode=${visualMode}`);
+    }
     
     // 2. Criar Batch
     const { data: batch, error: batchError } = await supabase
@@ -178,8 +192,8 @@ serve(async (req) => {
       stage: 'create_batch',
       event_type: 'success',
       execution_time_ms: executionTime,
-      message: `Batch ${batch.id} criado com ${count} jobs.`,
-      metadata: { draft_id, count, useAI }
+      message: `Batch ${batch.id} criado com ${count} jobs${isSimpleMode ? " (modo simples)" : ""}.`,
+      metadata: { draft_id, count, useAI, simple_mode: isSimpleMode, visual_mode: visualMode }
     });
 
     return new Response(
