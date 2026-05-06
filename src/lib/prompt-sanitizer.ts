@@ -85,7 +85,7 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
 
     if (visualMode === 'founder_native' || visualMode === 'tweet_style') {
       return [
-        "CRIAR IMAGEM EM FORMATO DE POST NATIVO DE REDE SOCIAL, ESTILO INSTAGRAM/TWITTER, COM APARÊNCIA DE PRINT REAL.",
+        "Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.",
         "",
         "FORMATO:",
         "* Fundo branco",
@@ -101,18 +101,18 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
         "* Usuário: @infindadigital",
         "* Tempo: 2h",
         "",
-        "TEXTO PRINCIPAL (IA GERA CONTEÚDO BASEADO NO CONTEXTO):",
-        product ? `* Contexto: ${product}` : null,
-        pain ? `* Foco na Dor: ${pain}` : null,
-        offer ? `* Foco na Oferta: ${offer}` : null,
+        "TEXTO PRINCIPAL:",
+        product ? `CONTEÚDO: ${product}` : "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS",
+        pain ? `FOCO NA DOR: ${pain}` : null,
+        offer ? `FOCO NA OFERTA: ${offer}` : null,
         "",
-        "REGRAS DE CONTEÚDO (ESTRUTURA):",
-        "1. Headline: Título impactante (ex: MITO QUE ATRAPALHA...)",
-        "2. Quote: Frase curta entre aspas que represente o mito.",
-        "3. Highlight: Palavra de impacto (ERRADO) em vermelho.",
-        "4. Body: Parágrafo explicativo trazendo a visão da Infinda.",
+        "ESTRUTURA:",
+        "1. HEADLINE: Título em caixa alta impactante",
+        "2. QUOTE: Frase curta entre aspas representando o mito",
+        "3. HIGHLIGHT: Palavra 'ERRADO' em destaque",
+        "4. BODY: Parágrafo explicativo curto",
         "",
-        "RODAPÉ (ELEMENTOS FIXOS):",
+        "RODAPÉ:",
         "* Barra cinza clara",
         "* Métricas discretas: 1.247 curtidas · 89 comentários · 42 compart.",
         "* Texto pequeno: Curtido por marcos.silva e outros",
@@ -124,9 +124,7 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
         "* aparência de anúncio, efeitos visuais exagerados",
         "",
         "RESULTADO:",
-        "A imagem deve parecer um print real de um post publicado em rede social, não uma arte feita por IA.",
-        "",
-        `[DETERMINISTIC RENDERER HASH]: PROMPT_ID_${Math.random().toString(36).substring(7).toUpperCase()}`
+        "A imagem deve parecer um print real de um post publicado em rede social, não uma arte feita por IA."
       ].filter(line => line !== null).join("\n");
     }
 
