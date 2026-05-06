@@ -750,7 +750,6 @@ export function AceleraIAPanel({
                     </div>
                   </div>
                 </div>
-              </div>
             </motion.div>
           ) : activeTab === "drafts" ? (
             <motion.div
