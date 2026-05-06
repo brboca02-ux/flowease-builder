@@ -153,21 +153,21 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
-  if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
+  // O motor Lovable AI Gateway para imagens em Edge Functions utiliza o endpoint do projeto
+  const projectRef = Deno.env.get("SUPABASE_URL")?.split("//")[1]?.split(".")[0];
+  if (!projectRef) throw new Error("Não foi possível detectar o project_ref.");
 
-  // NOTA: Usando o gateway compatível com OpenAI do Lovable
-  const response = await fetch("https://api.lovable.ai/v1/images/generations", {
+  const response = await fetch(`https://${projectRef}.supabase.co/functions/v1/ai-gateway`, {
     method: "POST",
     headers: { 
-      "Authorization": `Bearer ${apiKey}`, 
-      "Content-Type": "application/json",
-      "X-Lovable-Project-Id": Deno.env.get("VITE_SUPABASE_PROJECT_ID") || ""
+      "Authorization": `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")}`, 
+      "Content-Type": "application/json" 
     },
     body: JSON.stringify({
+      action: "generate_image",
       model: "google/gemini-3-pro-image-preview",
       prompt: buildFinalPrompt(job),
-      size: "1024x1024",
+      size: "1024x1024"
     }),
   });
 
@@ -177,7 +177,7 @@ async function generateWithLovable(job: any) {
   }
 
   const data = await response.json();
-  return data.data?.[0]?.url || data.url;
+  return data.imageUrl || data.url || data.data?.[0]?.url;
 }
 
 async function generateWithOpenAI(job: any) {
