@@ -38,6 +38,7 @@ import { ActiveSetupSummary } from "./ActiveSetupSummary";
 import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
+import { AIUsageCounter } from "./AIUsageCounter";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
