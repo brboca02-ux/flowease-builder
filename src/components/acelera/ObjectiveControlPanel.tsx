@@ -13,6 +13,7 @@ import {
   saveToLibrary,
   removeFromLibrary,
    type LibraryEntry,
+   composeObjectiveDraft,
  } from "@/lib/objective-engine";
  import { dnaEngine } from "@/lib/dna-engine";
  import { useAuth } from "@/lib/auth";
@@ -61,7 +62,7 @@ interface Props {
       carouselScript,
       onCarouselEdit,
       similarityScore = 0,
-  }: Props & { similarityScore?: number }) {
+   }: Props & { similarityScore?: number, dna?: any }) {
     const { user } = useAuth();
     const [showLibrary, setShowLibrary] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
@@ -310,21 +311,14 @@ interface Props {
             <button
               onClick={async () => {
                 if (!onObjectiveChange || !objective) return;
-                // Simula 3 variações chamando onApplyTemplate com novos copies
                 toast.promise(
                   (async () => {
-                    // Aqui usamos a função composeObjectiveDraft ou similar para gerar variações
-                    const v1 = composeObjectiveDraft({ objective, intensity, body: copy, dna });
-                    const v2 = composeObjectiveDraft({ objective, intensity, body: copy, dna, injectHuman: true });
-                    const v3 = composeObjectiveDraft({ objective, intensity, body: copy, dna });
-                    
-                    // Por simplicidade na UI, vamos apenas re-aplicar o objetivo com o texto atual
-                    // que já dispara a lógica de aleatoriedade dos hooks/ctas no motor
+                    // Dispara a re-aplicação do objetivo que já rotaciona hooks/ctas no motor
                     onObjectiveChange(objective);
                   })(),
                   {
                     loading: 'Gerando variações...',
-                    success: 'Variações aplicadas com sucesso!',
+                    success: 'Variações aplicadas!',
                     error: 'Erro ao gerar variações'
                   }
                 );
@@ -332,7 +326,7 @@ interface Props {
               className="flex-1 rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
             >
               <Zap className="size-3" />
-              Gerar 3 Variações
+              Gerar Variação
             </button>
           </div>
         )}
