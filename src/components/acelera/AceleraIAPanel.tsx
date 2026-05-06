@@ -804,6 +804,7 @@ export function AceleraIAPanel({
           <PromptPreviewModal
             open={previewOpen}
             setup={setup}
+            fullPrompt={finalPrompt}
             onClose={() => setPreviewOpen(false)}
             onConfirm={() => void handleConfirmGenerate()}
           />
