@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
+import { DeterministicRenderer } from "./DeterministicRenderer";
 
 interface Props {
   slot: BatchSlotEvent;
@@ -42,20 +43,32 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
         </div>
       )}
 
-      {/* Imagem Real (quando pronta) */}
-      {((status === "done" || (status as string) === "completed") && slot.imageUrl) && (
+      {/* Conteúdo Determinístico ou Imagem Real */}
+      {(status === "done" || (status as string) === "completed") && (
         <motion.div className="h-full w-full">
-          <motion.img
-            key={slot.imageUrl}
-            initial={{ opacity: 0, filter: "blur(10px)" }}
-            animate={{ opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 0.6 }}
-            src={slot.imageUrl}
-            alt={`Criativo ${slot.index + 1}`}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
+          {slot.resultContent?.type === "deterministic" ? (
+            <DeterministicRenderer 
+              data={slot.resultContent as any} 
+              className="h-full w-full"
+            />
+          ) : slot.imageUrl ? (
+            <motion.img
+              key={slot.imageUrl}
+              initial={{ opacity: 0, filter: "blur(10px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              transition={{ duration: 0.6 }}
+              src={slot.imageUrl}
+              alt={`Criativo ${slot.index + 1}`}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
+              <FileText className="size-8 mb-2" />
+              <p className="text-[10px] text-center font-bold uppercase">Texto Gerado</p>
+            </div>
+          )}
         </motion.div>
       )}
 
