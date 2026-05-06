@@ -391,7 +391,7 @@ export function AceleraIAPanel({
         description: e instanceof Error ? e.message : "Tente novamente." 
       });
       setIsGenerating(false);
-      setStage("setup");
+      setActiveTab("setup");
     }
   }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, count, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode]);
 
@@ -615,7 +615,84 @@ export function AceleraIAPanel({
         </div>
 
         <AnimatePresence mode="wait">
-          {activeTab === "drafts" ? (
+          {activeTab === "setup" ? (
+            <motion.div
+              key="setup"
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.25 }}
+              className="grid gap-4 lg:grid-cols-2"
+            >
+               <div className="lg:col-span-2 space-y-8">
+                 <section>
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                        <ShieldCheck className="size-4 text-amber-500" />
+                        Atalhos rápidos
+                      </h2>
+                      <span className="text-[10px] uppercase tracking-wider text-white/30">
+                        Clique para preencher o motor
+                      </span>
+                    </div>
+                    <QuickTemplateShortcuts
+                      selectedId={selectedTemplate?.id ?? null}
+                      onUseTemplate={(applied: AppliedTemplate) => {
+                        setRenderConfig((prev) => ({ ...prev, headline: applied.headline, cta: applied.cta }));
+                        setPain(applied.body);
+                        setSelectedTemplate({
+                          id: applied.id,
+                          slug: applied.template.kind,
+                          name: applied.template.name,
+                          description: applied.template.hook,
+                          format: applied.template.post_type,
+                          layout_definition: { hook: applied.template.hook, body: applied.template.caption },
+                        } as CreativeTemplate);
+                        toast.success("Template aplicado — edite e gere abaixo.");
+                        requestAnimationFrame(() => {
+                          document.getElementById("motor-conteudo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        });
+                      }}
+                    />
+                  </section>
+
+                  <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24">
+                    <div className="mb-4 flex items-center justify-between">
+                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                        <Wand2 className="size-4 text-amber-500" />
+                        Motor de Conteúdo
+                      </h2>
+                    </div>
+                    <FastPostCreator 
+                    key={selectedTemplate?.id ?? 'blank'}
+                    onGenerateImage={(headline: string) => {
+                      const newConfig = { ...renderConfig, headline };
+                      setRenderConfig(newConfig);
+                      handleOpenPreview({ renderConfig: newConfig });
+                    }}
+                    onGenerateFull={(data: any) => {
+                      const newConfig = { headline: data.headline, cta: data.cta };
+                      const newPain = data.body;
+                      setRenderConfig(newConfig);
+                      setPain(newPain);
+                      handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
+                    }}
+                    onSaveDraft={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleSaveDraft();
+                    }}
+                    initialData={{
+                      headline: renderConfig.headline,
+                      body: pain,
+                      cta: renderConfig.cta,
+                      objective: 'authority'
+                    }}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          ) : activeTab === "drafts" ? (
             <motion.div
               key="drafts"
               initial={{ opacity: 0, y: 12 }}
