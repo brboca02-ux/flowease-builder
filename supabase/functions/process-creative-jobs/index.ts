@@ -92,7 +92,16 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   }
 
   // 2. CIRCUIT BREAKER FILTER
-  const providersToTry = PROVIDERS.filter(p => healthyProviders.includes(p));
+  // Tentar Lovable primeiro se estiver saudável, senão usar os outros
+  let providersToTry = PROVIDERS.filter(p => healthyProviders.includes(p));
+  
+  // Se Lovable não estiver na lista de saudáveis (por cooldown), mas for o único nativo,
+  // vamos permitir uma tentativa se não houver NENHUM outro provedor ativo para evitar o erro de bloqueio total
+  if (providersToTry.length === 0 && healthyProviders.length === 0) {
+     // Fallback de emergência: tentar o nativo Lovable mesmo se marcado com erro
+     // para evitar o erro visual "Circuit Breaker Tripped" se for apenas um erro transiente de DNS/Gateway
+     providersToTry = ["lovable"];
+  }
   
   if (providersToTry.length === 0) {
     await supabase.from("creative_jobs").update({
