@@ -165,7 +165,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   if (isDeterministic) {
     try {
        const finalPrompt = job.prompt;
-       const promptHash = await getPromptHash(finalPrompt);
+       const promptHash = await recordPromptVersion(supabase, job, finalPrompt);
        const originalPrompt = job.layout_spec?.original_prompt || finalPrompt;
       
       console.log(`[deterministic] Processando job ${job.id} com prompt hash ${promptHash}`);
@@ -372,10 +372,20 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   // Limpar possíveis markdown code blocks
   rawContent = rawContent.replace(/```json\n?/, '').replace(/\n?```/, '').trim();
   
-  try {
-    const content = JSON.parse(rawContent);
-    return content;
-  } catch (e) {
+   try {
+     const content = JSON.parse(rawContent);
+     // Normalização de campos para garantir compatibilidade com o Renderer
+     return {
+       name: content.name || brandName,
+       handle: content.handle || handle,
+       headline: content.headline || "",
+       quote: content.quote || "",
+       highlight: content.highlight || "ERRADO",
+       body: content.body || "",
+       type: "deterministic",
+       template_slug: template?.slug
+     };
+   } catch (e) {
     console.error("Erro ao parsear JSON da IA:", rawContent);
     // Fallback básico se o JSON falhar
     return {
@@ -486,8 +496,32 @@ async function getPromptHash(text: string): Promise<string> {
   const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return hashHex.substring(0, 12).toUpperCase();
-}
+   return hashHex.substring(0, 12).toUpperCase();
+ }
+ 
+ async function recordPromptVersion(supabase: any, job: any, prompt: string) {
+   const promptHash = await getPromptHash(prompt);
+   
+   // Verificar se já existe esta versão para este batch
+   const { data: existing } = await supabase
+     .from("creative_prompt_versions")
+     .select("id")
+     .eq("batch_id", job.batch_id)
+     .eq("prompt_hash", promptHash)
+     .maybeSingle();
+     
+   if (!existing) {
+     await supabase.from("creative_prompt_versions").insert({
+       batch_id: job.batch_id,
+       user_id: job.user_id,
+       prompt_text: prompt,
+       prompt_hash: promptHash,
+       version_label: `v${new Date().getTime().toString().slice(-6)}`,
+       metadata: { source: 'worker_audit' }
+     });
+   }
+   return promptHash;
+ }
 
 function buildFinalPrompt(job: any) {
   const spec = job.layout_spec || {};
