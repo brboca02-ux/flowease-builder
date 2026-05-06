@@ -104,7 +104,9 @@ export function BootstrapOverlay({ children }: { children: React.ReactNode }) {
                      </p>
                   </div>
 
-                   <div className="flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary" />
+                   <div className="flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                     Verificando Schema e Permissões
+                   </div>
 
                   {showLongWaitMessage && (
                     <motion.p 
