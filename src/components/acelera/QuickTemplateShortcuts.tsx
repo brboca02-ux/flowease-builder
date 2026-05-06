@@ -10,16 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const KIND_TO_OBJECTIVE: Record<DynamicTemplateKind, Objective> = {
-  autoridade: "authority",
-  educativo: "authority",
-  checklist: "authority",
-  carrossel: "authority",
-  dor: "polemic",
-  objecao: "polemic",
-  gancho_rapido: "polemic",
-  oportunidade: "sales",
-  cta_consultivo: "sales",
-  cta_comercial: "sales",
+  autoridade: "founder_native",
+  educativo: "founder_native",
+  checklist: "founder_native",
+  carrossel: "founder_native",
+  dor: "founder_native",
+  objecao: "founder_native",
+  gancho_rapido: "founder_native",
+  oportunidade: "founder_native",
+  cta_consultivo: "founder_native",
+  cta_comercial: "founder_native",
   reel_curto: "founder_native",
   legenda_pronta: "founder_native",
 };
