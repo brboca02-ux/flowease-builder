@@ -3167,15 +3167,26 @@ export type Database = {
             Args: { p_active: boolean; p_hours?: number; p_reason?: string }
             Returns: boolean
           }
-      track_ai_usage: {
-        Args: {
-          p_error_msg?: string
-          p_model: string
-          p_provider: string
-          p_success: boolean
-        }
-        Returns: undefined
-      }
+      track_ai_usage:
+        | {
+            Args: {
+              p_error_msg?: string
+              p_model: string
+              p_provider: string
+              p_success: boolean
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_error_msg?: string
+              p_model: string
+              p_provider: string
+              p_success: boolean
+              p_user_id?: string
+            }
+            Returns: undefined
+          }
       track_provider_error_v2: {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
