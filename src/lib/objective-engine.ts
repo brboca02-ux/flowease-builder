@@ -214,6 +214,38 @@ export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
     visualScene: "Raw, unposed, low-quality smartphone snapshot from a busy founder's perspective. Real-world chaotic but productive office, cluttered desk with paper and half-full coffee mugs, authentic ugly fluorescent overhead lighting, slight motion blur, digital noise, high compression artifacts, uncurated business environment. No professional lighting, no studio setup, no curated aesthetics.",
     visualSubject: "Candid, non-artistic photo of a real operational moment, accidental framing, natural skin textures with real imperfections, person in the middle of intense work, authentic messy workspace reflecting high-velocity startup reality. High credibility through raw human context.",
     forbiddenWords: ["luxo", "ostentação", "editorial", "campanha", "perfeito"],
+    examples: [
+      {
+        title: "Escalar dói, mas vale a pena",
+        hook: "O que ninguém te conta sobre escalar uma operação real:",
+        body: "Esta semana batemos o recorde de chamados no suporte. Nossa equipe virou a noite ajustando o novo servidor enquanto eu revisava os dashboards de conversão. Não tem glamour, tem trabalho duro e foco no cliente. Se você quer o topo, prepare-se para as trincheiras.",
+        cta: "Me conta nos comentários: qual sua maior dor na operação hoje?"
+      },
+      {
+        title: "Bastidores da nova sede",
+        hook: "Crescimento dói. Aqui está o bastidor da última semana:",
+        body: "Estamos encaixotando tudo para mudar para a nova sede. Olhar para este escritório vazio me faz lembrar de quando comecei sozinho na garagem de casa. O segredo? Consistência e pessoas melhores que eu ao meu redor. A jornada é longa, mas cada caixa selada é uma vitória.",
+        cta: "Marca um founder que precisa ver esse bastidor."
+      },
+      {
+        title: "Quem está na trincheira",
+        hook: "Não é sobre a ideia, é sobre quem está na trincheira comigo.",
+        body: "Foto rápida da nossa reunião de planejamento trimestral. Café frio, muitas anotações e um time que não aceita o 'bom o suficiente'. Ter uma ideia é fácil, difícil é achar quem execute com a mesma paixão que você. Orgulho desse squad.",
+        cta: "Manda esse post no grupo da sua equipe."
+      },
+      {
+        title: "Números reais",
+        hook: "Números não mentem, mas o esforço por trás deles é invisível.",
+        body: "Fechamos o mês com 42% de crescimento no MRR. O que o gráfico não mostra são as 15 iterações que fizemos no produto e as conversas de madrugada para ajustar o funil. O sucesso é apenas a ponta do iceberg de uma operação resiliente.",
+        cta: "Qual métrica você está obcecado este mês? Comenta abaixo."
+      },
+      {
+        title: "Foco no que importa",
+        hook: "Escritório cheio, metas batidas. Mas o foco é o que vem agora.",
+        body: "Parei um segundo para observar o movimento aqui na empresa. Muita gente acha que chegou lá quando as metas são batidas, mas para um fundador, bater a meta é apenas o sinal verde para o próximo desafio maior. Nunca pare de subir.",
+        cta: "Você é do time que comemora ou que já foca no próximo alvo?"
+      }
+    ]
   },
 };
 
