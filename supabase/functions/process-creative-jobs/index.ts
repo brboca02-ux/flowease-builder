@@ -363,7 +363,7 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    try {
      if (lovableKey) {
        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
-       data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+        data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
      } else {
        throw new Error("No Lovable Key");
      }
