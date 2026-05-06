@@ -63,7 +63,7 @@
                </div>
                <div className="flex items-center gap-1 text-[10px] text-white/30">
                  <Clock className="size-2.5" />
-                 {formatDistanceToNow(new Date(v.created_at), { addSuffix: true, locale: ptBR })}
+                 {v.created_at && formatDistanceToNow(new Date(v.created_at), { addSuffix: true, locale: ptBR })}
                </div>
              </div>
  
