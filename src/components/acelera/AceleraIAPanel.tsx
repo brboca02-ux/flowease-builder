@@ -326,12 +326,19 @@ export function AceleraIAPanel({
     setPreviewOpen(true);
   }
 
-  const handleConfirmGenerate = useCallback(async () => {
-    if (!referenceImageUrl || isGenerating || state.isRunning) {
-      if (isGenerating || state.isRunning) {
-        console.warn("[AceleraIAPanel] Bloqueio de reentrada: Geração já em curso.");
-        toast.info("Uma geração já está em andamento. Aguarde a conclusão.");
-      }
+  const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any }) => {
+    if (isGenerating || state.isRunning) {
+      console.warn("[AceleraIAPanel] Bloqueio de reentrada: Geração já em curso.");
+      toast.info("Uma geração já está em andamento. Aguarde a conclusão.");
+      return;
+    }
+    
+    const finalReferenceImageUrl = referenceImageUrl || "";
+    const finalPain = overrides?.pain ?? pain;
+    const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+
+    if (!finalReferenceImageUrl && !selectedTemplate) {
+      toast.error("Selecione um template ou envie uma imagem de referência.");
       return;
     }
     
@@ -350,10 +357,10 @@ export function AceleraIAPanel({
         layoutSpec,
         useAI,
         setup: { 
-          pain, 
+          pain: finalPain, 
           offer,
           template_id: selectedTemplate?.id,
-          render_config: renderConfig,
+          render_config: finalRenderConfig,
           is_assisted_mode: assistedMode
         }
       });
@@ -651,11 +658,14 @@ export function AceleraIAPanel({
                      setRenderConfig(prev => ({ ...prev, headline }));
                      handleOpenPreview();
                    }}
-                   onGenerateFull={(data: any) => {
-                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                     setPain(data.body);
-                     handleConfirmGenerate();
-                   }}
+                    onGenerateFull={(data: any) => {
+                      const newConfig = { headline: data.headline, cta: data.cta };
+                      const newPain = data.body;
+                      setRenderConfig(newConfig);
+                      setPain(newPain);
+                      // Passamos os valores diretamente para ignorar o delay do setstate
+                      handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
+                    }}
                    onSaveDraft={(data: any) => {
                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
                      setPain(data.body);
