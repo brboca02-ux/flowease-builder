@@ -1,4 +1,5 @@
-import { CheckCircle2, Loader2, AlertCircle, Clock, Timer, Sparkles, RefreshCw } from "lucide-react";
+ import { CheckCircle2, Loader2, AlertCircle, Clock, Timer, Sparkles, RefreshCw } from "lucide-react";
+ import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
 interface Props {
