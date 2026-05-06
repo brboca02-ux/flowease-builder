@@ -5,13 +5,17 @@ import { buildFinalPromptPreview, validateInputs, type AceleraSetup } from "@/li
 interface Props {
   open: boolean;
   setup: AceleraSetup;
+  fullPrompt: string; // O prompt que foi calculado no componente pai
   onClose: () => void;
   onConfirm: () => void;
 }
 
-export function PromptPreviewModal({ open, setup, onClose, onConfirm }: Props) {
+export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm }: Props) {
   const v = validateInputs(setup);
-  const preview = buildFinalPromptPreview(setup);
+  
+  // Validação de integridade: O prompt mostrado deve ser idêntico ao que o sanitizer gera agora
+  const currentSanitizedPreview = buildFinalPromptPreview(setup);
+  const isIntegrityOK = fullPrompt === currentSanitizedPreview;
 
   return (
     <AnimatePresence>
@@ -77,9 +81,17 @@ export function PromptPreviewModal({ open, setup, onClose, onConfirm }: Props) {
               </div>
 
               {/* Prompt preview */}
-              <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-white/80">
-                {preview}
-              </pre>
+              <div className="relative">
+                <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-white/80">
+                  {fullPrompt}
+                </pre>
+                {!isIntegrityOK && (
+                   <div className="mt-2 flex items-center gap-2 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-1.5 text-[10px] text-red-400">
+                     <AlertCircle className="size-3" />
+                     Aviso: O preview pode estar dessincronizado com os inputs atuais. Feche e abra novamente.
+                   </div>
+                )}
+              </div>
             </div>
 
             {/* Footer */}
