@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Wand2, Zap, Search, Filter, X } from "lucide-react";
-import { useContentProfile, CATEGORY_META } from "@/lib/agenda-api";
+import { useContentProfile, CATEGORY_META, type ContentCategory } from "@/lib/agenda-api";
 import { buildGenerationContext } from "@/lib/generation-context";
 import { generateDynamicTemplates, type DynamicTemplate, type DynamicTemplateKind } from "@/lib/dynamic-templates";
 import type { Objective } from "@/lib/objective-engine";
@@ -149,11 +149,14 @@ export function QuickTemplateShortcuts({ onUseTemplate, selectedId }: Props) {
             </SelectTrigger>
             <SelectContent className="bg-slate-950 border-white/10 text-white">
               <SelectItem value="all" className="text-[10px] font-bold uppercase">Todas Categorias</SelectItem>
-              {categories.map(cat => (
-                <SelectItem key={cat} value={cat} className="text-[10px] font-bold uppercase">
-                  {CATEGORY_META[cat as any]?.label || cat}
-                </SelectItem>
-              ))}
+              {categories.map(cat => {
+                const categoryKey = cat as ContentCategory;
+                return (
+                  <SelectItem key={cat} value={cat} className="text-[10px] font-bold uppercase">
+                    {CATEGORY_META[categoryKey]?.label || cat}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
 
