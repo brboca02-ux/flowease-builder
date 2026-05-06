@@ -36,8 +36,9 @@ export interface AceleraSetup {
   pain?: string;
   offer?: string;
   editorial_pillars?: string[];
-  visual_aesthetic?: string;
-  persona?: string;
+   visual_aesthetic?: string;
+   persona?: string;
+   visualMode?: string;
 }
 
 export function validateInputs(setup: AceleraSetup): ValidationResult {
@@ -79,15 +80,17 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
   const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
   const aesthetic = setup.visual_aesthetic ? sanitizePrompt(setup.visual_aesthetic, 300) : "";
   const persona = setup.persona ? sanitizePrompt(setup.persona, 500) : "";
-  const pillars = (setup.editorial_pillars || []).join(", ");
+   const pillars = (setup.editorial_pillars || []).join(", ");
+   const visualMode = setup.visualMode || "default";
 
-  return [
+   return [
     "▶ POSICIONAMENTO ESTRATÉGICO:",
     pain ? `• Dor/Problema: ${pain}` : null,
     offer ? `• Oferta/Solução: ${offer}` : null,
     persona ? `• Persona: ${persona}` : "• Persona: Empreendedores de alto nível buscando autoridade.",
-    aesthetic ? `• Estética: ${aesthetic}` : "• Estética: Chiaroscuro, premium, alto impacto.",
-    pillars ? `• Pilares: ${pillars}` : null,
+     aesthetic ? `• Estética: ${aesthetic}` : (visualMode === 'founder_native' ? "• Estética: Realismo nativo, smartphone-shot, escritório real." : "• Estética: Chiaroscuro, premium, alto impacto."),
+     pillars ? `• Pilares: ${pillars}` : null,
+     visualMode !== 'default' ? `• MODO VISUAL: ${visualMode.toUpperCase()}` : null,
     "",
     "▶ CONTEXTO DO PRODUTO/OFERTA:",
     product || "—",
