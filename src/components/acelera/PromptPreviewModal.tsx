@@ -161,7 +161,6 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
                 )}
               </div>
             </div>
-            </div>
 
             {/* Footer */}
             <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-slate-950/50 px-5 py-3">
