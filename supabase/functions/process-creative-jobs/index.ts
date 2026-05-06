@@ -53,16 +53,18 @@ serve(async (req) => {
       });
     }
 
-    // Buscar templates para identificar os que são determinísticos
+    // 4. RESOLVER TEMPLATES: Diferenciar entre UUIDs do banco e IDs dinâmicos (tpl-*)
     const templateIds = jobs.map(j => j.layout_spec?.template_id).filter(Boolean);
+    const uuidTemplateIds = templateIds.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+
     const { data: templates } = await supabase
       .from("creative_templates")
       .select("id, slug, format")
-      .in("id", templateIds);
+      .in("id", uuidTemplateIds);
     
     const templateMap = Object.fromEntries(templates?.map(t => [t.id, t]) || []);
 
-    // 4. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
+    // 5. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
     const concurrencyLimit = 5;
     const chunks = [];
@@ -73,7 +75,21 @@ serve(async (req) => {
     for (const chunk of chunks) {
       const chunkResults = await Promise.all(
         chunk.map(async (job) => {
-          const template = templateMap[job.layout_spec?.template_id];
+          const rawId = job.layout_spec?.template_id;
+          let template = templateMap[rawId];
+          
+          // Fallback para templates dinâmicos tpl-*
+          if (!template && rawId?.startsWith('tpl-')) {
+            const kind = rawId.split('-')[1];
+            template = {
+              id: rawId,
+              slug: rawId,
+              format: (kind === 'reel_curto' || kind === 'legenda_pronta' || kind === 'educativo') 
+                ? "Founder Native Style" 
+                : (kind.includes('tweet') ? "Tweet Style" : "Dynamic Style")
+            };
+          }
+
           return await processJobWithCircuitBreaker(supabase, job, activeProviders, template);
         })
       );
@@ -325,6 +341,12 @@ Responda APENAS JSON puro, sem markdown:
   }
 }
 
+
+  // 5. SE CHEGOU AQUI, TUDO FALHOU
+  await supabase.from("creative_jobs").update({
+    status: 'failed',
+    error_message: 'Todos os provedores de IA falharam ou retornaram erro técnico.'
+  }).eq('id', job.id);
 
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
