@@ -389,6 +389,18 @@ async function generateWithReplicate(job: any) {
   throw new Error("Timeout Replicate.");
 }
 
+/**
+ * Gera um hash SHA-256 (substring) para conferência de integridade.
+ * Implementação nativa usando Web Crypto API (disponível no Deno).
+ */
+async function getPromptHash(text: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashHex.substring(0, 12).toUpperCase();
+}
+
 function buildFinalPrompt(job: any) {
   const spec = job.layout_spec || {};
   const config = spec.render_config || {};
