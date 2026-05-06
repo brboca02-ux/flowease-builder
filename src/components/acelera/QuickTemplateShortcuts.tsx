@@ -24,7 +24,6 @@ const KIND_TO_OBJECTIVE: Record<DynamicTemplateKind, Objective> = {
   legenda_pronta: "founder_native",
 };
 
-export const KIND_LABEL: Record<DynamicTemplateKind, string> = {
 export const OBJECTIVE_LABELS: Record<Objective, string> = {
   authority: "Autoridade",
   polemic: "Polêmico",
@@ -35,6 +34,7 @@ export const OBJECTIVE_LABELS: Record<Objective, string> = {
   founder_native: "Founder Native",
 };
 
+export const KIND_LABEL: Record<DynamicTemplateKind, string> = {
   autoridade: "Autoridade",
   educativo: "Educativo",
   checklist: "Checklist",
