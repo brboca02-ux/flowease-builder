@@ -34,7 +34,7 @@ serve(async (req) => {
     );
 
     const body = await req.json();
-    const { setup, useAI = false, idempotency_key, draft_id } = body;
+    const { setup, useAI = false, idempotency_key, draft_id, render_config, template_id } = body;
     
     // 1. Verificação de Idempotência
     if (idempotency_key) {
@@ -113,6 +113,15 @@ serve(async (req) => {
         status = "completed";
       }
 
+      // Consolidar layout_spec a partir do setup ou campos de topo
+      const layout_spec = {
+        template_id: template_id || setup?.template_id,
+        render_config: render_config || setup?.render_config,
+        is_assisted_mode: setup?.is_assisted_mode,
+        pain: setup?.pain,
+        offer: setup?.offer
+      };
+
       jobs.push({
         batch_id: batch.id,
         slot_index: i,
@@ -121,6 +130,7 @@ serve(async (req) => {
         result_content: content,
         draft_id: draft_id,
         user_id: body.user_id,
+        layout_spec,
         deadline_at: new Date(Date.now() + 300000).toISOString() // 5 minutos de deadline real
       });
 
