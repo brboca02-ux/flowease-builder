@@ -138,35 +138,64 @@ interface Props {
          </div>
       </div>
 
-      {/* PICKER DE OBJETIVO */}
-      <div className="grid grid-cols-3 gap-1.5">
-         {(Object.keys(OBJECTIVES) as Objective[]).map((key) => {
-           const Icon = OBJECTIVE_ICONS[key].icon;
-           const label = OBJECTIVE_ICONS[key].label;
-           const active = objective === key;
-           return (
-             <button
-               key={key}
-               onClick={() => onObjectiveChange(key)}
-               className={cn(
-                 "flex flex-col items-center gap-0.5 rounded-lg border p-2 text-[9px] font-bold uppercase tracking-wide transition-all",
-                 active
-                   ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_0_1px] shadow-amber-400/20"
-                   : "border-white/5 bg-white/5 text-white/50 hover:border-white/15 hover:text-white/80",
-               )}
-             >
-               <Icon className="size-3.5" />
-               {label}
-             </button>
-           );
-         })}
-      </div>
-
-      {objective && (
-        <div className="rounded-lg bg-black/40 p-2 text-[10px] text-white/70 leading-relaxed border border-white/5">
-          <span className="text-amber-400 font-bold">Voz:</span> {OBJECTIVES[objective].voice}
-        </div>
-      )}
+       {/* PICKER DE OBJETIVO */}
+       <div className="grid grid-cols-3 gap-1.5">
+          {(Object.keys(OBJECTIVES) as Objective[]).map((key) => {
+            const Icon = OBJECTIVE_ICONS[key].icon;
+            const label = OBJECTIVE_ICONS[key].label;
+            const active = objective === key;
+            return (
+              <button
+                key={key}
+                onClick={() => onObjectiveChange(key)}
+                className={cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg border p-2 text-[9px] font-bold uppercase tracking-wide transition-all",
+                  active
+                    ? "border-amber-400/60 bg-amber-500/15 text-amber-200 shadow-[0_0_0_1px] shadow-amber-400/20"
+                    : "border-white/5 bg-white/5 text-white/50 hover:border-white/15 hover:text-white/80",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </button>
+            );
+          })}
+       </div>
+ 
+       {objective && (
+         <div className="space-y-2">
+           <div className="rounded-lg bg-black/40 p-2 text-[10px] text-white/70 leading-relaxed border border-white/5">
+             <span className="text-amber-400 font-bold">Voz:</span> {OBJECTIVES[objective].voice}
+           </div>
+           
+           {OBJECTIVES[objective].examples && (
+             <div className="space-y-1.5">
+               <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/60 block px-1">Referências Estratégicas</span>
+               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
+                 {OBJECTIVES[objective].examples.map((ex, i) => (
+                   <button
+                     key={i}
+                     onClick={() => onApplyTemplate?.({
+                       id: `example-${objective}-${i}`,
+                       objective,
+                       intensity: 2,
+                       copy: `${ex.hook}\n\n${ex.body}\n\n${ex.cta}`,
+                       prompt: "",
+                       scoreOriginality: 90,
+                       scoreImpact: 85,
+                       savedAt: Date.now()
+                     })}
+                     className="flex-shrink-0 w-32 p-2 rounded-lg bg-white/5 border border-white/5 hover:border-amber-500/30 transition-all text-left snap-start group"
+                   >
+                     <div className="text-[9px] font-bold text-amber-200 mb-1 line-clamp-1 group-hover:text-amber-100 transition-colors">{ex.title}</div>
+                     <div className="text-[8px] text-white/40 line-clamp-2 leading-tight">{ex.body}</div>
+                   </button>
+                 ))}
+               </div>
+             </div>
+           )}
+         </div>
+       )}
 
       {/* INTENSIDADE */}
       <div>
