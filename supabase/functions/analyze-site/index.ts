@@ -218,7 +218,7 @@ async function gatherContext(rawUrl: string): Promise<{ ctx: PageContext; warnin
 async function callAI(systemPrompt: string, userPrompt: string, useTools: boolean): Promise<AnalyzeResult> {
   if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY ausente");
   const body: Record<string, unknown> = {
-    model: "google/gemini-2.0-flash",
+    model: "google/gemini-2.5-flash",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },

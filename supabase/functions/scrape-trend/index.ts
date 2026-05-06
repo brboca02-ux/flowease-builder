@@ -29,7 +29,7 @@ const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const AI_GATEWAY = GEMINI_API_KEY 
   ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
   : "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = GEMINI_API_KEY ? "gemini-2.0-flash" : "google/gemini-2.0-flash";
+const MODEL = GEMINI_API_KEY ? "google/gemini-2.5-flash" : "google/gemini-2.5-flash";
 
 const TIMEOUT_TOTAL = 60_000;
 const FETCH_TIMEOUT = 5_000;
