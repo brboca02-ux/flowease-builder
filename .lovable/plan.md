@@ -1,70 +1,68 @@
-## Exportar/Importar DNA Editorial + Modelo Preenchível
+## Objetivo
+Eliminar a aba "Templates" da navbar do /agenda e transformar os templates em **atalhos de criação rápidos** dentro do próprio Acelera IA, acima do Motor de Conteúdo. Um clique em "Usar Template" preenche o motor (objetivo, hook, texto, CTA, formato) instantaneamente.
 
-Adicionar fluxo completo para o usuário **exportar** seu DNA Editorial como arquivo `.json`, **importar** em outra conta/projeto e baixar um **modelo (template) preenchível** para criar um DNA do zero manualmente.
+## Escopo
 
-### 1. Estender `src/lib/dna-engine.ts`
+### 1. Remover a aba "Templates" da navbar
+Em `src/routes/agenda.tsx` (TABS, linha ~70), remover a entrada `{ to: "/agenda/templates", label: "Templates", ... }`.
+- A rota `/agenda/templates` continua existindo no arquivo (não vamos quebrar links externos), mas some da navegação principal.
+- Remover também o ícone `FileText` do import se ficar órfão.
 
-Adicionar três funções:
+### 2. Novo componente: `QuickTemplateShortcuts`
+Criar `src/components/acelera/QuickTemplateShortcuts.tsx` que substitui o uso atual de `CreativeTemplateLibrary` dentro do AceleraIAPanel.
 
-- `exportDNA(dna)` → gera objeto versionado:
-  ```json
-  {
-    "format": "acelera-dna",
-    "version": 1,
-    "exported_at": "ISO date",
-    "dna": { dominant_objective, avg_intensity, style_keywords, evolution_score, ... }
-  }
-  ```
-  Dispara download via `Blob` + `URL.createObjectURL` como `acelera-dna-YYYYMMDD.json`.
+Características:
+- Usa `generateDynamicTemplates(ctx)` (já existente em `src/lib/dynamic-templates.ts`) — gera 12 templates personalizados ao perfil, com `category`, `hook`, `caption`, `post_type`, `hashtags`, `kind` (que mapeia para objetivo).
+- Layout: **scroll horizontal no mobile** (`flex overflow-x-auto snap-x`) e **grid responsivo** no desktop (`md:grid md:grid-cols-3 lg:grid-cols-4`).
+- Cards compactos (~ 220px largura no mobile), com:
+  - Badge de **Categoria** (cor de `CATEGORY_META`)
+  - Linha **Objetivo** (derivada do `kind` → autoridade, dor, conversão, etc.)
+  - **Título** (template.name)
+  - **Mini preview** do hook + 2 primeiras linhas do caption
+  - **CTA preview** (último parágrafo / linha do caption)
+  - 2-3 **tags** (hashtags)
+  - Botão primário **"Usar Template"** (full-width, dourado)
+- Estética: aparência de "atalho" (chips/pílulas), não de "biblioteca técnica" — bordas suaves, hover com glow âmbar, animação de entrada stagger.
 
-- `importDNA(userId, file)` → lê arquivo, valida `format === "acelera-dna"` e schema mínimo (Zod-like manual), faz merge com `DEFAULT_DNA` (campos faltantes preenchidos), salva via `saveDNA` e cria entrada em `dna_evolution_logs` com `delta: "DNA importado de arquivo externo"` e `reinforced` listando o que veio do import.
+### 3. Mapeamento Template → Motor de Conteúdo
+Criar helper em `QuickTemplateShortcuts.tsx`:
 
-- `getDNATemplate()` → retorna um JSON de modelo **com campos vazios + comentários de instrução** (em campo `_instructions`), pronto para o usuário preencher manualmente. Inclui valores aceitos para cada campo (lista de objetivos, range de intensidade, exemplos de keywords).
-
-### 2. Atualizar `src/components/acelera/EditorialDNAPanel.tsx`
-
-**Bonus:** o arquivo atual está quebrado — há um bloco JSX (linhas 38–85) fora do `return`, antes da declaração de `handleSync`. Corrigir movendo esse bloco para dentro do JSX retornado, logo após o grid de keywords.
-
-Adicionar barra de ações com 3 botões (ícones discretos, estética sóbria que o usuário já validou):
-- **Exportar DNA** (`Download` icon) → chama `exportDNA(dna)`.
-- **Importar DNA** (`Upload` icon) → abre `<input type="file" accept=".json">` oculto, ao selecionar chama `importDNA` e re-busca dados; toast de sucesso/erro.
-- **Baixar Modelo** (`FileText` icon) → baixa `acelera-dna-modelo.json` com campos vazios e instruções inline.
-
-Confirmação antes de importar: `AlertDialog` avisando que o DNA atual será substituído (mas o histórico de evolução é preservado, pois o import gera um novo log).
-
-### 3. Modelo de DNA preenchível (`acelera-dna-modelo.json`)
-
-Estrutura entregue ao usuário:
-```json
-{
-  "format": "acelera-dna",
-  "version": 1,
-  "_instructions": {
-    "dominant_objective": "Escolha um: autoridade | polemica | venda | prova_social | lifestyle | educacao",
-    "avg_intensity": "Número de 1.0 (leve) a 3.0 (agressivo)",
-    "style_keywords": "Lista de 3-10 palavras que descrevem seu estilo. Ex: editorial, premium, confrontador",
-    "evolution_score": "Deixe 0 — será calculado conforme você valida Top Performers",
-    "tone_notes": "Texto livre opcional descrevendo voz/tom"
-  },
-  "dna": {
-    "dominant_objective": "",
-    "avg_intensity": 2.0,
-    "style_keywords": [],
-    "evolution_score": 0,
-    "tone_notes": "",
-    "last_learned_at": null
-  }
-}
+```text
+kind → Objective (FastPostCreator)
+─────────────────────────────────
+autoridade, educativo, checklist, carrossel  → "authority"
+dor, objecao, gancho_rapido                  → "engagement"
+oportunidade, cta_consultivo, cta_comercial  → "conversion"
+reel_curto, legenda_pronta                   → "founder_native"
 ```
 
-### 4. Validação na importação
+Ao clicar em "Usar Template", o handler `onUseTemplate(template)` no AceleraIAPanel:
+1. Extrai `headline = template.name`, `body = template.caption`, `cta = derivar do final do caption ou "Saiba Mais"`, `objective = mapKindToObjective(template.kind)`.
+2. Atualiza estado existente: `setRenderConfig({ headline, cta })`, `setPain(body)`, `setSelectedTemplate(template)`.
+3. Força reset do `FastPostCreator` adicionando `key={selectedTemplateId}` — assim o `useState(initialData)` interno re-inicializa com os novos valores.
+4. Faz scroll suave até o Motor de Conteúdo (`scrollIntoView`) e dispara toast "Template aplicado — edite e gere".
 
-- Rejeitar se `format !== "acelera-dna"`.
-- Coagir `avg_intensity` para [1, 3].
-- `dominant_objective` precisa estar em `OBJECTIVES`; senão cai para `null` e avisa via toast.
-- `style_keywords` truncado em 20 itens, strings sanitizadas.
-- Sem alteração de schema no banco — usa coluna `editorial_dna` existente em `user_content_profile`.
+### 4. Substituição no AceleraIAPanel
+Em `src/components/acelera/AceleraIAPanel.tsx` (linha ~608-655):
+- Trocar `<CreativeTemplateLibrary ... />` por `<QuickTemplateShortcuts onUseTemplate={handleUseTemplate} />`.
+- O título da seção muda de "Biblioteca de Templates" para **"Atalhos rápidos"** com subtítulo "Clique para preencher o motor instantaneamente".
+- Adicionar `key={selectedTemplate?.id ?? 'blank'}` no `<FastPostCreator>` para reset controlado.
+- Manter `selectedTemplate` no estado (já existe).
 
-### Fora de escopo
-- Compartilhamento via link público (só arquivo local).
-- Versionamento histórico de DNAs importados (somente o último vigora; histórico fica no `dna_evolution_logs`).
+### 5. O que NÃO muda (garantias)
+- `CreativeTemplateLibrary` e `creative_templates` (tabela Supabase) permanecem intocados — caso a rota `/agenda/templates` ainda use, segue funcionando.
+- `FastPostCreator`, motor de geração IA, `useAceleraBatch`, `RevisaoHumanaBlock`, fluxo de aprovação/agendamento: zero alteração.
+- Rota `/agenda/templates` continua acessível por URL direta (apenas sai da navbar).
+
+## Detalhes técnicos
+- `derivar CTA do caption`: regex pega o último bloco que comece com `👉`, `🎯`, ou a última linha não-vazia se for curta (<60 chars).
+- Categorias usam `CATEGORY_META` de `@/lib/agenda-api` (já importado em outros lugares).
+- Mobile: `<div className="flex md:grid gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:grid-cols-3 lg:grid-cols-4">`.
+
+## Arquivos tocados
+- `src/routes/agenda.tsx` — remover tab
+- `src/components/acelera/AceleraIAPanel.tsx` — trocar lib por shortcuts + handler
+- `src/components/acelera/QuickTemplateShortcuts.tsx` — **novo**
+
+## Resultado
+Usuário entra em Acelera IA → vê 12 atalhos prontos do seu nicho → clica "Usar Template" → Motor de Conteúdo abaixo já preenchido → edita rápido → gera variações ou gera post completo. Tudo numa tela só.
