@@ -156,8 +156,8 @@ async function generateWithLovable(job: any) {
   const apiKey = Deno.env.get("LOVABLE_API_KEY");
   if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
 
-  // NOTA: O endpoint correto para Lovable AI via gateway unificado.
-  const response = await fetch("https://api.lovable.app/v1/images/generations", {
+  // NOTA: Usando o gateway compatível com OpenAI do Lovable
+  const response = await fetch("https://api.lovable.ai/v1/images/generations", {
     method: "POST",
     headers: { 
       "Authorization": `Bearer ${apiKey}`, 
