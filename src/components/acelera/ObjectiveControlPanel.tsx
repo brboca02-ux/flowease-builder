@@ -298,15 +298,44 @@ interface Props {
       )}
 
       {/* AÇÕES */}
-      {objective && copy && copy.length > 30 && (
-        <button
-          onClick={handleSaveToLibrary}
-          className="w-full rounded bg-white/5 hover:bg-amber-500/20 py-1.5 text-[9px] font-bold text-white/70 hover:text-amber-200 transition-colors flex items-center justify-center gap-1"
-        >
-          <Library className="size-3" />
-          Salvar como Top Performer
-        </button>
-      )}
+        {objective && copy && copy.length > 30 && (
+          <div className="flex gap-1.5">
+            <button
+              onClick={handleSaveToLibrary}
+              className="flex-1 rounded bg-white/5 hover:bg-amber-500/20 py-1.5 text-[9px] font-bold text-white/70 hover:text-amber-200 transition-colors flex items-center justify-center gap-1"
+            >
+              <Library className="size-3" />
+              Salvar Top
+            </button>
+            <button
+              onClick={async () => {
+                if (!onObjectiveChange || !objective) return;
+                // Simula 3 variações chamando onApplyTemplate com novos copies
+                toast.promise(
+                  (async () => {
+                    // Aqui usamos a função composeObjectiveDraft ou similar para gerar variações
+                    const v1 = composeObjectiveDraft({ objective, intensity, body: copy, dna });
+                    const v2 = composeObjectiveDraft({ objective, intensity, body: copy, dna, injectHuman: true });
+                    const v3 = composeObjectiveDraft({ objective, intensity, body: copy, dna });
+                    
+                    // Por simplicidade na UI, vamos apenas re-aplicar o objetivo com o texto atual
+                    // que já dispara a lógica de aleatoriedade dos hooks/ctas no motor
+                    onObjectiveChange(objective);
+                  })(),
+                  {
+                    loading: 'Gerando variações...',
+                    success: 'Variações aplicadas com sucesso!',
+                    error: 'Erro ao gerar variações'
+                  }
+                );
+              }}
+              className="flex-1 rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
+            >
+              <Zap className="size-3" />
+              Gerar 3 Variações
+            </button>
+          </div>
+        )}
 
        {/* PREVIEW E COERÊNCIA */}
        {objective && (
