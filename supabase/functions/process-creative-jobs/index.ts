@@ -159,9 +159,8 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  // NOTA: Para Edge Functions externas ao runtime do Lovable Editor, 
-  // o acesso à Lovable AI é feito via Gateway de Produção.
-  const response = await fetch("https://api.lovable.ai/v1/ai/images/generations", {
+  // NOTA: O endpoint Lovable AI utiliza o gateway unificado via API.lovable.app
+  const response = await fetch("https://api.lovable.app/v1/images/generations", {
     method: "POST",
     headers: { 
       "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`, 
