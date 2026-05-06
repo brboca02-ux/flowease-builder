@@ -171,6 +171,11 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
+      // Injetar o hash no conteúdo para que o Renderer possa exibir
+      if (typeof resultContent === 'object' && resultContent !== null) {
+        resultContent.prompt_hash = promptHash;
+      }
+      
       const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
@@ -284,38 +289,36 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   const handle = profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital";
   const promptToUse = finalPrompt || job.prompt;
 
-  const system = `Você é um Copywriter Senior especialista em posts virais de fundadores estilo "Founder Native" — parecem prints reais de redes sociais com autoridade orgânica.
-
-Marca: ${brandName}
-Nicho: ${profile?.niche || "Autoridade e Posicionamento Digital"}
-Tom: ${profile?.communication_tone || "Minimalista, clean, autoridade, direto"}
-
-Baseie-se no prompt: "${promptToUse}"
-
-${isTweet 
-  ? "ESTILO TWEET: Texto curto e impactante no campo content (máx 240 chars)."
-  : `ESTILO FOUNDER NATIVE (Instagram/Twitter Print Style) — Estrutura OBRIGATÓRIA:
-1. headline: TÍTULO EM CAIXA ALTA, impactante, focado em mitos ou verdades do nicho (ex: "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS").
-2. quote: Uma frase curta (citação) que represente um senso comum ERRADO. NÃO inclua "— ERRADO." aqui, pois o renderer já adiciona.
-3. highlight: Sempre use "ERRADO".
-4. body: Um parágrafo explicativo curto (2-3 linhas) que traga a solução ou a visão da Infinda. Comece com "Na Infinda, ajudamos..." ou similar.`}
-
-REGRAS DE FORMATAÇÃO:
-- Use quebras de linha naturais (\n) para simular um post mobile real.
-- Mantenha o tom profissional e minimalista.
-- Responda APENAS JSON puro.
-
-JSON SCHEMA:
-{
-  "name": "${brandName}",
-  "handle": "${handle}",
-  "headline": "TÍTULO EM CAIXA ALTA",
-  "quote": "Citação do mito (sem o — ERRADO)",
-  "highlight": "ERRADO",
-  "body": "Texto explicativo curto com quebras de linha se necessário.",
-  "type": "deterministic",
-  "template_slug": "${template?.slug}"
-}`;
+  const system = `Você é um Copywriter Senior especialista em posts virais "Founder Native" (estilo print orgânico de Twitter/Instagram).
+ 
+ Marca: ${brandName}
+ Nicho: ${profile?.niche || "Autoridade Digital"}
+ Tom: Minimalista, clean, autoridade máxima.
+ 
+ INSTRUÇÕES DE CONTEÚDO:
+ 1. HEADLINE: Título em CAIXA ALTA focado em MITOS ou VERDADES (Ex: MITO QUE ATRAPALHA AUTÔNOMOS).
+ 2. QUOTE: Uma frase entre aspas que represente um senso comum equivocado.
+ 3. HIGHLIGHT: Use sempre "ERRADO".
+ 4. BODY: Um parágrafo curto (máx 3 linhas) explicando a verdade ou a solução da ${brandName}.
+ 
+ REGRAS CRÍTICAS:
+ - Não use emojis exagerados.
+ - O texto deve parecer um pensamento profundo de um fundador.
+ - Responda APENAS JSON puro, sem markdown.
+ 
+ CONTEXTO: ${promptToUse}
+ 
+ JSON SCHEMA:
+ {
+   "name": "${brandName}",
+   "handle": "${handle}",
+   "headline": "TÍTULO EM CAIXA ALTA",
+   "quote": "Citação do mito",
+   "highlight": "ERRADO",
+   "body": "Explicação estratégica curta.",
+   "type": "deterministic",
+   "template_slug": "${template?.slug}"
+ }`;
 
   const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
   const baseUrl = Deno.env.get("GEMINI_API_KEY") 
