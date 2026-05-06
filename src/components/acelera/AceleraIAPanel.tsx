@@ -53,6 +53,7 @@ const CreativePreviewModal = lazy(() =>
   import("./CreativePreviewModal").then((m) => ({ default: m.CreativePreviewModal })),
 );
 
+ import { FastPostCreator } from "./FastPostCreator";
 import {
    useAceleraBatch,
    type BatchSlotEvent,
@@ -651,76 +652,29 @@ export function AceleraIAPanel({
                   />
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">2. Estratégia do Motor</h3>
-                    <div className="flex items-center gap-2 bg-slate-950/50 p-1 rounded-lg border border-white/5">
-                      <button 
-                        onClick={() => setUseAI(false)}
-                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${!useAI ? 'bg-amber-500 text-slate-950' : 'text-white/40 hover:text-white/60'}`}
-                      >
-                        DETERMINÍSTICO
-                      </button>
-                      <button 
-                        onClick={() => setUseAI(true)}
-                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${useAI ? 'bg-amber-500 text-slate-950' : 'text-white/40 hover:text-white/60'}`}
-                      >
-                        IA PREMIUM
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-[10px] font-bold text-white/40 uppercase mb-1 block">Dor principal (O que dói?)</label>
-                      <input 
-                        value={pain}
-                        onChange={e => setPain(e.target.value)}
-                        placeholder="Ex: Nome negativado, falta de clientes..."
-                        className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500/50 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-white/40 uppercase mb-1 block">Oferta (A solução)</label>
-                      <input 
-                        value={offer}
-                        onChange={e => setOffer(e.target.value)}
-                        placeholder="Ex: Análise gratuita, Ebook grátis..."
-                        className="w-full bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500/50 outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-                 <ProductInfoCard 
-                   value={productInfo} 
-                   onChange={setProductInfo} 
-                   isLoading={!productInfo && !!contentProfile?.site_url}
-                 />
-              </div>
-              
-              <div className="space-y-4">
-                {/* NOVO: Configuração do Template */}
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">3. Conteúdo do Layout</h3>
-                  <TemplateConfigEditor 
-                    config={renderConfig}
-                    onChange={setRenderConfig}
+                  <FastPostCreator 
+                    onGenerateImage={(headline: string) => {
+                      setRenderConfig(prev => ({ ...prev, headline }));
+                      handleOpenPreview();
+                    }}
+                    onGenerateFull={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleConfirmGenerate();
+                    }}
+                    onSaveDraft={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleSaveDraft();
+                    }}
+                    initialData={{
+                      headline: renderConfig.headline,
+                      body: pain,
+                      cta: renderConfig.cta,
+                      objective: 'authority'
+                    }}
                   />
-                </div>
-
-                <PromptAutoEditor
-                  value={basePrompt}
-                  onChange={setBasePrompt}
-                  onRegenerate={handleRegeneratePrompt}
-                  productInfo={productInfo}
-                />
-                <VariationToggles
-                  variations={variations}
-                  onChange={setVariations}
-                  count={count}
-                  onCountChange={setCount}
-                />
-              </div>
+               </div>
 
               {/* Bloco 5 — Revisão Humana (UI mock; será conectado depois) */}
               <div className="lg:col-span-2">
