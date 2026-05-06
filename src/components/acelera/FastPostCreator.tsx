@@ -42,11 +42,28 @@
      toast.success("Variação aplicada!");
    };
  
-   const data = { headline, body, cta, objective };
- 
-   return (
-     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-       <div className="grid gap-4">
+    const data = { headline, body, cta, objective };
+  
+    return (
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* Live Preview Section */}
+        <div className="rounded-2xl border border-white/5 bg-black/40 p-6 flex flex-col items-center justify-center gap-4">
+          <div className="w-full flex items-center justify-between mb-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Visualização em Tempo Real (Modelo Twitter)</span>
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[9px] font-bold text-blue-400">
+              <User className="size-2.5" /> Founder Native
+            </div>
+          </div>
+          
+          <TwitterPostPreview 
+            name="Founder" 
+            handle="@founder_real" 
+            content={body || "O que você está pensando agora? Digite no campo abaixo..."}
+            className="w-full max-w-md shadow-2xl border-white/10"
+          />
+        </div>
+
+        <div className="grid gap-4">
          {/* Headline */}
          <div className="space-y-2">
            <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
@@ -66,14 +83,13 @@
              <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
                <MessageSquare className="size-3 text-sky-400" /> Corpo do Texto
              </Label>
-             <Button 
-               variant="ghost" 
-               size="sm" 
+             <button 
                onClick={handleGenerateVariations}
-               className="h-6 px-2 text-[9px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 gap-1"
+               className="flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-400 hover:bg-amber-500/20 transition-all border border-amber-500/20"
              >
-               <Sparkles className="size-2.5" /> Variar 3x (Print 1)
-             </Button>
+               <Sparkles className="size-3" /> 
+               Variar 3x (Native)
+             </button>
            </div>
            <Textarea 
              value={body}
@@ -101,18 +117,21 @@
            <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
              <Target className="size-3 text-violet-400" /> Objetivo Estratégico
            </Label>
-           <Select value={objective} onValueChange={(val: Objective) => setObjective(val)}>
-             <SelectTrigger className="bg-white/5 border-white/10 text-sm h-11 focus:ring-amber-500/50">
-               <SelectValue />
-             </SelectTrigger>
-             <SelectContent className="bg-slate-900 border-white/10 text-white">
-               {Object.values(OBJECTIVES).map((obj) => (
-                 <SelectItem key={obj.id} value={obj.id} className="text-sm">
-                   {obj.emoji} {obj.label}
-                 </SelectItem>
-               ))}
-             </SelectContent>
-           </Select>
+            <Select value={objective} onValueChange={(val: Objective) => setObjective(val)}>
+              <SelectTrigger className="bg-white/5 border-white/10 text-sm h-11 focus:ring-amber-500/50">
+                <SelectValue placeholder="Selecione o objetivo..." />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-900 border-white/10 text-white">
+                {Object.values(OBJECTIVES).map((obj) => (
+                  <SelectItem key={obj.id} value={obj.id} className="text-sm hover:bg-white/10">
+                    <span className="flex items-center gap-2">
+                      <span>{obj.emoji}</span>
+                      <span>{obj.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
          </div>
        </div>
  
@@ -163,13 +182,13 @@
            Gerar Imagem com IA
          </Button>
          
-         <Button 
-           onClick={() => onGenerateFull(data)}
-           className="h-14 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20 hover:scale-[1.02] transition-all"
-         >
-           <Wand2 className="mr-2 size-4" />
-           Gerar Post Completo
-         </Button>
+          <Button 
+            onClick={() => onGenerateFull(data)}
+            className="h-14 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-[0_0_30px_-5px_rgba(212,175,55,0.4)] hover:shadow-[0_0_40px_-5px_rgba(212,175,55,0.6)] hover:scale-[1.02] transition-all"
+          >
+            <Wand2 className="mr-2 size-4" />
+            Gerar Post Completo
+          </Button>
  
          <Button 
            variant="outline"

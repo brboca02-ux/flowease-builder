@@ -605,147 +605,30 @@ export function AceleraIAPanel({
               transition={{ duration: 0.25 }}
               className="grid gap-4 lg:grid-cols-2"
             >
-              <div className="space-y-4">
-                 <div className="space-y-4">
-                   <ReferenceUploader
-                     imageUrl={referenceImageUrl}
-                     onChange={setReferenceImageUrl}
-                   />
-
-                   {/* Bloco de Onboarding / Site Import */}
-                   {!contentProfile?.site_url && !referenceImageUrl && (
-                     <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 animate-in fade-in slide-in-from-top-2">
-                       <div className="flex items-center gap-2 mb-3">
-                         <div className="p-1.5 rounded-lg bg-amber-500/20">
-                           <Globe className="size-4 text-amber-500" />
-                         </div>
-                         <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/90">
-                           Pular preenchimento manual?
-                         </h3>
-                       </div>
-                       <p className="text-[11px] text-white/50 mb-3 leading-relaxed">
-                         Importe dados do seu site para criar um perfil automaticamente.
-                       </p>
-                        <SiteImportDialog 
-                          current={{ 
-                            company_name: contentProfile?.company_name || "",
-                            niche: contentProfile?.niche || "", 
-                            voice: contentProfile?.communication_tone || "", 
-                            audience: contentProfile?.target_audience || "",
-                            core_offer: contentProfile?.core_offer || ""
-                          }}
-                          onApplied={(next) => {
-                            if (next.company_name) setProductInfo(prev => prev ? `${next.company_name} - ${prev}` : next.company_name!);
-                            toast.success("Perfil importado! Os campos foram preenchidos.");
-                          }}
-                        />
-                     </div>
-                   )}
-                 </div>
-
-                 {/* NOVO: Biblioteca de Templates */}
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200/80">1. Escolha um Template</h3>
-                  <CreativeTemplateLibrary 
-                    selectedId={selectedTemplate?.id}
-                    onSelect={setSelectedTemplate}
-                  />
-                </div>
-
-                  <FastPostCreator 
-                    onGenerateImage={(headline: string) => {
-                      setRenderConfig(prev => ({ ...prev, headline }));
-                      handleOpenPreview();
-                    }}
-                    onGenerateFull={(data: any) => {
-                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                      setPain(data.body);
-                      handleConfirmGenerate();
-                    }}
-                    onSaveDraft={(data: any) => {
-                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                      setPain(data.body);
-                      handleSaveDraft();
-                    }}
-                    initialData={{
-                      headline: renderConfig.headline,
-                      body: pain,
-                      cta: renderConfig.cta,
-                      objective: 'authority'
-                    }}
-                  />
+               <div className="lg:col-span-2 max-w-3xl mx-auto w-full">
+                 <FastPostCreator 
+                   onGenerateImage={(headline: string) => {
+                     setRenderConfig(prev => ({ ...prev, headline }));
+                     handleOpenPreview();
+                   }}
+                   onGenerateFull={(data: any) => {
+                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                     setPain(data.body);
+                     handleConfirmGenerate();
+                   }}
+                   onSaveDraft={(data: any) => {
+                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                     setPain(data.body);
+                     handleSaveDraft();
+                   }}
+                   initialData={{
+                     headline: renderConfig.headline,
+                     body: pain,
+                     cta: renderConfig.cta,
+                     objective: 'authority'
+                   }}
+                 />
                </div>
-
-              {/* Bloco 5 — Revisão Humana (UI mock; será conectado depois) */}
-              <div className="lg:col-span-2">
-                <RevisaoHumanaBlock />
-              </div>
-
-              {/* CTA bar */}
-              <div className="lg:col-span-2">
-                {!validation.ok && (
-                  <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    <div>
-                      <strong className="font-bold">Setup incompleto:</strong>{" "}
-                      {validation.errors[0]}
-                    </div>
-                  </div>
-                )}
-                 <div className="flex gap-2">
-                   <AccessControl mode="disable" className="flex-1">
-                     <button
-                       onClick={handleSaveDraft}
-                       className="w-full flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-white transition hover:bg-white/10 disabled:opacity-50"
-                     >
-                       <Save className="size-4" />
-                       Salvar Rascunho
-                     </button>
-                   </AccessControl>
-                   <AccessControl 
-                     mode="disable" 
-                     className="flex-[2]"
-                     intentType="generate_ia_post"
-                     intentPayload={{
-                       referenceImageUrl,
-                       basePrompt,
-                       productInfo,
-                       variations,
-                       count,
-                       pain,
-                       offer
-                     }}
-                   >
-                     <button
-                       onClick={handleOpenPreview}
-                       disabled={!validation.ok || isGenerating || state.isRunning}
-                       className="group relative w-full flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-6 py-4 font-mono text-sm font-black uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)] transition hover:shadow-[0_0_60px_-4px_rgba(245,200,90,0.9)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:shadow-[0_0_40px_-8px_rgba(212,175,55,0.7)]"
-                     >
-                       <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                       {isGenerating || state.isRunning ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
-                       {isGenerating || state.isRunning ? "Gerando..." : "Gerar Criativo Único"}
-                     </button>
-                   </AccessControl>
-                 </div>
-
-                <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 transition hover:border-amber-500/40">
-                  <div className="flex items-center gap-3">
-                    <div className={`rounded-lg p-2 transition-colors ${assistedMode ? 'bg-amber-500 text-slate-950' : 'bg-white/5 text-white/40'}`}>
-                      <Wand2 className="size-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Modo Geração Assistida</p>
-                      <p className="text-[10px] text-white/40">Revisar headline, hook e legenda antes de concluir.</p>
-                    </div>
-                  </div>
-                  <button 
-                    onClick={() => setAssistedMode(!assistedMode)}
-                    className={`relative h-6 w-11 rounded-full transition-colors ${assistedMode ? 'bg-amber-500' : 'bg-white/10'}`}
-                  >
-                    <div className={`absolute top-1 size-4 rounded-full bg-white transition-all ${assistedMode ? 'left-6' : 'left-1'}`} />
-                  </button>
-                </div>
-              </div>
             </motion.div>
           ) : activeTab === "drafts" ? (
             <motion.div
