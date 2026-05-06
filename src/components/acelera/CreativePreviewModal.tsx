@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink, Info, AlertTriangle, Cpu } from "lucide-react";
+import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
+import { DeterministicRenderer } from "./DeterministicRenderer";
 
 interface Props {
   slot: BatchSlotEvent | null;
@@ -50,13 +51,27 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="grid place-items-center bg-slate-950 p-4">
-              {isDone && slot.imageUrl ? (
-                <img
-                  src={slot.imageUrl}
-                  alt={`Criativo ${slot.index + 1}`}
-                  className="max-h-[80vh] w-auto rounded-lg object-contain"
-                />
+            <div className="grid place-items-center bg-slate-950 p-0 overflow-hidden">
+              {isDone ? (
+                slot.resultContent?.type === "deterministic" ? (
+                  <div className="w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center">
+                    <DeterministicRenderer 
+                      data={slot.resultContent} 
+                      className="w-full max-w-[600px] aspect-square"
+                    />
+                  </div>
+                ) : slot.imageUrl ? (
+                  <img
+                    src={slot.imageUrl}
+                    alt={`Criativo ${slot.index + 1}`}
+                    className="max-h-[80vh] w-auto rounded-lg object-contain"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-4 text-white/20">
+                    <FileText className="size-16" />
+                    <p className="font-bold uppercase tracking-wider">Conteúdo Gerado (Texto)</p>
+                  </div>
+                )
               ) : isError ? (
                 <div className="flex flex-col items-center gap-4 text-red-400">
                   <AlertTriangle className="size-16" />
