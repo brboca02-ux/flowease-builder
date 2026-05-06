@@ -66,14 +66,13 @@
              <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
                <MessageSquare className="size-3 text-sky-400" /> Corpo do Texto
              </Label>
-             <Button 
-               variant="ghost" 
-               size="sm" 
+             <button 
                onClick={handleGenerateVariations}
-               className="h-6 px-2 text-[9px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 gap-1"
+               className="flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-400 hover:bg-amber-500/20 transition-all border border-amber-500/20"
              >
-               <Sparkles className="size-2.5" /> Variar 3x (Print 1)
-             </Button>
+               <Sparkles className="size-3" /> 
+               Variar 3x (Native)
+             </button>
            </div>
            <Textarea 
              value={body}
