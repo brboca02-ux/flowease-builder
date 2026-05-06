@@ -80,13 +80,15 @@ serve(async (req) => {
           
           // Fallback para templates dinâmicos tpl-*
           if (!template && rawId?.startsWith('tpl-')) {
-            const kind = rawId.split('-')[1];
+            const parts = rawId.split('-');
+            const kind = parts[1];
+            
+            // Todos os templates dinâmicos tpl-* agora seguem o estilo nativo de fundador
+            // conforme solicitado pelo usuário para autoridade e credibilidade.
             template = {
               id: rawId,
               slug: rawId,
-              format: (kind === 'reel_curto' || kind === 'legenda_pronta' || kind === 'educativo') 
-                ? "Founder Native Style" 
-                : (kind.includes('tweet') ? "Tweet Style" : "Dynamic Style")
+              format: rawId.includes('tweet') ? "Tweet Style" : "Founder Native Style"
             };
           }
 
@@ -348,11 +350,13 @@ Responda APENAS JSON puro, sem markdown:
 }
 
 
-  // 5. SE CHEGOU AQUI, TUDO FALHOU
-  await supabase.from("creative_jobs").update({
+  // 5. SE CHEGOU AQUI, TUDO FALHOU (AI Providers Loop Finished)
+  const { error: failError } = await supabase.from("creative_jobs").update({
     status: 'failed',
     error_message: 'Todos os provedores de IA falharam ou retornaram erro técnico.'
   }).eq('id', job.id);
+
+  if (failError) console.error(`[final-fail-update-error] ${failError.message}`);
 
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
