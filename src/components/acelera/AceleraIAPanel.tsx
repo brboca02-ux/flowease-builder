@@ -652,28 +652,28 @@ export function AceleraIAPanel({
                   />
                 </div>
 
-                 <FastPostCreator 
-                   onGenerateImage={(headline) => {
-                     setRenderConfig(prev => ({ ...prev, headline }));
-                     handleOpenPreview();
-                   }}
-                   onGenerateFull={(data) => {
-                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                     setPain(data.body);
-                     handleConfirmGenerate();
-                   }}
-                   onSaveDraft={(data) => {
-                     setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                     setPain(data.body);
-                     handleSaveDraft();
-                   }}
-                   initialData={{
-                     headline: renderConfig.headline,
-                     body: pain,
-                     cta: renderConfig.cta,
-                     objective: 'authority'
-                   }}
-                 />
+                  <FastPostCreator 
+                    onGenerateImage={(headline: string) => {
+                      setRenderConfig(prev => ({ ...prev, headline }));
+                      handleOpenPreview();
+                    }}
+                    onGenerateFull={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleConfirmGenerate();
+                    }}
+                    onSaveDraft={(data: any) => {
+                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                      setPain(data.body);
+                      handleSaveDraft();
+                    }}
+                    initialData={{
+                      headline: renderConfig.headline,
+                      body: pain,
+                      cta: renderConfig.cta,
+                      objective: 'authority'
+                    }}
+                  />
                </div>
 
               {/* Bloco 5 — Revisão Humana (UI mock; será conectado depois) */}
