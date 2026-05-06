@@ -1,5 +1,6 @@
  import { useState, useEffect } from "react";
- import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ShieldAlert, ChevronDown, ChevronUp, Zap, Dna, Edit3 } from "lucide-react";
+import { Crown, Mic2, Briefcase, TrendingUp, GlassWater, Compass, Flame, User, Library, Sparkles, AlertTriangle, CheckCircle2, Trash2, Eye, ShieldCheck, ShieldAlert, ChevronDown, ChevronUp, Zap, Dna, Edit3, Twitter } from "lucide-react";
+import { TwitterPostPreview } from "./TwitterPostPreview";
 import { cn } from "@/lib/utils";
 import {
   OBJECTIVES,
@@ -172,27 +173,42 @@ interface Props {
            {OBJECTIVES[objective].examples && (
              <div className="space-y-1.5">
                <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/60 block px-1">Referências Estratégicas</span>
-               <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
-                 {OBJECTIVES[objective].examples.map((ex, i) => (
-                   <button
-                     key={i}
-                     onClick={() => onApplyTemplate?.({
-                       id: `example-${objective}-${i}`,
-                       objective,
-                       intensity: 2,
-                       copy: `${ex.hook}\n\n${ex.body}\n\n${ex.cta}`,
-                       prompt: "",
-                       scoreOriginality: 90,
-                       scoreImpact: 85,
-                       savedAt: Date.now()
-                     })}
-                     className="flex-shrink-0 w-32 p-2 rounded-lg bg-white/5 border border-white/5 hover:border-amber-500/30 transition-all text-left snap-start group"
-                   >
-                     <div className="text-[9px] font-bold text-amber-200 mb-1 line-clamp-1 group-hover:text-amber-100 transition-colors">{ex.title}</div>
-                     <div className="text-[8px] text-white/40 line-clamp-2 leading-tight">{ex.body}</div>
-                   </button>
-                 ))}
-               </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x px-0.5">
+                  {OBJECTIVES[objective].examples.map((ex, i) => {
+                    const fullCopy = `${ex.hook}\n\n${ex.body}\n\n${ex.cta}`;
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => onApplyTemplate?.({
+                          id: `example-${objective}-${i}`,
+                          objective,
+                          intensity: 2,
+                          copy: fullCopy,
+                          prompt: "",
+                          scoreOriginality: 90,
+                          scoreImpact: 85,
+                          savedAt: Date.now()
+                        })}
+                        className="flex-shrink-0 w-[260px] snap-start group text-left transition-transform active:scale-[0.98]"
+                      >
+                        {objective === 'founder_native' ? (
+                          <TwitterPostPreview 
+                            name="Founder" 
+                            handle="@founder_real" 
+                            content={`${ex.hook}\n\n${ex.body}`}
+                            className="scale-90 origin-top-left border-white/10 group-hover:border-amber-500/30 transition-colors"
+                          />
+                        ) : (
+                          <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 group-hover:border-amber-500/30 transition-all h-full">
+                            <div className="text-[9px] font-bold text-amber-200 mb-1 line-clamp-1 group-hover:text-amber-100 transition-colors">{ex.title}</div>
+                            <div className="text-[8px] text-white/40 line-clamp-3 leading-relaxed italic">"{ex.hook}"</div>
+                            <div className="mt-2 text-[8px] text-white/60 line-clamp-2 leading-tight">{ex.body}</div>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
              </div>
            )}
          </div>
