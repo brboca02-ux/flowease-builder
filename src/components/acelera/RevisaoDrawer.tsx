@@ -276,7 +276,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setSubmitting(true);
     await persistCopyIfNeeded();
     
-    const result = await regenerate(current.id, forceLocal, localInstruction);
+    const result = await regenerate(current.id, forceLocal, localInstruction, selectedObjective);
     setSubmitting(false);
 
     if (!result.ok) {
