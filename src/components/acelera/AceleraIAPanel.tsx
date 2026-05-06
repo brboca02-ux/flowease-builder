@@ -199,6 +199,11 @@ export function AceleraIAPanel({
     [],
   );
 
+  const isSimpleMode = useMemo(() => {
+    const fmt = selectedTemplate?.format?.toLowerCase() || "";
+    return fmt.includes("native") || fmt.includes("tweet");
+  }, [selectedTemplate]);
+
   const setup: AceleraSetup = useMemo(
     () => ({
       referenceImageUrl: referenceImageUrl || "",
@@ -629,7 +634,7 @@ export function AceleraIAPanel({
             </div>
             <p className="text-sm text-white/60">
               {activeTab === 'drafts' && "Rascunhos sobre presença digital — validação antes de criar."}
-              {activeTab === 'setup' && `Configure a geração de ${count} criativos únicos de presença digital.`}
+              {activeTab === 'setup' && (isSimpleMode ? `Modo Simples: 1 imagem por ação (Founder Native). Use 'Gerar nova versão' para variações.` : `Configure a geração de ${count} criativos únicos de presença digital.`)}
               {activeTab === 'active' && "Geração de criativo em tempo real."}
               {activeTab === 'review' && "Revise, aprove e publique seu conteúdo."}
               {activeTab === 'history' && "Histórico de conteúdos gerados com sucesso."}
@@ -654,8 +659,9 @@ export function AceleraIAPanel({
               <button
                 onClick={handleNewBatch}
                 className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-500/20"
+                title={isSimpleMode ? "Gera uma nova versão (1 imagem) do mesmo prompt" : "Inicia novo lote completo"}
               >
-                + Novo lote
+                {isSimpleMode ? "+ Gerar nova versão" : "+ Novo lote"}
               </button>
             )}
           </div>
