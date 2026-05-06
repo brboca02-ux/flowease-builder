@@ -298,7 +298,19 @@ export function AceleraIAPanel({
     toast.success("Prompt regenerado com base na oferta.");
   }
 
-  async function handleOpenPreview() {
+  async function handleOpenPreview(overrides?: { renderConfig?: any }) {
+    const currentRenderConfig = overrides?.renderConfig ?? renderConfig;
+    
+    // Validação local rápida
+    if (!selectedTemplate) {
+      toast.error("Selecione um template de design.");
+      return;
+    }
+    if (!currentRenderConfig.headline) {
+      toast.error("Defina a Headline do post.");
+      return;
+    }
+
     if (!validation.ok) {
       const first = validation.errors[0] || "Setup incompleto";
       toast.error(first);
@@ -327,29 +339,39 @@ export function AceleraIAPanel({
   }
 
   const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any }) => {
-    if (isGenerating || state.isRunning) {
-      console.warn("[AceleraIAPanel] Bloqueio de reentrada: Geração já em curso.");
-      toast.info("Uma geração já está em andamento. Aguarde a conclusão.");
-      return;
-    }
-    
-    const finalReferenceImageUrl = referenceImageUrl || "";
     const finalPain = overrides?.pain ?? pain;
     const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+    const finalRefImage = referenceImageUrl || "";
 
-    if (!finalReferenceImageUrl && !selectedTemplate) {
+    console.log("[AceleraIAPanel] handleConfirmGenerate chamado", {
+      hasRefImage: !!finalRefImage,
+      hasTemplate: !!selectedTemplate,
+      isGenerating,
+      isRunning: state.isRunning
+    });
+
+    if (isGenerating || state.isRunning) {
+      toast.info("Geração em andamento...");
+      return;
+    }
+
+    if (!finalRefImage && !selectedTemplate) {
       toast.error("Selecione um template ou envie uma imagem de referência.");
       return;
     }
     
+    if (!finalRenderConfig.headline) {
+      toast.error("Defina um título (headline) para o post.");
+      return;
+    }
+
     setIsGenerating(true);
     setPreviewOpen(false);
     setStage("active");
     
     try {
-      console.log("[AceleraIAPanel] Iniciando lote de criativos...");
       await start({
-        referenceImageUrl: referenceImageUrl || "",
+        referenceImageUrl: finalRefImage,
         basePrompt,
         productInfo,
         variations,
@@ -365,9 +387,9 @@ export function AceleraIAPanel({
         }
       });
     } catch (e) {
-      console.error("[AceleraIAPanel] Erro fatal no fluxo de geração:", e);
-      toast.error("Erro na Geração", { 
-        description: e instanceof Error ? e.message : "Não foi possível iniciar o lote. Tente novamente." 
+      console.error("[AceleraIAPanel] Erro fatal:", e);
+      toast.error("Erro ao iniciar lote", { 
+        description: e instanceof Error ? e.message : "Tente novamente." 
       });
       setIsGenerating(false);
       setStage("setup");
@@ -654,10 +676,11 @@ export function AceleraIAPanel({
                    </div>
                    <FastPostCreator 
                    key={selectedTemplate?.id ?? 'blank'}
-                   onGenerateImage={(headline: string) => {
-                     setRenderConfig(prev => ({ ...prev, headline }));
-                     handleOpenPreview();
-                   }}
+                    onGenerateImage={(headline: string) => {
+                      const newConfig = { ...renderConfig, headline };
+                      setRenderConfig(newConfig);
+                      handleOpenPreview({ renderConfig: newConfig });
+                    }}
                     onGenerateFull={(data: any) => {
                       const newConfig = { headline: data.headline, cta: data.cta };
                       const newPain = data.body;
