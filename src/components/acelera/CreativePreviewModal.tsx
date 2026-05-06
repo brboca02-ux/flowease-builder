@@ -174,12 +174,22 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
                   Prompt usado
                 </p>
-                {promptHash && (
-                  <div className="flex items-center gap-1">
-                    <Fingerprint className="size-2.5 text-amber-500/40" />
-                    <span className="font-mono text-[9px] text-amber-500/60 font-bold">{promptHash}</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-3">
+                  {promptHash && (
+                    <div className="flex items-center gap-1">
+                      <span className="text-[8px] text-white/30 uppercase">Local:</span>
+                      <Fingerprint className="size-2.5 text-amber-500/40" />
+                      <span className="font-mono text-[9px] text-amber-500/60 font-bold">{promptHash}</span>
+                    </div>
+                  )}
+                  {slot.promptHash && (
+                    <div className="flex items-center gap-1 border-l border-white/10 pl-3">
+                      <span className="text-[8px] text-white/30 uppercase">Server:</span>
+                      <Fingerprint className="size-2.5 text-emerald-500/40" />
+                      <span className="font-mono text-[9px] text-emerald-500/60 font-bold">{slot.promptHash}</span>
+                    </div>
+                  )}
+                </div>
               </div>
               <pre className="flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-white/70">
                 {prompt || "—"}

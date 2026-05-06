@@ -66,7 +66,7 @@ serve(async (req) => {
 
     // 5. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
-    const concurrencyLimit = 5;
+    const concurrencyLimit = 2; // Reduzindo concorrência para evitar 429 excessivos
     const chunks = [];
     for (let i = 0; i < jobs.length; i += concurrencyLimit) {
       chunks.push(jobs.slice(i, i + concurrencyLimit));
@@ -164,8 +164,11 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   
   if (isDeterministic) {
     try {
-      const finalPrompt = buildFinalPrompt(job);
+      const finalPrompt = job.prompt; // O frontend já envia o prompt final pronto
       const promptHash = await getPromptHash(finalPrompt);
+      
+      console.log(`[deterministic] Processando job ${job.id} com prompt hash ${promptHash}`);
+
       const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
       const { error: updateError } = await supabase.from("creative_jobs").update({
@@ -188,13 +191,22 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       console.error(`[deterministic-fail] ${error.message}`);
       
       // FALLBACK DETERMINÍSTICO SE A IA FALHAR (Evitar erro de cota)
+      // Tentar buscar perfil para um fallback mais amigável
+      const { data: profile } = await supabase
+        .from("user_content_profile")
+        .select("company_name")
+        .eq("user_id", job.user_id)
+        .maybeSingle();
+
       const fallbackContent = {
-        name: "Founder",
-        handle: "@founder",
-        content: job.prompt.slice(0, 200),
+        name: profile?.company_name || "Infinda Digital",
+        handle: profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital",
+        content: job.prompt.slice(0, 500),
         type: "deterministic",
         template_slug: template?.slug,
-        is_fallback: true
+        is_fallback: true,
+        headline: "CONTEÚDO EM PROCESSAMENTO",
+        body: "Aguardando liberação de cota da IA para gerar a copy estratégica. O layout determinístico já está ativo."
       };
 
       const { error: updateError } = await supabase.from("creative_jobs").update({
@@ -317,10 +329,11 @@ JSON SCHEMA:
       "Content-Type": "application/json" 
     },
     body: JSON.stringify({
+      // Fallback para modelos menores ou diferentes se o flash estiver ocupado
       model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
       messages: [
         { role: "system", content: system },
-        { role: "user", content: `Gere o post para o prompt: ${job.prompt}` }
+        { role: "user", content: `Gere o post com base nas instruções: ${promptToUse}` }
       ],
       response_format: { type: "json_object" }
     }),

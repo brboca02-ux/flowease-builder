@@ -56,7 +56,7 @@ serve(async (req) => {
       }
     }
 
-    let prompt = body.finalPrompt || body.prompt || setup?.prompt || "Geração de criativo";
+    let prompt = body.prompt || body.finalPrompt || setup?.prompt || "Geração de criativo";
     
     // SANITIZAÇÃO: Limitar tamanho (4000 para prompt rico) e remover scripts/caracteres perigosos
     prompt = prompt.substring(0, 4000).replace(/[<>]/g, '');
