@@ -867,6 +867,7 @@ export type Database = {
           migrated_from_anon: boolean | null
           priority: number | null
           prompt: string | null
+          prompt_hash: string | null
           prompt_version: string
           provider: string | null
           result_content: Json | null
@@ -899,6 +900,7 @@ export type Database = {
           migrated_from_anon?: boolean | null
           priority?: number | null
           prompt?: string | null
+          prompt_hash?: string | null
           prompt_version?: string
           provider?: string | null
           result_content?: Json | null
@@ -931,6 +933,7 @@ export type Database = {
           migrated_from_anon?: boolean | null
           priority?: number | null
           prompt?: string | null
+          prompt_hash?: string | null
           prompt_version?: string
           provider?: string | null
           result_content?: Json | null
@@ -994,6 +997,47 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      creative_prompt_versions: {
+        Row: {
+          batch_id: string | null
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          prompt_hash: string
+          prompt_text: string
+          user_id: string | null
+          version_label: string
+        }
+        Insert: {
+          batch_id?: string | null
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          prompt_hash: string
+          prompt_text: string
+          user_id?: string | null
+          version_label: string
+        }
+        Update: {
+          batch_id?: string | null
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          prompt_hash?: string
+          prompt_text?: string
+          user_id?: string | null
+          version_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_prompt_versions_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "creative_batches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       creative_system_events: {
         Row: {
