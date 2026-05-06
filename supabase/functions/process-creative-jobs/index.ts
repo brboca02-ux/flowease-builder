@@ -192,7 +192,8 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
   for (const provider of providersToTry) {
     try {
-      const imageUrl = await generateImageWithProvider(provider, job);
+      const finalPrompt = buildFinalPrompt(job);
+      const imageUrl = await generateImageWithProvider(provider, job, finalPrompt);
       
       // Sanitizar URL da imagem para evitar placeholders genéricos
       if (!imageUrl || imageUrl.includes('placeholder')) {
@@ -204,7 +205,11 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         provider,
         image_url: imageUrl,
         completed_at: new Date().toISOString(),
-        error_message: null // Limpar erros anteriores em caso de sucesso no retry
+        error_message: null, // Limpar erros anteriores em caso de sucesso no retry
+        metadata: {
+          ...(job.metadata || {}),
+          final_sent_prompt: finalPrompt
+        }
       }).eq("id", job.id);
 
       // Event Sourcing
