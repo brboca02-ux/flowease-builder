@@ -117,18 +117,21 @@
            <Label className="text-[10px] uppercase font-bold text-white/40 flex items-center gap-1.5">
              <Target className="size-3 text-violet-400" /> Objetivo Estratégico
            </Label>
-           <Select value={objective} onValueChange={(val: Objective) => setObjective(val)}>
-             <SelectTrigger className="bg-white/5 border-white/10 text-sm h-11 focus:ring-amber-500/50">
-               <SelectValue />
-             </SelectTrigger>
-             <SelectContent className="bg-slate-900 border-white/10 text-white">
-               {Object.values(OBJECTIVES).map((obj) => (
-                 <SelectItem key={obj.id} value={obj.id} className="text-sm">
-                   {obj.emoji} {obj.label}
-                 </SelectItem>
-               ))}
-             </SelectContent>
-           </Select>
+            <Select value={objective} onValueChange={(val: Objective) => setObjective(val)}>
+              <SelectTrigger className="bg-white/5 border-white/10 text-sm h-11 focus:ring-amber-500/50">
+                <SelectValue placeholder="Selecione o objetivo..." />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-900 border-white/10 text-white">
+                {Object.values(OBJECTIVES).map((obj) => (
+                  <SelectItem key={obj.id} value={obj.id} className="text-sm hover:bg-white/10">
+                    <span className="flex items-center gap-2">
+                      <span>{obj.emoji}</span>
+                      <span>{obj.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
          </div>
        </div>
  
