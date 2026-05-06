@@ -1,5 +1,7 @@
-import { ArrowLeft, Eye } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Eye, History } from "lucide-react";
+import { useState, useMemo } from "react";
+import { PromptHistoryPanel } from "./PromptHistoryPanel";
+import CryptoJS from "crypto-js";
 
 interface Props {
   referenceImageUrl: string;
@@ -8,6 +10,7 @@ interface Props {
   promptSummary: string;
   fullPrompt: string;
   onBack: () => void;
+  batchId?: string | null;
 }
 
 export function ActiveSetupSummary({
@@ -17,8 +20,13 @@ export function ActiveSetupSummary({
   promptSummary,
   fullPrompt,
   onBack,
+  batchId
 }: Props) {
   const [showFull, setShowFull] = useState(false);
+
+  const promptHash = useMemo(() => {
+    return CryptoJS.SHA256(fullPrompt).toString().substring(0, 12).toUpperCase();
+  }, [fullPrompt]);
 
   return (
     <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-r from-slate-900/90 via-slate-900/60 to-slate-950/90 p-3 shadow-[0_0_30px_-15px_rgba(212,175,55,0.4)] backdrop-blur">
@@ -57,9 +65,18 @@ export function ActiveSetupSummary({
       </div>
 
       {showFull && (
-        <pre className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950/80 p-3 font-mono text-[10px] leading-relaxed text-white/70">
-          {fullPrompt}
-        </pre>
+        <div className="mt-3 space-y-3">
+          <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950/80 p-3 font-mono text-[10px] leading-relaxed text-white/70">
+            {fullPrompt}
+          </pre>
+          
+          {batchId && (
+            <PromptHistoryPanel 
+              batchId={batchId} 
+              currentPromptHash={promptHash}
+            />
+          )}
+        </div>
       )}
     </div>
   );
