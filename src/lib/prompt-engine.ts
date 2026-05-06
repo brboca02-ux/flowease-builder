@@ -184,6 +184,40 @@ export function buildImagePrompt(
     ].join(" ");
 }
 
+export function buildTweetScript(post: Post, ctx: GenerationContext): string {
+  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  const tags = deriveAnchorTags(ctx).join(" ");
+  
+  return `🐦 TEMPLATE TWEET AGRESSIVO — ${ctx.company_name}
+
+HOOK AGRESSIVO:
+"${headline}"
+
+MENSAGEM CURTA:
+${post.caption.slice(0, 180)}...
+
+CTA CONTEXTUAL:
+${ctx.primary_cta}
+
+HASHTAGS:
+${tags}`;
+}
+
+export function buildOverlayScript(post: Post, ctx: GenerationContext): string {
+  const headline = (post.title ?? "").trim() || post.caption.split("\n")[0].slice(0, 80);
+  
+  return `🖼️ TEMPLATE TEXTO SOBREPOSTO — ${ctx.company_name}
+
+HEADLINE DE IMPACTO (CENTRAL):
+"${headline.toUpperCase()}"
+
+SUBTEXTO DE APOIO:
+${ctx.core_offer}
+
+VIBE VISUAL:
+Documentary editorial frame, raw textures.`;
+}
+
 // ----------------- Roteiros -----------------
 
 export function buildHeygenScript(post: Post, ctx: GenerationContext): string {
