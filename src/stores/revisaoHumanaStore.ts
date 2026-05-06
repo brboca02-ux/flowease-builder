@@ -37,8 +37,9 @@ const FORMAT_SLOTS: Record<RevisaoFormat, number[]> = {
   Reels: [12, 19],
   Carrossel: [12, 19],
   "Tweet Style": [12, 19],
-  "Overlay Style": [12, 19],
-};
+   "Overlay Style": [12, 19],
+   "Founder Native Style": [12, 19],
+ };
 
 /* ------------------------------------------------------------------ */
 /* Tipos                                                               */

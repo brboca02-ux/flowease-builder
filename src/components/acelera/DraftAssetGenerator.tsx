@@ -125,7 +125,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
   const post = useMemo(() => adaptReviewItemToPost(item), [item]);
    const suggestions = useMemo(() => buildSuggestions(post, ctx, item), [post, ctx, item]);
     const [isApplying, setIsApplying] = useState<string | null>(null);
-      const [objective, setObjective] = useState<'authority' | 'sales' | 'social_proof' | 'polemic' | undefined>(undefined);
+       const [objective, setObjective] = useState<Objective | undefined>(undefined);
       const [showPreview, setShowPreview] = useState(false);
      const [strategicObjective, setStrategicObjective] = useState<Objective | null>(null);
      const [intensity, setIntensity] = useState<Intensity>(2);
@@ -243,7 +243,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
           const q = suggestQuestion(nextCopy);
           nextCopy = `${nextCopy.trim()}\n\n${q}`;
         } else if (type === "cta") {
-          const cta = suggestCTA(nextCopy, objective);
+           const cta = suggestCTA(nextCopy, objective as any);
           nextCopy = `${nextCopy.trim()}\n\n${cta}`;
         } else if (type === "hashtags") {
          const tags = generateHashtags(nextCopy, item.category || "");
@@ -355,7 +355,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
            carouselScript={currentDraft?.carousel}
            onCarouselEdit={handleCarouselEdit}
            similarityScore={similarityScore}
-         />
+          />
 
        {strategicObjective && (
          <button
@@ -399,8 +399,9 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
                     <option value="">Objetivo...</option>
                     <option value="authority">Autoridade</option>
                     <option value="sales">Venda</option>
-                    <option value="social_proof">Prova Social</option>
-                    <option value="polemic">Polêmica</option>
+                     <option value="social_proof">Prova Social</option>
+                     <option value="polemic">Polêmica</option>
+                     <option value="founder_native">Founder Native</option>
                   </select>
                   <button
                     onClick={handleFixAll}
@@ -431,7 +432,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
                      type={s.type as "cta" | "hashtags"}
                      copy={item.copy || ""}
                      category={item.category || ""}
-                     objective={objective}
+                      objective={objective as any}
                      postScore={item.score}
                      text={s.text}
                      icon={s.icon}

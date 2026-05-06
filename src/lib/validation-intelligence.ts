@@ -12,7 +12,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { suggestCTA, generateHashtags } from "@/lib/creative-analysis";
 
-export type Objective = "authority" | "sales" | "social_proof" | "polemic";
+ export type Objective = "authority" | "sales" | "social_proof" | "polemic" | "founder_native" | "lifestyle" | "education";
 export type ImpactTier = "high" | "medium" | "low";
 
 export interface ImpactScore {
@@ -47,7 +47,7 @@ function clamp(n: number) {
 
 function ctaHeuristic(
   text: string,
-  objective?: Objective,
+   objective?: Objective,
   history?: { thumbs_up: number; thumbs_down: number; used_count: number; avg_post_score: number | null },
 ): ImpactScore {
   const factors: { label: string; weight: number }[] = [];
@@ -95,20 +95,23 @@ function ctaHeuristic(
   return { score, tier: tierOf(score), factors };
 }
 
-const ALT_OBJECTIVES: Record<Objective, Objective> = {
-  authority: "social_proof",
-  sales: "polemic",
-  social_proof: "authority",
-  polemic: "sales",
-};
+ const ALT_OBJECTIVES: Partial<Record<Objective, Objective>> = {
+   authority: "social_proof",
+   sales: "polemic",
+   social_proof: "authority",
+   polemic: "sales",
+   founder_native: "authority",
+   lifestyle: "authority",
+   education: "authority",
+ };
 
-export async function buildCTAVariants(
-  copy: string,
-  objective?: Objective,
-  userId?: string,
-): Promise<VariantPair> {
-  const aText = suggestCTA(copy, objective);
-  const altObj = objective ? ALT_OBJECTIVES[objective] : "social_proof";
+ export async function buildCTAVariants(
+   copy: string,
+   objective?: Objective,
+   userId?: string,
+ ): Promise<VariantPair> {
+   const aText = suggestCTA(copy, objective);
+   const altObj = objective && objective in ALT_OBJECTIVES ? ALT_OBJECTIVES[objective as Objective] : "social_proof" as Objective;
   let bText = suggestCTA(copy + " ", altObj);
   if (bText === aText) bText = suggestCTA(copy + ".", "polemic");
 

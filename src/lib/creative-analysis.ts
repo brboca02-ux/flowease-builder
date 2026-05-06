@@ -99,7 +99,7 @@ export function generateHashtags(copy: string, category: string, includeVolumeVa
  /**
   * Sugere um CTA padrão.
   */
-export function suggestCTA(copy: string, objective?: 'authority' | 'sales' | 'social_proof' | 'polemic'): string {
+ export function suggestCTA(copy: string, objective?: Objective): string {
   const lower = copy.toLowerCase();
   
   if (objective === 'authority') {
@@ -111,9 +111,12 @@ export function suggestCTA(copy: string, objective?: 'authority' | 'sales' | 'so
   if (objective === 'social_proof') {
     return "📲 Chama no Direct e receba mais casos reais de sucesso como este.";
   }
-  if (objective === 'polemic') {
-    return "💬 Concorda ou discorda? A verdade dói, mas liberta. Comenta aí embaixo!";
-  }
+   if (objective === 'polemic') {
+     return "💬 Concorda ou discorda? A verdade dói, mas liberta. Comenta aí embaixo!";
+   }
+   if (objective === 'founder_native') {
+     return "🎯 Me conta aqui: qual sua maior dor na operação hoje? Vamos debater nos comentários.";
+   }
 
   const ctas = [
     "🚀 Clique no link da bio e entre para o próximo nível!",
