@@ -84,6 +84,32 @@ function scoreToneClasses(tone: ReviewItem["scoreTone"]) {
   }
 }
 
+function MediaThumbnail({ path, postId, isSelected, onClick }: { path: string, postId: string, isSelected: boolean, onClick: () => void }) {
+  const { data: resolvedThumb } = useResolvedMediaUrl({ id: postId, media_url: path });
+  const displayUrl = resolvedThumb || path;
+  
+  return (
+    <button 
+      type="button"
+      onClick={onClick}
+      className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all group ${
+        isSelected ? 'border-violet-500 shadow-[0_0_10px_-3px_rgba(167,139,250,0.6)]' : 'border-white/5 hover:border-white/20'
+      }`}
+    >
+      <img 
+        src={displayUrl} 
+        className={`w-full h-full object-cover transition-transform group-hover:scale-110 ${!isSelected && 'opacity-60 hover:opacity-100'}`} 
+        loading="lazy"
+      />
+      {isSelected && (
+        <div className="absolute inset-0 bg-violet-500/20 flex items-center justify-center">
+          <Check className="size-4 text-white drop-shadow-md" />
+        </div>
+      )}
+    </button>
+  );
+}
+
 export function RevisaoDrawer({ item, onClose }: Props) {
   const [copyDraft, setCopyDraft] = useState(item?.copy ?? "");
   const [editing, setEditing] = useState(false);
@@ -128,33 +154,6 @@ export function RevisaoDrawer({ item, onClose }: Props) {
        }))
        .sort((a, b) => b.timestamp - a.timestamp);
    }, [events]);
- function MediaThumbnail({ path, postId, isSelected, onClick }: { path: string, postId: string, isSelected: boolean, onClick: () => void }) {
-   const { data: resolvedThumb } = useResolvedMediaUrl({ id: postId, media_url: path });
-   const displayUrl = resolvedThumb || path;
-   
-   return (
-     <button 
-       type="button"
-       onClick={onClick}
-       className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all group ${
-         isSelected ? 'border-violet-500 shadow-[0_0_10px_-3px_rgba(167,139,250,0.6)]' : 'border-white/5 hover:border-white/20'
-       }`}
-     >
-       <img 
-         src={displayUrl} 
-         className={`w-full h-full object-cover transition-transform group-hover:scale-110 ${!isSelected && 'opacity-60 hover:opacity-100'}`} 
-         loading="lazy"
-       />
-       {isSelected && (
-         <div className="absolute inset-0 bg-violet-500/20 flex items-center justify-center">
-           <Check className="size-4 text-white drop-shadow-md" />
-         </div>
-       )}
-     </button>
-   );
- }
- 
-
   // Countdown logic for AI Cooldown
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -540,17 +539,9 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                    <History className="size-3" />
                    Versões da Imagem ({mediaVersions.length})
                  </div>
-                 <div className="grid grid-cols-4 gap-2">
-                   {mediaVersions.map((v) => (
-                     <MediaThumbnail 
-                       key={v.path} 
-                       path={v.path} 
-                       postId={current.id}
-                       isSelected={current.thumbnail === v.path}
-                       onClick={() => updateThumbnail(current.id, v.path)}
-                     />
-                   ))}
-                 </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {/* MediaThumbnail temporarily disabled to debug crash */}
+                  </div>
                </div>
              )}
            </div>
