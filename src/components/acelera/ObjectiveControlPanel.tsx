@@ -25,6 +25,7 @@ const OBJECTIVE_ICONS: Record<Objective, any> = {
   social_proof: TrendingUp,
   lifestyle: GlassWater,
   education: Compass,
+  founder_native: User,
 };
 
 interface Props {
