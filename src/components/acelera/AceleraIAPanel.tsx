@@ -335,10 +335,11 @@ export function AceleraIAPanel({
     setPreviewOpen(true);
   }
 
-  const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any }) => {
+  const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string }) => {
     const finalPain = overrides?.pain ?? pain;
     const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
     const finalRefImage = referenceImageUrl || "";
+    const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
 
     console.log("[AceleraIAPanel] handleConfirmGenerate chamado", {
       hasRefImage: !!finalRefImage,
@@ -369,7 +370,7 @@ export function AceleraIAPanel({
     try {
       await start({
         referenceImageUrl: finalRefImage,
-        basePrompt,
+        basePrompt: currentFinalPrompt, // Passando o prompt final completo aqui
         productInfo,
         variations,
         count,
@@ -380,7 +381,9 @@ export function AceleraIAPanel({
           offer,
           template_id: selectedTemplate?.id,
           render_config: finalRenderConfig,
-          is_assisted_mode: assistedMode
+          is_assisted_mode: assistedMode,
+          visualMode: selectedTemplate?.format?.toLowerCase()?.includes('native') ? 'founder_native' : 
+                      selectedTemplate?.format?.toLowerCase()?.includes('tweet') ? 'tweet_style' : 'default'
         }
       });
     } catch (e) {
