@@ -810,8 +810,9 @@ export function AceleraIAPanel({
               )}
 
               {showSummary && (
-                <div className="mb-4"><AIUsageCounter /></div>
-            <BatchSummary
+                <>
+                  <div className="mb-4"><AIUsageCounter /></div>
+                  <BatchSummary
                   total={state.total || count}
                   done={state.done}
                   failed={state.failed}
@@ -821,6 +822,7 @@ export function AceleraIAPanel({
                   onNewBatch={handleNewBatch}
                   hasFailed={state.failed > 0}
                 />
+                </>
               )}
 
               <CreativeGrid
