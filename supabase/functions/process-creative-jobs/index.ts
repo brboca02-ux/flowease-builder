@@ -320,34 +320,42 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    "template_slug": "${template?.slug}"
  }`;
 
-  const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
-  const baseUrl = Deno.env.get("GEMINI_API_KEY") 
-    ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    : "https://ai.gateway.lovable.dev/v1/chat/completions";
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  
+  const tryIA = async (key: string, url: string, model: string) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: `Gere o post: ${promptToUse}` }
+        ],
+        response_format: { type: "json_object" }
+      }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+  };
 
-  const response = await fetch(baseUrl, {
-    method: "POST",
-    headers: { 
-      "Authorization": `Bearer ${apiKey}`, 
-      "Content-Type": "application/json" 
-    },
-    body: JSON.stringify({
-      // Fallback para modelos menores ou diferentes se o flash estiver ocupado
-      model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: `Gere o post com base nas instruções: ${promptToUse}` }
-      ],
-      response_format: { type: "json_object" }
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Erro na IA (Text): ${errText.slice(0, 100)}`);
+  let data;
+  try {
+    if (geminiKey) {
+      console.log("[deterministic] Tentando Gemini...");
+      data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.0-flash");
+    } else {
+      throw new Error("No Gemini Key");
+    }
+  } catch (err) {
+    console.warn(`[deterministic] Gemini falhou (${err.message.slice(0, 50)}), tentando Lovable Gateway...`);
+    if (lovableKey) {
+      data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+    } else {
+      throw err;
+    }
   }
-
-  const data = await response.json();
   let rawContent = data.choices[0].message.content;
   
   // Limpar possíveis markdown code blocks
