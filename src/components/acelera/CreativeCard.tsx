@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 
 interface Props {
@@ -81,10 +81,26 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
         </div>
       )}
 
-      {/* Slot number */}
-      <span className="absolute left-1.5 top-1.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/70 backdrop-blur">
-        #{String(slot.index + 1).padStart(2, "0")}
-      </span>
+      {/* Header Info: Slot number + Provider + Attempts */}
+      <div className="absolute left-1.5 top-1.5 flex flex-col gap-1 z-10">
+        <span className="w-fit rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/70 backdrop-blur border border-white/5">
+          #{String(slot.index + 1).padStart(2, "0")}
+        </span>
+        {(status === "processing" || status === "error" || (status as string) === "failed") && (
+          <div className="flex flex-col gap-0.5">
+            {slot.provider && (
+              <span className="w-fit flex items-center gap-1 rounded bg-slate-950/90 px-1 py-0.5 text-[8px] font-bold text-amber-200/80 backdrop-blur border border-amber-500/20">
+                <Cpu className="size-2" /> {slot.provider}
+              </span>
+            )}
+            {slot.attempts !== undefined && slot.attempts > 0 && (
+              <span className="w-fit rounded bg-slate-950/90 px-1 py-0.5 text-[8px] font-bold text-white/50 backdrop-blur border border-white/5">
+                Tentativa {slot.attempts}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Variation badge */}
       {slot.variation && (
