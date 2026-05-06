@@ -43,16 +43,31 @@ serve(async (req) => {
       });
     }
 
-    // 3. BUSCAR DETALHES E VALIDAR TIMEOUT
+    // 3. BUSCAR DETALHES E TEMPLATES
     const { data: jobs } = await supabase
       .from("creative_jobs")
       .select("*")
       .in("id", jobIds.map((j: any) => j.job_id));
 
+    if (!jobs || jobs.length === 0) {
+      return new Response(JSON.stringify({ success: true, processed: 0 }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Buscar templates para identificar os que são determinísticos
+    const templateIds = jobs.map(j => j.layout_spec?.template_id).filter(Boolean);
+    const { data: templates } = await supabase
+      .from("creative_templates")
+      .select("id, slug, format")
+      .in("id", templateIds);
+    
+    const templateMap = Object.fromEntries(templates?.map(t => [t.id, t]) || []);
 
     const results = [];
-    for (const job of jobs || []) {
-      const result = await processJobWithCircuitBreaker(supabase, job, activeProviders);
+    for (const job of jobs) {
+      const template = templateMap[job.layout_spec?.template_id];
+      const result = await processJobWithCircuitBreaker(supabase, job, activeProviders, template);
       results.push(result);
     }
 
@@ -81,7 +96,7 @@ serve(async (req) => {
   }
 });
 
-async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProviders: string[]) {
+async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProviders: string[], template?: any) {
   // 1. HARD TIMEOUT CHECK: Se passou da deadline, abortar imediatamente
   if (job.deadline_at && new Date(job.deadline_at) < new Date()) {
     await supabase.from("creative_jobs").update({
@@ -103,6 +118,33 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
      providersToTry = ["lovable"];
   }
   
+  // 3. DETERMINISTIC RENDERER CHECK (Founder Native / Tweet Style)
+  const isDeterministic = template?.format === "Founder Native Style" || template?.format === "Tweet Style";
+  
+  if (isDeterministic) {
+    try {
+      const resultContent = await generateDeterministicContent(supabase, job, template);
+      
+      await supabase.from("creative_jobs").update({
+        status: "completed",
+        provider: "deterministic-renderer",
+        result_content: resultContent,
+        completed_at: new Date().toISOString(),
+        error_message: null
+      }).eq("id", job.id);
+
+      return { jobId: job.id, success: true, provider: "deterministic-renderer" };
+    } catch (error) {
+      console.error(`[deterministic-fail] ${error.message}`);
+      // Se falhar o determinístico, não tentamos imagem (regra do usuário)
+      await supabase.from("creative_jobs").update({
+        status: 'failed',
+        error_message: `Falha na geração de texto determinístico: ${error.message}`
+      }).eq('id', job.id);
+      return { jobId: job.id, success: false, reason: 'deterministic_failed' };
+    }
+  }
+
   if (providersToTry.length === 0) {
     await supabase.from("creative_jobs").update({
       status: 'failed',
@@ -145,6 +187,69 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       });
     }
   }
+async function generateDeterministicContent(supabase: any, job: any, template: any) {
+  const { data: profile } = await supabase
+    .from("user_content_profile")
+    .select("company_name, niche, communication_tone")
+    .eq("user_id", job.user_id)
+    .maybeSingle();
+
+  const isTweet = template?.format === "Tweet Style";
+  const system = `Você é um Copywriter Senior focado em posts de alto engajamento.
+Gere o conteúdo para um post no estilo "${template?.format}".
+O conteúdo deve ser autêntico, direto e sem clichês.
+
+Marca: ${profile?.company_name || "Especialista"}
+Nicho: ${profile?.niche || "Negócios"}
+Tom de voz: ${profile?.communication_tone || "Profissional"}
+
+Baseie-se no prompt: "${job.prompt}"
+
+${isTweet 
+  ? "ESTILO TWEET: Use uma hook impactante na primeira linha. Use listas (• ou -) ou parágrafos muito curtos. No máximo 280 caracteres." 
+  : "ESTILO FOUNDER NATIVE: Texto limpo, espaçamento nativo, focado em insights, bastidores ou lições de negócio. Use frases curtas e quebras de linha."}
+
+Responda APENAS JSON puro:
+{
+  "name": "${profile?.company_name || "Founder"}",
+  "handle": "@${(profile?.company_name || "founder").toLowerCase().replace(/\s+/g, '')}",
+  "content": "Conteúdo gerado aqui...",
+  "type": "deterministic",
+  "template_slug": "${template?.slug}"
+}`;
+
+  const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
+  const baseUrl = Deno.env.get("GEMINI_API_KEY") 
+    ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    : "https://ai.gateway.lovable.dev/v1/chat/completions";
+
+  const response = await fetch(baseUrl, {
+    method: "POST",
+    headers: { 
+      "Authorization": `Bearer ${apiKey}`, 
+      "Content-Type": "application/json" 
+    },
+    body: JSON.stringify({
+      model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: `Gere o post para o prompt: ${job.prompt}` }
+      ],
+      response_format: { type: "json_object" }
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Erro na IA (Text): ${errText.slice(0, 100)}`);
+  }
+
+  const data = await response.json();
+  const content = JSON.parse(data.choices[0].message.content);
+  
+  return content;
+}
+
 
   return { jobId: job.id, success: false, reason: 'all_providers_failed' };
 }
