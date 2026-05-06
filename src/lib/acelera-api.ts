@@ -15,9 +15,10 @@ export interface BatchSlotEvent {
   error?: string;
   attempts?: number;
   provider?: string;
-  resultContent?: any;
-  jobId?: string;
-  promptHash?: string;
+   resultContent?: any;
+   jobId?: string;
+   batchId?: string;
+   promptHash?: string;
 }
 
 export interface BatchRequest {
@@ -188,11 +189,12 @@ export function useAceleraBatch() {
             imageUrl: job.image_url,
             variation: job.variation,
             error: job.error_message,
-            resultContent: job.result_content,
-            jobId: job.id,
-            attempts: job.attempts,
-            provider: job.provider,
-            promptHash: job.layout_spec?.prompt_hash
+             resultContent: job.result_content,
+             jobId: job.id,
+             batchId: job.batch_id,
+             attempts: job.attempts,
+             provider: job.provider,
+             promptHash: job.layout_spec?.prompt_hash
           } as any);
         });
 
