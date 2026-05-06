@@ -7,16 +7,11 @@ import { Button } from "@/components/ui/button";
 import {
   Calendar,
   LayoutDashboard,
-  FileText,
-  Settings,
   Activity,
   LogOut,
   Workflow,
   Inbox,
   CheckSquare,
-  Bug,
-  PlugZap,
-  FileEdit,
   TrendingUp,
   ListOrdered,
    Sparkles,
@@ -67,7 +62,6 @@ const TABS: TabDef[] = [
   { to: "/agenda/acelera-ia", label: "Acelera IA", icon: Sparkles, exact: true },
   { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },
-  { to: "/agenda/templates", label: "Templates", icon: FileText, exact: true },
   { to: "/agenda/ops", label: "Operações", icon: Activity, exact: false },
 ];
 
