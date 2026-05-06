@@ -18,7 +18,7 @@ import {
  import { cn } from "@/lib/utils";
  import { AccessControl } from "../auth/AccessControl";
  
-  type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "tweet_script" | "overlay_script" | "copy_all" | "email" | "trello" | "schedule";
+   type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "tweet_script" | "overlay_script" | "copy_all" | "email" | "trello" | "schedule" | "image_founder";
  
  interface Props {
    post: Post;
@@ -80,6 +80,10 @@ import {
          text = buildCarouselScript(post, ctx);
          label = "Roteiro de Carrossel copiado";
          break;
+       case "image_founder":
+         text = buildImagePrompt(post, ctx, "founder_native");
+         label = "Prompt Founder Native copiado";
+         break;
        case "copy_all":
          text = `${post.title ? post.title + "\n\n" : ""}${post.caption}${post.hashtags?.length ? "\n\n" + post.hashtags.map(h => `#${h}`).join(" ") : ""}`;
          label = "Conteúdo completo copiado";
@@ -119,19 +123,20 @@ import {
      const getImpactScore = (prompt: string) => {
        let score = 50;
        const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k"];
+       const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k", "unposed", "snapshot", "authentic", "chaos"];
        powerWords.forEach(word => {
          if (prompt.toLowerCase().includes(word)) score += 5;
        });
        return Math.min(score, 100);
      };
 
-     async function prepareGeneration(mode: "default" | "tweet" | "overlay" = "default") {
-       const prompt = buildImagePrompt(post, ctx, mode as any);
-       setCurrentPrompt(prompt);
-       setShowPromptPreview(true);
-     }
-
-     async function generateNow(mode: "default" | "tweet" | "overlay" = "default", overridePrompt?: string) {
+       async function prepareGeneration(mode: "default" | "tweet" | "overlay" | "founder_native" = "default") {
+         const prompt = buildImagePrompt(post, ctx, mode as any);
+         setCurrentPrompt(prompt);
+         setShowPromptPreview(true);
+       }
+ 
+       async function generateNow(mode: "default" | "tweet" | "overlay" | "founder_native" = "default", overridePrompt?: string) {
      try {
         setShowPromptPreview(false);
        await generateImage.mutateAsync({ 
@@ -468,10 +473,26 @@ import {
                     <Sparkles className="mr-2 size-3.5" />
                   )}
                    {generateImage.isPending ? "Processando Ativos..." : "Gerar Imagem IA (Padrão)"}
-                </Button>
-               </AccessControl>
+                 </Button>
+                </AccessControl>
 
-              <div className="mt-2 grid grid-cols-2 gap-2">
+               <div className="mt-2">
+                 <AccessControl mode="disable">
+                   <Button
+                     type="button"
+                     size="sm"
+                     variant="outline"
+                     onClick={() => prepareGeneration("founder_native")}
+                     disabled={generateImage.isPending}
+                     className="w-full h-8 border-amber-500/30 bg-amber-500/10 text-[9px] text-amber-200 hover:bg-amber-500/20 hover:text-amber-100 transition-all font-bold"
+                   >
+                     <Zap className="mr-2 size-3.5" />
+                     Gerar Founder Native (Beta)
+                   </Button>
+                 </AccessControl>
+               </div>
+ 
+               <div className="mt-2 grid grid-cols-2 gap-2">
                 <AccessControl mode="disable">
                   <Button
                     type="button"
