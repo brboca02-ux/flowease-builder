@@ -184,6 +184,13 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          resultContent.structural_check = structuralCheckPassed ? "passed" : `missing_${missingFields.join('_')}`;
        }
        
+       // Tracking uso de IA
+       await supabase.rpc('track_ai_usage', {
+         p_provider: 'lovable',
+         p_model: 'google/gemini-2.5-flash',
+         p_success: true
+       });
+
        const { error: updateError } = await supabase.from("creative_jobs").update({
          status: "completed",
          provider: "deterministic-renderer",
@@ -226,6 +233,14 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         body: "Aguardando liberação de cota da IA para gerar a copy estratégica. O layout determinístico já está ativo."
       };
 
+      // Tracking falha de IA
+      await supabase.rpc('track_ai_usage', {
+        p_provider: 'lovable',
+        p_model: 'google/gemini-2.5-flash',
+        p_success: false,
+        p_error_msg: error.message
+      });
+
       const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-fallback",
@@ -258,6 +273,13 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
       }
 
+      // Tracking sucesso de imagem
+      await supabase.rpc('track_ai_usage', {
+        p_provider: provider,
+        p_model: 'image-gen',
+        p_success: true
+      });
+
       const { error: updateError } = await supabase.from("creative_jobs").update({
         status: "completed",
         provider,
@@ -285,6 +307,13 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       console.error(`[provider-fail] ${provider}: ${error.message}`);
       await supabase.rpc('track_provider_error_v2', {
         p_provider: provider,
+        p_error_msg: error.message
+      });
+      // Tracking falha de imagem
+      await supabase.rpc('track_ai_usage', {
+        p_provider: provider,
+        p_model: 'image-gen',
+        p_success: false,
         p_error_msg: error.message
       });
     }
