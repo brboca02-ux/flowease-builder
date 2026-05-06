@@ -306,29 +306,30 @@ interface Props {
               className="flex-1 rounded bg-white/5 hover:bg-amber-500/20 py-1.5 text-[9px] font-bold text-white/70 hover:text-amber-200 transition-colors flex items-center justify-center gap-1"
             >
               <Library className="size-3" />
-              Salvar Top
-            </button>
-            <button
-              onClick={async () => {
-                if (!onObjectiveChange || !objective) return;
-                toast.promise(
-                  (async () => {
-                    // Dispara a re-aplicação do objetivo que já rotaciona hooks/ctas no motor
-                    onObjectiveChange(objective);
-                  })(),
-                  {
-                    loading: 'Gerando variações...',
-                    success: 'Variações aplicadas!',
-                    error: 'Erro ao gerar variações'
-                  }
-                );
-              }}
-              className="flex-1 rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
-            >
-              <Zap className="size-3" />
-              Gerar Variação
-            </button>
-          </div>
+               Salvar Top
+             </button>
+             <div className="flex-1 flex flex-col gap-1">
+               <button
+                 onClick={async () => {
+                   if (!onObjectiveChange || !objective) return;
+                   toast.promise(
+                     (async () => {
+                       onObjectiveChange(objective);
+                     })(),
+                     {
+                       loading: 'Gerando variações...',
+                       success: 'Variações aplicadas!',
+                       error: 'Erro ao gerar variações'
+                     }
+                   );
+                 }}
+                 className="w-full rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
+               >
+                 <Zap className="size-3" />
+                 Variar (Rotacionar)
+               </button>
+             </div>
+           </div>
         )}
 
        {/* PREVIEW E COERÊNCIA */}
