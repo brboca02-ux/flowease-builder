@@ -15,6 +15,8 @@ export interface BatchSlotEvent {
   error?: string;
   attempts?: number;
   provider?: string;
+  resultContent?: any;
+  jobId?: string;
 }
 
 export interface BatchRequest {
@@ -191,6 +193,7 @@ export function useAceleraBatch() {
             imageUrl: job.image_url,
             variation: job.variation,
             error: job.error_message,
+            resultContent: job.result_content,
             jobId, // Guardar ID para reprocessar
             attempts: job.attempts,
             provider: job.provider
