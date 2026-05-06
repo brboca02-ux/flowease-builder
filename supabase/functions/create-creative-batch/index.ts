@@ -58,8 +58,8 @@ serve(async (req) => {
 
     let prompt = body.finalPrompt || body.prompt || setup?.prompt || "Geração de criativo";
     
-    // SANITIZAÇÃO: Limitar tamanho e remover scripts/caracteres perigosos
-    prompt = prompt.substring(0, 1000).replace(/[<>]/g, '');
+    // SANITIZAÇÃO: Limitar tamanho (4000 para prompt rico) e remover scripts/caracteres perigosos
+    prompt = prompt.substring(0, 4000).replace(/[<>]/g, '');
     
     const count = Math.min(Number(body.count || setup?.count || 1), 48); // Hard cap de 48 slots
     
