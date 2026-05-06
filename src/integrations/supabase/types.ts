@@ -178,6 +178,54 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage_counters: {
+        Row: {
+          created_at: string | null
+          estimated_limit: number | null
+          failed_count: number | null
+          id: string
+          last_error: string | null
+          model: string
+          provider: string
+          requests_count: number | null
+          reset_at: string | null
+          success_count: number | null
+          updated_at: string | null
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          estimated_limit?: number | null
+          failed_count?: number | null
+          id?: string
+          last_error?: string | null
+          model: string
+          provider: string
+          requests_count?: number | null
+          reset_at?: string | null
+          success_count?: number | null
+          updated_at?: string | null
+          usage_date?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          estimated_limit?: number | null
+          failed_count?: number | null
+          id?: string
+          last_error?: string | null
+          model?: string
+          provider?: string
+          requests_count?: number | null
+          reset_at?: string | null
+          success_count?: number | null
+          updated_at?: string | null
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage_log: {
         Row: {
           called_at: string
@@ -3119,6 +3167,15 @@ export type Database = {
             Args: { p_active: boolean; p_hours?: number; p_reason?: string }
             Returns: boolean
           }
+      track_ai_usage: {
+        Args: {
+          p_error_msg?: string
+          p_model: string
+          p_provider: string
+          p_success: boolean
+        }
+        Returns: undefined
+      }
       track_provider_error_v2: {
         Args: { p_error_msg: string; p_provider: string }
         Returns: undefined
