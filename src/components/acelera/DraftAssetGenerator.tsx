@@ -432,7 +432,7 @@ function buildSuggestions(post: Post, ctx: any, item: ReviewItem): Suggestion[] 
                      type={s.type as "cta" | "hashtags"}
                      copy={item.copy || ""}
                      category={item.category || ""}
-                     objective={objective}
+                      objective={objective as any}
                      postScore={item.score}
                      text={s.text}
                      icon={s.icon}
