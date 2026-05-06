@@ -1,11 +1,13 @@
  import type { Post, PostType } from "@/lib/agenda-api";
  import { useGeneratePostImage, useGenerationContext } from "@/lib/agenda-api";
- import { 
-   buildImagePrompt, 
-   buildHeygenScript, 
-   buildReelsScript, 
-   buildCarouselScript 
- } from "@/lib/prompt-engine";
+  import { 
+    buildImagePrompt, 
+    buildHeygenScript, 
+    buildReelsScript, 
+    buildCarouselScript,
+    buildTweetScript,
+    buildOverlayScript
+  } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
 import {
   Sparkles, Image as ImageIcon, Copy, Wand2, Loader2, Video, LayoutGrid, Flame, Zap, Mail, Calendar, Share2, ClipboardList, AlertCircle, ChevronLeft, ChevronRight, Eye, Info
@@ -16,7 +18,7 @@ import {
  import { cn } from "@/lib/utils";
  import { AccessControl } from "../auth/AccessControl";
  
- type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
+  type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "tweet_script" | "overlay_script" | "copy_all" | "email" | "trello" | "schedule";
  
  interface Props {
    post: Post;
