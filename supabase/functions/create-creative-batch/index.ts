@@ -82,6 +82,28 @@ serve(async (req) => {
 
     if (batchError) throw batchError;
 
+    // 2.5 Criar Versão do Prompt
+    try {
+      const enc = new TextEncoder().encode(prompt);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", enc);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const prompt_hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12).toUpperCase();
+
+      await supabase
+        .from("creative_prompt_versions")
+        .insert({
+          batch_id: batch.id,
+          user_id: body.user_id,
+          prompt_text: prompt,
+          prompt_hash,
+          version_label: "Original (Geração)",
+          metadata: { useAI, count }
+        });
+    } catch (verErr) {
+      console.error("[versioning-error]", verErr);
+      // Non-blocking
+    }
+
     // 3. Vincular Draft se existir
     if (draft_id) {
       await supabase

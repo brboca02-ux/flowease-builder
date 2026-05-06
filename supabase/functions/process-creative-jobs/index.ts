@@ -172,9 +172,9 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
        const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
        
-       // 1. CHECAGEM ESTRUTURAL
-       const requiredFields = ["headline", "quote", "body"];
-       const missingFields = requiredFields.filter(f => !resultContent[f]);
+        // 1. CHECAGEM ESTRUTURAL (Auditoria de Campos Críticos)
+        const requiredFields = ["headline", "quote", "highlight", "body"];
+        const missingFields = requiredFields.filter(f => !resultContent[f] || String(resultContent[f]).trim().length < 2);
        const structuralCheckPassed = missingFields.length === 0;
 
        // Injetar o hash no conteúdo para que o Renderer possa exibir

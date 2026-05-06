@@ -1,27 +1,38 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Rocket, AlertCircle, CheckCircle2, Fingerprint } from "lucide-react";
+import { X, Rocket, AlertCircle, CheckCircle2, Fingerprint, Edit3, Save, RefreshCcw } from "lucide-react";
 import { buildFinalPromptPreview, validateInputs, type AceleraSetup } from "@/lib/prompt-sanitizer";
 import CryptoJS from "crypto-js";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { PromptDiffViewer } from "./PromptDiffViewer";
+import { toast } from "sonner";
 
-interface Props {
+export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm }: {
   open: boolean;
   setup: AceleraSetup;
-  fullPrompt: string; // O prompt que foi calculado no componente pai
+  fullPrompt: string;
   onClose: () => void;
-  onConfirm: () => void;
-}
+  onConfirm: (overrides?: { finalPrompt: string }) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedPrompt, setEditedPrompt] = useState(fullPrompt);
 
-export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm }: Props) {
+  // Sync if fullPrompt changes from parent
+  useEffect(() => {
+    setEditedPrompt(fullPrompt);
+  }, [fullPrompt]);
+
   const v = validateInputs(setup);
   
   // Validação de integridade: O prompt mostrado deve ser idêntico ao que o sanitizer gera agora
   const currentSanitizedPreview = buildFinalPromptPreview(setup);
   const isIntegrityOK = fullPrompt === currentSanitizedPreview;
 
+  const currentPrompt = isEditing ? editedPrompt : (editedPrompt || fullPrompt);
+  const isPromptModified = editedPrompt !== fullPrompt;
+
   const promptHash = useMemo(() => {
-    return CryptoJS.SHA256(fullPrompt).toString().substring(0, 12).toUpperCase();
-  }, [fullPrompt]);
+    return CryptoJS.SHA256(currentPrompt).toString().substring(0, 12).toUpperCase();
+  }, [currentPrompt]);
 
   return (
     <AnimatePresence>
@@ -66,9 +77,19 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              {/* Diff Viewer (Show only if modified) */}
+              {isPromptModified && !isEditing && (
+                <PromptDiffViewer 
+                  oldText={fullPrompt} 
+                  newText={editedPrompt} 
+                  oldLabel="Prompt Automático"
+                  newLabel="Prompt Customizado"
+                />
+              )}
+
               {/* Validations */}
-              <div className="mb-4 space-y-1.5">
+              <div className="space-y-1.5">
                 {v.errors.map((e) => (
                   <div
                     key={e}
@@ -92,15 +113,50 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
                 )}
               </div>
 
-              {/* Prompt preview */}
-              <div className="relative">
-                <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-white/80">
-                  {fullPrompt}
-                </pre>
-                {!isIntegrityOK && (
+              {/* Prompt preview / Editor */}
+              <div className="relative group">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                    {isEditing ? "Modo de Edição Direta" : "Corpo do Prompt"}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {isPromptModified && (
+                      <button
+                        onClick={() => {
+                          setEditedPrompt(fullPrompt);
+                          toast.info("Prompt restaurado para o original.");
+                        }}
+                        className="flex items-center gap-1 text-[10px] font-bold text-amber-500/60 hover:text-amber-500 transition-colors"
+                      >
+                        <RefreshCcw className="size-3" /> Restaurar
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setIsEditing(!isEditing)}
+                      className="flex items-center gap-1.5 rounded-md bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/60 transition hover:bg-white/10 hover:text-white border border-white/10"
+                    >
+                      {isEditing ? <><Save className="size-3" /> Salvar</> : <><Edit3 className="size-3" /> Editar Prompt</>}
+                    </button>
+                  </div>
+                </div>
+
+                {isEditing ? (
+                  <textarea
+                    value={editedPrompt}
+                    onChange={(e) => setEditedPrompt(e.target.value)}
+                    className="w-full min-h-[300px] max-h-[50vh] overflow-y-auto rounded-lg border border-amber-500/30 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-white/90 focus:border-amber-500/50 focus:outline-none focus:ring-1 focus:ring-amber-500/30 transition-all"
+                    autoFocus
+                  />
+                ) : (
+                  <pre className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-white/80">
+                    {editedPrompt}
+                  </pre>
+                )}
+                
+                {!isEditing && !isIntegrityOK && !isPromptModified && (
                    <div className="mt-2 flex items-center gap-2 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-1.5 text-[10px] text-red-400">
                      <AlertCircle className="size-3" />
-                     Aviso: O preview pode estar dessincronizado com os inputs atuais. Feche e abra novamente.
+                     Aviso: O preview pode estar dessincronizado com os inputs atuais.
                    </div>
                 )}
               </div>
@@ -115,13 +171,20 @@ export function PromptPreviewModal({ open, setup, fullPrompt, onClose, onConfirm
                 Voltar e ajustar
               </button>
               <button
-                onClick={onConfirm}
-                disabled={!v.ok}
+                onClick={() => {
+                  if (isEditing) {
+                    setIsEditing(false);
+                    toast.success("Prompt atualizado com sucesso!");
+                    return;
+                  }
+                  onConfirm({ finalPrompt: editedPrompt });
+                }}
+                disabled={!v.ok || (isEditing && !editedPrompt.trim())}
                 className="group relative flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_0_30px_-5px_rgba(212,175,55,0.6)] transition disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-                <Rocket className="size-4" />
-                Confirmar e Gerar {setup.count}
+                {isEditing ? <Save className="size-4" /> : <Rocket className="size-4" />}
+                {isEditing ? "Salvar Alterações" : `Confirmar e Gerar ${setup.count}`}
               </button>
             </div>
           </motion.div>

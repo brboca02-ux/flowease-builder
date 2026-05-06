@@ -703,42 +703,53 @@ export function AceleraIAPanel({
                     />
                   </section>
 
-                  <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
-                        <Wand2 className="size-4 text-amber-500" />
-                        Motor de Conteúdo
-                      </h2>
+                  <div id="motor-conteudo" className="max-w-3xl mx-auto w-full scroll-mt-24 space-y-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
+                          <Wand2 className="size-4 text-amber-500" />
+                          Motor de Conteúdo
+                        </h2>
+                      </div>
+                      <FastPostCreator 
+                        key={selectedTemplate?.id ?? 'blank'}
+                        onGenerateImage={(headline: string) => {
+                          const newConfig = { ...renderConfig, headline };
+                          setRenderConfig(newConfig);
+                          handleOpenPreview({ renderConfig: newConfig });
+                        }}
+                        onGenerateFull={(data: any) => {
+                          const newConfig = { headline: data.headline, cta: data.cta };
+                          const newPain = data.body;
+                          setRenderConfig(newConfig);
+                          setPain(newPain);
+                          setUseAI(true); // Garante que a geração completa use IA
+                          handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
+                        }}
+                        onSaveDraft={(data: any) => {
+                          setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
+                          setPain(data.body);
+                          handleSaveDraft();
+                        }}
+                        initialData={{
+                          headline: renderConfig.headline,
+                          body: pain,
+                          cta: renderConfig.cta,
+                          objective: 'authority'
+                        }}
+                      />
                     </div>
-                    <FastPostCreator 
-                    key={selectedTemplate?.id ?? 'blank'}
-                    onGenerateImage={(headline: string) => {
-                      const newConfig = { ...renderConfig, headline };
-                      setRenderConfig(newConfig);
-                      handleOpenPreview({ renderConfig: newConfig });
-                    }}
-                    onGenerateFull={(data: any) => {
-                      const newConfig = { headline: data.headline, cta: data.cta };
-                      const newPain = data.body;
-                      setRenderConfig(newConfig);
-                      setPain(newPain);
-                      setUseAI(true); // Garante que a geração completa use IA
-                      handleConfirmGenerate({ pain: newPain, renderConfig: newConfig });
-                    }}
-                    onSaveDraft={(data: any) => {
-                      setRenderConfig(prev => ({ ...prev, headline: data.headline, cta: data.cta }));
-                      setPain(data.body);
-                      handleSaveDraft();
-                    }}
-                    initialData={{
-                      headline: renderConfig.headline,
-                      body: pain,
-                      cta: renderConfig.cta,
-                      objective: 'authority'
-                    }}
-                  />
+
+                    <div className="pt-4 border-t border-white/5">
+                      <PromptAutoEditor 
+                        value={basePrompt}
+                        onChange={setBasePrompt}
+                        onRegenerate={handleRegeneratePrompt}
+                        productInfo={productInfo}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
             </motion.div>
           ) : activeTab === "drafts" ? (
             <motion.div
@@ -766,6 +777,7 @@ export function AceleraIAPanel({
                 promptSummary={promptSummary}
                 fullPrompt={finalPrompt}
                 onBack={() => setActiveTab("setup")}
+                batchId={state.batchId}
               />
 
               <MassGenerationProgress
@@ -847,7 +859,7 @@ export function AceleraIAPanel({
             setup={setup}
             fullPrompt={finalPrompt}
             onClose={() => setPreviewOpen(false)}
-            onConfirm={() => void handleConfirmGenerate()}
+            onConfirm={(overrides) => void handleConfirmGenerate(overrides)}
           />
         )}
         {zoomSlot && (
