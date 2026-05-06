@@ -67,8 +67,6 @@ import {
   type AceleraSetup,
 } from "@/lib/prompt-sanitizer";
 
-type Stage = "setup" | "active";
-
 const DEFAULT_BASE_PROMPT = `Criar criativos de anúncio para Instagram Feed (1:1) com identidade visual da campanha original. Manter consistência de marca, hierarquia visual e legibilidade da headline. Estilo: profissional, alto impacto, persuasivo. Texto sempre em português do Brasil, nítido, sem lorem ipsum nem watermarks.`;
 
 function regeneratePromptFromProduct(productInfo: string): string {
