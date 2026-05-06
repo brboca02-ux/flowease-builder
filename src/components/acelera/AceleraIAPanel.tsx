@@ -53,6 +53,7 @@ const CreativePreviewModal = lazy(() =>
   import("./CreativePreviewModal").then((m) => ({ default: m.CreativePreviewModal })),
 );
 
+ import { FastPostCreator } from "./FastPostCreator";
 import {
    useAceleraBatch,
    type BatchSlotEvent,
