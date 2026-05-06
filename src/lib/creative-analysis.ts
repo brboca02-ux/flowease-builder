@@ -132,6 +132,8 @@ export function suggestCTA(copy: string, objective?: 'authority' | 'sales' | 'so
 export * from './creative-engine/engine';
 export * from './creative-engine/validator';
 
+import { OBJECTIVES, Objective } from "./objective-engine";
+
 /**
  * Heurísticas de análise de criativo — Bloco 5 (Revisão Humana).
 ...
@@ -410,7 +412,7 @@ function pickRotating<T>(arr: T[], seed: number): T {
  * variar a saída a cada chamada sucessiva, sem ser totalmente aleatório.
  * Agora aceita uma instrução opcional para guiar o fallback local.
  */
-export function regenerateCopy(copy: string, seed: number, instruction?: string): string {
+export function regenerateCopy(copy: string, seed: number, instruction?: string, objective?: Objective): string {
   const text = (copy ?? "").trim();
   if (!text) return text;
 
@@ -422,7 +424,7 @@ export function regenerateCopy(copy: string, seed: number, instruction?: string)
   // Se houver instrução, tentamos incorporar no hook ou no miolo de forma simples
   const useInstruction = instruction && instruction.trim().length > 3;
   
-  let newHook = pickRotating(HOOKS, seed);
+  let newHook = objective ? pickRotating(OBJECTIVES[objective].hooks, seed) : pickRotating(HOOKS, seed);
   if (useInstruction) {
     // Se instrução for curta, usa como prefixo do hook. Se longa, substitui.
     const instr = instruction!.trim();
@@ -433,7 +435,7 @@ export function regenerateCopy(copy: string, seed: number, instruction?: string)
     }
   }
 
-  const closer = pickRotating(CLOSERS, seed + 1);
+  const closer = objective ? pickRotating(OBJECTIVES[objective].ctas, seed + 1) : pickRotating(CLOSERS, seed + 1);
 
   // Garante body não está vazio — usa o texto original se for o caso.
   const bodyText = body.join("\n\n").trim() || text;

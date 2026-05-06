@@ -215,14 +215,14 @@ Deno.serve(async (req) => {
 
     const headline = (postData.title ?? summary).replace(/["\n]/g, " ").slice(0, 120);
     
-    // Objective-aware scene mapping (Neutral & High-Quality)
+    // Objective-aware scene mapping (Recalibrated: Documentary & Authentic)
     const OBJECTIVE_SCENES: Record<string, string> = {
-      authority: "atmospheric professional environment, large window at night with blurred city lights, premium leather chair, polished desk, single elegant desk lamp casting dramatic pools of light",
-      polemic: "extreme close-up of a high-end condenser microphone on a dark studio surface, dramatic single spotlight, deep minimalist background, subtle atmospheric haze, sharp metallic details",
-      sales: "luxury accessories on a polished marble surface, a premium fountain pen resting beside an elegant document, warm professional lighting, brushed gold accents, shallow depth of field",
-      social_proof: "minimalist workspace with an open notebook displaying strategic notes and growth charts, a ceramic coffee cup, a folded financial newspaper, soft natural morning light from a side window",
-      lifestyle: "crystal glass with amber liquid on a dark walnut surface, comfortable leather lounge chair in the background, low warm ambient light, elegant brass accessories, soft reflections on polished wood",
-      education: "collection of premium hardcover books on a polished desk, an open high-quality notebook with a classic pen, focused light from a brass lamp, subtle map or architectural plan in the background",
+      authority: "Documentary editorial photography of a high-authority leader in a lived-in authentic private office. Naturalistic framing, cinematic grain, realistic light.",
+      polemic: "Raw documentary frame of a broadcast environment. Dimly lit room, worn-in leather chair, vintage condenser microphone under a single harsh spotlight.",
+      sales: "Authentic close-up of a high-stakes deal reality. Wooden table with slight scratches, quality fountain pen resting on a signed document, natural side lighting.",
+      social_proof: "Candid editorial photo of verified proof. Worn notebook with handwritten growth charts, financial newspaper with annotations, authentic morning light.",
+      lifestyle: "Documentary-style frame of an authentic high-end lifestyle corner. Private club vibe, lived-in leather, natural shadows, realistic material textures.",
+      education: "Authentic study environment of a mentor. Heavy wooden desk, stacks of well-read books, classic pen on a real notebook. Naturalistic dramatic lighting.",
     };
     const objScene = objective && OBJECTIVE_SCENES[objective] ? OBJECTIVE_SCENES[objective] : "";
     
@@ -236,21 +236,19 @@ Deno.serve(async (req) => {
     const humanTex = inject_human ? "Include one subtle human imperfection (a coffee ring, worn page corner, papers slightly off-axis, faint film grain). Avoid AI-perfect symmetry." : "";
 
     const basePrompt = style_hint || [
-      `MASTERPIECE EDITORIAL PHOTOGRAPHY for ${brand}. Aspect ratio ${aspect}.`,
+      `MASTERPIECE DOCUMENTARY EDITORIAL PHOTOGRAPHY for ${brand}. Aspect ratio ${aspect}.`,
       objScene ? `SCENE: ${objScene}.` : "",
-      `LIGHTING: ${dnaLighting || intensityNote}.`,
+      `LIGHTING: ${dnaLighting || "Naturalistic dramatic light, volumetric shadows, soft window light"}.`,
       humanTex,
-      `CORE VIBE: ${aesthetic}. DNA Keywords: ${dnaKeywords}. Mood: ${tone}.`,
-      `SUBJECT: A powerful, high-impact visual metaphor representing "${headline}" within the ${niche} niche.`,
-      isBright
-        ? `VISUAL STYLE: High-key minimalist editorial, clean airy composition, sophisticated gallery feel.`
-        : `VISUAL STYLE: Ultra-high contrast, cinematic chiaroscuro lighting, deep shadows, dramatic volumetric light rays.`,
-      `TEXTURES: Hyper-realistic materials (${dnaMaterials || "cold-brushed steel, obsidian marble, gold-foil veins, supple leather"}).`,
-      `COMPOSITION: ${dnaComposition || "Bold, minimalist but massive. Use extreme close-ups or wide architectural shots."} Leave empty breathing room for text overlay in post-production.`,
-      `COLOR SCHEME: ${isBright ? `Clean light background with ${palette.primary} accents` : `Dominated by ${palette.primary} shadows with sharp ${palette.accent} highlights`}.`,
-      `TECHNICAL: 8k resolution, shot on Phase One XF, f/2.8, extremely sharp focus on details, professional studio setup.`,
-      `FORBIDDEN: NO generic stock photography, NO friendly smiles, NO bright flat backgrounds, NO cartoon 3D, NO floating icons, NO "corporate-clean" look, NO pastel colors.`,
-      `STRICT: NO TEXT, NO CHARACTERS, NO LOGOS, NO WATERMARKS. JUST PURE VISUAL IMPACT.`,
+      `CORE VIBE: ${aesthetic}. Mood: ${tone}.`,
+      `SUBJECT: An authentic visual metaphor representing "${headline}" within the ${niche} niche.`,
+      `VISUAL STYLE: Candid cinematic moment, 35mm film aesthetic, Kodak Portra 400 look, lived-in environment, high-end magazine quality.`,
+      `TEXTURES: Raw realistic materials (${dnaMaterials || "worn wood, textured paper, cold steel, aged leather"}).`,
+      `COMPOSITION: ${dnaComposition || "Natural framing, cinematic depth of field, realistic perspective."} Leave space for narrative impact.`,
+      `COLOR SCHEME: Sophisticated ${palette.primary} tones with realistic atmospheric highlights.`,
+      `TECHNICAL: 8k resolution, shot on Leica, authentic film grain, extremely sharp focus on details, professional documentary setup.`,
+      `FORBIDDEN: NO 3D, NO generic stock photography, NO floating icons, NO clean corporate office, NO luxury clichés, NO artificial luxury renders, NO repetitive whiskey/marble.`,
+      `STRICT: NO TEXT, NO LOGOS, NO WATERMARKS. JUST PURE AUTHENTIC VISUAL NARRATIVE.`,
     ].filter(Boolean).join(" ");
 
     const prompt = basePrompt;

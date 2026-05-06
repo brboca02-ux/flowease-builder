@@ -68,6 +68,9 @@ import {
 import { validateForApproval, calculateBlockScore, detectGenericText } from "@/lib/creative-analysis";
 import { supabase } from "@/integrations/supabase/client";
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OBJECTIVES, Objective } from "@/lib/objective-engine";
+
 type Props = {
   item: ReviewItem | null;
   onClose: () => void;
@@ -124,6 +127,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
    const confirmAssistedBlocks = useRevisaoHumanaStore((s) => s.confirmAssistedBlocks);
   const [countdown, setCountdown] = useState(0);
   const [localInstruction, setLocalInstruction] = useState("");
+  const [selectedObjective, setSelectedObjective] = useState<Objective>((item?.creativeOptions?.goal as Objective) || "authority");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const aiCooldownUntil = useRevisaoHumanaStore((s) => s.aiCooldownUntil);
@@ -272,7 +276,7 @@ export function RevisaoDrawer({ item, onClose }: Props) {
     setSubmitting(true);
     await persistCopyIfNeeded();
     
-    const result = await regenerate(current.id, forceLocal, localInstruction);
+    const result = await regenerate(current.id, forceLocal, localInstruction, selectedObjective);
     setSubmitting(false);
 
     if (!result.ok) {
@@ -449,10 +453,25 @@ export function RevisaoDrawer({ item, onClose }: Props) {
                 Estratégia da Campanha
               </div>
               <div className="grid grid-cols-1 gap-3 text-[11px]">
-                <div>
-                  <span className="text-white/40 block">Objetivo / Meta</span>
-                  <span className="text-white font-medium uppercase">{current.creativeOptions?.goal || "Autoridade"}</span>
-                </div>
+              <div className="space-y-1.5">
+                <span className="text-white/40 block">Objetivo Estratégico</span>
+                <Select 
+                  value={selectedObjective} 
+                  onValueChange={(val: Objective) => setSelectedObjective(val)}
+                  disabled={isFrozen}
+                >
+                  <SelectTrigger className="h-8 bg-slate-900 border-violet-500/20 text-[11px] font-medium uppercase">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-900 border-violet-500/30 text-white">
+                    {Object.values(OBJECTIVES).map((obj) => (
+                      <SelectItem key={obj.id} value={obj.id} className="text-[11px] uppercase">
+                        {obj.emoji} {obj.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
                 <div>
                   <span className="text-white/40 block">Público</span>
                   <span className="text-white font-medium">{current.category}</span>

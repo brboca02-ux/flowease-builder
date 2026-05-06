@@ -1,11 +1,13 @@
  import type { Post, PostType } from "@/lib/agenda-api";
  import { useGeneratePostImage, useGenerationContext } from "@/lib/agenda-api";
- import { 
-   buildImagePrompt, 
-   buildHeygenScript, 
-   buildReelsScript, 
-   buildCarouselScript 
- } from "@/lib/prompt-engine";
+  import { 
+    buildImagePrompt, 
+    buildHeygenScript, 
+    buildReelsScript, 
+    buildCarouselScript,
+    buildTweetScript,
+    buildOverlayScript
+  } from "@/lib/prompt-engine";
  import type { GenerationContext } from "@/lib/generation-context";
 import {
   Sparkles, Image as ImageIcon, Copy, Wand2, Loader2, Video, LayoutGrid, Flame, Zap, Mail, Calendar, Share2, ClipboardList, AlertCircle, ChevronLeft, ChevronRight, Eye, Info
@@ -16,7 +18,7 @@ import {
  import { cn } from "@/lib/utils";
  import { AccessControl } from "../auth/AccessControl";
  
- type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "copy_all" | "email" | "trello" | "schedule";
+  type ActionKind = "image" | "image_fear" | "image_tweet" | "image_overlay" | "heygen" | "reels" | "carousel" | "tweet_script" | "overlay_script" | "copy_all" | "email" | "trello" | "schedule";
  
  interface Props {
    post: Post;
@@ -50,14 +52,22 @@ import {
          text = buildImagePrompt(post, ctx, "fear_curve");
          label = "Prompt da Curva do Medo copiado";
           break;
-        case "image_tweet":
-          text = buildImagePrompt(post, ctx, "tweet");
-          label = "Prompt Layout Tweet copiado";
-          break;
-        case "image_overlay":
-          text = buildImagePrompt(post, ctx, "overlay");
-          label = "Prompt Texto Sobreposto copiado";
-         break;
+         case "image_tweet":
+           text = buildImagePrompt(post, ctx, "tweet");
+           label = "Prompt Layout Tweet copiado";
+           break;
+         case "tweet_script":
+           text = buildTweetScript(post, ctx);
+           label = "Roteiro de Tweet copiado";
+           break;
+         case "image_overlay":
+           text = buildImagePrompt(post, ctx, "overlay");
+           label = "Prompt Texto Sobreposto copiado";
+           break;
+         case "overlay_script":
+           text = buildOverlayScript(post, ctx);
+           label = "Roteiro de Sobreposição copiado";
+           break;
        case "heygen":
          text = buildHeygenScript(post, ctx);
          label = "Roteiro HeyGen copiado";
@@ -247,29 +257,51 @@ import {
               {activeAction === "image_fear" ? "Copiado!" : "Imagem da Tensão"}
             </Button>
             
-            {/* 2.1 Layout Tweet */}
-            <Button
-               type="button"
-               size="sm"
-               variant="outline"
-               onClick={() => handleAction("image_tweet")}
-               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-             >
-                <Copy className="mr-2 size-4 text-blue-400" />
-               {activeAction === "image_tweet" ? "Copiado!" : "Layout Tweet"}
-             </Button>
+            {/* 2.1 Tweet Style */}
+            <div className="flex flex-col gap-1">
+              <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 onClick={() => handleAction("image_tweet")}
+                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 font-semibold transition-all w-full"
+               >
+                  <Copy className="mr-2 size-4 text-blue-400" />
+                 Prompt Tweet
+               </Button>
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="ghost"
+                 onClick={() => handleAction("tweet_script")}
+                 className="h-7 text-[9px] text-white/50 hover:text-white w-full"
+               >
+                 Roteiro Tweet
+               </Button>
+            </div>
 
-             {/* 2.2 Texto Sobreposto */}
-             <Button
-               type="button"
-               size="sm"
-               variant="outline"
-               onClick={() => handleAction("image_overlay")}
-               className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 hover:text-white font-semibold transition-all"
-             >
-                <ImageIcon className="mr-2 size-4 text-emerald-400" />
-               {activeAction === "image_overlay" ? "Copiado!" : "Texto Sobreposto"}
-             </Button>
+             {/* 2.2 Overlay Style */}
+             <div className="flex flex-col gap-1">
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="outline"
+                 onClick={() => handleAction("image_overlay")}
+                 className="h-9 border-white/10 bg-white/5 text-[10px] text-white hover:bg-white/15 font-semibold transition-all w-full"
+               >
+                  <ImageIcon className="mr-2 size-4 text-emerald-400" />
+                 Prompt Overlay
+               </Button>
+               <Button
+                 type="button"
+                 size="sm"
+                 variant="ghost"
+                 onClick={() => handleAction("overlay_script")}
+                 className="h-7 text-[9px] text-white/50 hover:text-white w-full"
+               >
+                 Roteiro Overlay
+               </Button>
+             </div>
 
              {/* 3. Script Heygen */}
             {!isReels && !isCarousel && (
