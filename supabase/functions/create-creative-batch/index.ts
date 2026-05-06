@@ -96,7 +96,7 @@ serve(async (req) => {
     const jobs = [];
     for (let i = 0; i < count; i++) {
       let content = null;
-      let status = "pending";
+      let status = "queued";  // Status inicial conforme constraint creative_jobs_status_check
       
       if (!useAI) {
         const formulaKey = i % 2 === 0 ? 'pas' : 'aida';
