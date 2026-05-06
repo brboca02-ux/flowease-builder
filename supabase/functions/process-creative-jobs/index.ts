@@ -146,14 +146,21 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
   
   if (isDeterministic) {
     try {
-      const resultContent = await generateDeterministicContent(supabase, job, template);
+      const finalPrompt = buildFinalPrompt(job);
+      const promptHash = await getPromptHash(finalPrompt);
+      const resultContent = await generateDeterministicContent(supabase, job, template, finalPrompt);
       
       await supabase.from("creative_jobs").update({
         status: "completed",
         provider: "deterministic-renderer",
         result_content: resultContent,
         completed_at: new Date().toISOString(),
-        error_message: null
+        error_message: null,
+        metadata: {
+          ...(job.metadata || {}),
+          final_sent_prompt: finalPrompt,
+          prompt_hash: promptHash
+        }
       }).eq("id", job.id);
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
