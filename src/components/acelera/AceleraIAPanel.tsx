@@ -175,8 +175,10 @@ export function AceleraIAPanel({
       editorial_pillars: contentProfile?.editorial_pillars as string[],
       visual_aesthetic: contentProfile?.visual_aesthetic || undefined,
       persona: contentProfile?.persona || undefined,
+      visualMode: selectedTemplate?.format?.toLowerCase()?.includes('native') ? 'founder_native' : 
+                  selectedTemplate?.format?.toLowerCase()?.includes('tweet') ? 'tweet_style' : 'default'
     }),
-    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer, contentProfile],
+    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer, contentProfile, selectedTemplate],
   );
 
    const validation = useMemo(() => {
