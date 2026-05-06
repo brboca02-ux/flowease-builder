@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Layout, Smartphone, Layers, User, Tag, MessageSquare, Check } from "lucide-react";
+import { Layout, Smartphone, Layers, User, Tag, MessageSquare, Check, Twitter } from "lucide-react";
+import { TwitterPostPreview } from "./TwitterPostPreview";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,8 @@ export function CreativeTemplateLibrary({ selectedId, onSelect }: CreativeTempla
     "social-proof": MessageSquare,
     "presenter": User,
     "offer": Tag,
-    "carousel": Layers
+    "carousel": Layers,
+    "tweet": Twitter
   };
 
   if (loading) {
@@ -64,6 +66,35 @@ export function CreativeTemplateLibrary({ selectedId, onSelect }: CreativeTempla
         const Icon = icons[template.slug] || Layout;
         const active = selectedId === template.id;
         
+        if (template.format === "Tweet Style") {
+          const content = `${template.layout_definition?.hook}\n\n${template.layout_definition?.body}`;
+          return (
+            <div key={template.id} className="col-span-2 md:col-span-3">
+              <button
+                onClick={() => onSelect(template)}
+                className={cn(
+                  "group relative w-full rounded-xl border transition-all text-left overflow-hidden",
+                  active 
+                    ? "border-amber-500 ring-2 ring-amber-500/20" 
+                    : "border-white/10 hover:border-white/20"
+                )}
+              >
+                <TwitterPostPreview 
+                  name="Acelera IA" 
+                  handle="@acelera_ia" 
+                  content={content}
+                  className="border-0 shadow-none bg-transparent"
+                />
+                <div className="absolute top-3 right-3 flex gap-1.5">
+                  <Badge className="bg-sky-500 text-[8px] h-4 px-1">TWEET NATIVE</Badge>
+                  {active && <Check className="size-3 text-amber-500" />}
+                </div>
+                {active && <div className="absolute inset-0 bg-amber-500/5 pointer-events-none" />}
+              </button>
+            </div>
+          );
+        }
+
         return (
           <button
             key={template.id}
