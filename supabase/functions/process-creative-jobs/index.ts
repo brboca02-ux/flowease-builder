@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const PROVIDERS = ["openai", "stability", "replicate"];
+const PROVIDERS = ["lovable", "openai", "stability", "replicate"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -136,10 +136,33 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
 
 async function generateImageWithProvider(provider: string, job: any) {
+  if (provider === "lovable") return await generateWithLovable(job);
   if (provider === "openai") return await generateWithOpenAI(job);
   if (provider === "stability") return await generateWithStability(job);
   if (provider === "replicate") return await generateWithReplicate(job);
   throw new Error("Provider desconhecido.");
+}
+
+async function generateWithLovable(job: any) {
+  const apiKey = Deno.env.get("LOVABLE_API_KEY");
+  if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
+
+  const response = await fetch("https://api.lovable.ai/v1/images/generations", {
+    method: "POST",
+    headers: { 
+      "Authorization": `Bearer ${apiKey}`, 
+      "Content-Type": "application/json" 
+    },
+    body: JSON.stringify({
+      model: "google/gemini-3-pro-image-preview",
+      prompt: buildFinalPrompt(job),
+      size: "1024x1024",
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message || "Erro Lovable AI.");
+  return data.data?.[0]?.url;
 }
 
 async function generateWithOpenAI(job: any) {
