@@ -810,7 +810,8 @@ export function AceleraIAPanel({
               )}
 
               {showSummary && (
-                <BatchSummary
+                <div className="mb-4"><AIUsageCounter /></div>
+            <BatchSummary
                   total={state.total || count}
                   done={state.done}
                   failed={state.failed}
