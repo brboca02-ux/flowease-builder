@@ -17,6 +17,7 @@ export interface BatchSlotEvent {
   provider?: string;
   resultContent?: any;
   jobId?: string;
+  promptHash?: string;
 }
 
 export interface BatchRequest {
@@ -190,7 +191,8 @@ export function useAceleraBatch() {
             resultContent: job.result_content,
             jobId: job.id,
             attempts: job.attempts,
-            provider: job.provider
+            provider: job.provider,
+            promptHash: job.layout_spec?.prompt_hash
           } as any);
         });
 
