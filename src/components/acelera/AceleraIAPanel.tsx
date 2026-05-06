@@ -67,7 +67,43 @@ import {
   type AceleraSetup,
 } from "@/lib/prompt-sanitizer";
 
-const DEFAULT_BASE_PROMPT = `Criar criativos de anúncio para Instagram Feed (1:1) com identidade visual da campanha original. Manter consistência de marca, hierarquia visual e legibilidade da headline. Estilo: profissional, alto impacto, persuasivo. Texto sempre em português do Brasil, nítido, sem lorem ipsum nem watermarks.`;
+ const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
+ 
+ FORMATO:
+ * Fundo branco
+ * Proporção 4:5
+ * Layout minimalista
+ * Margens internas amplas
+ * Visual limpo, simples e orgânico
+ 
+ CABEÇALHO:
+ * Avatar circular no canto superior esquerdo
+ * Nome: Infinda Digital
+ * Selo azul de verificado ao lado do nome
+ * Usuário: @infindadigital
+ * Tempo: 2h
+ 
+ TEXTO PRINCIPAL:
+ MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS
+ 
+ "Presença Digital é só postar todo dia."
+ 
+ — ERRADO.
+ 
+ A estratégia certa vence o volume vazio. A Infinda Digital constrói autoridade real, não apenas números de vaidade.
+ 
+ RODAPÉ:
+ * Barra cinza clara
+ * Métricas discretas: 1.247 curtidas · 89 comentários · 42 compart.
+ * Texto pequeno: Curtido por marcos.silva e outros
+ 
+ NÃO USAR:
+ * fundo abstrato, render 3D, iluminação cinematográfica
+ * mármore, couro, metal ou luxo, ícones flutuantes
+ * imagens de escritório, aparência de anúncio, efeitos visuais exagerados
+ 
+ RESULTADO:
+ A imagem deve parecer um print real de um post publicado em rede social, não uma arte feita por IA.`;
 
 function regeneratePromptFromProduct(productInfo: string): string {
   const trimmed = productInfo.trim();

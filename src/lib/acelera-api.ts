@@ -106,11 +106,15 @@ export function useAceleraBatch() {
         throw new Error("Limite de geração atingido (max 5 batches/min). Aguarde um momento.");
       }
 
-      // 2. Criar idempotency_key baseada no conteúdo + user + timestamp (minuto)
-      // Garante que se o usuário clicar duas vezes rápido, o backend trate.
-      const contentHash = btoa(payload.basePrompt).slice(0, 16);
-      const timeBucket = Math.floor(Date.now() / 60000);
-      const idempotency_key = `batch_${user.id}_${contentHash}_${timeBucket}`;
+       // 2. Criar idempotency_key baseada no conteúdo + user + timestamp (minuto)
+       // Usando TextEncoder + digest para evitar erro de btoa com caracteres Unicode
+       const enc = new TextEncoder().encode(payload.basePrompt);
+       const hashBuffer = await crypto.subtle.digest("SHA-256", enc);
+       const hashArray = Array.from(new Uint8Array(hashBuffer));
+       const contentHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+       
+       const timeBucket = Math.floor(Date.now() / 60000);
+       const idempotency_key = `batch_${user.id}_${contentHash}_${timeBucket}`;
 
       const { data, error } = await supabase.functions.invoke("create-creative-batch", {
         body: {

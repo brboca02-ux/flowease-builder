@@ -99,10 +99,11 @@ export class TrendAutomationService {
     if (!ranked || ranked.length === 0) return;
     
     const itemsToInsert = ranked.map(r => {
-      const url = r.url || "";
-      // Simple hash for url_hash requirement if it still exists in type
-      const url_hash = url ? btoa(url).slice(0, 50) : btoa(r.termo).slice(0, 50);
-      
+       const url = r.url || "";
+       // Simple hash for url_hash requirement - avoid btoa for Unicode safety
+       const contentToHash = url || r.termo;
+       const url_hash = contentToHash ? encodeURIComponent(contentToHash).slice(0, 50) : "no-url";
+
       return {
         user_id: profile?.user_id || null,
         title: r.termo,
