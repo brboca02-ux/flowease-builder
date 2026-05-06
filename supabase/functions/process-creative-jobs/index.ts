@@ -115,11 +115,17 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
     try {
       const imageUrl = await generateImageWithProvider(provider, job);
       
+      // Sanitizar URL da imagem para evitar placeholders genéricos
+      if (!imageUrl || imageUrl.includes('placeholder')) {
+         throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
+      }
+
       await supabase.from("creative_jobs").update({
         status: "completed",
         provider,
         image_url: imageUrl,
-        completed_at: new Date().toISOString()
+        completed_at: new Date().toISOString(),
+        error_message: null // Limpar erros anteriores em caso de sucesso no retry
       }).eq("id", job.id);
 
       // Event Sourcing
