@@ -182,13 +182,13 @@
            Gerar Imagem com IA
          </Button>
          
-         <Button 
-           onClick={() => onGenerateFull(data)}
-           className="h-14 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20 hover:scale-[1.02] transition-all"
-         >
-           <Wand2 className="mr-2 size-4" />
-           Gerar Post Completo
-         </Button>
+          <Button 
+            onClick={() => onGenerateFull(data)}
+            className="h-14 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 text-xs font-bold uppercase tracking-wider shadow-[0_0_30px_-5px_rgba(212,175,55,0.4)] hover:shadow-[0_0_40px_-5px_rgba(212,175,55,0.6)] hover:scale-[1.02] transition-all"
+          >
+            <Wand2 className="mr-2 size-4" />
+            Gerar Post Completo
+          </Button>
  
          <Button 
            variant="outline"
