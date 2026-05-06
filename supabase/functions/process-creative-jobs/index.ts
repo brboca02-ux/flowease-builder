@@ -147,11 +147,14 @@ async function generateWithLovable(job: any) {
   const apiKey = Deno.env.get("LOVABLE_API_KEY");
   if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
 
-  const response = await fetch("https://api.lovable.ai/v1/images/generations", {
+  // NOTA: O endpoint correto para Lovable AI via Cloudflare Worker/Edge é o gateway.
+  // Como não há SDK disponível para imagem aqui, usamos o gateway unificado se existir ou OpenAI compatível.
+  const response = await fetch("https://api.lovable.app/v1/ai/images/generations", {
     method: "POST",
     headers: { 
       "Authorization": `Bearer ${apiKey}`, 
-      "Content-Type": "application/json" 
+      "Content-Type": "application/json",
+      "X-Lovable-Project-Id": Deno.env.get("VITE_SUPABASE_PROJECT_ID") || ""
     },
     body: JSON.stringify({
       model: "google/gemini-3-pro-image-preview",
@@ -160,9 +163,13 @@ async function generateWithLovable(job: any) {
     }),
   });
 
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Erro Lovable AI (${response.status}): ${errorText}`);
+  }
+
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || "Erro Lovable AI.");
-  return data.data?.[0]?.url;
+  return data.data?.[0]?.url || data.url;
 }
 
 async function generateWithOpenAI(job: any) {
