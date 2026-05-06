@@ -1,8 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText } from "lucide-react";
+import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
 import { DeterministicRenderer } from "./DeterministicRenderer";
+import { toPng } from "html-to-image";
+import { useRef } from "react";
 
 interface Props {
   slot: BatchSlotEvent | null;
@@ -11,25 +13,36 @@ interface Props {
 }
 
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
+  const previewRef = useRef<HTMLDivElement>(null);
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
   const isError = slot?.status === "error" || (slot?.status as string) === "failed";
 
   async function download() {
-    if (!slot?.imageUrl) return;
+    if (!slot) return;
+    
     try {
-      const r = await fetch(slot.imageUrl);
-      const blob = await r.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `acelera-criativo-${String((slot.index || 0) + 1).padStart(3, "0")}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error("Falha ao baixar");
+      if (slot.resultContent?.type === "deterministic" && previewRef.current) {
+        const dataUrl = await toPng(previewRef.current, { quality: 0.95 });
+        const link = document.createElement('a');
+        link.download = `acelera-criativo-${String((slot.index || 0) + 1).padStart(3, "0")}.png`;
+        link.href = dataUrl;
+        link.click();
+      } else if (slot.imageUrl) {
+        const r = await fetch(slot.imageUrl);
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `acelera-criativo-${String((slot.index || 0) + 1).padStart(3, "0")}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Falha ao baixar imagem");
     }
   }
 
@@ -51,7 +64,7 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="grid place-items-center bg-slate-950 p-0 overflow-hidden">
+            <div ref={previewRef} className="grid place-items-center bg-slate-950 p-0 overflow-hidden">
               {isDone ? (
                 slot.resultContent?.type === "deterministic" ? (
                   <div className="w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center">
