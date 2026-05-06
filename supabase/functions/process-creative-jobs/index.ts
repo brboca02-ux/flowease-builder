@@ -236,7 +236,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       });
     }
   }
-async function generateDeterministicContent(supabase: any, job: any, template: any) {
+async function generateDeterministicContent(supabase: any, job: any, template: any, finalPrompt?: string) {
   const { data: profile } = await supabase
     .from("user_content_profile")
     .select("company_name, niche, communication_tone")
@@ -244,25 +244,35 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
     .maybeSingle();
 
   const isTweet = template?.format === "Tweet Style";
-  const system = `Você é um Copywriter Senior focado em posts de alto engajamento.
-Gere o conteúdo para um post no estilo "${template?.format}".
-O conteúdo deve ser autêntico, direto e sem clichês.
+  const brandName = profile?.company_name || "Founder";
+  const handle = "@" + brandName.toLowerCase().replace(/\s+/g, '');
+  const promptToUse = finalPrompt || job.prompt;
 
-Marca: ${profile?.company_name || "Especialista"}
+  const system = `Você é um Copywriter Senior especialista em posts virais de fundadores estilo "Founder Native" — parecem prints reais de redes sociais com autoridade orgânica.
+
+Marca: ${brandName}
 Nicho: ${profile?.niche || "Negócios"}
-Tom de voz: ${profile?.communication_tone || "Profissional"}
+Tom: ${profile?.communication_tone || "Direto, provocativo, credível"}
 
-Baseie-se no prompt: "${job.prompt}"
+Baseie-se no prompt: "${promptToUse}"
 
 ${isTweet 
-  ? "ESTILO TWEET: Use uma hook impactante na primeira linha. Use listas (• ou -) ou parágrafos muito curtos. No máximo 280 caracteres." 
-  : "ESTILO FOUNDER NATIVE: Texto limpo, espaçamento nativo, focado em insights, bastidores ou lições de negócio. Use frases curtas e quebras de linha."}
+  ? "ESTILO TWEET: hook curto no campo content (máx 240 chars). Pode deixar headline/quote/body vazios."
+  : `ESTILO FOUNDER NATIVE — Estrutura OBRIGATÓRIA:
+1. headline: TÍTULO em CAIXA ALTA, 4-8 palavras (ex: "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS")
+2. quote: citação curta entre aspas representando o mito errado, terminando com "— ERRADO." ou similar
+3. highlight: a palavra de destaque que aparecerá em VERMELHO (ex: "ERRADO", "MENTIRA", "FALSO")
+4. body: parágrafo curto (2-4 linhas) com a verdade, começando com "Na ${brandName}, ajudamos..." ou "A realidade é..."`}
 
-Responda APENAS JSON puro:
+Responda APENAS JSON puro, sem markdown:
 {
-  "name": "${profile?.company_name || "Founder"}",
-  "handle": "@${(profile?.company_name || "founder").toLowerCase().replace(/\s+/g, '')}",
-  "content": "Conteúdo gerado aqui...",
+  "name": "${brandName}",
+  "handle": "${handle}",
+  "headline": "TÍTULO EM CAIXA ALTA",
+  "quote": "\"frase do mito.\" — ERRADO.",
+  "highlight": "ERRADO",
+  "body": "Parágrafo explicativo da verdade.",
+  "content": "texto único de fallback",
   "type": "deterministic",
   "template_slug": "${template?.slug}"
 }`;
