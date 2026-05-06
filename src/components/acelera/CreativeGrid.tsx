@@ -40,6 +40,7 @@ export function CreativeGrid({ total, slots, onPreviewSlot, onRetrySlot }: Props
             priority={i < 4}
             onPreview={() => onPreviewSlot(s)}
             onRetry={onRetrySlot ? () => onRetrySlot(s) : undefined}
+            onPreviewPartial={() => onPreviewSlot(s)}
           />
         ))}
       </AnimatePresence>

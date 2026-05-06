@@ -424,17 +424,25 @@ export function AceleraIAPanel({
     [regenerateSlot],
   );
 
-  const handleRetryAllFailed = useCallback(async () => {
-    const failedSlots = slots.filter((s) => s.status === "error" || s.status === "failed");
-    if (failedSlots.length === 0) return;
-    toast.message(`Reprocessando ${failedSlots.length} slot(s)…`);
+  const handleRetryJobs = useCallback(async (mode: 'failed' | 'stuck') => {
+    const targetSlots = mode === 'failed' 
+      ? slots.filter((s) => s.status === "error" || s.status === "failed")
+      : slots.filter((s) => s.status === "queued" || s.status === "pending" || s.status === "processing");
+      
+    if (targetSlots.length === 0) {
+      if (mode === 'stuck') toast.info("Nenhum job travado detectado.");
+      return;
+    }
+
+    const label = mode === 'failed' ? 'falhado(s)' : 'pendente(s)/travado(s)';
+    toast.message(`Reprocessando ${targetSlots.length} slot(s) ${label}…`);
     
     try {
       // No novo sistema assíncrono, atualizamos os jobs para pending e chamamos o worker
       const { error } = await (supabase as any)
         .from('creative_jobs')
-        .update({ status: 'pending', attempts: 0 })
-        .in('id', failedSlots.map(s => (s as any).jobId).filter(Boolean));
+        .update({ status: 'queued', attempts: 0, error_message: null })
+        .in('id', targetSlots.map(s => (s as any).jobId).filter(Boolean));
       
       if (error) throw error;
       
@@ -727,6 +735,7 @@ export function AceleraIAPanel({
                 failed={state.failed}
                 isRunning={state.isRunning}
                 startedAt={state.startedAt}
+                onRetryStuck={() => void handleRetryJobs('stuck')}
               />
 
               {state.errorMessage && (
@@ -748,7 +757,7 @@ export function AceleraIAPanel({
                   failed={state.failed}
                   durationMs={durationMs}
                   onDownloadAll={() => void handleDownloadAll()}
-                  onRetryFailed={() => void handleRetryAllFailed()}
+                  onRetryFailed={() => void handleRetryJobs('failed')}
                   onNewBatch={handleNewBatch}
                   hasFailed={state.failed > 0}
                 />

@@ -1,16 +1,18 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 
 interface Props {
   slot: BatchSlotEvent;
   onPreview: () => void;
   onRetry?: () => void;
-  /** Se true, imagem é carregada com prioridade (acima da dobra). */
+  /** Se true, imagem é carregada com prioridade. */
   priority?: boolean;
+  /** Callback para pré-visualizar imagem parcial (em processamento) */
+  onPreviewPartial?: () => void;
 }
 
-export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Props) {
+export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
   const status = slot.status;
 
   return (
@@ -27,32 +29,44 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
             : (status === "processing")
               ? "border-amber-400/40 shadow-[0_0_20px_-5px_rgba(212,175,55,0.4)]"
               : "border-white/10"
-      }`}
+      } cursor-pointer`}
+      onClick={status === "processing" ? onPreviewPartial : (status === "done" || (status as string) === "completed") ? onPreview : undefined}
     >
-      {/* Imagem (done) — key inclui imageUrl para forçar remount em regeneração */}
-      {(status === "done" || (status as string) === "completed") && slot.imageUrl && (
-        <motion.img
-          key={slot.imageUrl}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          src={slot.imageUrl}
-          alt={`Criativo ${slot.index + 1}`}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={priority ? "high" : "low"}
-          className="h-full w-full object-cover"
-        />
+      {/* Imagem Placeholder Progressiva (usada enquanto processing) */}
+      {status === "processing" && (
+        <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-4">
+           <Sparkles className="size-8 text-amber-500/20 mb-2 animate-pulse" />
+           <p className="text-[8px] font-bold text-white/30 text-center uppercase tracking-widest leading-tight">
+             Compondo<br/>Arte Final
+           </p>
+        </div>
       )}
 
-      {/* Skeleton processing */}
+      {/* Imagem Real (quando pronta) */}
+      {((status === "done" || (status as string) === "completed") && slot.imageUrl) && (
+        <motion.div className="h-full w-full">
+          <motion.img
+            key={slot.imageUrl}
+            initial={{ opacity: 0, filter: "blur(10px)" }}
+            animate={{ opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 0.6 }}
+            src={slot.imageUrl}
+            alt={`Criativo ${slot.index + 1}`}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </motion.div>
+      )}
+
+      {/* Status Overlays */}
       {status === "processing" && (
-        <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="acelera-shimmer absolute inset-0" />
           <div className="absolute inset-0 grid place-items-center">
-            <div className="flex flex-col items-center gap-2 text-amber-300">
-              <Loader2 className="size-7 animate-spin" />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Gerando</span>
+            <div className="flex flex-col items-center gap-2 text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
+              <Loader2 className="size-8 animate-spin" />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest">Acelerando</span>
             </div>
           </div>
         </div>
@@ -81,10 +95,26 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false }: Pro
         </div>
       )}
 
-      {/* Slot number */}
-      <span className="absolute left-1.5 top-1.5 rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/70 backdrop-blur">
-        #{String(slot.index + 1).padStart(2, "0")}
-      </span>
+      {/* Header Info: Slot number + Provider + Attempts */}
+      <div className="absolute left-1.5 top-1.5 flex flex-col gap-1 z-10">
+        <span className="w-fit rounded-md bg-slate-950/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white/70 backdrop-blur border border-white/5">
+          #{String(slot.index + 1).padStart(2, "0")}
+        </span>
+        {(status === "processing" || status === "error" || (status as string) === "failed") && (
+          <div className="flex flex-col gap-0.5">
+            {slot.provider && (
+              <span className="w-fit flex items-center gap-1 rounded bg-slate-950/90 px-1 py-0.5 text-[8px] font-bold text-amber-200/80 backdrop-blur border border-amber-500/20">
+                <Cpu className="size-2" /> {slot.provider}
+              </span>
+            )}
+            {slot.attempts !== undefined && slot.attempts > 0 && (
+              <span className="w-fit rounded bg-slate-950/90 px-1 py-0.5 text-[8px] font-bold text-white/50 backdrop-blur border border-white/5">
+                Tentativa {slot.attempts}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Variation badge */}
       {slot.variation && (

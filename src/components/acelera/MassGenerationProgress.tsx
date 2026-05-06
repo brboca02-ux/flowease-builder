@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, AlertCircle, Clock, Timer, Sparkles } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Timer, Sparkles, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -28,7 +28,8 @@ export function MassGenerationProgress({
   failed,
   isRunning,
   startedAt,
-}: Props) {
+  onRetryStuck,
+}: Props & { onRetryStuck?: () => void }) {
   const finished = done + failed;
   const pct = total > 0 ? Math.round((finished / total) * 100) : 0;
 
@@ -91,6 +92,15 @@ export function MassGenerationProgress({
             </span>
           )}
           <span className="font-mono text-xs font-black tabular-nums text-amber-300">{pct}%</span>
+          {onRetryStuck && !isRunning && (finished < total) && (
+            <button
+              onClick={onRetryStuck}
+              className="flex items-center gap-1 rounded bg-amber-500/10 px-2 py-1 text-[9px] font-bold text-amber-400 hover:bg-amber-500/20 transition-all border border-amber-500/20"
+              title="Tentar novamente jobs que não iniciaram ou travaram"
+            >
+              <RefreshCw className="size-2.5" /> Reprocessar Travados
+            </button>
+          )}
         </div>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/5">

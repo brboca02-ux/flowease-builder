@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { logVisitorActivity } from "./visitor-audit";
 
 // Tipos simplificados para o novo sistema
-export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error";
+export type CreativeStatus = "pending" | "processing" | "completed" | "retry" | "failed" | "queued" | "done" | "error" | "cancelled";
 
 export interface BatchSlotEvent {
   index: number;
@@ -13,6 +13,8 @@ export interface BatchSlotEvent {
   imageUrl?: string;
   variation?: string;
   error?: string;
+  attempts?: number;
+  provider?: string;
 }
 
 export interface BatchRequest {
@@ -189,7 +191,9 @@ export function useAceleraBatch() {
             imageUrl: job.image_url,
             variation: job.variation,
             error: job.error_message,
-            jobId // Guardar ID para reprocessar
+            jobId, // Guardar ID para reprocessar
+            attempts: job.attempts,
+            provider: job.provider
           } as any);
         });
 
