@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 
 interface Props {
