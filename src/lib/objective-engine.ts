@@ -60,8 +60,9 @@ export interface ObjectiveConfig {
   ctas: string[];
   hashtags: string[];
   visualScene: string;
-  visualSubject: string;
-  forbiddenWords: string[];
+   visualSubject: string;
+   forbiddenWords: string[];
+   examples?: { title: string; hook: string; body: string; cta: string }[];
 }
 
 export const OBJECTIVES: Record<Objective, ObjectiveConfig> = {
