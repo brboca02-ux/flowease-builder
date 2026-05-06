@@ -139,9 +139,51 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                     <p className="mt-2 text-sm text-white/40">O motor de IA está compondo os elementos visuais e textuais.</p>
                   </div>
                 </div>
-              )}
-            </div>
-            <div className="flex flex-col border-l border-white/10 bg-slate-900/60 p-4">
+               )}
+               </>
+                 ) : (
+                   <div className="w-full h-full overflow-y-auto p-6 space-y-6">
+                     <div className="grid grid-cols-2 gap-4">
+                       <div className={`rounded-xl border p-4 ${structuralCheck === 'passed' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-red-500/30 bg-red-500/5'}`}>
+                         <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Check Estrutural</p>
+                         <div className="flex items-center gap-2">
+                           {structuralCheck === 'passed' ? (
+                             <CheckCircle2 className="size-4 text-emerald-400" />
+                           ) : (
+                             <AlertTriangle className="size-4 text-red-400" />
+                           )}
+                           <span className={`text-xs font-bold ${structuralCheck === 'passed' ? 'text-emerald-400' : 'text-red-400'}`}>
+                             {structuralCheck === 'passed' ? 'PASSOU (Headline/Quote/Body OK)' : `FALHOU: ${structuralCheck}`}
+                           </span>
+                         </div>
+                       </div>
+                       <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
+                         <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Integridade Hash</p>
+                         <div className="flex items-center gap-2 text-blue-400">
+                           <Fingerprint className="size-4" />
+                           <span className="text-xs font-bold">{slot?.promptHash || promptHash}</span>
+                         </div>
+                       </div>
+                     </div>
+ 
+                     <PromptDiffViewer 
+                       oldText={originalPrompt} 
+                       newText={finalSentPrompt} 
+                       oldLabel="Input do Preview"
+                       newLabel="Enviado para a IA"
+                     />
+ 
+                     {slot?.batchId && (
+                        <PromptHistoryPanel 
+                          batchId={slot.batchId} 
+                          currentPromptHash={slot.promptHash || promptHash || undefined} 
+                        />
+                     )}
+                   </div>
+                 )}
+               </div>
+             </div>
+             <div className="flex flex-col border-l border-white/10 bg-slate-900/60 p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div>
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
