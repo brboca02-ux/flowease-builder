@@ -1,5 +1,6 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { buildFounderNativePrompt } from "../_shared/founder-native-prompt.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -300,36 +301,13 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   const handle = profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital";
   const promptToUse = finalPrompt || job.prompt;
 
-  const system = `Você é um Copywriter Senior especialista em posts virais "Founder Native" (estilo print orgânico de Twitter/Instagram).
- 
- Marca: ${brandName}
- Nicho: ${profile?.niche || "Autoridade Digital"}
- Tom: Minimalista, clean, autoridade máxima.
- 
- INSTRUÇÕES DE CONTEÚDO:
- 1. HEADLINE: Título em CAIXA ALTA focado em MITOS ou VERDADES (Ex: MITO QUE ATRAPALHA AUTÔNOMOS).
- 2. QUOTE: Uma frase entre aspas que represente um senso comum equivocado.
- 3. HIGHLIGHT: Use sempre "ERRADO".
- 4. BODY: Um parágrafo curto (máx 3 linhas) explicando a verdade ou a solução da ${brandName}.
- 
- REGRAS CRÍTICAS:
- - Não use emojis exagerados.
- - O texto deve parecer um pensamento profundo de um fundador.
- - Responda APENAS JSON puro, sem markdown.
- 
- CONTEXTO: ${promptToUse}
- 
- JSON SCHEMA:
- {
-   "name": "${brandName}",
-   "handle": "${handle}",
-   "headline": "TÍTULO EM CAIXA ALTA",
-   "quote": "Citação do mito",
-   "highlight": "ERRADO",
-   "body": "Explicação estratégica curta.",
-   "type": "deterministic",
-   "template_slug": "${template?.slug}"
- }`;
+  const { system, user: userPrompt } = buildFounderNativePrompt({
+    brandName,
+    handle,
+    niche: profile?.niche || "Autoridade Digital",
+    promptToUse,
+    templateSlug: template?.slug
+  });
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
@@ -355,14 +333,14 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   try {
     if (geminiKey) {
       console.log("[deterministic] Tentando Gemini...");
-      data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.0-flash");
+      data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash");
     } else {
       throw new Error("No Gemini Key");
     }
   } catch (err) {
     console.warn(`[deterministic] Gemini falhou (${err.message.slice(0, 50)}), tentando Lovable Gateway...`);
     if (lovableKey) {
-      data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+      data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
     } else {
       throw err;
     }

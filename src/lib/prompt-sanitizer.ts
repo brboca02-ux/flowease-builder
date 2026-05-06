@@ -1,6 +1,8 @@
 // Sanitização e validação de prompts do Acelera IA.
 // Roda no client (validação visual antes do envio) e no server (defesa em profundidade).
 
+import { buildFounderNativePrompt } from "./founder-native-prompt";
+
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
@@ -71,6 +73,23 @@ export function validateInputs(setup: AceleraSetup): ValidationResult {
 }
 
 export function buildFinalPromptPreview(setup: AceleraSetup): string {
+  const visualMode = setup.visualMode || "default";
+
+  if (visualMode === 'founder_native' || visualMode === 'tweet_style') {
+    const product = sanitizePrompt(setup.productInfo, 800);
+    const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
+    const promptToUse = [product, pain].filter(Boolean).join(" | ");
+    
+    const { system, user } = buildFounderNativePrompt({
+      brandName: "Infinda Digital", // Fallback para preview se o perfil não carregar
+      handle: "@infindadigital",
+      niche: "Autoridade Digital",
+      promptToUse: promptToUse || "Mito que atrapalha profissionais autônomos"
+    });
+
+    return `[SYSTEM PROMPT]\n${system}\n\n[USER PROMPT]\n${user}\n\n(Nota: No modo Founder Native, a IA gera o conteúdo textual e o sistema renderiza o visual determinístico HTML→PNG)`;
+  }
+
   const base = sanitizePrompt(setup.basePrompt, 2000);
   const product = sanitizePrompt(setup.productInfo, 800);
   const variations = (setup.variations || [])
@@ -80,55 +99,9 @@ export function buildFinalPromptPreview(setup: AceleraSetup): string {
   const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
   const aesthetic = setup.visual_aesthetic ? sanitizePrompt(setup.visual_aesthetic, 300) : "";
   const persona = setup.persona ? sanitizePrompt(setup.persona, 500) : "";
-   const pillars = (setup.editorial_pillars || []).join(", ");
-   const visualMode = setup.visualMode || "default";
+  const pillars = (setup.editorial_pillars || []).join(", ");
 
-    if (visualMode === 'founder_native' || visualMode === 'tweet_style') {
-      return [
-        "Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.",
-        "",
-        "FORMATO:",
-        "* Fundo branco",
-        "* Proporção 4:5",
-        "* Layout minimalista",
-        "* Margens internas amplas",
-        "* Visual limpo, simples e orgânico",
-        "",
-        "CABEÇALHO:",
-        "* Avatar circular no canto superior esquerdo",
-        "* Nome: Infinda Digital",
-        "* Selo azul de verificado ao lado do nome",
-        "* Usuário: @infindadigital",
-        "* Tempo: 2h",
-        "",
-        "TEXTO PRINCIPAL:",
-        product ? `CONTEÚDO: ${product}` : "MITO QUE ATRAPALHA PROFISSIONAIS AUTÔNOMOS",
-        pain ? `FOCO NA DOR: ${pain}` : null,
-        offer ? `FOCO NA OFERTA: ${offer}` : null,
-        "",
-        "ESTRUTURA:",
-        "1. HEADLINE: Título em caixa alta impactante",
-        "2. QUOTE: Frase curta entre aspas representando o mito",
-        "3. HIGHLIGHT: Palavra 'ERRADO' em destaque",
-        "4. BODY: Parágrafo explicativo curto",
-        "",
-        "RODAPÉ:",
-        "* Barra cinza clara",
-        "* Métricas discretas: 1.247 curtidas · 89 comentários · 42 compart.",
-        "* Texto pequeno: Curtido por marcos.silva e outros",
-        "",
-        "NÃO USAR:",
-        "* fundo abstrato, render 3D, iluminação cinematográfica",
-        "* mármore, couro, metal ou luxo",
-        "* ícones flutuantes, imagens de escritório",
-        "* aparência de anúncio, efeitos visuais exagerados",
-        "",
-        "RESULTADO:",
-        "A imagem deve parecer um print real de um post publicado em rede social, não uma arte feita por IA."
-      ].filter(line => line !== null).join("\n");
-    }
-
-    return [
+  return [
       "▶ POSICIONAMENTO ESTRATÉGICO:",
       pain ? `• Dor/Problema: ${pain}` : null,
       offer ? `• Oferta/Solução: ${offer}` : null,

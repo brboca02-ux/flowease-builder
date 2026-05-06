@@ -152,7 +152,7 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
 
 async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
   const body: Record<string, unknown> = {
-    model: Deno.env.get("GEMINI_API_KEY") ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
+    model: Deno.env.get("GEMINI_API_KEY") ? "google/gemini-2.5-flash" : "google/gemini-2.5-flash",
     messages: [
       { role: "system", content: prompt.system },
       { role: "user", content: prompt.user },

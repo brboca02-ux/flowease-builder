@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
          Variante sugerida (seed): ${seed}`;
 
     const bodyPayload = {
-      model: GEMINI_API_KEY ? "gemini-2.0-flash" : "google/gemini-2.0-flash",
+      model: GEMINI_API_KEY ? "google/gemini-2.5-flash" : "google/gemini-2.5-flash",
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
