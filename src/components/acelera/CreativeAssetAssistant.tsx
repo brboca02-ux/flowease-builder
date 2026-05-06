@@ -122,8 +122,7 @@ import {
  
      const getImpactScore = (prompt: string) => {
        let score = 50;
-       const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k"];
-       const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k", "unposed", "snapshot", "authentic", "chaos"];
+        const powerWords = ["cinematic", "luxury", "chiaroscuro", "high-impact", "ultra", "hyper-realistic", "editorial", "obsidian", "gold", "8k", "unposed", "snapshot", "authentic", "chaos"];
        powerWords.forEach(word => {
          if (prompt.toLowerCase().includes(word)) score += 5;
        });
