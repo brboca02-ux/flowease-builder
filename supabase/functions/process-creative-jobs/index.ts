@@ -205,5 +205,24 @@ async function generateWithReplicate(job: any) {
 }
 
 function buildFinalPrompt(job: any) {
-  return `${job.prompt}\n\nVariação: ${job.variation || "Geral"}\n\nRegras: 1:1, profissional, PT-BR.`.trim();
+  const spec = job.layout_spec || {};
+  const config = spec.render_config || {};
+  
+  let finalPrompt = job.prompt;
+  
+  if (config.headline || config.cta) {
+    finalPrompt += `\n\nCONTEÚDO TEXTUAL OBRIGATÓRIO NA IMAGEM:`;
+    if (config.headline) finalPrompt += `\n- Headline (Título principal): "${config.headline}"`;
+    if (config.cta) finalPrompt += `\n- CTA (Botão/Chamada): "${config.cta}"`;
+    
+    finalPrompt += `\n\nINSTRUÇÃO CRÍTICA: Não use espaços reservados como "[Headline]" ou "[CTA]". Escreva exatamente os textos entre aspas acima. Garanta que o texto seja legível, nítido e em Português do Brasil.`;
+  }
+
+  if (job.variation) {
+    finalPrompt += `\n\nVARIAÇÃO VISUAL: ${job.variation}`;
+  }
+
+  finalPrompt += `\n\nREGRAS TÉCNICAS: Aspect ratio 1:1, estilo profissional, alta resolução, sem marcas d'água.`;
+
+  return finalPrompt.trim();
 }
