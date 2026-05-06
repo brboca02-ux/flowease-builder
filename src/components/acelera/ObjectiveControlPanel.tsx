@@ -13,9 +13,19 @@ import {
   loadLibrary,
   saveToLibrary,
   removeFromLibrary,
-   type LibraryEntry,
-   composeObjectiveDraft,
- } from "@/lib/objective-engine";
+  type LibraryEntry,
+  composeObjectiveDraft,
+  generateVariations,
+} from "@/lib/objective-engine";
+  const [variations, setVariations] = useState<{ hook: string; body: string; cta: string }[] | null>(null);
+
+  const handleGenerateVariations = () => {
+    if (!objective) return;
+    const vars = generateVariations(objective, copy);
+    setVariations(vars);
+    toast.success("3 variações geradas!");
+  };
+
  import { dnaEngine } from "@/lib/dna-engine";
  import { useAuth } from "@/lib/auth";
  import { toast } from "sonner";
@@ -324,27 +334,53 @@ interface Props {
               <Library className="size-3" />
                Salvar Top
              </button>
-             <div className="flex-1 flex flex-col gap-1">
-               <button
-                 onClick={async () => {
-                   if (!onObjectiveChange || !objective) return;
-                   toast.promise(
-                     (async () => {
-                       onObjectiveChange(objective);
-                     })(),
-                     {
-                       loading: 'Gerando variações...',
-                       success: 'Variações aplicadas!',
-                       error: 'Erro ao gerar variações'
-                     }
-                   );
-                 }}
-                 className="w-full rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
-               >
-                 <Zap className="size-3" />
-                 Variar (Rotacionar)
-               </button>
-             </div>
+              <div className="flex-1 flex flex-col gap-1">
+                <button
+                  onClick={handleGenerateVariations}
+                  className="w-full rounded bg-amber-500/10 hover:bg-amber-500/25 py-1.5 text-[9px] font-bold text-amber-400 hover:text-amber-300 transition-colors flex items-center justify-center gap-1 border border-amber-500/20"
+                >
+                  <Zap className="size-3" />
+                  Variar 3x (Native)
+                </button>
+              </div>
+      {/* VARIAÇÕES NATIVAS */}
+      {variations && (
+        <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[9px] font-bold uppercase tracking-widest text-amber-400/80">Escolha uma Variação</span>
+            <button onClick={() => setVariations(null)} className="text-[9px] text-white/40 hover:text-white">Fechar</button>
+          </div>
+          <div className="grid gap-2">
+            {variations.map((v, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  onApplyTemplate?.({
+                    id: `var-${i}`,
+                    objective: objective!,
+                    intensity,
+                    copy: `${v.hook}\n\n${v.body}\n\n${v.cta}`,
+                    prompt: "",
+                    scoreOriginality: 90,
+                    scoreImpact: 85,
+                    savedAt: Date.now()
+                  });
+                  setVariations(null);
+                }}
+                className="text-left group transition-transform active:scale-[0.98]"
+              >
+                <TwitterPostPreview 
+                  name="Founder" 
+                  handle="@founder_real" 
+                  content={`${v.hook}\n\n${v.body}`}
+                  className="border-white/10 group-hover:border-amber-500/30 transition-colors py-3"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
            </div>
         )}
 
