@@ -403,6 +403,39 @@ export function AceleraIAPanel({
     const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
     const [approvedSlotIndex, setApprovedSlotIndex] = useState<number | null>(null);
 
+    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent, forceNewVariation: boolean = false) => {
+      try {
+        const targetJobId = slot.jobId;
+        if (!targetJobId) { await regenerateSlot(slot.index); return; }
+
+        let updateData: any = { 
+          status: 'queued', 
+          attempts: 0, 
+          error_message: null, 
+          error_code: null 
+        };
+
+        if (forceNewVariation) {
+          const isIAImage = selectedModel?.type === "ia_image";
+          if (isIAImage) {
+            const newHook = pickFreshHook(selectedObjectiveId as any || 'authority');
+            const newScene = pickFreshScene(selectedObjectiveId as any || 'authority');
+            updateData.variation = `${newHook} | ${newScene}`;
+          }
+          // For deterministic, just re-queueing usually gives a new variant if temperature > 0
+        }
+
+        const { error } = await supabase.from('creative_jobs').update(updateData).eq('id', targetJobId);
+        if (error) throw error;
+        
+        await supabase.functions.invoke('process-creative-jobs');
+        toast.success(forceNewVariation ? `Nova versão para o slot #${slot.index + 1} em geração` : `Slot #${slot.index + 1} regerado`);
+      } catch (e) { 
+        console.error("Erro ao regerar slot:", e);
+        toast.error("Falha ao regerar slot"); 
+      }
+    }, [regenerateSlot, selectedModel, selectedObjectiveId]);
+
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
        case 1:
