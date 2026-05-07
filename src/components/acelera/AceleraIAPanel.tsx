@@ -793,8 +793,134 @@ export function AceleraIAPanel({
 
        <Suspense fallback={null}>
          {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-         {zoomSlot && <CreativePreviewModal slot={zoomSlot} prompt={slotPrompt(zoomSlot)} onClose={() => setZoomSlot(null)} />}
-       </Suspense>
+        {zoomSlot && <CreativePreviewModal slot={zoomSlot} prompt={slotPrompt(zoomSlot)} onClose={() => setZoomSlot(null)} />}
+      </Suspense>
+
+      <AnimatePresence>
+        {showFallbackModal && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-lg rounded-[2.5rem] border border-white/10 bg-slate-900 p-8 text-center space-y-6 shadow-2xl"
+            >
+              <div className="size-20 mx-auto rounded-full bg-amber-500/10 flex items-center justify-center">
+                <Clock className="size-10 text-amber-500 animate-pulse" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-2xl font-black text-white uppercase tracking-tight">Lentidão Detectada</h2>
+                <p className="text-white/40 text-sm leading-relaxed">Tivemos lentidão na geração automática.<br/>Deseja gerar esta imagem em uma ferramenta externa com prompt otimizado?</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { id: 'nanobanana', label: 'Nano Banana' },
+                  { id: 'chatgpt', label: 'ChatGPT' },
+                  { id: 'midjourney', label: 'Midjourney' },
+                  { id: 'flux', label: 'Flux/Flow' },
+                  { id: 'other', label: 'Outro' }
+                ].map((tool) => (
+                  <Button 
+                    key={tool.id}
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedFallbackTool(tool.id as ExternalTool);
+                      setShowFallbackModal(false);
+                      setShowExternalPromptModal(true);
+                      abort();
+                      setIsGenerating(false);
+                    }}
+                    className="h-14 rounded-2xl border-white/5 bg-white/5 font-bold hover:bg-white/10"
+                  >
+                    {tool.label}
+                  </Button>
+                ))}
+              </div>
+              <Button variant="ghost" onClick={() => setShowFallbackModal(false)} className="text-white/20 text-[10px] font-black uppercase tracking-widest">
+                Continuar Esperando
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {showExternalPromptModal && fallbackTool && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-2xl rounded-[2.5rem] border border-white/10 bg-slate-900 p-8 space-y-6 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                    <Sparkles className="size-5 text-amber-500" />
+                  </div>
+                  <h3 className="text-xl font-black text-white uppercase">Prompt Otimizado: {fallbackTool}</h3>
+                </div>
+                <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white"><X className="size-6" /></button>
+              </div>
+
+              <p className="text-white/60 text-sm leading-relaxed">Copiamos o prompt abaixo e use na ferramenta escolhida. Depois de gerar, você pode anexar o resultado final no Passo 5.</p>
+
+              <div className="relative group">
+                <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <Button size="sm" onClick={() => {
+                     const p = buildExternalPrompt(fallbackTool, {
+                       objective: selectedObjectiveId || 'authority',
+                       format: selectedFormatId || 'card',
+                       headline: renderConfig.headline,
+                       cta: renderConfig.cta,
+                       aesthetic: 'Professional documentary style',
+                       model: selectedModel?.id || 'tpl-founder-native',
+                       pain: pain
+                     });
+                     navigator.clipboard.writeText(p);
+                     toast.success("Prompt copiado!");
+                   }} className="bg-amber-500 text-slate-950 rounded-full h-8"><Copy className="size-3 mr-2" /> Copiar</Button>
+                </div>
+                <div className="p-6 rounded-3xl bg-black/40 border border-white/5 font-mono text-sm text-amber-200/80 leading-relaxed max-h-[200px] overflow-y-auto">
+                  {buildExternalPrompt(fallbackTool, {
+                    objective: selectedObjectiveId || 'authority',
+                    format: selectedFormatId || 'card',
+                    headline: renderConfig.headline,
+                    cta: renderConfig.cta,
+                    aesthetic: 'Professional documentary style',
+                    model: selectedModel?.id || 'tpl-founder-native',
+                    pain: pain
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Button 
+                  onClick={() => {
+                    const urls: any = {
+                      chatgpt: 'https://chat.openai.com',
+                      midjourney: 'https://discord.com/channels/@me',
+                      flux: 'https://fal.ai',
+                      nanobanana: 'https://nanobanana.ai'
+                    };
+                    if (urls[fallbackTool]) window.open(urls[fallbackTool], '_blank');
+                  }}
+                  className="h-16 rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest"
+                >
+                  Abrir Ferramenta
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setCurrentStep(5)}
+                  className="h-16 rounded-2xl border-white/10 bg-white/5 font-black uppercase tracking-widest"
+                >
+                  Já gerei, anexar
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
      </div>
    );
  }
