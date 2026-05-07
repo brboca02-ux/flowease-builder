@@ -621,8 +621,196 @@ export function AceleraIAPanel({
      { id: "card", label: "Card Simples", icon: Smartphone },
      { id: "carousel", label: "Carrossel", icon: Layers },
    ];
-  const durationMs =
-    state.startedAt && state.finishedAt ? state.finishedAt - state.startedAt : 0;
+   const durationMs =
+     state.startedAt && state.finishedAt ? state.finishedAt - state.startedAt : 0;
+ 
+   const renderSimplifiedFlow = () => {
+     switch (currentStep) {
+       case 1:
+         return (
+           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Qual o objetivo de hoje?</h2>
+               <p className="text-white/40 text-sm">Selecione a intenção estratégica do seu post</p>
+             </div>
+             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
+               {objectives.map((obj) => (
+                 <button
+                   key={obj.id}
+                   onClick={() => {
+                     setPain(""); // Reset context when changing objective
+                     setRenderConfig(prev => ({ ...prev, headline: "" }));
+                     setUseAI(true);
+                     // Logic to set objective if needed in state
+                     setCurrentStep(2);
+                   }}
+                   className="group relative p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all text-left space-y-4"
+                 >
+                   <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}>
+                     <obj.icon className="size-6" />
+                   </div>
+                   <div className="space-y-1">
+                     <h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3>
+                     <p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p>
+                   </div>
+                 </button>
+               ))}
+             </div>
+           </div>
+         );
+       case 2:
+         return (
+           <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500 max-w-2xl mx-auto">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">O que vamos falar?</h2>
+               <p className="text-white/40 text-sm">Preencha os detalhes principais do conteúdo</p>
+             </div>
+             <div className="space-y-6">
+               <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Título / Hook</label>
+                 <Input 
+                   value={renderConfig.headline}
+                   onChange={(e) => setRenderConfig(prev => ({ ...prev, headline: e.target.value }))}
+                   placeholder="Ex: 3 segredos que não te contam sobre..."
+                   className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50"
+                 />
+               </div>
+               <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Texto do Post</label>
+                 <Textarea 
+                   value={pain}
+                   onChange={(e) => setPain(e.target.value)}
+                   placeholder="O que o leitor vai aprender ou sentir?"
+                   className="min-h-[160px] rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50 resize-none p-6"
+                 />
+               </div>
+               <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Chamada para Ação (CTA)</label>
+                 <Input 
+                   value={renderConfig.cta}
+                   onChange={(e) => setRenderConfig(prev => ({ ...prev, cta: e.target.value }))}
+                   placeholder="Ex: Clique no link da bio"
+                   className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50"
+                 />
+               </div>
+               <div className="flex gap-4 pt-4">
+                 <Button variant="outline" onClick={() => setCurrentStep(1)} className="h-14 flex-1 rounded-2xl border-white/10 bg-white/5">
+                   Voltar
+                 </Button>
+                 <Button onClick={() => setCurrentStep(3)} className="h-14 flex-[2] rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                   Próximo Passo <ChevronRight className="ml-2 size-5" />
+                 </Button>
+               </div>
+             </div>
+           </div>
+         );
+       case 3:
+         return (
+           <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Escolha o formato visual</h2>
+               <p className="text-white/40 text-sm">Como esse post deve parecer?</p>
+             </div>
+             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto">
+               {visualFormats.map((fmt) => (
+                 <button
+                   key={fmt.id}
+                   onClick={() => {
+                     // Logic to select format
+                     setCurrentStep(4);
+                   }}
+                   className="group flex flex-col items-center gap-4 p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all"
+                 >
+                   <div className="size-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
+                     <fmt.icon className="size-8 text-white/60 group-hover:text-amber-500 transition-colors" />
+                   </div>
+                   <span className="font-bold text-sm text-white/80 group-hover:text-white">{fmt.label}</span>
+                 </button>
+               ))}
+             </div>
+             <div className="flex justify-center pt-8">
+               <Button variant="ghost" onClick={() => setCurrentStep(2)} className="text-white/40 hover:text-white">
+                 <ArrowLeft className="mr-2 size-4" /> Voltar aos textos
+               </Button>
+             </div>
+           </div>
+         );
+       case 4:
+         return (
+           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Variações Geradas</h2>
+               <p className="text-white/40 text-sm">Geramos 3 versões para você escolher</p>
+             </div>
+             
+             <div className="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar px-4">
+               {[1, 2, 3].map((i) => (
+                 <div key={i} className="min-w-[320px] md:min-w-[400px] snap-center">
+                   <div className="rounded-3xl border border-white/10 bg-white/5 p-2 space-y-4">
+                     <div className="aspect-[4/5] bg-slate-900 rounded-2xl flex items-center justify-center relative group overflow-hidden">
+                       <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/60 opacity-0 group-hover:opacity-100 transition-opacity z-10" />
+                       <div className="text-white/20 text-xs font-mono">Preview #{i}</div>
+                       <div className="absolute bottom-6 left-0 right-0 px-6 z-20 opacity-0 group-hover:opacity-100 transition-all translate-y-4 group-hover:translate-y-0">
+                         <Button onClick={() => setCurrentStep(5)} className="w-full h-12 rounded-xl bg-amber-500 text-slate-950 font-bold uppercase">
+                           Selecionar esta versão
+                         </Button>
+                       </div>
+                     </div>
+                     <div className="px-4 pb-4">
+                       <h4 className="text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">Variação {i}</h4>
+                       <p className="text-sm text-white/60 line-clamp-2">Texto estratégico adaptado para este formato...</p>
+                     </div>
+                   </div>
+                 </div>
+               ))}
+             </div>
+ 
+             <div className="flex items-center justify-center gap-4">
+               <Button variant="outline" onClick={() => setCurrentStep(3)} className="rounded-full border-white/10 h-12 px-8">
+                 Refazer formatos
+               </Button>
+               <Button className="rounded-full bg-white/5 hover:bg-white/10 text-white h-12 px-8 border border-white/10">
+                 <RefreshCw className="mr-2 size-4" /> Gerar mais 3
+               </Button>
+             </div>
+           </div>
+         );
+       case 5:
+         return (
+           <div className="max-w-4xl mx-auto animate-in fade-in zoom-in-95 duration-500">
+             <div className="grid md:grid-cols-2 gap-12 items-center">
+               <div className="aspect-[4/5] bg-slate-900 rounded-[3rem] shadow-2xl shadow-amber-500/10 border border-white/10 overflow-hidden relative">
+                 <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                 <div className="h-full w-full flex items-center justify-center text-white/10 italic">Arte Final</div>
+               </div>
+               <div className="space-y-8">
+                 <div className="space-y-4">
+                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-black text-emerald-400 uppercase tracking-widest">
+                     <CheckCircle className="size-3" /> Versão Aprovada
+                   </div>
+                   <h2 className="text-4xl font-black text-white leading-tight">Tudo pronto para publicar!</h2>
+                   <p className="text-white/40 text-lg">Seu post estratégico foi validado pelo motor Acelera IA.</p>
+                 </div>
+ 
+                 <div className="grid gap-4">
+                   <Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-lg font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                     Agendar Publicação
+                   </Button>
+                   <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 font-bold">
+                     Editar Rapidamente
+                   </Button>
+                   <Button variant="ghost" onClick={() => setCurrentStep(4)} className="text-white/40 h-12">
+                     Escolher outra variação
+                   </Button>
+                 </div>
+               </div>
+             </div>
+           </div>
+         );
+       default:
+         return null;
+     }
+   };
 
   return (
     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
