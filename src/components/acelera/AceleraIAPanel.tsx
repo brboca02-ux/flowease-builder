@@ -459,44 +459,15 @@ export function AceleraIAPanel({
                      </div>
                    </div>
                    
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <button 
-                       onClick={() => {
-                         setPain("");
-                         setRenderConfig(prev => ({ ...prev, headline: "" }));
-                         setCurrentStep(2);
-                       }}
-                       className="p-6 rounded-3xl border border-dashed border-white/10 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left"
-                     >
-                       <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center mb-4">
-                         <FileEdit className="size-5 text-white/40" />
-                       </div>
-                       <h4 className="font-bold text-white mb-1">Começar do zero</h4>
-                       <p className="text-xs text-white/30">Escreva seu próprio título e conteúdo sem rascunho.</p>
-                     </button>
-
-                     {(Object.values(OBJECTIVES).find((o: any) => o.id === selectedObjectiveId)?.examples || []).map((ex: any, i: number) => (
-                       <button 
-                         key={i}
-                         onClick={() => {
-                           setRenderConfig(prev => ({ ...prev, headline: ex.title }));
-                           setPain(ex.body);
-                           setRenderConfig(prev => ({ ...prev, cta: ex.cta }));
-                           setCurrentStep(2);
-                         }}
-                         className="p-6 rounded-3xl border border-white/5 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left group"
-                       >
-                         <div className="flex items-center justify-between mb-4">
-                           <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                             <CheckCircle className="size-5 text-amber-500" />
-                           </div>
-                           <span className="text-[8px] font-black uppercase text-white/20 tracking-tighter">Template Sugerido</span>
-                         </div>
-                         <h4 className="font-bold text-white group-hover:text-amber-500 transition-colors mb-2 line-clamp-1">{ex.title}</h4>
-                         <p className="text-xs text-white/40 line-clamp-2 leading-relaxed">"{ex.hook}"</p>
-                       </button>
-                     ))}
-                   </div>
+                    <QuickTemplateShortcuts 
+                      selectedId={null}
+                      onUseTemplate={(applied: AppliedTemplate) => {
+                        setRenderConfig({ headline: applied.headline, cta: applied.cta });
+                        setPain(applied.body);
+                        // Map template kind to a suitable visual model if possible
+                        setCurrentStep(2);
+                      }}
+                    />
                  </div>
                )}
              </div>
