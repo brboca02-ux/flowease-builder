@@ -605,19 +605,36 @@ export function AceleraIAPanel({
  
                <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
                  <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
+                   {state.errorMessage && (
+                     <div className="flex flex-col gap-2 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-200">
+                       <div className="flex items-center gap-2">
+                         <AlertTriangle className="size-4" />
+                         <span className="text-xs font-black uppercase tracking-widest">Erro Detectado</span>
+                       </div>
+                       <p className="text-xs leading-relaxed opacity-80">{state.errorMessage}</p>
+                     </div>
+                   )}
+
                    <div className="space-y-4">
                      <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
-                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi concluída com sucesso. Agora você pode agendar ou publicar imediatamente.</p>
+                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
                    </div>
  
                    <div className="grid gap-3">
-                     <Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                     <Button 
+                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
+                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30 disabled:hover:scale-100"
+                     >
                        Agendar Publicação
                      </Button>
-                     <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider">
+                     <Button 
+                       variant="outline" 
+                       onClick={() => setCurrentStep(2)}
+                       className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider hover:bg-white/10"
+                     >
                        Editar Conteúdo
                      </Button>
-                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest">
+                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest hover:text-white">
                        Criar Novo Post do Zero
                      </Button>
                    </div>
