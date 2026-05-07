@@ -160,10 +160,12 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
      providersToTry = ["lovable"];
   }
   
-  // 3. DETERMINISTIC RENDERER CHECK (Founder Native / Tweet Style)
-  const isDeterministic = template?.format === "Founder Native Style" || template?.format === "Tweet Style";
-  
-  if (isDeterministic) {
+   // 3. DETERMINISTIC RENDERER CHECK (Founder Native / Tweet Style)
+   // Fluxos separados: Founder Native/Tweet Style geram apenas texto/metadados para o DeterministicRenderer.
+   // Outros formatos visuais usam Lovable Image/Nano Banana.
+   const isDeterministicFormat = template?.format === "Founder Native Style" || template?.format === "Tweet Style";
+   
+   if (isDeterministicFormat) {
     try {
        const finalPrompt = job.prompt;
        const promptHash = await recordPromptVersion(supabase, job, finalPrompt);
@@ -219,22 +221,8 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
 
        if (updateError) throw updateError;
 
-       // 2. GERAÇÃO DE IMAGEM REAL via Lovable AI (Nano Banana) → upload Storage
-       try {
-         const imagePrompt = buildImagePromptFromContent(resultContent, template);
-         const imageUrl = await generateImageViaLovableAI(job, imagePrompt);
-         await supabase.from("creative_jobs").update({
-           image_url: imageUrl,
-           provider: "lovable-image",
-         }).eq("id", job.id);
-         console.log(`[deterministic] Imagem gerada e persistida: ${imageUrl}`);
-       } catch (imgErr) {
-         console.error(`[deterministic-image-fail] ${imgErr.message}`);
-         // Não bloqueia o job — texto já foi salvo. Apenas registra.
-         await supabase.from("creative_jobs").update({
-           error_message: `Texto OK, mas imagem falhou: ${imgErr.message}`,
-         }).eq("id", job.id);
-       }
+        // REMOVIDO: Geração de imagem via Nano Banana para formatos determinísticos.
+        // O DeterministicRenderer agora deve ser o único responsável pela exibição visual destes formatos.
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
