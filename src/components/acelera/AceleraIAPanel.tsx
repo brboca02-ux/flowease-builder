@@ -687,8 +687,16 @@ export function AceleraIAPanel({
              {activeTab === "active" && (
                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                  <ActiveSetupSummary referenceImageUrl={referenceImageUrl || ""} count={effectiveCount} variationsCount={variations.length} promptSummary={basePrompt.slice(0, 50)} fullPrompt={finalPrompt} onBack={() => setActiveTab("setup")} batchId={state.batchId} />
-                 <MassGenerationProgress total={state.total || effectiveCount} done={state.done} processing={state.processing} queued={state.queued} failed={state.failed} isRunning={state.isRunning} startedAt={state.startedAt} onRetryStuck={() => void handleRetryJobs('stuck')} />
-                 <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s)} />
+                  <MassGenerationProgress total={state.total || effectiveCount} done={state.done} processing={state.processing} queued={state.queued} failed={state.failed} isRunning={state.isRunning} startedAt={state.startedAt} onRetryStuck={() => void handleRetryJobs('stuck')} />
+                  
+                  {state.errorMessage && (
+                    <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      <span className="flex-1">{state.errorMessage}</span>
+                    </div>
+                  )}
+
+                  <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s)} />
                  <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                </motion.div>
              )}
