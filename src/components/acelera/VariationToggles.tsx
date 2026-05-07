@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Plus, X } from "lucide-react";
+ import { useState } from "react";
+ import { Plus, X, BarChart3, Zap } from "lucide-react";
+ import { cn } from "@/lib/utils";
 
  interface Props {
    variations: string[];
