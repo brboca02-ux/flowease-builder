@@ -5,11 +5,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-   Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, 
-   Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone, 
-   Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy
-} from "lucide-react";
+ import {
+    Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save,
+    Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone,
+    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy,
+    Maximize2, Minimize2, Check, Zap, Plus
+ } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,11 +49,12 @@ import {
    type LayoutSpec,
  } from "@/lib/acelera-api";
  import { useContentProfile } from "@/lib/agenda-api";
- import {
-   buildFinalPromptPreview,
-   validateInputs,
-   type AceleraSetup,
- } from "@/lib/prompt-sanitizer";
+  import {
+    buildFinalPromptPreview,
+    validateInputs,
+    type AceleraSetup,
+  } from "@/lib/prompt-sanitizer";
+  import { logVisitorActivity } from "@/lib/visitor-audit";
   import { OBJECTIVES } from "@/lib/objective-engine";
 import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
 import { type AppliedTemplate } from "./QuickTemplateShortcuts";
@@ -133,9 +135,14 @@ export function AceleraIAPanel({
    const [assistedMode, setAssistedMode] = useState(false);
    const [isGenerating, setIsGenerating] = useState(false);
     const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
-    const [showFallbackModal, setShowFallbackModal] = useState(false);
-    const [fallbackTool, setSelectedFallbackTool] = useState<ExternalTool | null>(null);
-    const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
+     const [showFallbackModal, setShowFallbackModal] = useState(false);
+     const [fallbackTool, setSelectedFallbackTool] = useState<ExternalTool | null>(null);
+     const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
+     const [isSimplifiedPrompt, setIsSimplifiedPrompt] = useState(false);
+     const [isPromptAdvancedMode, setIsPromptAdvancedMode] = useState(false);
+     const [hasCopied, setHasCopied] = useState(false);
+     const [customToolName, setCustomToolName] = useState("");
+     const [showCustomToolInput, setShowCustomToolInput] = useState(false);
 
    const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
    const { data: contentProfile } = useContentProfile();
@@ -213,7 +220,7 @@ export function AceleraIAPanel({
     }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-    const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
+     const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
 
     useEffect(() => {
       let timer: any;
@@ -664,14 +671,37 @@ export function AceleraIAPanel({
                  <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
                    {slots.map((slot, idx) => (
                      <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
-                       <div className="absolute top-4 right-4 z-20 flex gap-2">
-                         <div className={cn(
-                           "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest",
-                           slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                         )}>
-                           {slot.status === "completed" || slot.status === "done" ? "Pronto" : "Processando"}
-                         </div>
-                       </div>
+                        <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
+                          <div className={cn(
+                            "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-lg",
+                            slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : 
+                            slot.status === "error" || slot.status === "failed" ? "bg-rose-500 text-white" :
+                            "bg-amber-500 text-slate-950"
+                          )}>
+                            {slot.status === "completed" || slot.status === "done" ? (
+                              <><Check className="size-2.5" /> Pronto</>
+                            ) : slot.status === "error" || slot.status === "failed" ? (
+                              <><AlertTriangle className="size-2.5" /> Falhou</>
+                            ) : (
+                              <><Loader2 className="size-2.5 animate-spin" /> Processando</>
+                            )}
+                          </div>
+                          
+                          {(slot.status === "error" || slot.status === "failed") && (
+                            <motion.div 
+                              initial={{ opacity: 0, x: 10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              className="bg-black/80 backdrop-blur-md border border-rose-500/30 p-2 rounded-xl text-[10px] text-rose-200 max-w-[200px] shadow-2xl"
+                            >
+                              <p className="font-bold uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                <AlertCircle className="size-3" /> Erro de Geração
+                              </p>
+                              <p className="opacity-80 leading-tight">
+                                {slot.error || "A IA não conseguiu processar este estilo no momento."}
+                              </p>
+                            </motion.div>
+                          )}
+                        </div>
                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
                          {slot.status === "completed" || slot.status === "done" ? (
                            <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
@@ -746,8 +776,41 @@ export function AceleraIAPanel({
      }
    };
 
-   return (
-     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
+    const handleCopyPrompt = () => {
+      if (!fallbackTool) return;
+      const p = buildExternalPrompt(fallbackTool, {
+        objective: selectedObjectiveId || 'authority',
+        format: selectedFormatId || 'card',
+        headline: renderConfig.headline,
+        cta: renderConfig.cta,
+        aesthetic: 'Professional documentary style',
+        model: selectedModel?.id || 'tpl-founder-native',
+        pain: pain,
+        isSimplified: isSimplifiedPrompt,
+        customToolName: fallbackTool === 'other' ? customToolName : undefined
+      });
+      navigator.clipboard.writeText(p);
+      setHasCopied(true);
+      toast.success("Prompt copiado!");
+      
+      // Analytics
+      void logVisitorActivity({
+        action: "external_generation_requested",
+        resource_type: "IA",
+        metadata: {
+          tool: fallbackTool === 'other' ? (customToolName || 'other') : fallbackTool,
+          is_simplified: isSimplifiedPrompt,
+          objective: selectedObjectiveId,
+          format: selectedFormatId,
+          template_id: selectedTemplate?.id
+        }
+      });
+
+      setTimeout(() => setHasCopied(false), 2000);
+    };
+
+    return (
+      <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
        <div className="mx-auto max-w-7xl space-y-6">
          <div className="flex items-center justify-between pb-6 border-b border-white/5">
            <div className="flex items-center gap-3">
@@ -828,30 +891,58 @@ export function AceleraIAPanel({
                 <h2 className="text-2xl font-black text-white uppercase tracking-tight">Lentidão Detectada</h2>
                 <p className="text-white/40 text-sm leading-relaxed">Tivemos lentidão na geração automática.<br/>Deseja gerar esta imagem em uma ferramenta externa com prompt otimizado?</p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { id: 'nanobanana', label: 'Nano Banana' },
-                  { id: 'chatgpt', label: 'ChatGPT' },
-                  { id: 'midjourney', label: 'Midjourney' },
-                  { id: 'flux', label: 'Flux/Flow' },
-                  { id: 'other', label: 'Outro' }
-                ].map((tool) => (
-                  <Button 
-                    key={tool.id}
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedFallbackTool(tool.id as ExternalTool);
-                      setShowFallbackModal(false);
-                      setShowExternalPromptModal(true);
-                      abort();
-                      setIsGenerating(false);
-                    }}
-                    className="h-14 rounded-2xl border-white/5 bg-white/5 font-bold hover:bg-white/10"
-                  >
-                    {tool.label}
-                  </Button>
-                ))}
-              </div>
+               <div className="grid grid-cols-2 gap-3">
+                 {[
+                   { id: 'nanobanana', label: 'Nano Banana', icon: Zap },
+                   { id: 'chatgpt', label: 'ChatGPT', icon: MessageSquare },
+                   { id: 'midjourney', label: 'Midjourney', icon: Sparkles },
+                   { id: 'flux', label: 'Flux/Flow', icon: Sparkles },
+                   { id: 'other', label: 'Outro', icon: Plus }
+                 ].map((tool) => (
+                   <Button
+                     key={tool.id}
+                     variant="outline"
+                     onClick={() => {
+                       setSelectedFallbackTool(tool.id as ExternalTool);
+                       if (tool.id === 'other') {
+                         setShowCustomToolInput(true);
+                       } else {
+                         setShowFallbackModal(false);
+                         setShowExternalPromptModal(true);
+                         abort();
+                         setIsGenerating(false);
+                       }
+                     }}
+                     className="h-16 rounded-2xl border-white/5 bg-white/5 font-bold hover:bg-amber-500/10 hover:border-amber-500/30 transition-all flex flex-col items-center justify-center gap-1 group"
+                   >
+                     <span className="text-[10px] text-white/40 group-hover:text-amber-500 uppercase tracking-widest">{tool.label}</span>
+                   </Button>
+                 ))}
+               </div>
+
+               {showCustomToolInput && (
+                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pt-4 border-t border-white/5">
+                   <Input
+                     placeholder="Nome da ferramenta (ex: Adobe Firefly)"
+                     value={customToolName}
+                     onChange={(e) => setCustomToolName(e.target.value)}
+                     className="h-12 bg-white/5 border-white/10 rounded-xl text-center font-bold"
+                   />
+                   <Button
+                     disabled={!customToolName.trim()}
+                     onClick={() => {
+                       setShowFallbackModal(false);
+                       setShowExternalPromptModal(true);
+                       setShowCustomToolInput(false);
+                       abort();
+                       setIsGenerating(false);
+                     }}
+                     className="w-full h-12 rounded-xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest"
+                   >
+                     Confirmar e Gerar Prompt
+                   </Button>
+                 </motion.div>
+               )}
               <Button variant="ghost" onClick={() => setShowFallbackModal(false)} className="text-white/20 text-[10px] font-black uppercase tracking-widest">
                 Continuar Esperando
               </Button>
@@ -868,46 +959,107 @@ export function AceleraIAPanel({
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="w-full max-w-2xl rounded-[2.5rem] border border-white/10 bg-slate-900 p-8 space-y-6 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                    <Sparkles className="size-5 text-amber-500" />
-                  </div>
-                  <h3 className="text-xl font-black text-white uppercase">Prompt Otimizado: {fallbackTool}</h3>
-                </div>
-                <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white"><X className="size-6" /></button>
-              </div>
+               <div className="flex items-center justify-between">
+                 <div className="flex items-center gap-3">
+                   <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                     <Sparkles className="size-5 text-amber-500" />
+                   </div>
+                   <h3 className="text-xl font-black text-white uppercase tracking-tight">
+                     Prompt: <span className="text-amber-500">{fallbackTool === 'other' ? customToolName : fallbackTool}</span>
+                   </h3>
+                 </div>
+                 <div className="flex items-center gap-2">
+                   <button 
+                     onClick={() => setIsPromptAdvancedMode(!isPromptAdvancedMode)}
+                     className={cn(
+                       "p-2 rounded-lg transition-colors",
+                       isPromptAdvancedMode ? "bg-amber-500/20 text-amber-500" : "text-white/20 hover:text-white/40"
+                     )}
+                     title="Modo Avançado"
+                   >
+                     <Settings2 className="size-5" />
+                   </button>
+                   <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white transition-colors">
+                     <X className="size-6" />
+                   </button>
+                 </div>
+               </div>
 
-              <p className="text-white/60 text-sm leading-relaxed">Copiamos o prompt abaixo e use na ferramenta escolhida. Depois de gerar, você pode anexar o resultado final no Passo 5.</p>
+               <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
+                 <button 
+                   onClick={() => setIsSimplifiedPrompt(false)}
+                   className={cn(
+                     "flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                     !isSimplifiedPrompt ? "bg-amber-500 text-slate-950 shadow-lg" : "text-white/40 hover:text-white"
+                   )}
+                 >
+                   Otimizado
+                 </button>
+                 <button 
+                   onClick={() => setIsSimplifiedPrompt(true)}
+                   className={cn(
+                     "flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                     isSimplifiedPrompt ? "bg-amber-500 text-slate-950 shadow-lg" : "text-white/40 hover:text-white"
+                   )}
+                 >
+                   Simplificar
+                 </button>
+               </div>
 
-              <div className="relative group">
-                <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <Button size="sm" onClick={() => {
-                     const p = buildExternalPrompt(fallbackTool, {
-                       objective: selectedObjectiveId || 'authority',
-                       format: selectedFormatId || 'card',
-                       headline: renderConfig.headline,
-                       cta: renderConfig.cta,
-                       aesthetic: 'Professional documentary style',
-                       model: selectedModel?.id || 'tpl-founder-native',
-                       pain: pain
-                     });
-                     navigator.clipboard.writeText(p);
-                     toast.success("Prompt copiado!");
-                   }} className="bg-amber-500 text-slate-950 rounded-full h-8"><Copy className="size-3 mr-2" /> Copiar</Button>
-                </div>
-                <div className="p-6 rounded-3xl bg-black/40 border border-white/5 font-mono text-sm text-amber-200/80 leading-relaxed max-h-[200px] overflow-y-auto">
-                  {buildExternalPrompt(fallbackTool, {
-                    objective: selectedObjectiveId || 'authority',
-                    format: selectedFormatId || 'card',
-                    headline: renderConfig.headline,
-                    cta: renderConfig.cta,
-                    aesthetic: 'Professional documentary style',
-                    model: selectedModel?.id || 'tpl-founder-native',
-                    pain: pain
-                  })}
-                </div>
-              </div>
+               <div className="relative group flex-1 flex flex-col min-h-0">
+                 <div className="absolute top-4 right-4 z-20 flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={handleCopyPrompt}
+                      className={cn(
+                        "rounded-full h-10 px-6 font-black uppercase tracking-widest transition-all",
+                        hasCopied ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950 shadow-xl shadow-amber-500/20"
+                      )}
+                    >
+                      {hasCopied ? <Check className="size-4 mr-2" /> : <Copy className="size-4 mr-2" />}
+                      {hasCopied ? "Copiado!" : "Copiar Prompt"}
+                    </Button>
+                 </div>
+                 
+                 <div className={cn(
+                   "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all",
+                   isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
+                 )}>
+                   {buildExternalPrompt(fallbackTool, {
+                     objective: selectedObjectiveId || 'authority',
+                     format: selectedFormatId || 'card',
+                     headline: renderConfig.headline,
+                     cta: renderConfig.cta,
+                     aesthetic: 'Professional documentary style',
+                     model: selectedModel?.id || 'tpl-founder-native',
+                     pain: pain,
+                     isSimplified: isSimplifiedPrompt,
+                     customToolName: fallbackTool === 'other' ? customToolName : undefined
+                   })}
+                 </div>
+
+                 {isPromptAdvancedMode && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }} 
+                      animate={{ opacity: 1, height: 'auto' }}
+                      className="mt-4 p-4 rounded-2xl bg-amber-500/5 border border-amber-500/10 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Configurações Avançadas</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-white/40 uppercase font-bold">Aspect Ratio</label>
+                          <div className="text-xs font-mono text-white/80">4:5 (Portrait)</div>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-white/40 uppercase font-bold">Engine</label>
+                          <div className="text-xs font-mono text-white/80">{fallbackTool}</div>
+                        </div>
+                      </div>
+                    </motion.div>
+                 )}
+               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <Button 

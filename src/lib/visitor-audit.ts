@@ -6,9 +6,10 @@ export type VisitorAction =
   | "process_job" 
   | "view_dashboard" 
   | "migration_start"
-  | "migration_complete"
-  | "flood_attempt"
-  | "storage_upload";
+   | "migration_complete"
+   | "flood_attempt"
+   | "storage_upload"
+   | "external_generation_requested";
 
 export interface VisitorLogPayload {
   action: VisitorAction;
