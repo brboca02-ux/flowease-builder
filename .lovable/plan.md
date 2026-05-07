@@ -1,68 +1,58 @@
-## Objetivo
-Eliminar a aba "Templates" da navbar do /agenda e transformar os templates em **atalhos de criação rápidos** dentro do próprio Acelera IA, acima do Motor de Conteúdo. Um clique em "Usar Template" preenche o motor (objetivo, hook, texto, CTA, formato) instantaneamente.
+# Reforço do Modo Simples + Auditoria Lovable-only
 
-## Escopo
+A maior parte da spec já está em produção (count=1 forçado, botão "Gerar nova versão", IA `gemini-2.0-flash`, contador por user, DeterministicRenderer, prompt_hash). Este plano fecha apenas as lacunas reais.
 
-### 1. Remover a aba "Templates" da navbar
-Em `src/routes/agenda.tsx` (TABS, linha ~70), remover a entrada `{ to: "/agenda/templates", label: "Templates", ... }`.
-- A rota `/agenda/templates` continua existindo no arquivo (não vamos quebrar links externos), mas some da navegação principal.
-- Remover também o ícone `FileText` do import se ficar órfão.
+## 1. Bloquear `completed` em qualquer fallback
 
-### 2. Novo componente: `QuickTemplateShortcuts`
-Criar `src/components/acelera/QuickTemplateShortcuts.tsx` que substitui o uso atual de `CreativeTemplateLibrary` dentro do AceleraIAPanel.
+`supabase/functions/process-creative-jobs/index.ts` (linhas 214-256): quando a IA Lovable falha, hoje o job é marcado como `status: "completed", provider: "deterministic-fallback"`. Mudar para:
 
-Características:
-- Usa `generateDynamicTemplates(ctx)` (já existente em `src/lib/dynamic-templates.ts`) — gera 12 templates personalizados ao perfil, com `category`, `hook`, `caption`, `post_type`, `hashtags`, `kind` (que mapeia para objetivo).
-- Layout: **scroll horizontal no mobile** (`flex overflow-x-auto snap-x`) e **grid responsivo** no desktop (`md:grid md:grid-cols-3 lg:grid-cols-4`).
-- Cards compactos (~ 220px largura no mobile), com:
-  - Badge de **Categoria** (cor de `CATEGORY_META`)
-  - Linha **Objetivo** (derivada do `kind` → autoridade, dor, conversão, etc.)
-  - **Título** (template.name)
-  - **Mini preview** do hook + 2 primeiras linhas do caption
-  - **CTA preview** (último parágrafo / linha do caption)
-  - 2-3 **tags** (hashtags)
-  - Botão primário **"Usar Template"** (full-width, dourado)
-- Estética: aparência de "atalho" (chips/pílulas), não de "biblioteca técnica" — bordas suaves, hover com glow âmbar, animação de entrada stagger.
+- `status: "failed"`
+- `error_code: "ai_fallback_blocked"`
+- `error_message: "Geração bloqueada: IA Lovable indisponível. Tente novamente em instantes."`
+- Remover a inserção de `result_content` mock ("CONTEÚDO EM PROCESSAMENTO").
+- Manter o `track_ai_usage` com `p_success: false`.
 
-### 3. Mapeamento Template → Motor de Conteúdo
-Criar helper em `QuickTemplateShortcuts.tsx`:
+Resultado: o card no painel exibe estado de falha real, sem PNG enganoso.
+
+## 2. Remover provedores de imagem não-Lovable
+
+`process-creative-jobs/index.ts:10` — reduzir `PROVIDERS = ["lovable"]` (remover openai/stability/replicate). As funções `generateWithOpenAI/Stability/Replicate` ficam mortas; podem ser removidas no mesmo passe para não confundir auditoria.
+
+`generateWithLovable` hoje devolve uma URL Unsplash mock (linha 438). Substituir por chamada real ao endpoint de imagem da Lovable AI Gateway (`google/gemini-2.5-flash-image`) ou, se o fluxo Founder Native nunca cai no path de imagem (sempre deterministic), remover o branch e lançar erro explícito caso algum job de imagem chegue a este worker.
+
+## 3. Adicionar `render_hash` à auditoria
+
+Concatenar os campos finais (`headline|quote|highlight|body|template_slug`), gerar SHA-256 truncado em 12 chars, gravar em:
+
+- `creative_jobs.layout_spec.render_hash`
+- payload do `creative_system_events` (`job_completed`)
+- conteúdo retornado ao Renderer (`resultContent.render_hash`) para exibir como ID secundário no rodapé do print.
+
+## 4. Badge visual "Modo simples"
+
+`src/components/acelera/AceleraIAPanel.tsx`: substituir o subtítulo condicional (linha 640) por um chip dedicado renderizado sempre que `isSimpleMode === true`:
 
 ```text
-kind → Objective (FastPostCreator)
-─────────────────────────────────
-autoridade, educativo, checklist, carrossel  → "authority"
-dor, objecao, gancho_rapido                  → "engagement"
-oportunidade, cta_consultivo, cta_comercial  → "conversion"
-reel_curto, legenda_pronta                   → "founder_native"
+[● Modo simples · 1 imagem por geração]
 ```
 
-Ao clicar em "Usar Template", o handler `onUseTemplate(template)` no AceleraIAPanel:
-1. Extrai `headline = template.name`, `body = template.caption`, `cta = derivar do final do caption ou "Saiba Mais"`, `objective = mapKindToObjective(template.kind)`.
-2. Atualiza estado existente: `setRenderConfig({ headline, cta })`, `setPain(body)`, `setSelectedTemplate(template)`.
-3. Força reset do `FastPostCreator` adicionando `key={selectedTemplateId}` — assim o `useState(initialData)` interno re-inicializa com os novos valores.
-4. Faz scroll suave até o Motor de Conteúdo (`scrollIntoView`) e dispara toast "Template aplicado — edite e gere".
+Estilo: pill âmbar com ícone `Sparkles`, alinhado ao topo do painel de setup, próximo ao seletor de objetivo.
 
-### 4. Substituição no AceleraIAPanel
-Em `src/components/acelera/AceleraIAPanel.tsx` (linha ~608-655):
-- Trocar `<CreativeTemplateLibrary ... />` por `<QuickTemplateShortcuts onUseTemplate={handleUseTemplate} />`.
-- O título da seção muda de "Biblioteca de Templates" para **"Atalhos rápidos"** com subtítulo "Clique para preencher o motor instantaneamente".
-- Adicionar `key={selectedTemplate?.id ?? 'blank'}` no `<FastPostCreator>` para reset controlado.
-- Manter `selectedTemplate` no estado (já existe).
+## 5. Log exato "[simple-mode] count forced to 1"
 
-### 5. O que NÃO muda (garantias)
-- `CreativeTemplateLibrary` e `creative_templates` (tabela Supabase) permanecem intocados — caso a rota `/agenda/templates` ainda use, segue funcionando.
-- `FastPostCreator`, motor de geração IA, `useAceleraBatch`, `RevisaoHumanaBlock`, fluxo de aprovação/agendamento: zero alteração.
-- Rota `/agenda/templates` continua acessível por URL direta (apenas sai da navbar).
+`create-creative-batch/index.ts:88` — trocar a string de log atual por exatamente:
 
-## Detalhes técnicos
-- `derivar CTA do caption`: regex pega o último bloco que comece com `👉`, `🎯`, ou a última linha não-vazia se for curta (<60 chars).
-- Categorias usam `CATEGORY_META` de `@/lib/agenda-api` (já importado em outros lugares).
-- Mobile: `<div className="flex md:grid gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:grid-cols-3 lg:grid-cols-4">`.
+```
+[simple-mode] count forced to 1 (received N) — visualMode=X
+```
 
-## Arquivos tocados
-- `src/routes/agenda.tsx` — remover tab
-- `src/components/acelera/AceleraIAPanel.tsx` — trocar lib por shortcuts + handler
-- `src/components/acelera/QuickTemplateShortcuts.tsx` — **novo**
+Mantém compatibilidade com filtros de monitoramento que a spec pede.
 
-## Resultado
-Usuário entra em Acelera IA → vê 12 atalhos prontos do seu nicho → clica "Usar Template" → Motor de Conteúdo abaixo já preenchido → edita rápido → gera variações ou gera post completo. Tudo numa tela só.
+## 6. Critério de aceite (validação manual)
+
+Após o deploy:
+1. Abrir Acelera IA → selecionar template Founder Native → clicar gerar.
+2. Verificar em `creative_jobs` (último registro): `provider="deterministic-renderer"`, `result_content` com 4 campos, `layout_spec.render_hash` presente.
+3. Verificar `ai_usage_counters` (hoje, user atual): `model="google/gemini-2.0-flash"`, `success_count` incrementado, `failed_count=0`.
+4. UI mostra o badge âmbar "Modo simples · 1 imagem por geração" e botão "Gerar nova versão".
+5. Forçar falha (revogar `LOVABLE_API_KEY` em ambiente de teste) → job vai para `failed` (não `completed`), painel mostra estado de erro com mensagem PT-BR.

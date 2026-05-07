@@ -7,7 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const PROVIDERS = ["lovable", "openai", "stability", "replicate"];
+// Lovable-only por design — geração de imagens nativa via DeterministicRenderer.
+const PROVIDERS = ["lovable"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -177,9 +178,16 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         const missingFields = requiredFields.filter(f => !resultContent[f] || String(resultContent[f]).trim().length < 2);
        const structuralCheckPassed = missingFields.length === 0;
 
-       // Injetar o hash no conteúdo para que o Renderer possa exibir
+       // RENDER HASH: SHA-256 truncado dos campos finais (auditoria de saída)
+       const renderInput = `${resultContent.headline || ''}|${resultContent.quote || ''}|${resultContent.highlight || ''}|${resultContent.body || ''}|${template?.slug || ''}`;
+       const renderBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(renderInput));
+       const renderHash = Array.from(new Uint8Array(renderBuf))
+         .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12).toUpperCase();
+
+       // Injetar hashes no conteúdo para que o Renderer possa exibir e auditar
        if (typeof resultContent === 'object' && resultContent !== null) {
          resultContent.prompt_hash = promptHash;
+         resultContent.render_hash = renderHash;
          resultContent.structural_check = structuralCheckPassed ? "passed" : `missing_${missingFields.join('_')}`;
        }
        
@@ -203,6 +211,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
            original_prompt: originalPrompt,
            final_sent_prompt: finalPrompt,
            prompt_hash: promptHash,
+           render_hash: renderHash,
            structural_check_passed: structuralCheckPassed,
            missing_fields: missingFields
          }
@@ -214,26 +223,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
     } catch (error) {
       console.error(`[deterministic-fail] ${error.message}`);
       
-      // FALLBACK DETERMINÍSTICO SE A IA FALHAR (Evitar erro de cota)
-      // Tentar buscar perfil para um fallback mais amigável
-      const { data: profile } = await supabase
-        .from("user_content_profile")
-        .select("company_name")
-        .eq("user_id", job.user_id)
-        .maybeSingle();
-
-      const fallbackContent = {
-        name: profile?.company_name || "Infinda Digital",
-        handle: profile?.company_name ? ("@" + profile.company_name.toLowerCase().replace(/\s+/g, '')) : "@infindadigital",
-        content: job.prompt.slice(0, 500),
-        type: "deterministic",
-        template_slug: template?.slug,
-        is_fallback: true,
-        headline: "CONTEÚDO EM PROCESSAMENTO",
-        body: "Aguardando liberação de cota da IA para gerar a copy estratégica. O layout determinístico já está ativo."
-      };
-
-      // Tracking falha de IA (explicitamente passando user_id do job)
+      // SEM FALLBACK: a spec exige que falhas da IA Lovable bloqueiem o completed.
       await supabase.rpc('track_ai_usage', {
         p_provider: 'lovable',
         p_model: 'google/gemini-2.0-flash',
@@ -243,16 +233,16 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       });
 
       const { error: updateError } = await supabase.from("creative_jobs").update({
-        status: "completed",
-        provider: "deterministic-fallback",
-        result_content: fallbackContent,
-        completed_at: new Date().toISOString(),
-        error_message: `Fallback (IA Indisponível): ${error.message}`
+        status: "failed",
+        provider: "deterministic-renderer",
+        result_content: null,
+        error_code: "ai_fallback_blocked",
+        error_message: "Geração bloqueada: IA Lovable indisponível. Tente novamente em instantes."
       }).eq("id", job.id);
 
       if (updateError) throw updateError;
       
-      return { jobId: job.id, success: true, provider: "deterministic-fallback" };
+      return { jobId: job.id, success: false, provider: "deterministic-renderer", reason: "ai_fallback_blocked" };
     }
   }
 
