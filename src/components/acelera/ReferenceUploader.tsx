@@ -5,10 +5,12 @@ import { toast } from "sonner";
 
 interface Props {
   imageUrl: string | null;
-  onChange: (url: string | null) => void;
+  onChange: (url: string | null, type?: "visual_ref" | "brand_ref") => void;
+  type?: "visual_ref" | "brand_ref";
+  label?: string;
 }
 
-export function ReferenceUploader({ imageUrl, onChange }: Props) {
+export function ReferenceUploader({ imageUrl, onChange, type = "visual_ref", label }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -16,8 +18,8 @@ export function ReferenceUploader({ imageUrl, onChange }: Props) {
     setBusy(true);
     try {
       const url = await uploadReferenceImage(file);
-      onChange(url);
-      toast.success("Imagem de referência carregada");
+      onChange(url, type);
+      toast.success(type === "brand_ref" ? "Referência de marca carregada" : "Imagem de referência carregada");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha no upload");
     } finally {
@@ -29,7 +31,7 @@ export function ReferenceUploader({ imageUrl, onChange }: Props) {
     <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 shadow-[0_0_40px_-15px_rgba(212,175,55,0.35)] backdrop-blur">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300/90">
-          ◆ Bloco 1 — Imagem de Referência
+          ◆ {label || (type === "brand_ref" ? "Referência de Estilo da Marca" : "Bloco 1 — Imagem de Referência")}
         </h3>
         {imageUrl && (
           <button
@@ -70,7 +72,7 @@ export function ReferenceUploader({ imageUrl, onChange }: Props) {
               </div>
               <div className="text-center">
                 <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-200">
-                  Carregar imagem base
+                  {type === "brand_ref" ? "Adicionar Estilo Próprio" : "Carregar imagem base"}
                 </p>
                 <p className="mt-1 text-[10px] text-white/40">PNG · JPG · WEBP até 8MB</p>
               </div>
@@ -87,11 +89,14 @@ export function ReferenceUploader({ imageUrl, onChange }: Props) {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}
           />
-          {/* anotações flutuantes */}
-          <Annotation top="6%" left="6%" label="Logo" pos="tl" />
-          <Annotation top="40%" right="4%" label="Apresentador" pos="r" />
-          <Annotation top="22%" left="50%" label="Headline + Sub" pos="c" />
-          <Annotation bottom="8%" left="50%" label="Botão CTA" pos="b" />
+          {type === "visual_ref" && (
+            <>
+              <Annotation top="6%" left="6%" label="Logo" pos="tl" />
+              <Annotation top="40%" right="4%" label="Apresentador" pos="r" />
+              <Annotation top="22%" left="50%" label="Headline + Sub" pos="c" />
+              <Annotation bottom="8%" left="50%" label="Botão CTA" pos="b" />
+            </>
+          )}
         </div>
       )}
 
