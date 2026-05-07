@@ -868,30 +868,58 @@ export function AceleraIAPanel({
                 <h2 className="text-2xl font-black text-white uppercase tracking-tight">Lentidão Detectada</h2>
                 <p className="text-white/40 text-sm leading-relaxed">Tivemos lentidão na geração automática.<br/>Deseja gerar esta imagem em uma ferramenta externa com prompt otimizado?</p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { id: 'nanobanana', label: 'Nano Banana' },
-                  { id: 'chatgpt', label: 'ChatGPT' },
-                  { id: 'midjourney', label: 'Midjourney' },
-                  { id: 'flux', label: 'Flux/Flow' },
-                  { id: 'other', label: 'Outro' }
-                ].map((tool) => (
-                  <Button 
-                    key={tool.id}
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedFallbackTool(tool.id as ExternalTool);
-                      setShowFallbackModal(false);
-                      setShowExternalPromptModal(true);
-                      abort();
-                      setIsGenerating(false);
-                    }}
-                    className="h-14 rounded-2xl border-white/5 bg-white/5 font-bold hover:bg-white/10"
-                  >
-                    {tool.label}
-                  </Button>
-                ))}
-              </div>
+               <div className="grid grid-cols-2 gap-3">
+                 {[
+                   { id: 'nanobanana', label: 'Nano Banana', icon: Zap },
+                   { id: 'chatgpt', label: 'ChatGPT', icon: MessageSquare },
+                   { id: 'midjourney', label: 'Midjourney', icon: Image },
+                   { id: 'flux', label: 'Flux/Flow', icon: Sparkles },
+                   { id: 'other', label: 'Outro', icon: Plus }
+                 ].map((tool) => (
+                   <Button
+                     key={tool.id}
+                     variant="outline"
+                     onClick={() => {
+                       setSelectedFallbackTool(tool.id as ExternalTool);
+                       if (tool.id === 'other') {
+                         setShowCustomToolInput(true);
+                       } else {
+                         setShowFallbackModal(false);
+                         setShowExternalPromptModal(true);
+                         abort();
+                         setIsGenerating(false);
+                       }
+                     }}
+                     className="h-16 rounded-2xl border-white/5 bg-white/5 font-bold hover:bg-amber-500/10 hover:border-amber-500/30 transition-all flex flex-col items-center justify-center gap-1 group"
+                   >
+                     <span className="text-[10px] text-white/40 group-hover:text-amber-500 uppercase tracking-widest">{tool.label}</span>
+                   </Button>
+                 ))}
+               </div>
+
+               {showCustomToolInput && (
+                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pt-4 border-t border-white/5">
+                   <Input
+                     placeholder="Nome da ferramenta (ex: Adobe Firefly)"
+                     value={customToolName}
+                     onChange={(e) => setCustomToolName(e.target.value)}
+                     className="h-12 bg-white/5 border-white/10 rounded-xl text-center font-bold"
+                   />
+                   <Button
+                     disabled={!customToolName.trim()}
+                     onClick={() => {
+                       setShowFallbackModal(false);
+                       setShowExternalPromptModal(true);
+                       setShowCustomToolInput(false);
+                       abort();
+                       setIsGenerating(false);
+                     }}
+                     className="w-full h-12 rounded-xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest"
+                   >
+                     Confirmar e Gerar Prompt
+                   </Button>
+                 </motion.div>
+               )}
               <Button variant="ghost" onClick={() => setShowFallbackModal(false)} className="text-white/20 text-[10px] font-black uppercase tracking-widest">
                 Continuar Esperando
               </Button>
