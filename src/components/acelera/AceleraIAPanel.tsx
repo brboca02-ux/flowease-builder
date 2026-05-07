@@ -54,7 +54,9 @@ import {
    type AceleraSetup,
  } from "@/lib/prompt-sanitizer";
   import { OBJECTIVES } from "@/lib/objective-engine";
-  import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
+import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
+import { AppliedTemplate } from "./QuickTemplateShortcuts";
+import { pickFreshHook, pickFreshScene } from "@/lib/objective-engine";
 
 const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
 
@@ -332,16 +334,38 @@ export function AceleraIAPanel({
       setPreviewOpen(true);
     };
  
-    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent) => {
+    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent, forceNewVariation: boolean = false) => {
       try {
         const targetJobId = slot.jobId;
         if (!targetJobId) { await regenerateSlot(slot.index); return; }
-        const { error } = await supabase.from('creative_jobs').update({ status: 'queued', attempts: 0, error_message: null, error_code: null }).eq('id', targetJobId);
+
+        let updateData: any = { 
+          status: 'queued', 
+          attempts: 0, 
+          error_message: null, 
+          error_code: null 
+        };
+
+        if (forceNewVariation) {
+          const isIAImage = selectedModel?.type === "ia_image";
+          if (isIAImage) {
+            const newHook = pickFreshHook(selectedObjectiveId as any || 'authority');
+            const newScene = pickFreshScene(selectedObjectiveId as any || 'authority');
+            updateData.variation = `${newHook} | ${newScene}`;
+          }
+          // For deterministic, just re-queueing usually gives a new variant if temperature > 0
+        }
+
+        const { error } = await supabase.from('creative_jobs').update(updateData).eq('id', targetJobId);
         if (error) throw error;
+        
         await supabase.functions.invoke('process-creative-jobs');
-        toast.success(`Slot #${slot.index + 1} regerado`);
-      } catch (e) { toast.error("Falha ao regerar slot"); }
-    }, [regenerateSlot]);
+        toast.success(forceNewVariation ? `Nova versão para o slot #${slot.index + 1} em geração` : `Slot #${slot.index + 1} regerado`);
+      } catch (e) { 
+        console.error("Erro ao regerar slot:", e);
+        toast.error("Falha ao regerar slot"); 
+      }
+    }, [regenerateSlot, selectedModel, selectedObjectiveId]);
 
    const objectives = [
      { id: "authority", label: "Autoridade", icon: ShieldCheck, color: "text-amber-400" },
