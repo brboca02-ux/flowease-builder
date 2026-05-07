@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { Dna, RefreshCw, Zap, Award, Download, Upload, FileText, History, ArrowUpRight, TrendingDown } from "lucide-react";
-import { dnaEngine, DNALogEntry } from "@/lib/dna-engine";
+ import { Dna, RefreshCw, Zap, Award, Download, Upload, FileText, History, ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
+ import { dnaEngine, DNALogEntry } from "@/lib/dna-engine";
+ import { useTrends } from "@/lib/agenda-api";
 import { loadLibrary, EditorialDNA, DEFAULT_DNA } from "@/lib/objective-engine";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -24,7 +25,8 @@ export const EditorialDNAPanel = () => {
   const { user } = useAuth();
   const [dna, setDna] = useState<EditorialDNA>(DEFAULT_DNA);
   const [logs, setLogs] = useState<DNALogEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+   const [loading, setLoading] = useState(false);
+   const { vitrine, news } = useTrends();
   const [showLogs, setShowLogs] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,6 +108,35 @@ export const EditorialDNAPanel = () => {
     }
   };
 
+   const handleTrendSync = async () => {
+     if (!user) return;
+     setLoading(true);
+     try {
+       const trends = vitrine.data || [];
+       const viralNews = news.data || [];
+       
+       if (trends.length === 0 && viralNews.length === 0) {
+         toast.error("Nenhuma tendência capturada", {
+           description: "Aguarde a próxima coleta do Trend Engine.",
+         });
+         return;
+       }
+ 
+       const updated = await dnaEngine.syncTrends(user.id, trends, viralNews);
+       setDna(updated);
+       await fetchData();
+       toast.success("DNA Sincronizado!", {
+         description: "Tendências e virais emergentes foram injetados no seu DNA.",
+         icon: <TrendingUp className="size-4 text-emerald-400" />,
+       });
+     } catch (err) {
+       console.error("Erro na Sincronização de Tendências:", err);
+       toast.error("Erro na Sincronização");
+     } finally {
+       setLoading(false);
+     }
+   };
+ 
   return (
     <Card className="p-4 bg-zinc-900/50 border-zinc-800 backdrop-blur-sm">
       <div className="flex items-center justify-between mb-4 gap-2">
@@ -158,6 +189,17 @@ export const EditorialDNAPanel = () => {
           <Button
             variant="ghost"
             size="sm"
+             onClick={handleTrendSync}
+             disabled={loading}
+             className="text-zinc-400 hover:text-amber-400"
+             title="Sincronizar com tendências do mercado"
+           >
+             <TrendingUp className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+             Trends
+           </Button>
+           <Button
+             variant="ghost"
+             size="sm"
             onClick={handleSync}
             disabled={loading}
             className="text-zinc-400 hover:text-white"

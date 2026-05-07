@@ -112,14 +112,17 @@ export type SchedulePayload = {
 };
 
 export type SendToReviewInput = {
-  sourceId: string;
-  title: string;
-  copy: string;
-  thumbnail?: string;
-  format?: RevisaoFormat;
-  category?: string;
-  prompt?: string;
-  templateId?: string;
+   sourceId: string;
+   title: string;
+   copy: string;
+   thumbnail?: string;
+   format?: RevisaoFormat;
+   category?: string;
+   prompt?: string;
+   templateId?: string;
+   sourceTrendId?: string;
+   isViralOpportunity?: boolean;
+   batchMetadata?: any;
 };
 
 export type SendToReviewResult =
@@ -373,7 +376,7 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  sendToReview: async (input) => {
+   sendToReview: async (input) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Não autenticado");
     const skeleton = recomputeDerived({
@@ -383,7 +386,13 @@ export const useRevisaoHumanaStore = create<State & Actions>((set, get) => ({
       offer: null, creativeType: "Geral", alerts: [], suggestions: [], status: "draft", lifecycle: "draft", 
       sentAt: Date.now(), regenCount: 0, copyHistory: []
     });
-    const { data: rows, error } = await supabase.from("creative_drafts").insert([toDbRow(skeleton, user.id)]).select();
+     
+     const rowToInsert = toDbRow(skeleton, user.id);
+     if (input.sourceTrendId) rowToInsert.source_trend_id = input.sourceTrendId;
+     if (input.isViralOpportunity) rowToInsert.is_viral_opportunity = input.isViralOpportunity;
+     if (input.batchMetadata) rowToInsert.batch_generation_metadata = input.batchMetadata;
+ 
+     const { data: rows, error } = await supabase.from("creative_drafts").insert([rowToInsert]).select();
     if (error) throw error;
     const data = rows?.[0];
     if (!data) throw new Error("Falha ao criar rascunho");
