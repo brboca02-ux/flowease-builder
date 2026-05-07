@@ -153,30 +153,6 @@ export function AceleraIAPanel({
     const [count, setCount] = useState(6);
     const [variationLevel, setVariationLevel] = useState<"low" | "medium" | "high">("medium");
     const [activeSlotHistory, setActiveSlotHistory] = useState<Record<number, BatchSlotEvent[]>>({});
-   // Monitorar slots para histórico por card
-   useEffect(() => {
-     if (slots.length > 0) {
-       setActiveSlotHistory(prev => {
-         const newHistory = { ...prev };
-         slots.forEach(slot => {
-           if (slot.status === "completed" || slot.status === "done") {
-             const existing = newHistory[slot.index] || [];
-             const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
-             if (!isAlreadyStored) {
-               newHistory[slot.index] = [slot, ...existing].slice(0, 10);
-             }
-           }
-         });
-         return newHistory;
-       });
-     }
-   }, [slots]);
-
-   const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
-     // Esta função precisaria de uma implementação real no hook useAceleraBatch para atualizar o estado local do slot
-     toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
-     // Simulação de restauração (o ideal é que o hook suporte um update manual do slot)
-   };
 
 
    useEffect(() => {
@@ -247,30 +223,30 @@ export function AceleraIAPanel({
     }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-      const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
+       const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
 
-      // Monitorar slots para histórico por card
-      useEffect(() => {
-        if (slots.length > 0) {
-          setActiveSlotHistory(prev => {
-            const newHistory = { ...prev };
-            slots.forEach(slot => {
-              if (slot.status === "completed" || slot.status === "done") {
-                const existing = newHistory[slot.index] || [];
-                const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
-                if (!isAlreadyStored) {
-                  newHistory[slot.index] = [slot, ...existing].slice(0, 10);
-                }
-              }
-            });
-            return newHistory;
-          });
-        }
-      }, [slots]);
+       // Monitorar slots para histórico por card
+       useEffect(() => {
+         if (slots.length > 0) {
+           setActiveSlotHistory(prev => {
+             const newHistory = { ...prev };
+             slots.forEach(slot => {
+               if (slot.status === "completed" || slot.status === "done") {
+                 const existing = newHistory[slot.index] || [];
+                 const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
+                 if (!isAlreadyStored) {
+                   newHistory[slot.index] = [slot, ...existing].slice(0, 10);
+                 }
+               }
+             });
+             return newHistory;
+           });
+         }
+       }, [slots]);
 
-      const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
-        toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
-      };
+       const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
+         toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
+       };
 
     useEffect(() => {
       let timer: any;
