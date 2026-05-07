@@ -120,6 +120,7 @@ export function AceleraIAPanel({
    const [previewOpen, setPreviewOpen] = useState(false);
    const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
    const [useAI, setUseAI] = useState(true);
+   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string>("authority");
    const [pain, setPain] = useState("");
    const [offer, setOffer] = useState("");
    const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
@@ -185,13 +186,23 @@ export function AceleraIAPanel({
      visualMode: resolvedVisualMode
    }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
 
-   const validation = useMemo(() => {
-     const res = validateInputs(setup);
-     if (!selectedTemplate) { res.errors.push("Selecione um template."); res.ok = false; }
-     if (!renderConfig.headline) { res.errors.push("Defina a Headline."); res.ok = false; }
-     res.ok = res.errors.length === 0;
-     return res;
-   }, [setup, selectedTemplate, renderConfig]);
+    const validation = useMemo(() => {
+      const res = validateInputs(setup);
+      if (!selectedTemplate) {
+        res.errors.push("Selecione um modelo visual no Passo 3.");
+        res.ok = false;
+      }
+      if (!renderConfig.headline || renderConfig.headline.length < 5) {
+        res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
+        res.ok = false;
+      }
+      if (!pain || pain.length < 10) {
+        res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
+        res.ok = false;
+      }
+      res.ok = res.errors.length === 0;
+      return res;
+    }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
    const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
@@ -201,27 +212,56 @@ export function AceleraIAPanel({
      return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
    }, [finalPrompt]);
 
-   const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string }) => {
-     const finalPain = overrides?.pain ?? pain;
-     const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
-     const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
-     if (isGenerating || state.isRunning) return;
-     setIsGenerating(true);
-     setGenerationStartTime(Date.now());
-     setPreviewOpen(false);
-     setActiveTab("active");
-     try {
-       await start({
-         referenceImageUrl: referenceImageUrl || "", basePrompt: currentFinalPrompt, productInfo, variations,
-         count: effectiveCount, layoutSpec, useAI,
-         setup: { pain: finalPain, offer, template_id: selectedTemplate?.id, render_config: finalRenderConfig, is_assisted_mode: assistedMode, visualMode: resolvedVisualMode }
-       });
-     } catch (e) {
-       toast.error("Erro ao iniciar lote");
-       setIsGenerating(false);
-       setActiveTab("setup");
-     }
-   }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, count, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, effectiveCount, finalPrompt]);
+    const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
+      const finalPain = overrides?.pain ?? pain;
+      const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+      const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
+      const finalCount = overrides?.count ?? effectiveCount;
+
+      if (isGenerating || state.isRunning) return;
+      
+      if (!selectedTemplate && !isAdvancedMode) {
+        toast.error("Selecione um modelo visual primeiro.");
+        setCurrentStep(3);
+        return;
+      }
+
+      if (!finalRenderConfig.headline || !finalPain) {
+        toast.error("Preencha o Título e o Texto do post.");
+        setCurrentStep(2);
+        return;
+      }
+
+      setIsGenerating(true);
+      setGenerationStartTime(Date.now());
+      setPreviewOpen(false);
+      setActiveTab("active");
+      
+      try {
+        await start({
+          referenceImageUrl: referenceImageUrl || "", 
+          basePrompt: currentFinalPrompt, 
+          productInfo, 
+          variations,
+          count: finalCount, 
+          layoutSpec, 
+          useAI,
+          setup: { 
+            pain: finalPain, 
+            offer, 
+            template_id: selectedTemplate?.id, 
+            render_config: finalRenderConfig, 
+            is_assisted_mode: assistedMode, 
+            visualMode: resolvedVisualMode 
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao iniciar lote:", e);
+        toast.error("Erro ao iniciar lote. Tente novamente.");
+        setIsGenerating(false);
+        setActiveTab("setup");
+      }
+    }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, effectiveCount, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, finalPrompt, isAdvancedMode]);
 
    const handleRetryJobs = useCallback(async (mode: 'failed' | 'stuck') => {
      const targetSlots = mode === 'failed' ? slots.filter(s => s.status === "error" || s.status === "failed") : slots.filter(s => ["queued", "pending", "processing"].includes(s.status));
