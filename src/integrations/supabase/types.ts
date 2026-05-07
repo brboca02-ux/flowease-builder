@@ -532,6 +532,7 @@ export type Database = {
           ai_cooldown_until: string | null
           alerts: string[] | null
           base_prompt: string | null
+          batch_generation_metadata: Json | null
           batch_id: string | null
           brand_id: string | null
           caption_draft: string | null
@@ -559,6 +560,7 @@ export type Database = {
           idempotency_key: string | null
           is_assisted_mode: boolean | null
           is_human_confirmed: boolean | null
+          is_viral_opportunity: boolean | null
           last_ai_error: string | null
           local_opportunity_context: string | null
           market_insight_type: string | null
@@ -584,6 +586,7 @@ export type Database = {
           selected_variant: string | null
           som_value: string | null
           source_post_id: string | null
+          source_trend_id: string | null
           status: string
           subniche_detected: string | null
           suggestions: string[] | null
@@ -601,6 +604,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_generation_metadata?: Json | null
           batch_id?: string | null
           brand_id?: string | null
           caption_draft?: string | null
@@ -628,6 +632,7 @@ export type Database = {
           idempotency_key?: string | null
           is_assisted_mode?: boolean | null
           is_human_confirmed?: boolean | null
+          is_viral_opportunity?: boolean | null
           last_ai_error?: string | null
           local_opportunity_context?: string | null
           market_insight_type?: string | null
@@ -653,6 +658,7 @@ export type Database = {
           selected_variant?: string | null
           som_value?: string | null
           source_post_id?: string | null
+          source_trend_id?: string | null
           status?: string
           subniche_detected?: string | null
           suggestions?: string[] | null
@@ -670,6 +676,7 @@ export type Database = {
           ai_cooldown_until?: string | null
           alerts?: string[] | null
           base_prompt?: string | null
+          batch_generation_metadata?: Json | null
           batch_id?: string | null
           brand_id?: string | null
           caption_draft?: string | null
@@ -697,6 +704,7 @@ export type Database = {
           idempotency_key?: string | null
           is_assisted_mode?: boolean | null
           is_human_confirmed?: boolean | null
+          is_viral_opportunity?: boolean | null
           last_ai_error?: string | null
           local_opportunity_context?: string | null
           market_insight_type?: string | null
@@ -722,6 +730,7 @@ export type Database = {
           selected_variant?: string | null
           som_value?: string | null
           source_post_id?: string | null
+          source_trend_id?: string | null
           status?: string
           subniche_detected?: string | null
           suggestions?: string[] | null
@@ -762,6 +771,13 @@ export type Database = {
             columns: ["source_post_id"]
             isOneToOne: false
             referencedRelation: "recommended_bases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_drafts_source_trend_id_fkey"
+            columns: ["source_trend_id"]
+            isOneToOne: false
+            referencedRelation: "trend_items"
             referencedColumns: ["id"]
           },
           {
@@ -2603,6 +2619,7 @@ export type Database = {
           is_adapted: boolean | null
           keywords: string[] | null
           last_profile_enrichment_at: string | null
+          last_trend_sync_at: string | null
           last_trends_reset_at: string | null
           market_focus: string | null
           monitored_keywords: string[] | null
@@ -2628,6 +2645,7 @@ export type Database = {
           suggested_cta: string | null
           target_audience: string | null
           template_topics: string[] | null
+          trend_context: Json | null
           trend_queries: string[] | null
           updated_at: string
           user_id: string
@@ -2656,6 +2674,7 @@ export type Database = {
           is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
+          last_trend_sync_at?: string | null
           last_trends_reset_at?: string | null
           market_focus?: string | null
           monitored_keywords?: string[] | null
@@ -2681,6 +2700,7 @@ export type Database = {
           suggested_cta?: string | null
           target_audience?: string | null
           template_topics?: string[] | null
+          trend_context?: Json | null
           trend_queries?: string[] | null
           updated_at?: string
           user_id: string
@@ -2709,6 +2729,7 @@ export type Database = {
           is_adapted?: boolean | null
           keywords?: string[] | null
           last_profile_enrichment_at?: string | null
+          last_trend_sync_at?: string | null
           last_trends_reset_at?: string | null
           market_focus?: string | null
           monitored_keywords?: string[] | null
@@ -2734,6 +2755,7 @@ export type Database = {
           suggested_cta?: string | null
           target_audience?: string | null
           template_topics?: string[] | null
+          trend_context?: Json | null
           trend_queries?: string[] | null
           updated_at?: string
           user_id?: string
@@ -3223,6 +3245,7 @@ export type Database = {
           is_adapted: boolean | null
           keywords: string[] | null
           last_profile_enrichment_at: string | null
+          last_trend_sync_at: string | null
           last_trends_reset_at: string | null
           market_focus: string | null
           monitored_keywords: string[] | null
@@ -3248,6 +3271,7 @@ export type Database = {
           suggested_cta: string | null
           target_audience: string | null
           template_topics: string[] | null
+          trend_context: Json | null
           trend_queries: string[] | null
           updated_at: string
           user_id: string
