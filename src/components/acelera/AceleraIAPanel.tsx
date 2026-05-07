@@ -31,7 +31,7 @@ import { AIUsageCounter } from "./AIUsageCounter";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
-import { QuickTemplateShortcuts, type AppliedTemplate } from "./QuickTemplateShortcuts";
+import { QuickTemplateShortcuts } from "./QuickTemplateShortcuts";
 import { TemplateConfigEditor } from "./TemplateConfigEditor";
 
 const PromptPreviewModal = lazy(() =>
@@ -54,7 +54,9 @@ import {
    type AceleraSetup,
  } from "@/lib/prompt-sanitizer";
   import { OBJECTIVES } from "@/lib/objective-engine";
-  import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
+import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
+import { type AppliedTemplate } from "./QuickTemplateShortcuts";
+import { pickFreshHook, pickFreshScene } from "@/lib/objective-engine";
 
 const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
 
@@ -332,16 +334,6 @@ export function AceleraIAPanel({
       setPreviewOpen(true);
     };
  
-    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent) => {
-      try {
-        const targetJobId = slot.jobId;
-        if (!targetJobId) { await regenerateSlot(slot.index); return; }
-        const { error } = await supabase.from('creative_jobs').update({ status: 'queued', attempts: 0, error_message: null, error_code: null }).eq('id', targetJobId);
-        if (error) throw error;
-        await supabase.functions.invoke('process-creative-jobs');
-        toast.success(`Slot #${slot.index + 1} regerado`);
-      } catch (e) { toast.error("Falha ao regerar slot"); }
-    }, [regenerateSlot]);
 
    const objectives = [
      { id: "authority", label: "Autoridade", icon: ShieldCheck, color: "text-amber-400" },
@@ -411,6 +403,39 @@ export function AceleraIAPanel({
     const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
     const [approvedSlotIndex, setApprovedSlotIndex] = useState<number | null>(null);
 
+    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent, forceNewVariation: boolean = false) => {
+      try {
+        const targetJobId = slot.jobId;
+        if (!targetJobId) { await regenerateSlot(slot.index); return; }
+
+        let updateData: any = { 
+          status: 'queued', 
+          attempts: 0, 
+          error_message: null, 
+          error_code: null 
+        };
+
+        if (forceNewVariation) {
+          const isIAImage = selectedModel?.type === "ia_image";
+          if (isIAImage) {
+            const newHook = pickFreshHook(selectedObjectiveId as any || 'authority');
+            const newScene = pickFreshScene(selectedObjectiveId as any || 'authority');
+            updateData.variation = `${newHook} | ${newScene}`;
+          }
+          // For deterministic, just re-queueing usually gives a new variant if temperature > 0
+        }
+
+        const { error } = await supabase.from('creative_jobs').update(updateData).eq('id', targetJobId);
+        if (error) throw error;
+        
+        await supabase.functions.invoke('process-creative-jobs');
+        toast.success(forceNewVariation ? `Nova versão para o slot #${slot.index + 1} em geração` : `Slot #${slot.index + 1} regerado`);
+      } catch (e) { 
+        console.error("Erro ao regerar slot:", e);
+        toast.error("Falha ao regerar slot"); 
+      }
+    }, [regenerateSlot, selectedModel, selectedObjectiveId]);
+
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
        case 1:
@@ -459,44 +484,18 @@ export function AceleraIAPanel({
                      </div>
                    </div>
                    
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <button 
-                       onClick={() => {
-                         setPain("");
-                         setRenderConfig(prev => ({ ...prev, headline: "" }));
-                         setCurrentStep(2);
-                       }}
-                       className="p-6 rounded-3xl border border-dashed border-white/10 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left"
-                     >
-                       <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center mb-4">
-                         <FileEdit className="size-5 text-white/40" />
-                       </div>
-                       <h4 className="font-bold text-white mb-1">Começar do zero</h4>
-                       <p className="text-xs text-white/30">Escreva seu próprio título e conteúdo sem rascunho.</p>
-                     </button>
-
-                     {(Object.values(OBJECTIVES).find((o: any) => o.id === selectedObjectiveId)?.examples || []).map((ex: any, i: number) => (
-                       <button 
-                         key={i}
-                         onClick={() => {
-                           setRenderConfig(prev => ({ ...prev, headline: ex.title }));
-                           setPain(ex.body);
-                           setRenderConfig(prev => ({ ...prev, cta: ex.cta }));
-                           setCurrentStep(2);
-                         }}
-                         className="p-6 rounded-3xl border border-white/5 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left group"
-                       >
-                         <div className="flex items-center justify-between mb-4">
-                           <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                             <CheckCircle className="size-5 text-amber-500" />
-                           </div>
-                           <span className="text-[8px] font-black uppercase text-white/20 tracking-tighter">Template Sugerido</span>
-                         </div>
-                         <h4 className="font-bold text-white group-hover:text-amber-500 transition-colors mb-2 line-clamp-1">{ex.title}</h4>
-                         <p className="text-xs text-white/40 line-clamp-2 leading-relaxed">"{ex.hook}"</p>
-                       </button>
-                     ))}
-                   </div>
+                    <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                      <QuickTemplateShortcuts 
+                        selectedId={null}
+                        onUseTemplate={(applied: AppliedTemplate) => {
+                          setRenderConfig({ headline: applied.headline, cta: applied.cta });
+                          setPain(applied.body);
+                          setSelectedObjectiveId(applied.objective);
+                          setCurrentStep(2);
+                          setShowTemplates(false);
+                        }}
+                      />
+                    </div>
                  </div>
                )}
              </div>
@@ -664,10 +663,10 @@ export function AceleraIAPanel({
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
                        </div>
-                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 z-10 rounded-[2.5rem]">
-                         <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
-                           <RefreshCw className="mr-2 size-3" /> Regenerar
-                         </Button>
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center flex-col gap-3 z-10 rounded-[2.5rem]">
+                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold w-[160px]">
+                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                          </Button>
                          <Button 
                            size="sm" 
                            onClick={() => {
@@ -780,7 +779,7 @@ export function AceleraIAPanel({
                     </div>
                   )}
 
-                  <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s)} />
+                  <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s, true)} />
                  <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                </motion.div>
              )}
