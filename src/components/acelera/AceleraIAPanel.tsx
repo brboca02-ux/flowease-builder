@@ -735,24 +735,58 @@ export function AceleraIAPanel({
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
                        </div>
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center flex-col gap-3 z-10 rounded-[2.5rem]">
-                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold w-[160px]">
-                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                        <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
+                              <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                            </Button>
+                            {activeSlotHistory[slot.index]?.length > 1 && (
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={() => handleRestoreHistory(slot.index, activeSlotHistory[slot.index][1])}
+                                className="rounded-full h-10 px-3 border-white/20 bg-white/5"
+                                title="Voltar para versão anterior"
+                              >
+                                <ArrowLeft className="size-4" />
+                              </Button>
+                            )}
+                          </div>
+                          
+                          <Button 
+                            size="sm" 
+                            onClick={() => {
+                              setApprovedSlotIndex(idx);
+                              toast.success("Versão selecionada para publicação!");
+                            }}
+                            className={cn(
+                              "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
+                              approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                            )}
+                          >
+                            {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
                           </Button>
-                         <Button 
-                           size="sm" 
-                           onClick={() => {
-                             setApprovedSlotIndex(idx);
-                             toast.success("Versão selecionada para publicação!");
-                           }}
-                           className={cn(
-                             "rounded-full h-10 px-4 text-[10px] uppercase font-bold transition-all",
-                             approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                           )}
-                         >
-                           {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
-                         </Button>
-                       </div>
+
+                          {activeSlotHistory[slot.index]?.length > 0 && (
+                            <div className="w-full mt-2">
+                              <p className="text-[9px] font-black uppercase text-white/30 mb-1.5 text-center tracking-widest">Histórico do Card</p>
+                              <div className="flex justify-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                                {activeSlotHistory[slot.index].map((h, hIdx) => (
+                                  <button
+                                    key={hIdx}
+                                    onClick={() => handleRestoreHistory(slot.index, h)}
+                                    className={cn(
+                                      "size-8 rounded-lg border overflow-hidden transition-all shrink-0",
+                                      h.imageUrl === slot.imageUrl ? "border-amber-500 scale-110 shadow-lg shadow-amber-500/20" : "border-white/10 opacity-40 hover:opacity-100"
+                                    )}
+                                  >
+                                    <img src={h.imageUrl || '#'} className="w-full h-full object-cover" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                      </div>
                    ))}
                  </div>
