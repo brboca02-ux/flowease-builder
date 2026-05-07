@@ -8,9 +8,13 @@ export interface ValidationResult {
   semanticScore: number;
   profileMatchScore: number;
   classification: "personalizado" | "mercado" | "fraco" | "bloqueado";
-  reasons: string[];
-  isDuplicate: boolean;
-  metadata: {
+   reasons: string[];
+   isDuplicate: boolean;
+   relevance_score?: number;
+   compatibility_score?: number;
+   saturation_score?: number;
+   dna_filter_status?: "approved" | "rejected" | "warning";
+   metadata: {
     origin: string;
     termsDetected: string[];
     fallbackApplied: boolean;
@@ -189,6 +193,21 @@ export class ValidationPipeline {
      
      if (isDuplicate) finalScore -= 150;
  
+     // 6. DNA Filtering Refinement
+     const dna = ctx.editorial_dna;
+     const relevance_score = Math.min(100, (semanticScore * 1.2));
+     const compatibility_score = this.calculateCompatibilityScore(textToMatch, dna);
+     const saturation_score = this.calculateSaturationScore(textToMatch);
+ 
+     let dna_filter_status: "approved" | "rejected" | "warning" = "approved";
+     if (compatibility_score < 30 || relevance_score < 20) {
+       dna_filter_status = "rejected";
+       finalScore = 0;
+     } else if (compatibility_score < 60) {
+       dna_filter_status = "warning";
+       finalScore *= 0.7;
+     }
+ 
      // Threshold Adjustment - Adaptive based on niche complexity
      let threshold = ctx.is_adapted ? 40 : 25;
      
@@ -204,20 +223,48 @@ export class ValidationPipeline {
     const isValid = finalScore >= threshold && !isDuplicate;
     if (!isValid && !isDuplicate) classification = "bloqueado";
 
-    return {
-      isValid,
-      score: Math.max(0, Math.min(100, finalScore)),
-      semanticScore,
-      profileMatchScore,
-      classification,
-      reasons,
-      isDuplicate,
-      metadata: {
-        origin: trend.origem,
-        termsDetected,
-        fallbackApplied: !ctx.is_adapted,
-        confidenceScore: confidence
-      }
-    };
+     return {
+       isValid,
+       score: Math.max(0, Math.min(100, finalScore)),
+       semanticScore,
+       profileMatchScore,
+       classification,
+       reasons,
+       isDuplicate,
+       relevance_score,
+       compatibility_score,
+       saturation_score,
+       dna_filter_status,
+       metadata: {
+         origin: trend.origem,
+         termsDetected,
+         fallbackApplied: !ctx.is_adapted,
+         confidenceScore: confidence
+       }
+     };
+   }
+ 
+   private static calculateCompatibilityScore(text: string, dna: any): number {
+     let score = 50;
+     const lowerText = text.toLowerCase();
+     if (dna.style_keywords) {
+       const matchedKeywords = dna.style_keywords.filter((kw: string) => lowerText.includes(kw.toLowerCase()));
+       score += matchedKeywords.length * 10;
+     }
+     if (dna.vocabulary_expansion) {
+       const matchedVocab = dna.vocabulary_expansion.filter((kw: string) => lowerText.includes(kw.toLowerCase()));
+       score += matchedVocab.length * 15;
+     }
+     return Math.max(0, Math.min(100, score));
+   }
+ 
+   private static calculateSaturationScore(text: string): number {
+     const saturatedTerms = ["promoção", "oferta irresistível", "ganhe dinheiro", "clique aqui", "imperdível"];
+     const lowerText = text.toLowerCase();
+     let score = 10;
+     saturatedTerms.forEach(term => {
+       if (lowerText.includes(term)) score += 20;
+     });
+     return Math.min(100, score);
   }
 }

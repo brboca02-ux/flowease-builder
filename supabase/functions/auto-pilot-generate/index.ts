@@ -226,7 +226,7 @@ Deno.serve(async (req) => {
     }
      const tz = prof?.timezone ?? "America/Sao_Paulo";
      const config = cfg as unknown as AutoConfig;
-     const ctx = buildGenerationContext(profile, `autopilot-${user_id}-${Date.now()}`);
+      const ctx = buildGenerationContext(profile);
 
     // 3. Compute next week date range
     const monday = startOfNextWeek(tz);
@@ -263,8 +263,14 @@ Deno.serve(async (req) => {
      const system = `Você é um Social Media Manager Senior e estrategista de conteúdo.
  Marca: ${ctx.company_name}
  Nicho: ${ctx.niche}
- Público-alvo: ${ctx.target_audience}
- Tom de voz: ${ctx.communication_tone}
+  Público-alvo: ${ctx.target_audience}
+  Tom de voz: ${ctx.communication_tone}
+  
+  DNA EDITORIAL:
+  Objetivo Dominante: ${ctx.editorial_dna?.dominant_objective || "Autoridade"}
+  Palavras-chave de Estilo: ${ctx.editorial_dna?.style_keywords?.join(", ") || "editorial, premium"}
+  Padrões de Gancho: ${ctx.editorial_dna?.top_hooks_patterns?.join(" | ") || ""}
+  Vocabulário: ${ctx.editorial_dna?.vocabulary_expansion?.join(", ") || ""}
  Oferta principal: ${ctx.core_offer}
  CTA Sugerido: ${ctx.primary_cta}
  ${ctx.signature_phrases.length > 0 ? "Frases de assinatura: " + ctx.signature_phrases.join(" | ") : ""}

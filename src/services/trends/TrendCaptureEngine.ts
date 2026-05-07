@@ -46,9 +46,13 @@ export interface RankedTrend {
   matchLevel?: "low" | "medium" | "high";
   isGeneric?: boolean;
   semanticCoverage?: CoverageReport;
-   matchedTerms?: string[];
-   contextReliability?: "high" | "low";
-   fingerprint?: string;
+    matchedTerms?: string[];
+    contextReliability?: "high" | "low";
+    fingerprint?: string;
+    relevance_score?: number;
+    compatibility_score?: number;
+    saturation_score?: number;
+    dna_filter_status?: "approved" | "rejected" | "warning";
 }
 
 export class TrendCaptureEngine {
@@ -197,9 +201,13 @@ export class TrendCaptureEngine {
         matchLevel: validation.semanticScore > 80 ? "high" : validation.semanticScore > 40 ? "medium" : "low",
         isGeneric: validation.classification !== "personalizado",
         semanticCoverage: coverage,
-        fingerprint,
-        matchedTerms,
-        contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
+         fingerprint,
+         matchedTerms,
+         contextReliability: validation.metadata.confidenceScore > 0.7 ? "high" : "low",
+         relevance_score: validation.relevance_score,
+         compatibility_score: validation.compatibility_score,
+         saturation_score: validation.saturation_score,
+         dna_filter_status: validation.dna_filter_status,
         actionPath: data.trend.url ? `/agenda/acelera-ia?tab=drafts&url=${encodeURIComponent(data.trend.url)}` : diagnosis.actionPath,
         validation: {
           classification: validation.classification,
