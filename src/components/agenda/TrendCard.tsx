@@ -117,34 +117,66 @@ export function TrendCard({ trend, makeConnected, onTransform }: Props) {
         </div>
       </div>
 
-      {/* Diagnóstico Consistente */}
-      {(trend as any).analysis_payload && (
-        <div className="mt-4 pt-3 border-t border-border/50 space-y-2.5">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="size-3.5 text-rose-500 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="text-[11px] font-bold leading-tight">{(trend as any).analysis_payload.problem}</p>
-              <div className="flex items-start gap-1 bg-muted/30 p-1.5 rounded-sm border border-muted/50">
-                <div className="mt-0.5">{getImpactIcon((trend as any).analysis_payload.impactLevel)}</div>
-                <p className="text-[10px] text-muted-foreground leading-tight italic">
-                  <span className="font-bold text-[9px] uppercase not-italic">Impacto:</span> {(trend as any).analysis_payload.impact}
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          {(trend as any).analysis_payload.reason && (
-            <div className="bg-indigo-50/30 dark:bg-indigo-950/20 p-2 rounded border border-indigo-100/30">
-              <p className="text-[10px] text-muted-foreground leading-tight italic">
-                <span className="font-bold uppercase not-italic text-indigo-500/70 mr-1 flex items-center gap-1">
-                  <Info className="size-3" /> Explicação:
-                </span>
-                {(trend as any).analysis_payload.reason}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+       {/* Diagnóstico Consistente */}
+       {(trend as any).analysis_payload && (
+         <div className="mt-4 pt-3 border-t border-border/50 space-y-2.5">
+           <div className="flex items-start gap-2">
+             <AlertCircle className="size-3.5 text-rose-500 shrink-0 mt-0.5" />
+             <div className="space-y-1">
+               <p className="text-[11px] font-bold leading-tight">{(trend as any).analysis_payload.problem}</p>
+               <div className="flex items-start gap-1 bg-muted/30 p-1.5 rounded-sm border border-muted/50">
+                 <div className="mt-0.5">{getImpactIcon((trend as any).analysis_payload.impactLevel)}</div>
+                 <p className="text-[10px] text-muted-foreground leading-tight italic">
+                   <span className="font-bold text-[9px] uppercase not-italic">Impacto:</span> {(trend as any).analysis_payload.impact}
+                 </p>
+               </div>
+             </div>
+           </div>
+ 
+           {/* DNA & Strategic Scores */}
+           <div className="grid grid-cols-2 gap-2">
+             {(trend as any).analysis_payload.dna_filter_status && (
+               <Badge className={cn(
+                 "text-[9px] font-bold uppercase",
+                 (trend as any).analysis_payload.dna_filter_status === 'approved' ? "bg-emerald-600" :
+                 (trend as any).analysis_payload.dna_filter_status === 'warning' ? "bg-amber-600" : "bg-red-600"
+               )}>
+                 DNA: {(trend as any).analysis_payload.dna_filter_status}
+               </Badge>
+             )}
+             <div className="flex justify-between items-center bg-indigo-50/50 dark:bg-indigo-950/20 px-1.5 py-0.5 rounded border border-indigo-100/50">
+               <span className="text-[8px] font-bold text-indigo-600 uppercase">Match</span>
+               <span className="text-[10px] font-black text-indigo-600">{Math.round((trend as any).analysis_payload.matchScore || 0)}%</span>
+             </div>
+           </div>
+ 
+           <div className="grid grid-cols-3 gap-1 py-1 border-y border-border/30">
+             <div className="text-center">
+               <p className="text-[7px] text-muted-foreground uppercase font-black">Nicho</p>
+               <p className="text-[9px] font-bold text-indigo-600">{Math.round((trend as any).analysis_payload.relevance_score || 0)}%</p>
+             </div>
+             <div className="text-center">
+               <p className="text-[7px] text-muted-foreground uppercase font-black">Posicion.</p>
+               <p className="text-[9px] font-bold text-indigo-600">{Math.round((trend as any).analysis_payload.compatibility_score || 0)}%</p>
+             </div>
+             <div className="text-center">
+               <p className="text-[7px] text-muted-foreground uppercase font-black">Saturação</p>
+               <p className="text-[9px] font-bold text-rose-600">{Math.round((trend as any).analysis_payload.saturation_score || 0)}%</p>
+             </div>
+           </div>
+           
+           {(trend as any).analysis_payload.reason && (
+             <div className="bg-indigo-50/30 dark:bg-indigo-950/20 p-2 rounded border border-indigo-100/30">
+               <p className="text-[10px] text-muted-foreground leading-tight italic">
+                 <span className="font-bold uppercase not-italic text-indigo-500/70 mr-1 flex items-center gap-1">
+                   <Info className="size-3" /> Explicação:
+                 </span>
+                 {(trend as any).analysis_payload.reason}
+               </p>
+             </div>
+           )}
+         </div>
+       )}
 
       {trend.hook_idea && !((trend as any).analysis_payload) && (
         <p className="mt-3 rounded-md border-l-2 border-primary/60 bg-primary/5 px-2 py-1.5 text-xs italic text-foreground/80">
