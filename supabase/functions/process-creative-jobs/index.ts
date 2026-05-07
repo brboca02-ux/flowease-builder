@@ -68,7 +68,7 @@ serve(async (req) => {
 
     // 5. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
-    const concurrencyLimit = 2; // Reduzindo concorrência para evitar 429 excessivos
+     const concurrencyLimit = 5; // Aumentado para 5 para acelerar o processamento conforme feedback de lentidão
     const chunks = [];
     for (let i = 0; i < jobs.length; i += concurrencyLimit) {
       chunks.push(jobs.slice(i, i + concurrencyLimit));
