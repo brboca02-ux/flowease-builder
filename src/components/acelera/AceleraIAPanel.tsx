@@ -503,12 +503,64 @@ export function AceleraIAPanel({
          );
        case 5:
          return (
-           <div className="max-w-4xl mx-auto animate-in fade-in zoom-in-95 duration-500">
-             <div className="grid md:grid-cols-2 gap-12 items-center">
-               <div className="aspect-[4/5] bg-slate-900 rounded-[3rem] border border-white/10 overflow-hidden flex items-center justify-center text-white/10 italic">Arte Final</div>
-               <div className="space-y-8">
-                 <div className="space-y-4"><h2 className="text-4xl font-black text-white leading-tight">Tudo pronto!</h2><p className="text-white/40 text-lg">Seu post estratégico foi validado.</p></div>
-                 <div className="grid gap-4"><Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-lg font-black uppercase tracking-widest">Agendar Publicação</Button><Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 font-bold">Editar</Button></div>
+           <div className="space-y-8 animate-in fade-in duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Resultado Final</h2>
+               <p className="text-white/40 text-sm">Seu conteúdo nativo está pronto para publicação</p>
+             </div>
+ 
+             <div className="flex flex-col lg:flex-row gap-8 items-start max-w-6xl mx-auto">
+               <div className="w-full lg:w-2/3 space-y-6">
+                 <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
+                   {slots.map((slot, idx) => (
+                     <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
+                       <div className="absolute top-4 right-4 z-20 flex gap-2">
+                         <div className={cn(
+                           "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest",
+                           slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                         )}>
+                           {slot.status === "completed" || slot.status === "done" ? "Pronto" : "Processando"}
+                         </div>
+                       </div>
+                       <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
+                         {slot.status === "completed" || slot.status === "done" ? (
+                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
+                         ) : (
+                           <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
+                         )}
+                       </div>
+                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 z-10 rounded-[2.5rem]">
+                         <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
+                           <RefreshCw className="mr-2 size-3" /> Regenerar
+                         </Button>
+                         <Button size="sm" className="rounded-full h-10 px-4 bg-amber-500 text-slate-950 text-[10px] uppercase font-bold">
+                           Selecionar esta
+                         </Button>
+                       </div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+ 
+               <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
+                 <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
+                   <div className="space-y-4">
+                     <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
+                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi concluída com sucesso. Agora você pode agendar ou publicar imediatamente.</p>
+                   </div>
+ 
+                   <div className="grid gap-3">
+                     <Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                       Agendar Publicação
+                     </Button>
+                     <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider">
+                       Editar Conteúdo
+                     </Button>
+                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest">
+                       Criar Novo Post do Zero
+                     </Button>
+                   </div>
+                 </div>
                </div>
              </div>
            </div>
