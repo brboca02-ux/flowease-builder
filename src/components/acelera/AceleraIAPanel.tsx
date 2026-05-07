@@ -56,7 +56,7 @@ import {
     type AceleraSetup,
   } from "@/lib/prompt-sanitizer";
   import { logVisitorActivity } from "@/lib/visitor-audit";
-  import { OBJECTIVES } from "@/lib/objective-engine";
+  import { OBJECTIVES, type Objective } from "@/lib/objective-engine";
 import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
 import { type AppliedTemplate } from "./QuickTemplateShortcuts";
 import { pickFreshHook, pickFreshScene } from "@/lib/objective-engine";
