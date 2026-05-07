@@ -671,14 +671,37 @@ export function AceleraIAPanel({
                  <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
                    {slots.map((slot, idx) => (
                      <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
-                       <div className="absolute top-4 right-4 z-20 flex gap-2">
-                         <div className={cn(
-                           "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest",
-                           slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                         )}>
-                           {slot.status === "completed" || slot.status === "done" ? "Pronto" : "Processando"}
-                         </div>
-                       </div>
+                        <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
+                          <div className={cn(
+                            "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-lg",
+                            slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : 
+                            slot.status === "error" || slot.status === "failed" ? "bg-rose-500 text-white" :
+                            "bg-amber-500 text-slate-950"
+                          )}>
+                            {slot.status === "completed" || slot.status === "done" ? (
+                              <><Check className="size-2.5" /> Pronto</>
+                            ) : slot.status === "error" || slot.status === "failed" ? (
+                              <><AlertTriangle className="size-2.5" /> Falhou</>
+                            ) : (
+                              <><Loader2 className="size-2.5 animate-spin" /> Processando</>
+                            )}
+                          </div>
+                          
+                          {(slot.status === "error" || slot.status === "failed") && (
+                            <motion.div 
+                              initial={{ opacity: 0, x: 10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              className="bg-black/80 backdrop-blur-md border border-rose-500/30 p-2 rounded-xl text-[10px] text-rose-200 max-w-[200px] shadow-2xl"
+                            >
+                              <p className="font-bold uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                <AlertCircle className="size-3" /> Erro de Geração
+                              </p>
+                              <p className="opacity-80 leading-tight">
+                                {slot.error || "A IA não conseguiu processar este estilo no momento."}
+                              </p>
+                            </motion.div>
+                          )}
+                        </div>
                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
                          {slot.status === "completed" || slot.status === "done" ? (
                            <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
