@@ -31,7 +31,13 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               ? "border-amber-400/40 shadow-[0_0_20px_-5px_rgba(212,175,55,0.4)]"
               : "border-white/10"
       } cursor-pointer`}
-      onClick={status === "processing" ? onPreviewPartial : (status === "done" || (status as string) === "completed") ? onPreview : undefined}
+       onClick={
+         status === "processing" 
+           ? onPreviewPartial 
+           : (status === "done" || (status as string) === "completed" || status === "error" || (status as string) === "failed") 
+             ? onPreview 
+             : undefined
+       }
     >
       {/* Imagem Placeholder Progressiva (usada enquanto processing) */}
       {status === "processing" && (
@@ -133,7 +139,12 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
             </>
           ) : (
             <>
-              <AlertCircle className="size-7 text-red-400" />
+               <div className="relative group/error flex flex-col items-center">
+                 <AlertCircle className="size-7 text-red-400 group-hover/error:scale-110 transition-transform" />
+                 <div className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500 text-slate-950 opacity-0 group-hover/error:opacity-100 transition-opacity">
+                    <Wand2 className="size-2.5" />
+                 </div>
+               </div>
               <p className="line-clamp-3 text-[10px] text-red-200">{slot.error || "Erro na geração"}</p>
               {onRetry && (
                 <button
