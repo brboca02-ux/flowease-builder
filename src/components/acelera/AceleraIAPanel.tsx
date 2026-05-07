@@ -260,10 +260,13 @@ export function AceleraIAPanel({
       return () => clearTimeout(timer);
     }, [state.isRunning, currentStep]);
 
-   const slotPrompt = useCallback((slot: BatchSlotEvent) => {
-     const variation = slot.variation || "";
-     return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
-   }, [finalPrompt]);
+     const slotPrompt = useCallback((slot: BatchSlotEvent) => {
+       // Se o slot já tem um prompt final enviado (ex: de uma nova versão), prioriza ele
+       if ((slot as any).finalSentPrompt) return (slot as any).finalSentPrompt;
+       
+       const variation = slot.variation || "";
+       return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
+     }, [finalPrompt]);
 
     const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
       const finalPain = overrides?.pain ?? pain;
