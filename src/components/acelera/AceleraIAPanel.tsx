@@ -130,7 +130,10 @@ export function AceleraIAPanel({
    const [renderConfig, setRenderConfig] = useState({ headline: "", cta: "Saiba Mais" });
    const [assistedMode, setAssistedMode] = useState(false);
    const [isGenerating, setIsGenerating] = useState(false);
-   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+    const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+    const [showFallbackModal, setShowFallbackModal] = useState(false);
+    const [fallbackTool, setSelectedFallbackTool] = useState<ExternalTool | null>(null);
+    const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
 
    const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
    const { data: contentProfile } = useContentProfile();
