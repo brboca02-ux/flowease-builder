@@ -1271,6 +1271,7 @@ export function AceleraIAPanel({
            onSkip={handleOnboardingSkip}
          />
        )}
+        </div>
       </div>
     );
   }
