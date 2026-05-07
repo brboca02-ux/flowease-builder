@@ -49,10 +49,7 @@
         {/* Live Preview Section */}
         <div className="rounded-2xl border border-white/5 bg-black/40 p-6 flex flex-col items-center justify-center gap-4">
           <div className="w-full flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Visualização em Tempo Real (Modelo Twitter)</span>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[9px] font-bold text-blue-400">
-              <User className="size-2.5" /> Founder Native
-            </div>
+             <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Review Estratégico em Tempo Real</span>
           </div>
           
           <TwitterPostPreview 

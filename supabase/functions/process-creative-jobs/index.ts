@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 // Lovable-only por design — geração de imagens nativa via DeterministicRenderer.
-const PROVIDERS = ["lovable"];
+const PROVIDERS = ["lovable", "openai"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -163,7 +163,12 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
    // 3. DETERMINISTIC RENDERER CHECK (Founder Native / Tweet Style)
    // Fluxos separados: Founder Native/Tweet Style geram apenas texto/metadados para o DeterministicRenderer.
    // Outros formatos visuais usam Lovable Image/Nano Banana.
-   const isDeterministicFormat = template?.format === "Founder Native Style" || template?.format === "Tweet Style";
+   const isDeterministicFormat = template?.format === "Founder Native Style" || 
+                                 template?.format === "Tweet Style" ||
+                                 template?.slug === "tpl-tweet-print" || 
+                                 template?.slug === "tpl-founder-native" || 
+                                 template?.slug === "tpl-whatsapp-proof" || 
+                                 template?.slug === "tpl-linkedin-authority";
    
    if (isDeterministicFormat) {
     try {

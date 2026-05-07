@@ -16,13 +16,16 @@ export function buildFounderNativePrompt(input: FounderNativePromptInput) {
  
  Marca: ${brandName}
  Nicho: ${niche || "Autoridade Digital"}
- Tom: Minimalista, clean, autoridade máxima.
+ Tom: Minimalista, clean, autoridade máxima. Visual de alta performance nativa.
  
  INSTRUÇÕES DE CONTEÚDO:
  1. HEADLINE: Título em CAIXA ALTA focado em MITOS ou VERDADES (Ex: MITO QUE ATRAPALHA AUTÔNOMOS).
- 2. QUOTE: Uma frase entre aspas que represente um senso comum equivocado.
- 3. HIGHLIGHT: Use sempre "ERRADO".
- 4. BODY: Um parágrafo curto (máx 3 linhas) explicando a verdade ou a solução da ${brandName}.
+ 2. QUOTE: Uma frase impactante (citação ou pensamento).
+ 3. HIGHLIGHT: Termo forte em destaque (ex: "ERRADO", "VERDADE", "FATO").
+ 4. BODY: Explicação estratégica curta e direta.
+ 
+ Se o template_slug for 'tpl-whatsapp-proof', simule uma prova social em formato de conversa curta.
+ Se o template_slug for 'tpl-tweet-print', foque em uma frase viral curta com métricas altas.
  
  REGRAS CRÍTICAS:
  - Não use emojis exagerados.

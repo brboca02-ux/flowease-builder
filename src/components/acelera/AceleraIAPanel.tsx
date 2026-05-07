@@ -133,7 +133,7 @@ export function AceleraIAPanel({
    const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
    const [productInfo, setProductInfo] = useState("");
    const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
-   const [variations, setVariations] = useState<string[]>(["Minimalista", "Futurista", "Colorido"]);
+   const [variations, setVariations] = useState<string[]>(["Post real publicado", "Conteúdo humano/bastidor", "Autoridade operacional"]);
    const [count, setCount] = useState(6);
 
    useEffect(() => {
@@ -294,13 +294,63 @@ export function AceleraIAPanel({
      { id: "lifestyle", label: "Lifestyle", icon: Globe, color: "text-indigo-400" },
    ];
 
-   const visualFormats = [
-     { id: "tweet", label: "Twitter/X", icon: Twitter },
-     { id: "linkedin", label: "LinkedIn", icon: Layout },
-     { id: "whatsapp", label: "WhatsApp Print", icon: MessageSquare },
-     { id: "card", label: "Card Simples", icon: Smartphone },
-     { id: "carousel", label: "Carrossel", icon: Layers },
-   ];
+    const visualFormats = [
+      { 
+        id: "twitter", 
+        label: "Twitter/X", 
+        icon: Twitter,
+        models: [
+          { id: "tpl-tweet-print", label: "Tweet/X Print", type: "deterministic" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "linkedin", 
+        label: "LinkedIn", 
+        icon: Layout,
+        models: [
+          { id: "tpl-linkedin-authority", label: "LinkedIn Authority", type: "deterministic" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "whatsapp", 
+        label: "WhatsApp", 
+        icon: MessageSquare,
+        models: [
+          { id: "tpl-whatsapp-proof", label: "WhatsApp Proof", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "card", 
+        label: "Card Simples", 
+        icon: Smartphone,
+        models: [
+          { id: "tpl-high-performance-ad", label: "High Performance Ad", type: "ia_image" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "carousel", 
+        label: "Carrossel", 
+        icon: Layers,
+        models: [
+          { id: "tpl-brutal-carousel", label: "Brutal Carousel", type: "ia_image" }
+        ]
+      },
+      { 
+        id: "reels", 
+        label: "Reels/Vertical", 
+        icon: Smartphone,
+        models: [
+          { id: "tpl-documentary-reel", label: "Documentary Reel Cover", type: "ia_image" },
+          { id: "tpl-reels-cover", label: "Reels Cover", type: "ia_image" }
+        ]
+      },
+    ];
+
+    const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
+    const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
 
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
@@ -335,46 +385,182 @@ export function AceleraIAPanel({
          );
        case 3:
          return (
-           <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
-             <div className="text-center space-y-2"><h2 className="text-2xl font-black text-white uppercase tracking-tight">Formato visual</h2><p className="text-white/40 text-sm">Como esse post deve parecer?</p></div>
-             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto">
-               {visualFormats.map((fmt) => (
-                 <button key={fmt.id} onClick={() => { if (!selectedTemplate) setSelectedTemplate({ id: 'tpl-1', slug: fmt.id, name: fmt.label, description: '', format: 'Native' } as any); setCurrentStep(4); }} className="group flex flex-col items-center gap-4 p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all">
-                   <div className="size-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors"><fmt.icon className="size-8 text-white/60 group-hover:text-amber-500 transition-colors" /></div>
-                   <span className="font-bold text-sm text-white/80 group-hover:text-white">{fmt.label}</span>
-                 </button>
-               ))}
+           <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                 {!selectedFormatId ? "Escolha a rede social" : "Escolha o modelo visual"}
+               </h2>
+               <p className="text-white/40 text-sm">
+                 {!selectedFormatId ? "Onde esse post será publicado?" : "Como esse post deve parecer?"}
+               </p>
              </div>
+ 
+             {!selectedFormatId ? (
+               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 max-w-6xl mx-auto">
+                 {visualFormats.map((fmt) => (
+                   <button 
+                     key={fmt.id} 
+                     onClick={() => setSelectedFormatId(fmt.id)} 
+                     className="group flex flex-col items-center gap-4 p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all"
+                   >
+                     <div className="size-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
+                       <fmt.icon className="size-8 text-white/60 group-hover:text-amber-500 transition-colors" />
+                     </div>
+                     <span className="font-bold text-sm text-white/80 group-hover:text-white">{fmt.label}</span>
+                   </button>
+                 ))}
+               </div>
+             ) : (
+               <div className="space-y-8 max-w-2xl mx-auto">
+                 <div className="grid gap-4">
+                   {visualFormats.find(f => f.id === selectedFormatId)?.models.map((model) => (
+                     <button
+                       key={model.id}
+                       onClick={() => {
+                         setSelectedModel(model);
+                         setSelectedTemplate({
+                           id: model.id,
+                           slug: model.id,
+                           name: model.label,
+                           description: model.label,
+                           format: model.type === "deterministic" ? "Founder Native Style" : "IA Image Style"
+                         } as any);
+                         setUseAI(model.type !== "deterministic");
+                         setCurrentStep(4);
+                       }}
+                       className="flex items-center justify-between p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all text-left"
+                     >
+                       <div className="flex items-center gap-4">
+                         <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center">
+                           {model.type === "deterministic" ? <Layout className="size-5 text-sky-400" /> : <Sparkles className="size-5 text-amber-500" />}
+                         </div>
+                         <div>
+                           <h3 className="font-bold text-white">{model.label}</h3>
+                           <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">
+                             {model.type === "deterministic" ? "Render Nativo (Alta Fidelidade)" : "Geração por IA (Visual/Cênico)"}
+                           </p>
+                         </div>
+                       </div>
+                       <ChevronRight className="size-5 text-white/20" />
+                     </button>
+                   ))}
+                 </div>
+                 <button 
+                   onClick={() => setSelectedFormatId(null)}
+                   className="w-full flex items-center justify-center gap-2 text-xs font-bold text-white/40 hover:text-white transition-colors"
+                 >
+                   <ArrowLeft className="size-3" /> Alterar rede social
+                 </button>
+               </div>
+             )}
            </div>
          );
        case 4:
          return (
            <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
-             <div className="text-center space-y-2"><h2 className="text-2xl font-black text-white uppercase tracking-tight">Variações</h2><p className="text-white/40 text-sm">Escolha uma das 3 versões</p></div>
-             <div className="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar px-4">
-               {[1, 2, 3].map((i) => (
-                 <div key={i} className="min-w-[320px] md:min-w-[400px] snap-center">
-                   <div className="rounded-3xl border border-white/10 bg-white/5 p-2 space-y-4">
-                     <div className="aspect-[4/5] bg-slate-900 rounded-2xl flex items-center justify-center relative group overflow-hidden">
-                       <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/60 opacity-0 group-hover:opacity-100 transition-opacity z-10" />
-                       <div className="absolute bottom-6 left-0 right-0 px-6 z-20 opacity-0 group-hover:opacity-100 transition-all translate-y-4 group-hover:translate-y-0">
-                         <Button onClick={() => { handleConfirmGenerate(); setCurrentStep(5); }} className="w-full h-12 rounded-xl bg-amber-500 text-slate-950 font-bold uppercase">Selecionar</Button>
-                       </div>
-                     </div>
-                   </div>
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Gerar Variações</h2>
+               <p className="text-white/40 text-sm">Pronto para transformar sua ideia em um post de alta performance</p>
+             </div>
+             
+             <div className="max-w-md mx-auto rounded-[2.5rem] border border-white/10 bg-black/40 p-8 space-y-8">
+               <div className="space-y-4">
+                 <div className="flex items-center justify-between px-2">
+                   <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Resumo da Configuração</span>
+                   <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[9px] font-black text-amber-500 uppercase tracking-widest">
+                     {selectedModel?.label}
+                   </span>
                  </div>
-               ))}
+                 <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-2">
+                   <h4 className="text-sm font-bold text-white/90 line-clamp-1">{renderConfig.headline}</h4>
+                   <p className="text-xs text-white/40 line-clamp-2 italic leading-relaxed">"{pain}"</p>
+                 </div>
+               </div>
+ 
+               <div className="space-y-3">
+                 <Button 
+                   onClick={() => {
+                     setCount(3);
+                     handleConfirmGenerate();
+                     setCurrentStep(5);
+                   }}
+                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all"
+                 >
+                   <Sparkles className="mr-2 size-5" /> Gerar 3 Opções
+                 </Button>
+                 <p className="text-[10px] text-center text-white/30 uppercase font-bold tracking-widest">
+                   {selectedModel?.type === "deterministic" ? "Renderização instantânea via Motor Nativo" : "Processamento criativo por IA (Lovable Native)"}
+                 </p>
+               </div>
+             </div>
+ 
+             <div className="flex justify-center">
+               <Button variant="ghost" onClick={() => setCurrentStep(3)} className="text-white/40 hover:text-white">
+                 <ArrowLeft className="mr-2 size-4" /> Voltar ao formato
+               </Button>
              </div>
            </div>
          );
        case 5:
          return (
-           <div className="max-w-4xl mx-auto animate-in fade-in zoom-in-95 duration-500">
-             <div className="grid md:grid-cols-2 gap-12 items-center">
-               <div className="aspect-[4/5] bg-slate-900 rounded-[3rem] border border-white/10 overflow-hidden flex items-center justify-center text-white/10 italic">Arte Final</div>
-               <div className="space-y-8">
-                 <div className="space-y-4"><h2 className="text-4xl font-black text-white leading-tight">Tudo pronto!</h2><p className="text-white/40 text-lg">Seu post estratégico foi validado.</p></div>
-                 <div className="grid gap-4"><Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-lg font-black uppercase tracking-widest">Agendar Publicação</Button><Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 font-bold">Editar</Button></div>
+           <div className="space-y-8 animate-in fade-in duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Resultado Final</h2>
+               <p className="text-white/40 text-sm">Seu conteúdo nativo está pronto para publicação</p>
+             </div>
+ 
+             <div className="flex flex-col lg:flex-row gap-8 items-start max-w-6xl mx-auto">
+               <div className="w-full lg:w-2/3 space-y-6">
+                 <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
+                   {slots.map((slot, idx) => (
+                     <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
+                       <div className="absolute top-4 right-4 z-20 flex gap-2">
+                         <div className={cn(
+                           "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest",
+                           slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                         )}>
+                           {slot.status === "completed" || slot.status === "done" ? "Pronto" : "Processando"}
+                         </div>
+                       </div>
+                       <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
+                         {slot.status === "completed" || slot.status === "done" ? (
+                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
+                         ) : (
+                           <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
+                         )}
+                       </div>
+                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 z-10 rounded-[2.5rem]">
+                         <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
+                           <RefreshCw className="mr-2 size-3" /> Regenerar
+                         </Button>
+                         <Button size="sm" className="rounded-full h-10 px-4 bg-amber-500 text-slate-950 text-[10px] uppercase font-bold">
+                           Selecionar esta
+                         </Button>
+                       </div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+ 
+               <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
+                 <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
+                   <div className="space-y-4">
+                     <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
+                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi concluída com sucesso. Agora você pode agendar ou publicar imediatamente.</p>
+                   </div>
+ 
+                   <div className="grid gap-3">
+                     <Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                       Agendar Publicação
+                     </Button>
+                     <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider">
+                       Editar Conteúdo
+                     </Button>
+                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest">
+                       Criar Novo Post do Zero
+                     </Button>
+                   </div>
+                 </div>
                </div>
              </div>
            </div>

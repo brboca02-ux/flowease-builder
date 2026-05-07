@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
- import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2, Upload, Copy, Wand2 } from "lucide-react";
+  import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2, Upload, Copy, Wand2 } from "lucide-react";
+  import { cn } from "@/lib/utils";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
  import { DeterministicRenderer } from "./DeterministicRenderer";
@@ -161,13 +162,19 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                  {activeTab === "visual" ? (
                    <>
                      {isDone ? (
-                       slot.resultContent?.type === "deterministic" ? (
-                         <div className="w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center">
-                           <DeterministicRenderer 
-                             data={slot.resultContent} 
-                             className="w-full max-w-[600px] aspect-square"
-                           />
-                         </div>
+                        slot.resultContent?.type === "deterministic" ? (
+                          <div className={cn(
+                            "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
+                            (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
+                          )}>
+                            <DeterministicRenderer 
+                              data={slot.resultContent} 
+                              className={cn(
+                                "w-full h-auto object-contain",
+                                (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"
+                              )}
+                            />
+                          </div>
                        ) : slot.imageUrl ? (
                          <img
                            src={slot.imageUrl}
