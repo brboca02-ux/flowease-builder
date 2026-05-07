@@ -203,8 +203,19 @@ export function AceleraIAPanel({
 
   const isSimpleMode = useMemo(() => {
     const fmt = selectedTemplate?.format?.toLowerCase() || "";
-    return fmt.includes("native") || fmt.includes("tweet");
+    const id = selectedTemplate?.id || "";
+    // Templates dinâmicos tpl-* sempre são Founder Native (deterministic renderer)
+    return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
   }, [selectedTemplate]);
+
+  const resolvedVisualMode = useMemo(() => {
+    if (!isSimpleMode) return "default";
+    const fmt = selectedTemplate?.format?.toLowerCase() || "";
+    const id = selectedTemplate?.id || "";
+    return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
+  }, [isSimpleMode, selectedTemplate]);
+
+  const effectiveCount = isSimpleMode ? 1 : count;
 
   const setup: AceleraSetup = useMemo(
     () => ({
@@ -212,16 +223,15 @@ export function AceleraIAPanel({
       basePrompt,
       productInfo,
       variations,
-      count,
+      count: effectiveCount,
       pain,
       offer,
       editorial_pillars: contentProfile?.editorial_pillars as string[],
       visual_aesthetic: contentProfile?.visual_aesthetic || undefined,
       persona: contentProfile?.persona || undefined,
-      visualMode: selectedTemplate?.format?.toLowerCase()?.includes('native') ? 'founder_native' : 
-                  selectedTemplate?.format?.toLowerCase()?.includes('tweet') ? 'tweet_style' : 'default'
+      visualMode: resolvedVisualMode
     }),
-    [referenceImageUrl, basePrompt, productInfo, variations, count, pain, offer, contentProfile, selectedTemplate],
+    [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode],
   );
 
    const validation = useMemo(() => {
@@ -419,7 +429,7 @@ export function AceleraIAPanel({
         basePrompt: currentFinalPrompt, // Passando o prompt final completo aqui
         productInfo,
         variations,
-        count,
+        count: effectiveCount,
         layoutSpec,
         useAI,
         setup: { 
@@ -428,8 +438,7 @@ export function AceleraIAPanel({
           template_id: selectedTemplate?.id,
           render_config: finalRenderConfig,
           is_assisted_mode: assistedMode,
-          visualMode: selectedTemplate?.format?.toLowerCase()?.includes('native') ? 'founder_native' : 
-                      selectedTemplate?.format?.toLowerCase()?.includes('tweet') ? 'tweet_style' : 'default'
+          visualMode: resolvedVisualMode
         }
       });
     } catch (e) {
@@ -811,7 +820,7 @@ export function AceleraIAPanel({
             >
               <ActiveSetupSummary
                 referenceImageUrl={referenceImageUrl || ""}
-                count={count}
+                count={effectiveCount}
                 variationsCount={variations.length}
                 promptSummary={promptSummary}
                 fullPrompt={finalPrompt}
@@ -820,7 +829,7 @@ export function AceleraIAPanel({
               />
 
               <MassGenerationProgress
-                total={state.total || count}
+                total={state.total || effectiveCount}
                 done={state.done}
                 processing={state.processing}
                 queued={state.queued}
@@ -846,7 +855,7 @@ export function AceleraIAPanel({
                 <>
                   <div className="mb-4"><AIUsageCounter /></div>
                   <BatchSummary
-                  total={state.total || count}
+                  total={state.total || effectiveCount}
                   done={state.done}
                   failed={state.failed}
                   durationMs={durationMs}
@@ -859,7 +868,7 @@ export function AceleraIAPanel({
               )}
 
               <CreativeGrid
-                total={state.total || count}
+                total={state.total || effectiveCount}
                 slots={slots}
                 onPreviewSlot={(s) => setZoomSlot(s)}
                 onRetrySlot={(s) => void handleRetrySlot(s)}
