@@ -223,20 +223,48 @@ export class ValidationPipeline {
     const isValid = finalScore >= threshold && !isDuplicate;
     if (!isValid && !isDuplicate) classification = "bloqueado";
 
-    return {
-      isValid,
-      score: Math.max(0, Math.min(100, finalScore)),
-      semanticScore,
-      profileMatchScore,
-      classification,
-      reasons,
-      isDuplicate,
-      metadata: {
-        origin: trend.origem,
-        termsDetected,
-        fallbackApplied: !ctx.is_adapted,
-        confidenceScore: confidence
-      }
-    };
+     return {
+       isValid,
+       score: Math.max(0, Math.min(100, finalScore)),
+       semanticScore,
+       profileMatchScore,
+       classification,
+       reasons,
+       isDuplicate,
+       relevance_score,
+       compatibility_score,
+       saturation_score,
+       dna_filter_status,
+       metadata: {
+         origin: trend.origem,
+         termsDetected,
+         fallbackApplied: !ctx.is_adapted,
+         confidenceScore: confidence
+       }
+     };
+   }
+ 
+   private static calculateCompatibilityScore(text: string, dna: any): number {
+     let score = 50;
+     const lowerText = text.toLowerCase();
+     if (dna.style_keywords) {
+       const matchedKeywords = dna.style_keywords.filter((kw: string) => lowerText.includes(kw.toLowerCase()));
+       score += matchedKeywords.length * 10;
+     }
+     if (dna.vocabulary_expansion) {
+       const matchedVocab = dna.vocabulary_expansion.filter((kw: string) => lowerText.includes(kw.toLowerCase()));
+       score += matchedVocab.length * 15;
+     }
+     return Math.max(0, Math.min(100, score));
+   }
+ 
+   private static calculateSaturationScore(text: string): number {
+     const saturatedTerms = ["promoção", "oferta irresistível", "ganhe dinheiro", "clique aqui", "imperdível"];
+     const lowerText = text.toLowerCase();
+     let score = 10;
+     saturatedTerms.forEach(term => {
+       if (lowerText.includes(term)) score += 20;
+     });
+     return Math.min(100, score);
   }
 }
