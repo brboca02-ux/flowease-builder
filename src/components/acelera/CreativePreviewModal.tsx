@@ -377,26 +377,6 @@ interface Props {
                   )}
                 </div>
               </div>
-               <div className="flex-1 flex flex-col min-h-0">
-                 <pre className="flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-white/70">
-                   {prompt || "—"}
-                 </pre>
-                 {prompt && (
-                   <button
-                     onClick={async () => {
-                       try {
-                         await navigator.clipboard.writeText(prompt);
-                         toast.success("Prompt otimizado copiado!");
-                       } catch (err) {
-                         toast.error("Erro ao copiar prompt");
-                       }
-                     }}
-                     className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-white/5 py-2 text-[10px] font-bold uppercase tracking-wider text-white/60 transition hover:bg-white/10 hover:text-white border border-white/10"
-                   >
-                     <Copy className="size-3" /> Copiar Prompt Otimizado
-                   </button>
-                 )}
-               </div>
             </div>
           </motion.div>
         </motion.div>
