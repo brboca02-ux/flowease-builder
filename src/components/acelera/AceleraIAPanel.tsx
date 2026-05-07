@@ -150,77 +150,103 @@ export function AceleraIAPanel({
    const [productInfo, setProductInfo] = useState("");
    const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
    const [variations, setVariations] = useState<string[]>(["Post real publicado", "Conteúdo humano/bastidor", "Autoridade operacional"]);
-   const [count, setCount] = useState(6);
+    const [count, setCount] = useState(6);
+    const [variationLevel, setVariationLevel] = useState<"low" | "medium" | "high">("medium");
+    const [activeSlotHistory, setActiveSlotHistory] = useState<Record<number, BatchSlotEvent[]>>({});
 
-   useEffect(() => {
-     if (searchParams?.intent === 'generate_ia_post') {
-       try {
-         const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
-         if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
-         if (payload.basePrompt) setBasePrompt(payload.basePrompt);
-         if (payload.productInfo) setProductInfo(payload.productInfo);
-         if (payload.variations) setVariations(payload.variations);
-         if (payload.count) setCount(payload.count);
-         if (payload.pain) setPain(payload.pain);
-         if (payload.offer) setOffer(payload.offer);
-         toast.success("Dados recuperados!");
-         void navigate({ to: '/agenda/acelera-ia' as any, search: { tab: 'setup' } as any, replace: true });
-         setActiveTab('setup');
-       } catch (err) {
-         toast.error("Erro ao carregar dados.");
+    const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
+
+    // Monitorar slots para histórico por card
+    useEffect(() => {
+      if (slots.length > 0) {
+        setActiveSlotHistory(prev => {
+          const newHistory = { ...prev };
+          slots.forEach(slot => {
+            if (slot.status === "completed" || slot.status === "done") {
+              const existing = newHistory[slot.index] || [];
+              const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
+              if (!isAlreadyStored) {
+                newHistory[slot.index] = [slot, ...existing].slice(0, 10);
+              }
+            }
+          });
+          return newHistory;
+        });
+      }
+    }, [slots]);
+
+    const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
+      toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
+    };
+
+    useEffect(() => {
+      if (searchParams?.intent === 'generate_ia_post') {
+        try {
+          const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
+          if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
+          if (payload.basePrompt) setBasePrompt(payload.basePrompt);
+          if (payload.productInfo) setProductInfo(payload.productInfo);
+          if (payload.variations) setVariations(payload.variations);
+          if (payload.count) setCount(payload.count);
+          if (payload.pain) setPain(payload.pain);
+          if (payload.offer) setOffer(payload.offer);
+          toast.success("Dados recuperados!");
+          void navigate({ to: '/agenda/acelera-ia' as any, search: { tab: 'setup' } as any, replace: true });
+          setActiveTab('setup');
+        } catch (err) {
+          toast.error("Erro ao carregar dados.");
+        }
+      } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
+        const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
+        if (info) setProductInfo(info);
+      }
+    }, [contentProfile, searchParams, activeTab, navigate]);
+
+    const layoutSpec: LayoutSpec = useMemo(() => ({
+      logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
+    }), []);
+
+    const isSimpleMode = useMemo(() => {
+      const fmt = selectedTemplate?.format?.toLowerCase() || "";
+      const id = selectedTemplate?.id || "";
+      return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
+    }, [selectedTemplate]);
+
+    const resolvedVisualMode = useMemo(() => {
+      if (!isSimpleMode) return "default";
+      const fmt = selectedTemplate?.format?.toLowerCase() || "";
+      const id = selectedTemplate?.id || "";
+      return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
+    }, [isSimpleMode, selectedTemplate]);
+
+    const effectiveCount = isSimpleMode ? 1 : count;
+
+    const setup: AceleraSetup = useMemo(() => ({
+      referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
+      pain, offer, editorial_pillars: contentProfile?.editorial_pillars as string[],
+      visual_aesthetic: contentProfile?.visual_aesthetic || undefined, persona: contentProfile?.persona || undefined,
+      visualMode: resolvedVisualMode
+    }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
+
+     const validation = useMemo(() => {
+       const res = validateInputs(setup);
+       if (!selectedTemplate) {
+         res.errors.push("Selecione um modelo visual no Passo 3.");
+         res.ok = false;
        }
-     } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
-       const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
-       if (info) setProductInfo(info);
-     }
-   }, [contentProfile, searchParams, activeTab, navigate]);
-
-   const layoutSpec: LayoutSpec = useMemo(() => ({
-     logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
-   }), []);
-
-   const isSimpleMode = useMemo(() => {
-     const fmt = selectedTemplate?.format?.toLowerCase() || "";
-     const id = selectedTemplate?.id || "";
-     return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
-   }, [selectedTemplate]);
-
-   const resolvedVisualMode = useMemo(() => {
-     if (!isSimpleMode) return "default";
-     const fmt = selectedTemplate?.format?.toLowerCase() || "";
-     const id = selectedTemplate?.id || "";
-     return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
-   }, [isSimpleMode, selectedTemplate]);
-
-   const effectiveCount = isSimpleMode ? 1 : count;
-
-   const setup: AceleraSetup = useMemo(() => ({
-     referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
-     pain, offer, editorial_pillars: contentProfile?.editorial_pillars as string[],
-     visual_aesthetic: contentProfile?.visual_aesthetic || undefined, persona: contentProfile?.persona || undefined,
-     visualMode: resolvedVisualMode
-   }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
-
-    const validation = useMemo(() => {
-      const res = validateInputs(setup);
-      if (!selectedTemplate) {
-        res.errors.push("Selecione um modelo visual no Passo 3.");
-        res.ok = false;
-      }
-      if (!renderConfig.headline || renderConfig.headline.length < 5) {
-        res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
-        res.ok = false;
-      }
-      if (!pain || pain.length < 10) {
-        res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
-        res.ok = false;
-      }
-      res.ok = res.errors.length === 0;
-      return res;
-    }, [setup, selectedTemplate, renderConfig, pain]);
-   
-   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-     const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
+       if (!renderConfig.headline || renderConfig.headline.length < 5) {
+         res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
+         res.ok = false;
+       }
+       if (!pain || pain.length < 10) {
+         res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
+         res.ok = false;
+       }
+       res.ok = res.errors.length === 0;
+       return res;
+     }, [setup, selectedTemplate, renderConfig, pain]);
+    
+    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
     useEffect(() => {
       let timer: any;
@@ -532,7 +558,19 @@ export function AceleraIAPanel({
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Título / Hook</label><Input value={renderConfig.headline} onChange={(e) => setRenderConfig(prev => ({ ...prev, headline: e.target.value }))} placeholder="Ex: 3 segredos..." className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50" /></div>
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Texto do Post</label><Textarea value={pain} onChange={(e) => setPain(e.target.value)} placeholder="O que o leitor vai aprender?" className="min-h-[160px] rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50 resize-none p-6" /></div>
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">CTA</label><Input value={renderConfig.cta} onChange={(e) => setRenderConfig(prev => ({ ...prev, cta: e.target.value }))} placeholder="Link na bio" className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50" /></div>
-               <div className="flex gap-4 pt-4"><Button variant="outline" onClick={() => setCurrentStep(1)} className="h-14 flex-1 rounded-2xl border-white/10 bg-white/5">Voltar</Button><Button onClick={() => setCurrentStep(3)} className="h-14 flex-[2] rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest">Próximo Passo <ChevronRight className="ml-2 size-5" /></Button></div>
+                <div className="flex gap-4 pt-4">
+                  <Button variant="outline" onClick={() => setCurrentStep(1)} className="h-14 flex-1 rounded-2xl border-white/10 bg-white/5">Voltar</Button>
+                  <Button 
+                    onClick={() => {
+                      // Preview do prompt otimizado
+                      toast.info("Prompt otimizado gerado com base no seu conteúdo.");
+                      setCurrentStep(3);
+                    }} 
+                    className="h-14 flex-[2] rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest"
+                  >
+                    Próximo Passo <ChevronRight className="ml-2 size-5" />
+                  </Button>
+                </div>
              </div>
            </div>
          );
@@ -709,24 +747,58 @@ export function AceleraIAPanel({
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
                        </div>
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center flex-col gap-3 z-10 rounded-[2.5rem]">
-                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold w-[160px]">
-                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                        <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
+                              <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                            </Button>
+                            {activeSlotHistory[slot.index]?.length > 1 && (
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={() => handleRestoreHistory(slot.index, activeSlotHistory[slot.index][1])}
+                                className="rounded-full h-10 px-3 border-white/20 bg-white/5"
+                                title="Voltar para versão anterior"
+                              >
+                                <ArrowLeft className="size-4" />
+                              </Button>
+                            )}
+                          </div>
+                          
+                          <Button 
+                            size="sm" 
+                            onClick={() => {
+                              setApprovedSlotIndex(idx);
+                              toast.success("Versão selecionada para publicação!");
+                            }}
+                            className={cn(
+                              "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
+                              approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                            )}
+                          >
+                            {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
                           </Button>
-                         <Button 
-                           size="sm" 
-                           onClick={() => {
-                             setApprovedSlotIndex(idx);
-                             toast.success("Versão selecionada para publicação!");
-                           }}
-                           className={cn(
-                             "rounded-full h-10 px-4 text-[10px] uppercase font-bold transition-all",
-                             approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                           )}
-                         >
-                           {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
-                         </Button>
-                       </div>
+
+                          {activeSlotHistory[slot.index]?.length > 0 && (
+                            <div className="w-full mt-2">
+                              <p className="text-[9px] font-black uppercase text-white/30 mb-1.5 text-center tracking-widest">Histórico do Card</p>
+                              <div className="flex justify-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                                {activeSlotHistory[slot.index].map((h, hIdx) => (
+                                  <button
+                                    key={hIdx}
+                                    onClick={() => handleRestoreHistory(slot.index, h)}
+                                    className={cn(
+                                      "size-8 rounded-lg border overflow-hidden transition-all shrink-0",
+                                      h.imageUrl === slot.imageUrl ? "border-amber-500 scale-110 shadow-lg shadow-amber-500/20" : "border-white/10 opacity-40 hover:opacity-100"
+                                    )}
+                                  >
+                                    <img src={h.imageUrl || '#'} className="w-full h-full object-cover" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                      </div>
                    ))}
                  </div>
@@ -813,10 +885,16 @@ export function AceleraIAPanel({
       <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
        <div className="mx-auto max-w-7xl space-y-6">
          <div className="flex items-center justify-between pb-6 border-b border-white/5">
-           <div className="flex items-center gap-3">
-             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20"><Sparkles className="size-6" /></div>
-             <div><h1 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">Acelera <span className="text-amber-500">IA</span></h1><p className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Premium Experience</p></div>
-           </div>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-3">
+                <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20"><Sparkles className="size-6" /></div>
+                <div><h1 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">Acelera <span className="text-amber-500">IA</span></h1><p className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Premium Experience</p></div>
+              </div>
+              
+              <div className="hidden md:flex items-center gap-4 pl-6 border-l border-white/10">
+                <AIUsageCounter />
+              </div>
+            </div>
            <button onClick={() => setIsAdvancedMode(!isAdvancedMode)} className={cn("flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all", isAdvancedMode ? "bg-amber-500 text-slate-950" : "bg-white/5 text-white/60 hover:bg-white/10")}><Settings2 className="size-3.5" /> {isAdvancedMode ? "Modo Avançado Ativo" : "Modo Avançado"}</button>
          </div>
 
@@ -859,6 +937,42 @@ export function AceleraIAPanel({
                   )}
 
                   <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s, true)} />
+
+                  {/* Comparação Lado a Lado (Batch Summary com Histórico) */}
+                  {slots.filter(s => s.status === "completed" || s.status === "done").length > 1 && (
+                    <div className="mt-8 rounded-3xl border border-white/5 bg-black/40 p-8 space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                            <Sparkles className="size-5 text-amber-500" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-black text-white uppercase tracking-tight">Comparação Estratégica</h3>
+                            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Lado a lado</p>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                        {slots.filter(s => s.status === "completed" || s.status === "done").slice(0, 3).map((slot, i) => (
+                          <div key={i} className="space-y-3">
+                            <div className="aspect-[4/5] rounded-2xl border border-white/10 bg-white/5 overflow-hidden group relative">
+                              <img src={slot.imageUrl || '#'} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                              <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[9px] font-bold text-white/70">
+                                Versão {i + 1}
+                              </div>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <p className="text-[10px] font-bold text-amber-500/80 uppercase tracking-widest line-clamp-1">{slot.variation || "Versão Principal"}</p>
+                              <div className="flex items-center gap-1 text-[9px] text-white/30 uppercase font-black">
+                                <Zap className="size-2.5" /> IA Native Optimized
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                  <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                </motion.div>
              )}

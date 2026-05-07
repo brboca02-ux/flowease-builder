@@ -1,13 +1,16 @@
-import { useState } from "react";
-import { Plus, X } from "lucide-react";
+ import { useState } from "react";
+ import { Plus, X, BarChart3, Zap } from "lucide-react";
+ import { cn } from "@/lib/utils";
 
-interface Props {
-  variations: string[];
-  onChange: (v: string[]) => void;
-  count: number;
-  onCountChange: (n: number) => void;
-  isSimpleMode?: boolean;
-}
+ interface Props {
+   variations: string[];
+   onChange: (v: string[]) => void;
+   count: number;
+   onCountChange: (n: number) => void;
+   isSimpleMode?: boolean;
+   variationLevel: "low" | "medium" | "high";
+   onVariationLevelChange: (l: "low" | "medium" | "high") => void;
+ }
 
 const PRESETS: string[] = [
   "Fundo azul corporativo",
@@ -24,8 +27,8 @@ const PRESETS: string[] = [
   "Paleta monocromática",
 ];
 
-export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode }: Props) {
-  const [custom, setCustom] = useState("");
+  export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode, variationLevel, onVariationLevelChange }: Props) {
+   const [custom, setCustom] = useState("");
 
   const toggle = (preset: string) => {
     if (variations.includes(preset)) {
@@ -46,8 +49,47 @@ export function VariationToggles({ variations, onChange, count, onCountChange, i
 
   const estimatedCredits = Math.ceil(count * 1); // 1 imagem = ~1 crédito
 
-  return (
-    <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 shadow-[0_0_40px_-15px_rgba(16,185,129,0.35)] backdrop-blur">
+   return (
+     <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 shadow-[0_0_40px_-15px_rgba(16,185,129,0.35)] backdrop-blur space-y-6">
+       {/* Variation Level */}
+       <div>
+         <div className="mb-2 flex items-center justify-between">
+           <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">
+             Intensidade de Variação
+           </label>
+           <span className={cn(
+             "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-tighter",
+             variationLevel === "low" ? "bg-blue-500/20 text-blue-300" :
+             variationLevel === "medium" ? "bg-amber-500/20 text-amber-300" :
+             "bg-rose-500/20 text-rose-300 shadow-[0_0_10px_-2px_rgba(244,63,94,0.5)]"
+           )}>
+             {variationLevel === "low" ? "Leve" : variationLevel === "medium" ? "Médio" : "Forte"}
+           </span>
+         </div>
+         <div className="flex gap-1 rounded-xl bg-slate-950/60 p-1 border border-white/5">
+           {(["low", "medium", "high"] as const).map((level) => (
+             <button
+               key={level}
+               type="button"
+               onClick={() => onVariationLevelChange(level)}
+               className={cn(
+                 "flex-1 rounded-lg py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
+                 variationLevel === level 
+                   ? "bg-white/10 text-white shadow-sm border border-white/10" 
+                   : "text-white/30 hover:text-white/50"
+               )}
+             >
+               {level === "low" ? "Leve" : level === "medium" ? "Médio" : "Forte"}
+             </button>
+           ))}
+         </div>
+         <p className="mt-1.5 px-1 text-[9px] text-white/30 italic">
+           {variationLevel === "low" ? "Mantém máxima fidelidade à identidade original." : 
+            variationLevel === "medium" ? "Equilíbrio entre inovação e consistência visual." : 
+            "Explora novas composições e cores fora do padrão."}
+         </p>
+       </div>
+
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300/90">
           ◆ Bloco 4 — Variações & Quantidade
