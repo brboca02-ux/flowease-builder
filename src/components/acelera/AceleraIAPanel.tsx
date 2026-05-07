@@ -936,46 +936,107 @@ export function AceleraIAPanel({
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="w-full max-w-2xl rounded-[2.5rem] border border-white/10 bg-slate-900 p-8 space-y-6 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                    <Sparkles className="size-5 text-amber-500" />
-                  </div>
-                  <h3 className="text-xl font-black text-white uppercase">Prompt Otimizado: {fallbackTool}</h3>
-                </div>
-                <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white"><X className="size-6" /></button>
-              </div>
+               <div className="flex items-center justify-between">
+                 <div className="flex items-center gap-3">
+                   <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                     <Sparkles className="size-5 text-amber-500" />
+                   </div>
+                   <h3 className="text-xl font-black text-white uppercase tracking-tight">
+                     Prompt: <span className="text-amber-500">{fallbackTool === 'other' ? customToolName : fallbackTool}</span>
+                   </h3>
+                 </div>
+                 <div className="flex items-center gap-2">
+                   <button 
+                     onClick={() => setIsPromptAdvancedMode(!isPromptAdvancedMode)}
+                     className={cn(
+                       "p-2 rounded-lg transition-colors",
+                       isPromptAdvancedMode ? "bg-amber-500/20 text-amber-500" : "text-white/20 hover:text-white/40"
+                     )}
+                     title="Modo Avançado"
+                   >
+                     <Settings2 className="size-5" />
+                   </button>
+                   <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white transition-colors">
+                     <X className="size-6" />
+                   </button>
+                 </div>
+               </div>
 
-              <p className="text-white/60 text-sm leading-relaxed">Copiamos o prompt abaixo e use na ferramenta escolhida. Depois de gerar, você pode anexar o resultado final no Passo 5.</p>
+               <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
+                 <button 
+                   onClick={() => setIsSimplifiedPrompt(false)}
+                   className={cn(
+                     "flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                     !isSimplifiedPrompt ? "bg-amber-500 text-slate-950 shadow-lg" : "text-white/40 hover:text-white"
+                   )}
+                 >
+                   Otimizado
+                 </button>
+                 <button 
+                   onClick={() => setIsSimplifiedPrompt(true)}
+                   className={cn(
+                     "flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                     isSimplifiedPrompt ? "bg-amber-500 text-slate-950 shadow-lg" : "text-white/40 hover:text-white"
+                   )}
+                 >
+                   Simplificar
+                 </button>
+               </div>
 
-              <div className="relative group">
-                <div className="absolute top-4 right-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <Button size="sm" onClick={() => {
-                     const p = buildExternalPrompt(fallbackTool, {
-                       objective: selectedObjectiveId || 'authority',
-                       format: selectedFormatId || 'card',
-                       headline: renderConfig.headline,
-                       cta: renderConfig.cta,
-                       aesthetic: 'Professional documentary style',
-                       model: selectedModel?.id || 'tpl-founder-native',
-                       pain: pain
-                     });
-                     navigator.clipboard.writeText(p);
-                     toast.success("Prompt copiado!");
-                   }} className="bg-amber-500 text-slate-950 rounded-full h-8"><Copy className="size-3 mr-2" /> Copiar</Button>
-                </div>
-                <div className="p-6 rounded-3xl bg-black/40 border border-white/5 font-mono text-sm text-amber-200/80 leading-relaxed max-h-[200px] overflow-y-auto">
-                  {buildExternalPrompt(fallbackTool, {
-                    objective: selectedObjectiveId || 'authority',
-                    format: selectedFormatId || 'card',
-                    headline: renderConfig.headline,
-                    cta: renderConfig.cta,
-                    aesthetic: 'Professional documentary style',
-                    model: selectedModel?.id || 'tpl-founder-native',
-                    pain: pain
-                  })}
-                </div>
-              </div>
+               <div className="relative group flex-1 flex flex-col min-h-0">
+                 <div className="absolute top-4 right-4 z-20 flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={handleCopyPrompt}
+                      className={cn(
+                        "rounded-full h-10 px-6 font-black uppercase tracking-widest transition-all",
+                        hasCopied ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950 shadow-xl shadow-amber-500/20"
+                      )}
+                    >
+                      {hasCopied ? <Check className="size-4 mr-2" /> : <Copy className="size-4 mr-2" />}
+                      {hasCopied ? "Copiado!" : "Copiar Prompt"}
+                    </Button>
+                 </div>
+                 
+                 <div className={cn(
+                   "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all",
+                   isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
+                 )}>
+                   {buildExternalPrompt(fallbackTool, {
+                     objective: selectedObjectiveId || 'authority',
+                     format: selectedFormatId || 'card',
+                     headline: renderConfig.headline,
+                     cta: renderConfig.cta,
+                     aesthetic: 'Professional documentary style',
+                     model: selectedModel?.id || 'tpl-founder-native',
+                     pain: pain,
+                     isSimplified: isSimplifiedPrompt,
+                     customToolName: fallbackTool === 'other' ? customToolName : undefined
+                   })}
+                 </div>
+
+                 {isPromptAdvancedMode && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }} 
+                      animate={{ opacity: 1, height: 'auto' }}
+                      className="mt-4 p-4 rounded-2xl bg-amber-500/5 border border-amber-500/10 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Configurações Avançadas</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-white/40 uppercase font-bold">Aspect Ratio</label>
+                          <div className="text-xs font-mono text-white/80">4:5 (Portrait)</div>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[9px] text-white/40 uppercase font-bold">Engine</label>
+                          <div className="text-xs font-mono text-white/80">{fallbackTool}</div>
+                        </div>
+                      </div>
+                    </motion.div>
+                 )}
+               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <Button 
