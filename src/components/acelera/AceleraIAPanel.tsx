@@ -459,7 +459,7 @@ export function AceleraIAPanel({
                        <p className="text-xs text-white/30">Escreva seu próprio título e conteúdo sem rascunho.</p>
                      </button>
 
-                     {(Object.values(OBJECTIVES).find(o => o.id === selectedObjectiveId)?.examples || []).map((ex, i) => (
+                     {(Object.values(OBJECTIVES).find((o: any) => o.id === selectedObjectiveId)?.examples || []).map((ex: any, i: number) => (
                        <button 
                          key={i}
                          onClick={() => {
