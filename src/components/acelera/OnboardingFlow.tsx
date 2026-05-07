@@ -1,4 +1,4 @@
- import { useState, useEffect } from "react";
+ import { useState } from "react";
  import { motion, AnimatePresence } from "framer-motion";
  import { 
    Rocket, ArrowRight, User, Target, Sparkles, CheckCircle, 
@@ -11,6 +11,8 @@
  import { cn } from "@/lib/utils";
  import { OBJECTIVES, type Objective } from "@/lib/objective-engine";
  import { toast } from "sonner";
+ import { supabase } from "@/integrations/supabase/client";
+ import { useAuth } from "@/lib/auth";
  
  interface OnboardingFlowProps {
    onComplete: (data?: any) => void;
@@ -18,6 +20,7 @@
  }
  
  export function OnboardingFlow({ onComplete, onSkip }: OnboardingFlowProps) {
+   const { user } = useAuth();
    const [step, setStep] = useState<"welcome" | "collect" | "suggest">("welcome");
    const [niche, setNiche] = useState("");
    const [audience, setAudience] = useState("");
@@ -43,7 +46,17 @@
      }
    };
  
-   const handleGenerateFirstPost = () => {
+   const handleGenerateFirstPost = async () => {
+     if (user) {
+       try {
+         await supabase
+           .from('profiles')
+           .update({ has_completed_onboarding: true })
+           .eq('user_id', user.id);
+       } catch (err) {
+         console.error("Erro ao salvar status de onboarding:", err);
+       }
+     }
      const data = {
        niche,
        audience,
@@ -53,11 +66,25 @@
      onComplete(data);
    };
  
+   const handleInternalSkip = async () => {
+     if (user) {
+       try {
+         await supabase
+           .from('profiles')
+           .update({ has_completed_onboarding: true })
+           .eq('user_id', user.id);
+       } catch (err) {
+         console.error("Erro ao salvar status de onboarding:", err);
+       }
+     }
+     onSkip();
+   };
+
    return (
      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 backdrop-blur-xl p-4 overflow-y-auto">
        <div className="w-full max-w-2xl bg-slate-900 border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden relative">
-         <button 
-           onClick={onSkip}
+         <button
+           onClick={handleInternalSkip}
            className="absolute top-6 right-6 p-2 rounded-full bg-white/5 text-white/40 hover:text-white hover:bg-white/10 transition-all z-10"
          >
            <X className="size-5" />
@@ -92,9 +119,9 @@
                      Começar agora
                      <ArrowRight className="ml-2 size-5" />
                    </Button>
-                   <Button 
+                   <Button
                      variant="ghost"
-                     onClick={onSkip}
+                     onClick={handleInternalSkip}
                      className="w-full sm:w-auto h-16 px-10 rounded-2xl text-white/40 hover:text-white font-bold uppercase tracking-widest"
                    >
                      Pular por enquanto
