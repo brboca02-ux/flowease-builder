@@ -859,7 +859,7 @@ export function AceleraIAPanel({
         format: selectedFormatId || 'card',
         headline: renderConfig.headline,
         cta: renderConfig.cta,
-        aesthetic: 'Professional documentary style',
+                      aesthetic: contentProfile?.visual_aesthetic || 'Professional documentary style with cinematic lighting',
         model: selectedModel?.id || 'tpl-founder-native',
         pain: pain,
         isSimplified: isSimplifiedPrompt,
