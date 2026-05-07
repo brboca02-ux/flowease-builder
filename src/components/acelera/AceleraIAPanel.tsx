@@ -134,9 +134,14 @@ export function AceleraIAPanel({
    const [assistedMode, setAssistedMode] = useState(false);
    const [isGenerating, setIsGenerating] = useState(false);
     const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
-    const [showFallbackModal, setShowFallbackModal] = useState(false);
-    const [fallbackTool, setSelectedFallbackTool] = useState<ExternalTool | null>(null);
-    const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
+     const [showFallbackModal, setShowFallbackModal] = useState(false);
+     const [fallbackTool, setSelectedFallbackTool] = useState<ExternalTool | null>(null);
+     const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
+     const [isSimplifiedPrompt, setIsSimplifiedPrompt] = useState(false);
+     const [isPromptAdvancedMode, setIsPromptAdvancedMode] = useState(false);
+     const [hasCopied, setHasCopied] = useState(false);
+     const [customToolName, setCustomToolName] = useState("");
+     const [showCustomToolInput, setShowCustomToolInput] = useState(false);
 
    const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
    const { data: contentProfile } = useContentProfile();
