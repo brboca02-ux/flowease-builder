@@ -67,7 +67,7 @@
       });
     };
  
-   const handleSendToDraft = async (item: any) => {
+    const handleSendToDraft = async (item: any, isBatch = false) => {
       const title = item.termo || item.title || "Insight de Presença Digital";
      const context = item.contexto || item.summary || item.contentAngle || "";
      const source = item.origem || item.source || "TrendHub";
@@ -77,26 +77,33 @@
     const { useRevisaoHumanaStore } = await import("@/stores/revisaoHumanaStore");
     const store = useRevisaoHumanaStore.getState();
     
-    try {
-      const result = await store.sendToReview({
-        sourceId: item.id || `insight-${Date.now()}`,
-        title: title,
-        copy: context,
-        category: filters.category !== "all" ? filters.category : (item.category || "Estratégico"),
-        format: item.recommendedFormat || "Instagram Feed",
-        prompt: item.actionPath ? `Contexto adicional da fonte: ${item.actionPath}` : ""
-      });
+      try {
+        const payload: any = {
+          sourceId: item.id || `insight-${Date.now()}`,
+          title: title,
+          copy: context,
+          category: filters.category !== "all" ? filters.category : (item.category || "Estratégico"),
+          format: item.recommendedFormat || "Instagram Feed",
+          prompt: item.actionPath ? `Contexto adicional da fonte: ${item.actionPath}` : "",
+          sourceTrendId: item.id && item.id.length === 36 ? item.id : undefined,
+          isViralOpportunity: item.viralScore > 80 || item.score > 80,
+        };
 
-      if (result.ok) {
-        toast.success("Insight enviado para a esteira Acelera IA!", { id: toastId });
-        navigate({
-          to: "/agenda/acelera-ia",
-          search: { tab: "drafts", draftId: result.item.id }
-        });
-      } else {
-        throw new Error("Falha ao criar rascunho no store.");
-      }
-    } catch (err) {
+        const result = await store.sendToReview(payload);
+
+        if (result.ok) {
+          if (!isBatch) {
+            toast.success("Insight enviado para a esteira Acelera IA!", { id: toastId });
+            navigate({
+              to: "/agenda/acelera-ia",
+              search: { tab: "drafts", draftId: result.item.id }
+            });
+          }
+          return result.item;
+        } else {
+          throw new Error("Falha ao criar rascunho no store.");
+        }
+      } catch (err) {
       console.error("[Insights] Erro ao enviar para draft:", err);
       toast.error("Não foi possível enviar o rascunho. Tente novamente.", { id: toastId });
       
@@ -119,6 +126,31 @@
       });
     };
     const filteredMarket = filterItems(trendItems, "market");
+
+    const handleBatchProcess = async () => {
+      const topItems = [
+        ...filteredRanked.slice(0, 2),
+        ...filteredViral.slice(0, 2)
+      ].filter(item => (item.score || item.viralScore) > 85);
+
+      if (topItems.length === 0) {
+        toast.error("Nenhum sinal com score > 85 para geração em lote.");
+        return;
+      }
+
+      const toastId = toast.loading(`Processando ${topItems.length} sinais em lote...`);
+      
+      try {
+        for (const item of topItems) {
+          await handleSendToDraft(item, true);
+        }
+        
+        toast.success(`${topItems.length} rascunhos criados na esteira!`, { id: toastId });
+        navigate({ to: "/agenda/acelera-ia", search: { tab: "drafts" } });
+      } catch (err) {
+        toast.error("Erro no processamento em lote.", { id: toastId });
+      }
+    };
 
    return (
      <div className="mx-auto w-full max-w-7xl space-y-8 p-6">
@@ -156,6 +188,15 @@
               {(filters.origin !== "all" || filters.minScore > 0) && (
                 <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs gap-1">
                   <X className="size-3" /> Limpar Filtros
+                 </Button>
+               )}
+               {(filteredRanked.length > 0 || filteredViral.length > 0) && (
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   onClick={handleBatchProcess} 
+                   className="h-7 text-[10px] font-bold gap-2 bg-amber-500/10 border-amber-500/30 text-amber-600">
+                   <Zap className="size-3" /> GERAR EM LOTE (TOP)
                 </Button>
               )}
             </div>
