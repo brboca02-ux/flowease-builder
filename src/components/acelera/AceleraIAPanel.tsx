@@ -151,6 +151,7 @@ export function AceleraIAPanel({
    const { data: contentProfile } = useContentProfile();
    const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
    const [productInfo, setProductInfo] = useState("");
+   const [brandReferenceUrl, setBrandReferenceUrl] = useState<string | null>(null);
    const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
    const [variations, setVariations] = useState<string[]>(["Post real publicado", "Conteúdo humano/bastidor", "Autoridade operacional"]);
     const [count, setCount] = useState(6);
