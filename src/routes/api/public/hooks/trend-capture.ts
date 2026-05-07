@@ -12,7 +12,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, createHmac, timingSafeEqual } from "crypto";
-import { z } from "zod";
+ import { z } from "zod";
+ import { buildGenerationContext } from "@/lib/generation-context";
+ import { ValidationPipeline } from "@/services/trends/ValidationPipeline";
 
 const ItemSchema = z.object({
   user_id: z.string().uuid(),
