@@ -7,7 +7,7 @@ import { CreativeCard } from "./CreativeCard";
 interface Props {
   total: number;
   slots: BatchSlotEvent[];
-  onPreviewSlot: (slot: BatchSlotEvent) => void;
+   onPreviewSlot: (slot: BatchSlotEvent, tab?: any) => void;
   onRetrySlot?: (slot: BatchSlotEvent) => void;
 }
 
@@ -38,7 +38,7 @@ export function CreativeGrid({ total, slots, onPreviewSlot, onRetrySlot }: Props
             key={s.index}
             slot={s}
             priority={i < 4}
-            onPreview={() => onPreviewSlot(s)}
+             onPreview={(tab) => onPreviewSlot(s, tab)}
             onRetry={onRetrySlot ? () => onRetrySlot(s) : undefined}
             onPreviewPartial={() => onPreviewSlot(s)}
           />

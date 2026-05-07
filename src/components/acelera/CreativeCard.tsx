@@ -1,11 +1,11 @@
 import { motion } from "framer-motion";
- import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText, Wand2 } from "lucide-react";
+ import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText, Wand2, History } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { DeterministicRenderer } from "./DeterministicRenderer";
 
 interface Props {
   slot: BatchSlotEvent;
-  onPreview: () => void;
+  onPreview: (tab?: "visual" | "audit" | "history") => void;
   onRetry?: () => void;
   /** Se true, imagem é carregada com prioridade. */
   priority?: boolean;
@@ -35,7 +35,7 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
          status === "processing" 
            ? onPreviewPartial 
            : (status === "done" || (status as string) === "completed" || status === "error" || (status as string) === "failed") 
-             ? onPreview 
+               ? () => onPreview("visual") 
              : undefined
        }
     >
@@ -198,14 +198,23 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
           <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-emerald-950 shadow-lg">
             <CheckCircle2 className="size-3" /> Validado
           </span>
-          <button
-            onClick={onPreview}
-            className="absolute inset-0 grid place-items-center bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/60 group-hover:opacity-100"
-          >
-            <span className="flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xl">
-              <Search className="size-3.5" /> Lupa
-            </span>
-          </button>
+          <div className="absolute inset-0 bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/60 group-hover:opacity-100 flex items-center justify-center">
+             <div className="flex flex-col gap-2 p-4 w-full max-w-[160px]">
+                <button
+                  onClick={(e) => { e.stopPropagation(); onPreview("visual"); }}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-white/95 py-2 text-[10px] font-black uppercase tracking-widest text-slate-950 shadow-xl hover:bg-white transition-all active:scale-95"
+                >
+                  <Search className="size-3.5" /> Lupa
+                </button>
+                
+                <button
+                  onClick={(e) => { e.stopPropagation(); onPreview("history"); }}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-black/60 backdrop-blur-md border border-white/20 py-2 text-[10px] font-black uppercase tracking-widest text-white shadow-xl hover:bg-black/80 transition-all active:scale-95"
+                >
+                  <History className="size-3.5 text-amber-500" /> Histórico
+                </button>
+             </div>
+          </div>
 
           <div className="absolute bottom-3 left-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
              <button
