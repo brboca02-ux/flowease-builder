@@ -21,7 +21,85 @@ export type DynamicTemplateKind =
   | "carrossel"
   | "reel_curto"
   | "gancho_rapido"
-  | "legenda_pronta";
+  | "legenda_pronta"
+  | "autoridade_direta"
+  | "venda_direta"
+  | "prova_social_resultado"
+  | "polemica_opiniao"
+  | "lifestyle_valores";
+  autoridade_direta: {
+    category: "educational",
+    post_type: "feed",
+    name: (c) => `Autoridade em ${c.niche}`,
+    hook: (c) => `O segredo para dominar ${c.niche} em 2026`,
+    caption: (c) => `🚀 DOMINANDO ${c.niche.toUpperCase()}
+
+Não é sobre sorte, é sobre ${c.core_offer}. Na ${c.company_name}, validamos o caminho para ${c.target_audience}.
+
+A base da nossa autoridade:
+1. Dados reais.
+2. Execução técnica.
+3. Foco em ${c.target_audience}.
+
+👉 ${c.primary_cta}`,
+  },
+  venda_direta: {
+    category: "sales",
+    post_type: "feed",
+    name: (c) => `Oportunidade em ${c.core_offer}`,
+    hook: (c) => `A solução definitiva para ${c.target_audience}`,
+    caption: (c) => `💼 ${c.core_offer.toUpperCase()} DISPONÍVEL
+
+Cansado de tentar resolver ${c.niche} sozinho? A ${c.company_name} entrega o que ${c.target_audience} realmente precisa.
+
+Por que escolher a gente:
+✅ Resultados validados.
+✅ Suporte especializado.
+✅ Foco total em ${c.niche}.
+
+🎯 ${c.primary_cta}`,
+  },
+  prova_social_resultado: {
+    category: "engagement",
+    post_type: "feed",
+    name: () => "Resultado real comprovado",
+    hook: (c) => `Como ajudamos ${c.target_audience} a destravar resultados`,
+    caption: (c) => `📈 MAIS UM CASO DE SUCESSO
+
+Mais um cliente de ${c.niche} alcançando o próximo nível com ${c.core_offer}. 
+
+Não vendemos promessas, entregamos a realidade que ${c.target_audience} busca.
+
+Quer ser o próximo? 👇
+
+${c.primary_cta}`,
+  },
+  polemica_opiniao: {
+    category: "engagement",
+    post_type: "feed",
+    name: () => "Opinião forte do mercado",
+    hook: (c) => `O que ninguém te conta sobre ${c.niche}`,
+    caption: (c) => `🎙️ ALGUÉM PRECISAVA DIZER ISSO
+
+Muitos dizem que ${c.niche} é fácil. A verdade? Sem ${c.core_offer}, você está apenas perdendo tempo.
+
+Na ${c.company_name}, não seguimos a manada. Focamos no que traz retorno para ${c.target_audience}.
+
+Concorda ou discorda? 👇`,
+  },
+  lifestyle_valores: {
+    category: "inspirational",
+    post_type: "feed",
+    name: () => "Valores e Estilo de Vida",
+    hook: (c) => `Por trás da ${c.company_name}: nossos valores`,
+    caption: (c) => `🥃 LIFESTYLE & ESTRATÉGIA
+
+Viver de ${c.niche} exige mais que técnica, exige mentalidade. Aqui na ${c.company_name}, acreditamos que ${c.target_audience} merece o melhor.
+
+Equilíbrio, foco e ${c.core_offer} de alta performance.
+
+Salva esse post se você joga o mesmo jogo. 🥃`,
+  },
 
 export interface DynamicTemplate {
   id: string;
