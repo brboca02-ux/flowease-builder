@@ -294,13 +294,63 @@ export function AceleraIAPanel({
      { id: "lifestyle", label: "Lifestyle", icon: Globe, color: "text-indigo-400" },
    ];
 
-   const visualFormats = [
-     { id: "tweet", label: "Twitter/X", icon: Twitter },
-     { id: "linkedin", label: "LinkedIn", icon: Layout },
-     { id: "whatsapp", label: "WhatsApp Print", icon: MessageSquare },
-     { id: "card", label: "Card Simples", icon: Smartphone },
-     { id: "carousel", label: "Carrossel", icon: Layers },
-   ];
+    const visualFormats = [
+      { 
+        id: "twitter", 
+        label: "Twitter/X", 
+        icon: Twitter,
+        models: [
+          { id: "tpl-tweet-print", label: "Tweet/X Print", type: "deterministic" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "linkedin", 
+        label: "LinkedIn", 
+        icon: Layout,
+        models: [
+          { id: "tpl-linkedin-authority", label: "LinkedIn Authority", type: "deterministic" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "whatsapp", 
+        label: "WhatsApp", 
+        icon: MessageSquare,
+        models: [
+          { id: "tpl-whatsapp-proof", label: "WhatsApp Proof", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "card", 
+        label: "Card Simples", 
+        icon: Smartphone,
+        models: [
+          { id: "tpl-high-performance-ad", label: "High Performance Ad", type: "ia_image" },
+          { id: "tpl-founder-native", label: "Founder Native", type: "deterministic" }
+        ]
+      },
+      { 
+        id: "carousel", 
+        label: "Carrossel", 
+        icon: Layers,
+        models: [
+          { id: "tpl-brutal-carousel", label: "Brutal Carousel", type: "ia_image" }
+        ]
+      },
+      { 
+        id: "reels", 
+        label: "Reels/Vertical", 
+        icon: Smartphone,
+        models: [
+          { id: "tpl-documentary-reel", label: "Documentary Reel Cover", type: "ia_image" },
+          { id: "tpl-reels-cover", label: "Reels Cover", type: "ia_image" }
+        ]
+      },
+    ];
+
+    const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
+    const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
 
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
