@@ -820,7 +820,7 @@ export function AceleraIAPanel({
             >
               <ActiveSetupSummary
                 referenceImageUrl={referenceImageUrl || ""}
-                count={count}
+                count={effectiveCount}
                 variationsCount={variations.length}
                 promptSummary={promptSummary}
                 fullPrompt={finalPrompt}
@@ -829,7 +829,7 @@ export function AceleraIAPanel({
               />
 
               <MassGenerationProgress
-                total={state.total || count}
+                total={state.total || effectiveCount}
                 done={state.done}
                 processing={state.processing}
                 queued={state.queued}
@@ -855,7 +855,7 @@ export function AceleraIAPanel({
                 <>
                   <div className="mb-4"><AIUsageCounter /></div>
                   <BatchSummary
-                  total={state.total || count}
+                  total={state.total || effectiveCount}
                   done={state.done}
                   failed={state.failed}
                   durationMs={durationMs}
@@ -868,7 +868,7 @@ export function AceleraIAPanel({
               )}
 
               <CreativeGrid
-                total={state.total || count}
+                total={state.total || effectiveCount}
                 slots={slots}
                 onPreviewSlot={(s) => setZoomSlot(s)}
                 onRetrySlot={(s) => void handleRetrySlot(s)}
