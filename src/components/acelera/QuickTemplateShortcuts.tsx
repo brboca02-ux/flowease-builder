@@ -10,18 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const KIND_TO_OBJECTIVE: Record<DynamicTemplateKind, Objective> = {
-  autoridade: "founder_native",
-  educativo: "founder_native",
-  checklist: "founder_native",
-  carrossel: "founder_native",
-  dor: "founder_native",
-  objecao: "founder_native",
-  gancho_rapido: "founder_native",
-  oportunidade: "founder_native",
-  cta_consultivo: "founder_native",
-  cta_comercial: "founder_native",
-  reel_curto: "founder_native",
-  legenda_pronta: "founder_native",
+  autoridade: "authority",
+  educativo: "education",
+  checklist: "education",
+  carrossel: "education",
+  dor: "polemic",
+  objecao: "authority",
+  gancho_rapido: "lifestyle",
+  oportunidade: "sales",
+  cta_consultivo: "sales",
+  cta_comercial: "sales",
+  reel_curto: "lifestyle",
+  legenda_pronta: "lifestyle",
+  autoridade_direta: "authority",
+  venda_direta: "sales",
+  prova_social_resultado: "social_proof",
+  polemica_opiniao: "polemic",
+  lifestyle_valores: "lifestyle",
 };
 
 export const OBJECTIVE_LABELS: Record<Objective, string> = {
@@ -47,6 +52,11 @@ export const KIND_LABEL: Record<DynamicTemplateKind, string> = {
   cta_comercial: "CTA comercial",
   reel_curto: "Reel curto",
   legenda_pronta: "Legenda pronta",
+  autoridade_direta: "Autoridade Direta",
+  venda_direta: "Venda Direta",
+  prova_social_resultado: "Prova Social",
+  polemica_opiniao: "Polêmica",
+  lifestyle_valores: "Lifestyle",
 };
 
 export interface AppliedTemplate {
