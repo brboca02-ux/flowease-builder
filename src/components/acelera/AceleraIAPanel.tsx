@@ -23,7 +23,7 @@
  import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
  import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock, ShieldCheck } from "lucide-react";
+  import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone, Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight } from "lucide-react";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,7 +128,9 @@ export function AceleraIAPanel({
  }) {
    const navigate = useNavigate();
    const searchParams = useSearch({ from: '__root__' }) as any;
-   const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
+    const [activeTab, setActiveTab] = useState(initialTab || searchParams?.tab || "setup");
+    const [isAdvancedMode, setIsAdvancedMode] = useState(false);
+    const [currentStep, setCurrentStep] = useState(1);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
   const [useAI, setUseAI] = useState(true); // Default para motor de IA (Acelera IA)
@@ -599,8 +601,25 @@ export function AceleraIAPanel({
 
   const promptSummary = basePrompt.replace(/\s+/g, " ").slice(0, 140);
 
-  const showSummary =
-    !state.isRunning && state.finishedAt !== null && state.total > 0 && state.batchId !== null;
+   const showSummary =
+     !state.isRunning && state.finishedAt !== null && state.total > 0 && state.batchId !== null;
+ 
+   const objectives = [
+     { id: "authority", label: "Autoridade", icon: ShieldCheck, color: "text-amber-400" },
+     { id: "sales", label: "Venda", icon: Save, color: "text-emerald-400" },
+     { id: "social_proof", label: "Prova Social", icon: History, color: "text-sky-400" },
+     { id: "education", label: "Educativo", icon: FileEdit, color: "text-violet-400" },
+     { id: "polemic", label: "Polêmica", icon: AlertTriangle, color: "text-rose-400" },
+     { id: "lifestyle", label: "Lifestyle", icon: Globe, color: "text-indigo-400" },
+   ];
+ 
+   const visualFormats = [
+     { id: "tweet", label: "Twitter/X", icon: Twitter },
+     { id: "linkedin", label: "LinkedIn", icon: Layout },
+     { id: "whatsapp", label: "WhatsApp Print", icon: MessageSquare },
+     { id: "card", label: "Card Simples", icon: Smartphone },
+     { id: "carousel", label: "Carrossel", icon: Layers },
+   ];
   const durationMs =
     state.startedAt && state.finishedAt ? state.finishedAt - state.startedAt : 0;
 
