@@ -104,51 +104,51 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
       }}>
         
         {/* Header: avatar + nome + handle */}
-        <div className="flex items-center gap-4 px-10 pt-12 pb-6">
-          <div className="size-14 rounded-full bg-[#0F172A] flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+        <div className="flex items-center gap-3 px-10 pt-10 pb-4">
+          <div className="size-12 rounded-full bg-[#0F172A] flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
             {data.avatar_url ? (
               <img src={data.avatar_url} alt={data.name} className="size-full object-cover" />
             ) : (
-              <span className="text-white font-bold text-2xl lowercase">{initial}</span>
+              <span className="text-white font-bold text-xl lowercase">{initial}</span>
             )}
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-[#0F172A] text-[22px] leading-tight tracking-tight">
+              <span className="font-bold text-[#0F172A] text-[20px] leading-tight tracking-tight">
                 {data.name || "Infinda Digital"}
               </span>
               <div className="relative flex items-center justify-center">
-                <CheckCircle2 className="size-[18px] text-[#0095F6] fill-[#0095F6]" strokeWidth={0} />
+                <CheckCircle2 className="size-[16px] text-[#0095F6] fill-[#0095F6]" strokeWidth={0} />
                 <span className="absolute text-white text-[9px] font-bold mb-[1px]">✓</span>
               </div>
             </div>
-            <span className="text-slate-500 text-[16px] leading-tight mt-0.5">
+            <span className="text-slate-500 text-[15px] leading-tight mt-0">
               {data.handle || "@infindadigital"} · 2h
             </span>
           </div>
         </div>
         
         {/* Conteúdo principal */}
-        <div className="flex-1 flex flex-col px-10 gap-8 justify-center -mt-6">
+        <div className="flex-1 flex flex-col px-10 gap-6 justify-center -mt-4">
           {headline && (
-            <h2 className="font-bold text-[#0F172A] text-[32px] leading-[1.1] uppercase tracking-tight max-w-[90%]">
+            <h2 className="font-extrabold text-[#0F172A] text-[34px] leading-[1.05] uppercase tracking-tight max-w-[95%]">
               {headline}
             </h2>
           )}
           
           {quote && (
-            <div className="space-y-4">
-              <p className="text-[#0F172A] text-[24px] leading-relaxed font-normal italic opacity-90">
+            <div className="space-y-3">
+              <p className="text-[#0F172A] text-[26px] leading-[1.3] font-normal italic opacity-95">
                 "{quote.replace(/^["']|["']$/g, '')}"
               </p>
-              <p className="text-[24px] font-bold">
+              <p className="text-[26px] font-black tracking-wide">
                 — <span className="text-red-600">{highlight || "ERRADO."}</span>
               </p>
             </div>
           )}
           
           {body && (
-            <p className="text-[#0F172A] text-[24px] leading-relaxed font-normal opacity-90 whitespace-pre-wrap max-w-[95%]">
+            <p className="text-[#0F172A] text-[26px] leading-[1.35] font-normal opacity-95 whitespace-pre-wrap max-w-[98%]">
               {body}
             </p>
           )}
