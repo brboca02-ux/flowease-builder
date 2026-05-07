@@ -73,67 +73,62 @@ export function validateInputs(setup: AceleraSetup): ValidationResult {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-export function buildFinalPromptPreview(setup: AceleraSetup): string {
-  const visualMode = setup.visualMode || "default";
-
-  if (visualMode === 'founder_native' || visualMode === 'tweet_style') {
-    const product = sanitizePrompt(setup.productInfo, 800);
-    const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
-    const promptToUse = [product, pain].filter(Boolean).join(" | ");
-    
-    const { system, user } = buildFounderNativePrompt({
-      brandName: "Infinda Digital", // Fallback para preview se o perfil não carregar
-      handle: "@infindadigital",
-      niche: "Autoridade Digital",
-      promptToUse: promptToUse || "Mito que atrapalha profissionais autônomos"
-    });
-
-    return `[SYSTEM PROMPT]\n${system}\n\n[USER PROMPT]\n${user}\n\n(Nota: No modo Founder Native, a IA gera o conteúdo textual e o sistema renderiza o visual determinístico HTML→PNG)`;
-  }
-
-  const base = sanitizePrompt(setup.basePrompt, 2000);
-  const product = sanitizePrompt(setup.productInfo, 800);
-  const variations = (setup.variations || [])
-    .map((v) => sanitizePrompt(v, 200))
-    .filter(Boolean);
-  const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
-  const offer = setup.offer ? sanitizePrompt(setup.offer, 200) : "";
-  const aesthetic = setup.visual_aesthetic ? sanitizePrompt(setup.visual_aesthetic, 300) : "";
-  const persona = setup.persona ? sanitizePrompt(setup.persona, 500) : "";
-  const pillars = (setup.editorial_pillars || []).join(", ");
-
-  return [
-      "▶ POSICIONAMENTO ESTRATÉGICO:",
-      pain ? `• Dor/Problema: ${pain}` : null,
-      offer ? `• Oferta/Solução: ${offer}` : null,
-      persona ? `• Persona: ${persona}` : "• Persona: Empreendedores de alto nível buscando autoridade.",
-      aesthetic ? `• Estética: ${aesthetic}` : "• Estética: Chiaroscuro, premium, alto impacto.",
-      pillars ? `• Pilares: ${pillars}` : null,
-      "",
-      "▶ CONTEXTO DO PRODUTO/OFERTA:",
-      product || "—",
-      "",
-      "▶ VISUAL IMPACT RULES (CRITICAL):",
-      "• Use cinematic lighting with deep shadows and high contrast.",
-      "• Textures: marble, brushed metal, polished wood, leather.",
-      "• Sharp focus, 8k editorial photograph quality.",
-      "• Avoid flat corporate looks, avoid soft minimalist icons.",
-      "",
-      "▶ INSTRUÇÕES BASE DE GERAÇÃO:",
-      base || "—",
-      "",
-      "▶ LAYOUT INVARIANTE (FIXO EM TODAS AS VARIAÇÕES):",
-      "• Logo no canto superior esquerdo (~10% da largura)",
-      "• Apresentador à direita (~45% da composição)",
-      "• Headline centralizada, bold, máx. 2 linhas",
-      "• CTA na base centralizado, com glow sutil",
-      "",
-      `▶ VARIAÇÕES APLICADAS (${variations.length}):`,
-      variations.length ? variations.map((v, i) => `${i + 1}. ${v}`).join("\n") : "— (nenhuma)",
-      "",
-      "▶ REGRAS:",
-      "• Variações afetam APENAS cores, expressões, iluminação e tom.",
-      "• Layout, headline, CTA e logo NUNCA mudam de posição.",
-      "• Resultado deve parecer da MESMA campanha (identidade visual).",
-    ].filter(line => line !== null).join("\n");
-}
+ export function buildFinalPromptPreview(setup: AceleraSetup): string {
+   const visualMode = setup.visualMode || "default";
+   const isSocialNative = visualMode.includes('founder_native') || 
+                          visualMode.includes('tweet') || 
+                          visualMode.includes('whatsapp') ||
+                          visualMode.includes('linkedin');
+ 
+   if (isSocialNative) {
+     const product = sanitizePrompt(setup.productInfo, 800);
+     const pain = setup.pain ? sanitizePrompt(setup.pain, 200) : "";
+     const promptToUse = [product, pain].filter(Boolean).join(" | ");
+     
+     const { system, user } = buildFounderNativePrompt({
+       brandName: "Infinda Digital",
+       handle: "@infindadigital",
+       niche: "Autoridade Digital",
+       promptToUse: promptToUse || "Mito que atrapalha profissionais autônomos",
+       templateSlug: visualMode
+     });
+ 
+     return [
+       "▶ ENGINE: SOCIAL NATIVE (REAL INTERFACE)",
+       "• Estilo: Print orgânico, minimalista, autoridade real.",
+       "• Nota: Sem luxo excessivo ou iluminação artificial.",
+       "",
+       `[SYSTEM PROMPT]`,
+       system,
+       "",
+       `[USER PROMPT]`,
+       user,
+       "",
+       "(Nota: No modo Social Native, a IA gera o conteúdo textual e o sistema renderiza o visual determinístico real)"
+     ].join("\n");
+   }
+ 
+   // Modo Editorial/Documentário/Ad (Fotográfico)
+   const base = sanitizePrompt(setup.basePrompt, 2000);
+   const product = sanitizePrompt(setup.productInfo, 800);
+   const aesthetic = setup.visual_aesthetic ? sanitizePrompt(setup.visual_aesthetic, 300) : "Chiaroscuro, premium, alto impacto.";
+   const variations = (setup.variations || []).map((v) => sanitizePrompt(v, 200)).filter(Boolean);
+ 
+   return [
+       "▶ ENGINE: EDITORIAL (HIGH PERFORMANCE AD)",
+       "▶ POSICIONAMENTO ESTRATÉGICO:",
+       setup.pain ? `• Dor/Problema: ${setup.pain}` : null,
+       `• Estética: ${aesthetic}`,
+       "",
+       "▶ VISUAL IMPACT RULES (CRITICAL):",
+       "• Use cinematic lighting with deep shadows and high contrast.",
+       "• Sharp focus, 8k editorial photograph quality.",
+       "• Avoid flat corporate looks.",
+       "",
+       "▶ INSTRUÇÕES BASE:",
+       base || product || "—",
+       "",
+       `▶ VARIAÇÕES (${variations.length}):`,
+       variations.length ? variations.map((v, i) => `${i + 1}. ${v}`).join("\n") : "— (nenhuma)",
+     ].filter(line => line !== null).join("\n");
+ }
