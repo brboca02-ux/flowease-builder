@@ -1,21 +1,27 @@
 import { sanitizePrompt } from "./prompt-sanitizer";
 
-export type ExternalTool = "nanobanana" | "chatgpt" | "midjourney" | "flux" | "other";
+ export type ExternalTool = "nanobanana" | "chatgpt" | "midjourney" | "flux" | "other" | string;
 
 interface PromptContext {
   objective: string;
   format: string;
   headline: string;
   cta: string;
-  aesthetic?: string;
+   aesthetic?: string;
+   isSimplified?: boolean;
+   customToolName?: string;
   model: string;
   pain?: string;
 }
 
-export function buildExternalPrompt(tool: ExternalTool, ctx: PromptContext): string {
+ export function buildExternalPrompt(tool: string, ctx: PromptContext): string {
   const sanitizedHeadline = sanitizePrompt(ctx.headline, 200);
   const sanitizedCTA = sanitizePrompt(ctx.cta, 100);
   const isSocialNative = ctx.model.includes("native") || ctx.model.includes("tweet") || ctx.model.includes("whatsapp");
+  
+  if (ctx.isSimplified) {
+    return `Create a social media image for ${ctx.objective}. Main text: "${sanitizedHeadline}". Style: ${ctx.aesthetic || 'Clean and professional'}.`;
+  }
 
   switch (tool) {
     case "nanobanana":
@@ -26,8 +32,10 @@ export function buildExternalPrompt(tool: ExternalTool, ctx: PromptContext): str
       return buildMidjourneyPrompt(ctx, sanitizedHeadline, sanitizedCTA, isSocialNative);
     case "flux":
       return buildFluxPrompt(ctx, sanitizedHeadline, sanitizedCTA, isSocialNative);
-    default:
-      return `Create a high-performance social media post for ${ctx.objective}. Headline: "${sanitizedHeadline}". Style: ${ctx.aesthetic || 'Professional'}. Aspect ratio 4:5.`;
+     default: {
+       const toolName = ctx.customToolName || tool || 'AI';
+       return `Create a high-performance social media post for ${ctx.objective} using ${toolName}. Headline: "${sanitizedHeadline}". Style: ${ctx.aesthetic || 'Professional'}. Aspect ratio 4:5. Focus on readability and strategic impact.`;
+     }
   }
 }
 
