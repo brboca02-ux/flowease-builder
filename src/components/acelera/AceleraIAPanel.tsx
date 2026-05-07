@@ -484,15 +484,18 @@ export function AceleraIAPanel({
                      </div>
                    </div>
                    
-                    <QuickTemplateShortcuts 
-                      selectedId={null}
-                      onUseTemplate={(applied: AppliedTemplate) => {
-                        setRenderConfig({ headline: applied.headline, cta: applied.cta });
-                        setPain(applied.body);
-                        // Map template kind to a suitable visual model if possible
-                        setCurrentStep(2);
-                      }}
-                    />
+                    <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                      <QuickTemplateShortcuts 
+                        selectedId={null}
+                        onUseTemplate={(applied: AppliedTemplate) => {
+                          setRenderConfig({ headline: applied.headline, cta: applied.cta });
+                          setPain(applied.body);
+                          setSelectedObjectiveId(applied.objective);
+                          setCurrentStep(2);
+                          setShowTemplates(false);
+                        }}
+                      />
+                    </div>
                  </div>
                )}
              </div>
