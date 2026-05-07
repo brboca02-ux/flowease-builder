@@ -8,9 +8,13 @@ export function AIUsageCounter() {
   const { data: usage, isLoading } = useQuery({
     queryKey: ["ai-usage-today"],
     queryFn: async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return null;
+
       const { data, error } = await supabase
         .from("ai_usage_counters")
         .select("*")
+        .eq("user_id", session.user.id)
         .eq("usage_date", new Date().toISOString().split('T')[0]);
       
       if (error) throw error;
