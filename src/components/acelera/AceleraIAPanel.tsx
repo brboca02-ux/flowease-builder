@@ -458,20 +458,46 @@ export function AceleraIAPanel({
        case 4:
          return (
            <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
-             <div className="text-center space-y-2"><h2 className="text-2xl font-black text-white uppercase tracking-tight">Variações</h2><p className="text-white/40 text-sm">Escolha uma das 3 versões</p></div>
-             <div className="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar px-4">
-               {[1, 2, 3].map((i) => (
-                 <div key={i} className="min-w-[320px] md:min-w-[400px] snap-center">
-                   <div className="rounded-3xl border border-white/10 bg-white/5 p-2 space-y-4">
-                     <div className="aspect-[4/5] bg-slate-900 rounded-2xl flex items-center justify-center relative group overflow-hidden">
-                       <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/60 opacity-0 group-hover:opacity-100 transition-opacity z-10" />
-                       <div className="absolute bottom-6 left-0 right-0 px-6 z-20 opacity-0 group-hover:opacity-100 transition-all translate-y-4 group-hover:translate-y-0">
-                         <Button onClick={() => { handleConfirmGenerate(); setCurrentStep(5); }} className="w-full h-12 rounded-xl bg-amber-500 text-slate-950 font-bold uppercase">Selecionar</Button>
-                       </div>
-                     </div>
-                   </div>
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Gerar Variações</h2>
+               <p className="text-white/40 text-sm">Pronto para transformar sua ideia em um post de alta performance</p>
+             </div>
+             
+             <div className="max-w-md mx-auto rounded-[2.5rem] border border-white/10 bg-black/40 p-8 space-y-8">
+               <div className="space-y-4">
+                 <div className="flex items-center justify-between px-2">
+                   <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Resumo da Configuração</span>
+                   <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[9px] font-black text-amber-500 uppercase tracking-widest">
+                     {selectedModel?.label}
+                   </span>
                  </div>
-               ))}
+                 <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-2">
+                   <h4 className="text-sm font-bold text-white/90 line-clamp-1">{renderConfig.headline}</h4>
+                   <p className="text-xs text-white/40 line-clamp-2 italic leading-relaxed">"{pain}"</p>
+                 </div>
+               </div>
+ 
+               <div className="space-y-3">
+                 <Button 
+                   onClick={() => {
+                     setCount(3);
+                     handleConfirmGenerate();
+                     setCurrentStep(5);
+                   }}
+                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all"
+                 >
+                   <Sparkles className="mr-2 size-5" /> Gerar 3 Opções
+                 </Button>
+                 <p className="text-[10px] text-center text-white/30 uppercase font-bold tracking-widest">
+                   {selectedModel?.type === "deterministic" ? "Renderização instantânea via Motor Nativo" : "Processamento criativo por IA (Lovable Native)"}
+                 </p>
+               </div>
+             </div>
+ 
+             <div className="flex justify-center">
+               <Button variant="ghost" onClick={() => setCurrentStep(3)} className="text-white/40 hover:text-white">
+                 <ArrowLeft className="mr-2 size-4" /> Voltar ao formato
+               </Button>
              </div>
            </div>
          );
