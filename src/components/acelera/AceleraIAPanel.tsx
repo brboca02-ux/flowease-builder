@@ -1035,18 +1035,20 @@ export function AceleraIAPanel({
              {activeTab === "drafts" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}><RevisaoHumanaBlock initialSelectedId={initialDraftId} /></motion.div>}
              {activeTab === "review" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}><RevisaoHumanaBlock /></motion.div>}
              {activeTab === "history" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[40vh] items-center justify-center italic text-white/20">Histórico em breve</motion.div>}
-       </AnimatePresence>
+          </AnimatePresence>
+        )}
 
-         {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-         {zoomSlot && (
-           <CreativePreviewModal 
-             slot={zoomSlot} 
-             prompt={slotPrompt(zoomSlot)} 
-             onClose={() => setZoomSlot(null)} 
-             initialTab={previewInitialTab}
-           />
-         )}
-      </Suspense>
+        <Suspense fallback={null}>
+          {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
+          {zoomSlot && (
+            <CreativePreviewModal 
+              slot={zoomSlot} 
+              prompt={slotPrompt(zoomSlot)} 
+              onClose={() => setZoomSlot(null)} 
+              initialTab={previewInitialTab}
+            />
+          )}
+        </Suspense>
 
       <AnimatePresence>
         {showFallbackModal && (
