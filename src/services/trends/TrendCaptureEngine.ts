@@ -46,9 +46,13 @@ export interface RankedTrend {
   matchLevel?: "low" | "medium" | "high";
   isGeneric?: boolean;
   semanticCoverage?: CoverageReport;
-   matchedTerms?: string[];
-   contextReliability?: "high" | "low";
-   fingerprint?: string;
+    matchedTerms?: string[];
+    contextReliability?: "high" | "low";
+    fingerprint?: string;
+    relevance_score?: number;
+    compatibility_score?: number;
+    saturation_score?: number;
+    dna_filter_status?: "approved" | "rejected" | "warning";
 }
 
 export class TrendCaptureEngine {
