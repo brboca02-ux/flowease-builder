@@ -327,56 +327,38 @@ interface Props {
                 </div>
               )}
 
-              <div className="flex items-center justify-between mb-1.5">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/50">
-                  Prompt usado
-                </p>
-                <div className="flex items-center gap-3">
-                  {promptHash && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[8px] text-white/30 uppercase">Local:</span>
-                      <Fingerprint className="size-2.5 text-amber-500/40" />
-                      <span className="font-mono text-[9px] text-amber-500/60 font-bold">{promptHash}</span>
-                    </div>
-                  ) : (
-                    <div className="w-full h-full overflow-y-auto p-6 space-y-6 bg-slate-950/50">
-                       <div className="flex items-center gap-3 mb-2">
-                          <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
-                             <History className="size-5 text-amber-500" />
-                          </div>
-                          <div>
-                             <h3 className="text-sm font-bold text-white uppercase tracking-widest">Histórico de Versões</h3>
-                             <p className="text-[10px] text-white/40 uppercase tracking-tighter">Compare e restaure gerações anteriores</p>
-                          </div>
+               <div className="mt-auto flex flex-col gap-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/40">Prompt & Security</p>
+                    {slot.promptHash && (
+                       <div className="flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 border border-emerald-500/20">
+                         <Fingerprint className="size-2.5 text-emerald-400" />
+                         <span className="font-mono text-[9px] text-emerald-400 font-bold uppercase">{slot.promptHash}</span>
                        </div>
-                       
-                       {slot?.batchId && (
-                         <PromptHistoryPanel 
-                           batchId={slot.batchId} 
-                           currentPromptHash={slot.promptHash || promptHash || undefined} 
-                         />
-                       )}
-                       
-                       <div className="rounded-xl border border-white/5 bg-slate-900/40 p-4">
-                          <p className="text-[10px] font-bold text-white/40 uppercase mb-3 tracking-widest flex items-center gap-2">
-                             <Info className="size-3" /> Sobre o Histórico
-                          </p>
-                          <p className="text-xs text-white/60 leading-relaxed">
-                             Cada vez que você clica em <strong>"Gerar nova versão"</strong>, uma nova entrada é criada no histórico do lote. 
-                             Você pode visualizar as variações de prompt que levaram a este resultado específico e auditar a evolução da estratégia.
-                          </p>
-                       </div>
-                    </div>
-                  )}
-                  {slot.promptHash && (
-                    <div className="flex items-center gap-1 border-l border-white/10 pl-3">
-                      <span className="text-[8px] text-white/30 uppercase">Server:</span>
-                      <Fingerprint className="size-2.5 text-emerald-500/40" />
-                      <span className="font-mono text-[9px] text-emerald-500/60 font-bold">{slot.promptHash}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 flex flex-col min-h-0">
+                    <pre className="flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-white/50 max-h-[140px]">
+                      {prompt || "—"}
+                    </pre>
+                    {prompt && (
+                      <button
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(prompt);
+                            toast.success("Prompt otimizado copiado!");
+                          } catch (err) {
+                            toast.error("Erro ao copiar prompt");
+                          }
+                        }}
+                        className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-white/5 py-2 text-[10px] font-bold uppercase tracking-wider text-white/60 transition hover:bg-white/10 hover:text-white border border-white/10"
+                      >
+                        <Copy className="size-3" /> Copiar Prompt Otimizado
+                      </button>
+                    )}
+                  </div>
+               </div>
             </div>
           </motion.div>
         </motion.div>
