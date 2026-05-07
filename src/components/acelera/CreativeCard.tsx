@@ -103,12 +103,22 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               <div className="rounded-full bg-amber-500/20 p-2 border border-amber-500/30">
                 <Sparkles className="size-6 text-amber-400" />
               </div>
-              <p className="text-[10px] font-bold text-amber-200 leading-tight uppercase tracking-tight">
-                IA Nativa Indisponível
-              </p>
-              <p className="text-[9px] text-white/60 leading-tight">
-                O modo de autoridade exige IA Lovable. Tente novamente.
-              </p>
+              <div className="flex flex-col gap-1 px-1">
+                <p className="text-[10px] font-bold text-amber-200 leading-tight uppercase tracking-tight">
+                  IA Nativa Indisponível
+                </p>
+                <div className="bg-slate-950/60 rounded p-1.5 border border-amber-500/10">
+                  <p className="text-[9px] text-amber-100/90 leading-tight italic line-clamp-3">
+                    {slot.error || "Geração bloqueada por política de qualidade da IA Nativa."}
+                  </p>
+                </div>
+                <div className="mt-1 flex flex-col gap-0.5">
+                  <p className="text-[8px] font-bold text-white/50 uppercase tracking-wider">Como resolver:</p>
+                  <p className="text-[8px] text-white/40 leading-tight">
+                    Clique no botão abaixo para tentar gerar novamente. Se o erro persistir, tente simplificar o prompt ou aguarde alguns segundos.
+                  </p>
+                </div>
+              </div>
               {onRetry && (
                 <button
                   onClick={(e) => {
