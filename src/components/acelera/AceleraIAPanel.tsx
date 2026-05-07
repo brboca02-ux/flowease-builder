@@ -154,99 +154,99 @@ export function AceleraIAPanel({
     const [variationLevel, setVariationLevel] = useState<"low" | "medium" | "high">("medium");
     const [activeSlotHistory, setActiveSlotHistory] = useState<Record<number, BatchSlotEvent[]>>({});
 
+    const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
 
-   useEffect(() => {
-     if (searchParams?.intent === 'generate_ia_post') {
-       try {
-         const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
-         if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
-         if (payload.basePrompt) setBasePrompt(payload.basePrompt);
-         if (payload.productInfo) setProductInfo(payload.productInfo);
-         if (payload.variations) setVariations(payload.variations);
-         if (payload.count) setCount(payload.count);
-         if (payload.pain) setPain(payload.pain);
-         if (payload.offer) setOffer(payload.offer);
-         toast.success("Dados recuperados!");
-         void navigate({ to: '/agenda/acelera-ia' as any, search: { tab: 'setup' } as any, replace: true });
-         setActiveTab('setup');
-       } catch (err) {
-         toast.error("Erro ao carregar dados.");
+    // Monitorar slots para histórico por card
+    useEffect(() => {
+      if (slots.length > 0) {
+        setActiveSlotHistory(prev => {
+          const newHistory = { ...prev };
+          slots.forEach(slot => {
+            if (slot.status === "completed" || slot.status === "done") {
+              const existing = newHistory[slot.index] || [];
+              const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
+              if (!isAlreadyStored) {
+                newHistory[slot.index] = [slot, ...existing].slice(0, 10);
+              }
+            }
+          });
+          return newHistory;
+        });
+      }
+    }, [slots]);
+
+    const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
+      toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
+    };
+
+    useEffect(() => {
+      if (searchParams?.intent === 'generate_ia_post') {
+        try {
+          const payload = searchParams.payload ? JSON.parse(decodeURIComponent(searchParams.payload)) : {};
+          if (payload.referenceImageUrl) setReferenceImageUrl(payload.referenceImageUrl);
+          if (payload.basePrompt) setBasePrompt(payload.basePrompt);
+          if (payload.productInfo) setProductInfo(payload.productInfo);
+          if (payload.variations) setVariations(payload.variations);
+          if (payload.count) setCount(payload.count);
+          if (payload.pain) setPain(payload.pain);
+          if (payload.offer) setOffer(payload.offer);
+          toast.success("Dados recuperados!");
+          void navigate({ to: '/agenda/acelera-ia' as any, search: { tab: 'setup' } as any, replace: true });
+          setActiveTab('setup');
+        } catch (err) {
+          toast.error("Erro ao carregar dados.");
+        }
+      } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
+        const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
+        if (info) setProductInfo(info);
+      }
+    }, [contentProfile, searchParams, activeTab, navigate]);
+
+    const layoutSpec: LayoutSpec = useMemo(() => ({
+      logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
+    }), []);
+
+    const isSimpleMode = useMemo(() => {
+      const fmt = selectedTemplate?.format?.toLowerCase() || "";
+      const id = selectedTemplate?.id || "";
+      return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
+    }, [selectedTemplate]);
+
+    const resolvedVisualMode = useMemo(() => {
+      if (!isSimpleMode) return "default";
+      const fmt = selectedTemplate?.format?.toLowerCase() || "";
+      const id = selectedTemplate?.id || "";
+      return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
+    }, [isSimpleMode, selectedTemplate]);
+
+    const effectiveCount = isSimpleMode ? 1 : count;
+
+    const setup: AceleraSetup = useMemo(() => ({
+      referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
+      pain, offer, editorial_pillars: contentProfile?.editorial_pillars as string[],
+      visual_aesthetic: contentProfile?.visual_aesthetic || undefined, persona: contentProfile?.persona || undefined,
+      visualMode: resolvedVisualMode
+    }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
+
+     const validation = useMemo(() => {
+       const res = validateInputs(setup);
+       if (!selectedTemplate) {
+         res.errors.push("Selecione um modelo visual no Passo 3.");
+         res.ok = false;
        }
-     } else if (contentProfile && (!productInfo || productInfo === "Negócio Local - Público Geral - Profissional")) {
-       const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
-       if (info) setProductInfo(info);
-     }
-   }, [contentProfile, searchParams, activeTab, navigate]);
-
-   const layoutSpec: LayoutSpec = useMemo(() => ({
-     logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
-   }), []);
-
-   const isSimpleMode = useMemo(() => {
-     const fmt = selectedTemplate?.format?.toLowerCase() || "";
-     const id = selectedTemplate?.id || "";
-     return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
-   }, [selectedTemplate]);
-
-   const resolvedVisualMode = useMemo(() => {
-     if (!isSimpleMode) return "default";
-     const fmt = selectedTemplate?.format?.toLowerCase() || "";
-     const id = selectedTemplate?.id || "";
-     return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
-   }, [isSimpleMode, selectedTemplate]);
-
-   const effectiveCount = isSimpleMode ? 1 : count;
-
-   const setup: AceleraSetup = useMemo(() => ({
-     referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
-     pain, offer, editorial_pillars: contentProfile?.editorial_pillars as string[],
-     visual_aesthetic: contentProfile?.visual_aesthetic || undefined, persona: contentProfile?.persona || undefined,
-     visualMode: resolvedVisualMode
-   }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
-
-    const validation = useMemo(() => {
-      const res = validateInputs(setup);
-      if (!selectedTemplate) {
-        res.errors.push("Selecione um modelo visual no Passo 3.");
-        res.ok = false;
-      }
-      if (!renderConfig.headline || renderConfig.headline.length < 5) {
-        res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
-        res.ok = false;
-      }
-      if (!pain || pain.length < 10) {
-        res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
-        res.ok = false;
-      }
-      res.ok = res.errors.length === 0;
-      return res;
-    }, [setup, selectedTemplate, renderConfig, pain]);
-   
-   const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-        const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
-
-        // Monitorar slots para histórico por card
-        useEffect(() => {
-          if (slots.length > 0) {
-            setActiveSlotHistory(prev => {
-              const newHistory = { ...prev };
-              slots.forEach(slot => {
-                if (slot.status === "completed" || slot.status === "done") {
-                  const existing = newHistory[slot.index] || [];
-                  const isAlreadyStored = existing.some(h => h.imageUrl === slot.imageUrl || (h.resultContent && JSON.stringify(h.resultContent) === JSON.stringify(slot.resultContent)));
-                  if (!isAlreadyStored) {
-                    newHistory[slot.index] = [slot, ...existing].slice(0, 10);
-                  }
-                }
-              });
-              return newHistory;
-            });
-          }
-        }, [slots]);
-
-        const handleRestoreHistory = (index: number, historicalSlot: BatchSlotEvent) => {
-          toast.info(`Restaurando versão anterior do slot #${index + 1}...`);
-        };
+       if (!renderConfig.headline || renderConfig.headline.length < 5) {
+         res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
+         res.ok = false;
+       }
+       if (!pain || pain.length < 10) {
+         res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
+         res.ok = false;
+       }
+       res.ok = res.errors.length === 0;
+       return res;
+     }, [setup, selectedTemplate, renderConfig, pain]);
+    
+    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
 
     useEffect(() => {
       let timer: any;
