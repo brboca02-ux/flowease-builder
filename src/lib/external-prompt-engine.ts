@@ -39,12 +39,15 @@ interface PromptContext {
   }
 }
 
-function buildNanoBananaPrompt(ctx: PromptContext, headline: string, cta: string, isSocialNative: boolean): string {
-  if (isSocialNative) {
-    return `Authentic social media screenshot, high-fidelity UI design. A post by a tech founder. Faded white background, minimalist typography. The main text must say: "${headline}". Small metrics bar at bottom with subtle likes and comments. High-quality render, sharp text, no blur, social native aesthetic.`;
-  }
-  return `Cinematic documentary photography. ${ctx.aesthetic || 'Lived-in professional environment, dramatic window lighting'}. High-contrast composition. Text overlay in bold sans-serif font: "${headline}". Call to action at bottom: "${cta}". 8k resolution, raw textures, realistic skin tones, authentic atmosphere.`;
-}
+ function buildNanoBananaPrompt(ctx: PromptContext, headline: string, cta: string, isSocialNative: boolean): string {
+   const aesthetic = ctx.aesthetic || 'Cinematic, premium, editorial photography, high-contrast lighting';
+   
+   if (isSocialNative) {
+     return `Ultra-realistic 8k social media post screenshot. Authentic UI/UX design from a high-authority verified profile. Clean white background with subtle natural grain. Minimalist, premium typography. The central message must be exactly: "${headline}". Precise header with a professional avatar and blue verified badge. Bottom metrics bar: 1.247 likes · 89 comments. Sharp focus, zero artifacts, high-fidelity render, looking like a real post from an authority figure in ${ctx.objective}.`;
+   }
+   
+   return `Masterpiece 8k documentary photography, editorial quality. Scene: ${aesthetic}. The environment feels lived-in and professional (not a studio). Deep shadows, high-contrast chiaroscuro lighting. Focus on raw material textures (marble, wood, leather) and realistic skin tones. Text overlay integrated with perfect legibility: "${headline}". Call to action: "${cta}". Shot on 35mm film, cinematic grain, extreme detail, representing a powerful brand identity for ${ctx.objective}.`;
+ }
 
 function buildChatGPTImagePrompt(ctx: PromptContext, headline: string, cta: string, isSocialNative: boolean): string {
   const base = `Create a social media image with a 4:5 aspect ratio. The design should look professional and modern.`;
