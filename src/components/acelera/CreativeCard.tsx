@@ -202,10 +202,22 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
             onClick={onPreview}
             className="absolute inset-0 grid place-items-center bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/60 group-hover:opacity-100"
           >
-            <span className="flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-950">
+            <span className="flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xl">
               <Search className="size-3.5" /> Lupa
             </span>
           </button>
+
+          <div className="absolute bottom-3 left-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0">
+             <button
+               onClick={(e) => {
+                 e.stopPropagation();
+                 if (onRetry) onRetry();
+               }}
+               className="flex items-center justify-center gap-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-white hover:bg-black/80 hover:border-amber-500/50 transition-all shadow-2xl"
+             >
+               <RefreshCw className="size-3 text-amber-500" /> Nova Versão
+             </button>
+          </div>
         </>
       )}
     </motion.div>
