@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 
-interface Props {
-  variations: string[];
-  onChange: (v: string[]) => void;
-  count: number;
-  onCountChange: (n: number) => void;
-  isSimpleMode?: boolean;
-}
+ interface Props {
+   variations: string[];
+   onChange: (v: string[]) => void;
+   count: number;
+   onCountChange: (n: number) => void;
+   isSimpleMode?: boolean;
+   variationLevel: "low" | "medium" | "high";
+   onVariationLevelChange: (l: "low" | "medium" | "high") => void;
+ }
 
 const PRESETS: string[] = [
   "Fundo azul corporativo",
@@ -24,7 +26,46 @@ const PRESETS: string[] = [
   "Paleta monocromática",
 ];
 
-export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode }: Props) {
+ export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode, variationLevel, onVariationLevelChange }: Props) {
+       {/* Variation Level */}
+       <div className="mb-6">
+         <div className="mb-2 flex items-center justify-between">
+           <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">
+             Intensidade de Variação
+           </label>
+           <span className={cn(
+             "rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-tighter",
+             variationLevel === "low" ? "bg-blue-500/20 text-blue-300" :
+             variationLevel === "medium" ? "bg-amber-500/20 text-amber-300" :
+             "bg-rose-500/20 text-rose-300 shadow-[0_0_10px_-2px_rgba(244,63,94,0.5)]"
+           )}>
+             {variationLevel === "low" ? "Leve" : variationLevel === "medium" ? "Médio" : "Forte"}
+           </span>
+         </div>
+         <div className="flex gap-1 rounded-xl bg-slate-950/60 p-1 border border-white/5">
+           {(["low", "medium", "high"] as const).map((level) => (
+             <button
+               key={level}
+               type="button"
+               onClick={() => onVariationLevelChange(level)}
+               className={cn(
+                 "flex-1 rounded-lg py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all",
+                 variationLevel === level 
+                   ? "bg-white/10 text-white shadow-sm border border-white/10" 
+                   : "text-white/30 hover:text-white/50"
+               )}
+             >
+               {level === "low" ? "Leve" : level === "medium" ? "Médio" : "Forte"}
+             </button>
+           ))}
+         </div>
+         <p className="mt-1.5 px-1 text-[9px] text-white/30 italic">
+           {variationLevel === "low" ? "Mantém máxima fidelidade à identidade original." : 
+            variationLevel === "medium" ? "Equilíbrio entre inovação e consistência visual." : 
+            "Explora novas composições e cores fora do padrão."}
+         </p>
+       </div>
+ 
   const [custom, setCustom] = useState("");
 
   const toggle = (preset: string) => {
