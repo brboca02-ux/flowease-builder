@@ -91,13 +91,28 @@ export function mapTemplateToApplied(t: DynamicTemplate): AppliedTemplate {
 interface Props {
   onUseTemplate: (applied: AppliedTemplate) => void;
   selectedId?: string | null;
+  objectiveFilter?: string | null;
+  hideToolbar?: boolean;
+  layout?: "grid" | "grid-cols-2";
 }
 
-export function QuickTemplateShortcuts({ onUseTemplate, selectedId }: Props) {
+export function QuickTemplateShortcuts({ 
+  onUseTemplate, 
+  selectedId, 
+  objectiveFilter: externalObjectiveFilter,
+  hideToolbar = false,
+  layout = "grid"
+}: Props) {
   const { data: profile } = useContentProfile();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [objectiveFilter, setObjectiveFilter] = useState<string>("all");
+  const [objectiveFilter, setObjectiveFilter] = useState<string>(externalObjectiveFilter || "all");
+  useEffect(() => {
+    if (externalObjectiveFilter) {
+      setObjectiveFilter(externalObjectiveFilter);
+    }
+  }, [externalObjectiveFilter]);
+
 
   const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
   const allTemplates = useMemo(() => generateDynamicTemplates(ctx), [ctx.fingerprint]);
@@ -129,8 +144,9 @@ export function QuickTemplateShortcuts({ onUseTemplate, selectedId }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar: Busca e Filtros */}
-      <div className="flex flex-col md:flex-row gap-3">
+      {/* Toolbar: Busca e Filtros - Condicional */}
+      {!hideToolbar && (
+        <div className="flex flex-col md:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-white/30" />
           <Input
@@ -187,9 +203,12 @@ export function QuickTemplateShortcuts({ onUseTemplate, selectedId }: Props) {
             </SelectContent>
           </Select>
         </div>
-      </div>
+      )}
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-4">
+      <div className={cn(
+        "-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:grid md:overflow-visible md:px-0",
+        layout === "grid" ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-2"
+      )}>
         {filteredTemplates.length === 0 ? (
           <div className="col-span-full py-12 flex flex-col items-center justify-center text-center">
             <Search className="size-8 text-white/10 mb-2" />
