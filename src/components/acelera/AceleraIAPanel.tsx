@@ -402,12 +402,30 @@ export function AceleraIAPanel({
                <p className="text-white/40 text-sm">Selecione a intenção estratégica do seu post</p>
              </div>
              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
-               {objectives.map((obj) => (
-                 <button key={obj.id} onClick={() => setCurrentStep(2)} className="group p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all text-left space-y-4">
-                   <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}><obj.icon className="size-6" /></div>
-                   <div className="space-y-1"><h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3><p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p></div>
-                 </button>
-               ))}
+               {objectives.map((obj) => {
+                 const active = selectedObjectiveId === obj.id;
+                 return (
+                   <button 
+                     key={obj.id} 
+                     onClick={() => {
+                       setSelectedObjectiveId(obj.id);
+                       setCurrentStep(2);
+                     }} 
+                     className={cn(
+                       "group relative p-6 rounded-3xl border transition-all text-left space-y-4",
+                       active ? "bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5" : "border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30"
+                     )}
+                   >
+                     <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}>
+                       <obj.icon className="size-6" />
+                     </div>
+                     <div className="space-y-1">
+                       <h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3>
+                       <p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p>
+                     </div>
+                   </button>
+                 );
+               })}
              </div>
            </div>
          );
@@ -520,13 +538,16 @@ export function AceleraIAPanel({
                <div className="space-y-3">
                  <Button 
                    onClick={() => {
-                     setCount(3);
-                     handleConfirmGenerate();
+                     const isDeterministic = selectedModel?.type === "deterministic";
+                     const requestedCount = isDeterministic ? 1 : 3;
+                     setCount(requestedCount);
+                     handleConfirmGenerate({ count: requestedCount });
                      setCurrentStep(5);
                    }}
                    className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all"
                  >
-                   <Sparkles className="mr-2 size-5" /> Gerar 3 Opções
+                   <Sparkles className="mr-2 size-5" /> 
+                   {selectedModel?.type === "deterministic" ? "Gerar Post Nativo" : "Gerar 3 Opções"}
                  </Button>
                  <p className="text-[10px] text-center text-white/30 uppercase font-bold tracking-widest">
                    {selectedModel?.type === "deterministic" ? "Renderização instantânea via Motor Nativo" : "Processamento criativo por IA (Lovable Native)"}
