@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 // Lovable-only por design — geração de imagens nativa via DeterministicRenderer.
-const PROVIDERS = ["lovable"];
+const PROVIDERS = ["lovable", "openai"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
