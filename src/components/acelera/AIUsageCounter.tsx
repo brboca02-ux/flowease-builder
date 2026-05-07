@@ -38,8 +38,8 @@ export function AIUsageCounter() {
   const isLimitReached = usage.success >= usage.limit;
   const hasRateLimitError = usage.lastError?.includes("429") || usage.lastError?.includes("rate limit");
 
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-white/5 bg-slate-950/40 p-4 backdrop-blur-sm">
+   return (
+     <div className="flex flex-col gap-3 rounded-xl border border-white/5 bg-slate-950/40 p-4 backdrop-blur-sm shadow-[0_0_20px_-10px_rgba(251,191,36,0.2)]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-4 text-amber-500" />
