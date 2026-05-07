@@ -8,9 +8,13 @@ export interface ValidationResult {
   semanticScore: number;
   profileMatchScore: number;
   classification: "personalizado" | "mercado" | "fraco" | "bloqueado";
-  reasons: string[];
-  isDuplicate: boolean;
-  metadata: {
+   reasons: string[];
+   isDuplicate: boolean;
+   relevance_score?: number;
+   compatibility_score?: number;
+   saturation_score?: number;
+   dna_filter_status?: "approved" | "rejected" | "warning";
+   metadata: {
     origin: string;
     termsDetected: string[];
     fallbackApplied: boolean;
