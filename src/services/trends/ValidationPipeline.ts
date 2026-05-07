@@ -193,6 +193,21 @@ export class ValidationPipeline {
      
      if (isDuplicate) finalScore -= 150;
  
+     // 6. DNA Filtering Refinement
+     const dna = ctx.editorial_dna;
+     const relevance_score = Math.min(100, (semanticScore * 1.2));
+     const compatibility_score = this.calculateCompatibilityScore(textToMatch, dna);
+     const saturation_score = this.calculateSaturationScore(textToMatch);
+ 
+     let dna_filter_status: "approved" | "rejected" | "warning" = "approved";
+     if (compatibility_score < 30 || relevance_score < 20) {
+       dna_filter_status = "rejected";
+       finalScore = 0;
+     } else if (compatibility_score < 60) {
+       dna_filter_status = "warning";
+       finalScore *= 0.7;
+     }
+ 
      // Threshold Adjustment - Adaptive based on niche complexity
      let threshold = ctx.is_adapted ? 40 : 25;
      
