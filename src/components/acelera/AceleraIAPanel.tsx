@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
  import {
     Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save,
     Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone,
-    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy, 
+   Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy, Terminal,
     Maximize2, Minimize2, Check, Zap, Plus, Rocket
  } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
 import { AIUsageCounter } from "./AIUsageCounter";
  import { OnboardingFlow } from "./OnboardingFlow";
+ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
  import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
@@ -49,7 +50,7 @@ import {
    type BatchSlotEvent,
    type LayoutSpec,
  } from "@/lib/acelera-api";
- import { useContentProfile } from "@/lib/agenda-api";
+ import { useContentProfile, useProfile } from "@/lib/agenda-api";
   import {
     buildFinalPromptPreview,
     validateInputs,
@@ -148,7 +149,8 @@ export function AceleraIAPanel({
       const [showOnboarding, setShowOnboarding] = useState(false);
 
    const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
-   const { data: contentProfile } = useContentProfile();
+    const { data: contentProfile } = useContentProfile();
+    const { data: profile } = useProfile();
    const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
    const [productInfo, setProductInfo] = useState("");
    const [brandReferenceUrl, setBrandReferenceUrl] = useState<string | null>(null);
@@ -206,12 +208,11 @@ export function AceleraIAPanel({
       }
     }, [contentProfile, searchParams, activeTab, navigate]);
 
-    useEffect(() => {
-      const hasCompleted = localStorage.getItem('has_completed_first_post_onboarding');
-      if (!hasCompleted && !searchParams?.draftId && activeTab === 'setup' && currentStep === 1) {
-        setShowOnboarding(true);
-      }
-    }, []);
+     useEffect(() => {
+       if (profile && profile.has_completed_onboarding === false && !searchParams?.draftId && activeTab === 'setup' && currentStep === 1) {
+         setShowOnboarding(true);
+       }
+     }, [profile]);
 
     const layoutSpec: LayoutSpec = useMemo(() => ({
       logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
@@ -257,7 +258,17 @@ export function AceleraIAPanel({
        return res;
      }, [setup, selectedTemplate, renderConfig, pain]);
     
-    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
+     const finalPrompt = useMemo(() => {
+       const base = buildFinalPromptPreview(setup);
+       if (!contentProfile?.editorial_dna) return base;
+       
+       return [
+         "### DNA EDITORIAL (REGRAS OBRIGATÓRIAS):",
+         contentProfile.editorial_dna,
+         "",
+         base
+       ].join("\n");
+     }, [setup, contentProfile]);
 
     useEffect(() => {
       let timer: any;
@@ -367,8 +378,8 @@ export function AceleraIAPanel({
       setShowOnboarding(false);
       
       if (data) {
-        const { niche, objective } = data;
-        setProductInfo(`${niche}`);
+         const { niche, objective } = data;
+         setProductInfo(`${niche}`);
         setSelectedObjectiveId(objective);
         
         const bestModel = objective === 'founder_native' ? 'tpl-founder-native' : 'tpl-tweet-print';
@@ -392,10 +403,9 @@ export function AceleraIAPanel({
       }
     };
 
-    const handleOnboardingSkip = () => {
-      localStorage.setItem('has_completed_first_post_onboarding', 'true');
-      setShowOnboarding(false);
-    };
+     const handleOnboardingSkip = () => {
+       setShowOnboarding(false);
+     };
 
     const handleNewBatch = () => { reset(); setActiveTab("setup"); setCurrentStep(1); };
  
@@ -722,8 +732,8 @@ export function AceleraIAPanel({
                    disabled={!validation.ok}
                    onClick={() => {
                      const isDeterministic = selectedModel?.type === "deterministic";
-                     const requestedCount = isDeterministic ? 1 : 3;
-                     setCount(requestedCount);
+                       const requestedCount = isDeterministic ? 1 : Math.min(count, 12);
+                       setCount(requestedCount);
                      handleConfirmGenerate({ count: requestedCount });
                      setCurrentStep(5);
                    }}
@@ -742,154 +752,6 @@ export function AceleraIAPanel({
                <Button variant="ghost" onClick={() => setCurrentStep(3)} className="text-white/40 hover:text-white">
                  <ArrowLeft className="mr-2 size-4" /> Voltar ao formato
                </Button>
-             </div>
-           </div>
-         );
-       case 5:
-         return (
-           <div className="space-y-8 animate-in fade-in duration-500">
-             <div className="text-center space-y-2">
-               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Resultado Final</h2>
-               <p className="text-white/40 text-sm">Seu conteúdo nativo está pronto para publicação</p>
-             </div>
- 
-             <div className="flex flex-col lg:flex-row gap-8 items-start max-w-6xl mx-auto">
-               <div className="w-full lg:w-2/3 space-y-6">
-                 <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
-                   {slots.map((slot, idx) => (
-                     <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
-                        <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
-                          <div className={cn(
-                            "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-lg",
-                            slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : 
-                            slot.status === "error" || slot.status === "failed" ? "bg-rose-500 text-white" :
-                            "bg-amber-500 text-slate-950"
-                          )}>
-                            {slot.status === "completed" || slot.status === "done" ? (
-                              <><Check className="size-2.5" /> Pronto</>
-                            ) : slot.status === "error" || slot.status === "failed" ? (
-                              <><AlertTriangle className="size-2.5" /> Falhou</>
-                            ) : (
-                              <><Loader2 className="size-2.5 animate-spin" /> Processando</>
-                            )}
-                          </div>
-                          
-                          {(slot.status === "error" || slot.status === "failed") && (
-                            <motion.div 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              className="bg-black/80 backdrop-blur-md border border-rose-500/30 p-2 rounded-xl text-[10px] text-rose-200 max-w-[200px] shadow-2xl"
-                            >
-                              <p className="font-bold uppercase tracking-tighter mb-1 flex items-center gap-1">
-                                <AlertCircle className="size-3" /> Erro de Geração
-                              </p>
-                              <p className="opacity-80 leading-tight">
-                                {slot.error || "A IA não conseguiu processar este estilo no momento."}
-                              </p>
-                            </motion.div>
-                          )}
-                        </div>
-                       <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
-                         {slot.status === "completed" || slot.status === "done" ? (
-                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
-                         ) : (
-                           <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
-                         )}
-                       </div>
-                        <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
-                              <RefreshCw className="mr-2 size-3" /> Gerar nova versão
-                            </Button>
-                            {activeSlotHistory[slot.index]?.length > 1 && (
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                onClick={() => handleRestoreHistory(slot.index, activeSlotHistory[slot.index][1])}
-                                className="rounded-full h-10 px-3 border-white/20 bg-white/5"
-                                title="Voltar para versão anterior"
-                              >
-                                <ArrowLeft className="size-4" />
-                              </Button>
-                            )}
-                          </div>
-                          
-                          <Button 
-                            size="sm" 
-                            onClick={() => {
-                              setApprovedSlotIndex(idx);
-                              toast.success("Versão selecionada para publicação!");
-                            }}
-                            className={cn(
-                              "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
-                              approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                            )}
-                          >
-                            {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
-                          </Button>
-
-                          {activeSlotHistory[slot.index]?.length > 0 && (
-                            <div className="w-full mt-2">
-                              <p className="text-[9px] font-black uppercase text-white/30 mb-1.5 text-center tracking-widest">Histórico do Card</p>
-                              <div className="flex justify-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-                                {activeSlotHistory[slot.index].map((h, hIdx) => (
-                                  <button
-                                    key={hIdx}
-                                    onClick={() => handleRestoreHistory(slot.index, h)}
-                                    className={cn(
-                                      "size-8 rounded-lg border overflow-hidden transition-all shrink-0",
-                                      h.imageUrl === slot.imageUrl ? "border-amber-500 scale-110 shadow-lg shadow-amber-500/20" : "border-white/10 opacity-40 hover:opacity-100"
-                                    )}
-                                  >
-                                    <img src={h.imageUrl || '#'} className="w-full h-full object-cover" />
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                     </div>
-                   ))}
-                 </div>
-               </div>
- 
-               <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
-                 <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
-                   {state.errorMessage && (
-                     <div className="flex flex-col gap-2 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-200">
-                       <div className="flex items-center gap-2">
-                         <AlertTriangle className="size-4" />
-                         <span className="text-xs font-black uppercase tracking-widest">Erro Detectado</span>
-                       </div>
-                       <p className="text-xs leading-relaxed opacity-80">{state.errorMessage}</p>
-                     </div>
-                   )}
-
-                   <div className="space-y-4">
-                     <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
-                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
-                   </div>
- 
-                   <div className="grid gap-3">
-                     <Button 
-                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
-                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30 disabled:hover:scale-100"
-                     >
-                       Agendar Publicação
-                     </Button>
-                     <Button 
-                       variant="outline" 
-                       onClick={() => setCurrentStep(2)}
-                       className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider hover:bg-white/10"
-                     >
-                       Editar Conteúdo
-                     </Button>
-                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest hover:text-white">
-                       Criar Novo Post do Zero
-                     </Button>
-                   </div>
-                 </div>
-               </div>
              </div>
            </div>
          );
