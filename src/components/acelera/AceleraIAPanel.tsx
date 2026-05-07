@@ -634,6 +634,15 @@ export function AceleraIAPanel({
               <span className="rounded-full border border-amber-300/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
                 Infinda
               </span>
+              {isSimpleMode && (
+                <span
+                  className="flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-100 shadow-[0_0_12px_-4px_rgba(212,175,55,0.5)]"
+                  title="Modo Founder Native: 1 imagem por geração via IA Lovable + DeterministicRenderer"
+                >
+                  <Sparkles className="size-3" />
+                  Modo simples · 1 imagem por geração
+                </span>
+              )}
             </div>
             <p className="text-sm text-white/60">
               {activeTab === 'drafts' && "Rascunhos sobre presença digital — validação antes de criar."}
