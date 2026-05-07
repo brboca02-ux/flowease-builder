@@ -429,7 +429,7 @@ export function AceleraIAPanel({
         basePrompt: currentFinalPrompt, // Passando o prompt final completo aqui
         productInfo,
         variations,
-        count,
+        count: effectiveCount,
         layoutSpec,
         useAI,
         setup: { 
@@ -438,8 +438,7 @@ export function AceleraIAPanel({
           template_id: selectedTemplate?.id,
           render_config: finalRenderConfig,
           is_assisted_mode: assistedMode,
-          visualMode: selectedTemplate?.format?.toLowerCase()?.includes('native') ? 'founder_native' : 
-                      selectedTemplate?.format?.toLowerCase()?.includes('tweet') ? 'tweet_style' : 'default'
+          visualMode: resolvedVisualMode
         }
       });
     } catch (e) {
