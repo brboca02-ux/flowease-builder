@@ -2238,6 +2238,10 @@ export interface ViralNewsItem {
      status: "strong" | "weak" | "missing";
      missingContext?: string;
    };
+   relevance_score?: number;
+   compatibility_score?: number;
+   saturation_score?: number;
+   dna_filter_status?: "approved" | "rejected" | "warning";
    matchedTerms?: string[];
    contextReliability?: "high" | "low";
  }
