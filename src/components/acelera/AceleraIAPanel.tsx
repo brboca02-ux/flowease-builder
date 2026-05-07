@@ -391,6 +391,7 @@ export function AceleraIAPanel({
 
     const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
     const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
+    const [approvedSlotIndex, setApprovedSlotIndex] = useState<number | null>(null);
 
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
@@ -595,8 +596,18 @@ export function AceleraIAPanel({
                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
                            <RefreshCw className="mr-2 size-3" /> Regenerar
                          </Button>
-                         <Button size="sm" className="rounded-full h-10 px-4 bg-amber-500 text-slate-950 text-[10px] uppercase font-bold">
-                           Selecionar esta
+                         <Button 
+                           size="sm" 
+                           onClick={() => {
+                             setApprovedSlotIndex(idx);
+                             toast.success("Versão selecionada para publicação!");
+                           }}
+                           className={cn(
+                             "rounded-full h-10 px-4 text-[10px] uppercase font-bold transition-all",
+                             approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                           )}
+                         >
+                           {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
                          </Button>
                        </div>
                      </div>
