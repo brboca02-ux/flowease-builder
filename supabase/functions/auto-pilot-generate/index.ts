@@ -226,7 +226,7 @@ Deno.serve(async (req) => {
     }
      const tz = prof?.timezone ?? "America/Sao_Paulo";
      const config = cfg as unknown as AutoConfig;
-     const ctx = buildGenerationContext(profile, `autopilot-${user_id}-${Date.now()}`);
+      const ctx = buildGenerationContext(profile);
 
     // 3. Compute next week date range
     const monday = startOfNextWeek(tz);
