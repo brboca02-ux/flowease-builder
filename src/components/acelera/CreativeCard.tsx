@@ -65,10 +65,12 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               className="h-full w-full object-cover"
             />
           ) : slot.resultContent?.type === "deterministic" ? (
-            <DeterministicRenderer 
-              data={slot.resultContent as any} 
-              className="h-full w-full"
-            />
+               <div className="h-full w-full bg-white scale-[0.6] origin-top">
+                 <DeterministicRenderer 
+                   data={slot.resultContent as any} 
+                   className="h-full w-full"
+                 />
+               </div>
           ) : (
             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
               <FileText className="size-8 mb-2" />
