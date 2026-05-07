@@ -314,16 +314,26 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                     </div>
                   </div>
 
-                   <div className="flex items-center gap-2">
-                     <Badge variant="outline" className={cn(
-                       "text-[8px] px-1 py-0 h-4 uppercase font-bold",
-                       signal.urgency === 'instantanea' ? "border-red-600 text-red-600 bg-red-50" :
-                       signal.urgency === 'imediata' ? "border-rose-500 text-rose-500 bg-rose-50" :
-                       signal.urgency === 'alta' ? "border-orange-500 text-orange-500 bg-orange-50" :
-                       "border-slate-300 text-slate-500"
-                     )}>
-                       Urgência: {signal.urgency}
-                     </Badge>
+                   <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline" className={cn(
+                        "text-[8px] px-1 py-0 h-4 uppercase font-bold",
+                        signal.urgency === 'instantanea' ? "border-red-600 text-red-600 bg-red-50" :
+                        signal.urgency === 'imediata' ? "border-rose-500 text-rose-500 bg-rose-50" :
+                        signal.urgency === 'alta' ? "border-orange-500 text-orange-500 bg-orange-50" :
+                        "border-slate-300 text-slate-500"
+                      )}>
+                        Urgência: {signal.urgency}
+                      </Badge>
+ 
+                      {signal.dna_filter_status && (
+                        <Badge className={cn(
+                          "text-[8px] px-1 py-0 h-4 uppercase font-bold",
+                          signal.dna_filter_status === 'approved' ? "bg-emerald-600" :
+                          signal.dna_filter_status === 'warning' ? "bg-amber-600" : "bg-red-600"
+                        )}>
+                          DNA: {signal.dna_filter_status}
+                        </Badge>
+                      )}
                      {signal.reason && (
                        <TooltipProvider>
                          <Tooltip>
