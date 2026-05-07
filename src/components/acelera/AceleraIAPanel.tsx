@@ -1037,16 +1037,6 @@ export function AceleraIAPanel({
              {activeTab === "history" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[40vh] items-center justify-center italic text-white/20">Histórico em breve</motion.div>}
        </AnimatePresence>
 
-       {showOnboarding && (
-         <OnboardingFlow 
-           onComplete={handleOnboardingComplete}
-           onSkip={handleOnboardingSkip}
-         />
-       )}
-         )}
-       </div>
-
-       <Suspense fallback={null}>
          {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
          {zoomSlot && (
            <CreativePreviewModal 
@@ -1271,7 +1261,3 @@ export function AceleraIAPanel({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
-     </div>
-   );
- }
