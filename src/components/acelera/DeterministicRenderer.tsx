@@ -23,8 +23,9 @@ interface DeterministicRendererProps {
 }
 
 export function DeterministicRenderer({ data, className }: DeterministicRendererProps) {
-  const isTweet = data.template_slug?.includes("tweet");
-  const aspectRatioClass = isTweet ? "aspect-square" : "aspect-[4/5]";
+   const isTweet = data.template_slug?.includes("tweet");
+   const isWhatsApp = data.template_slug?.includes("whatsapp");
+   const aspectRatioClass = isTweet ? "aspect-square" : isWhatsApp ? "aspect-[9/16]" : "aspect-[4/5]";
   
   // Detecção dinâmica: se temos headline/quote/body, usa layout estruturado.
   // Senão, faz parsing do `content` em [headline, quote, body].
@@ -64,6 +65,33 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
   const comments = data.comments ?? 89;
   const shares = data.shares ?? 42;
   const likedBy = data.liked_by || "marcos.silva";
+
+  if (isWhatsApp) {
+    return (
+      <div className={cn("w-full h-full bg-[#0B141B] flex items-center justify-center p-8", className)}>
+        <div className={cn("w-full bg-[#0B141B] flex flex-col font-sans relative shadow-2xl rounded-[3rem] border border-white/5 overflow-hidden", aspectRatioClass)}>
+          <div className="bg-[#121B22] px-6 py-8 flex items-center gap-4">
+            <div className="size-12 rounded-full bg-slate-700" />
+            <div className="flex-1">
+              <div className="text-white font-bold text-lg">{data.name}</div>
+              <div className="text-emerald-500 text-sm font-medium">online</div>
+            </div>
+          </div>
+          <div className="flex-1 p-6 space-y-4 bg-[#0B141B]">
+             <div className="bg-[#005C4B] text-white p-4 rounded-2xl rounded-tr-none self-end max-w-[85%] ml-auto shadow-sm">
+               <p className="text-sm leading-relaxed">{data.quote || data.content}</p>
+               <div className="text-[10px] text-white/50 text-right mt-1">14:20 ✓✓</div>
+             </div>
+             <div className="bg-[#202C33] text-white p-4 rounded-2xl rounded-tl-none self-start max-w-[85%] shadow-sm">
+               <p className="text-sm leading-relaxed font-bold text-emerald-400">{data.highlight}</p>
+               <p className="text-sm leading-relaxed mt-2">{data.body}</p>
+               <div className="text-[10px] text-white/50 mt-1">14:21</div>
+             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("w-full h-full bg-white flex items-center justify-center", className)}>
@@ -114,7 +142,7 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
                 "{quote.replace(/^["']|["']$/g, '')}"
               </p>
               <p className="text-[24px] font-bold">
-                — <span className="text-red-600">ERRADO.</span>
+                — <span className="text-red-600">{highlight || "ERRADO."}</span>
               </p>
             </div>
           )}
