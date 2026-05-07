@@ -115,7 +115,9 @@ export function useAceleraBatch() {
        const contentHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
        
        const timeBucket = Math.floor(Date.now() / 60000);
-       const idempotency_key = `batch_${user.id}_${contentHash}_${timeBucket}`;
+       const visualMode = payload.setup?.visualMode || "default";
+       const count = payload.count || 1;
+       const idempotency_key = `batch_${user.id}_${contentHash}_${visualMode}_c${count}_${timeBucket}`;
 
       const { data, error } = await supabase.functions.invoke("create-creative-batch", {
         body: {

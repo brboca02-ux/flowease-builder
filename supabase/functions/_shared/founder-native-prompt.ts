@@ -21,10 +21,11 @@ export function buildFounderNativePrompt(input: FounderNativePromptInput) {
  3. HIGHLIGHT: Use sempre "ERRADO".
  4. BODY: Um parágrafo curto (máx 3 linhas) explicando a verdade ou a solução da ${brandName}.
  
- REGRAS CRÍTICAS:
- - Não use emojis exagerados.
- - O texto deve parecer um pensamento profundo de um fundador.
- - Responda APENAS JSON puro, sem markdown.
+  REGRAS CRÍTICAS:
+  - Não use emojis exagerados.
+  - O texto deve parecer um pensamento profundo de um fundador.
+  - Responda APENAS JSON puro, sem markdown.
+  - Gere EXATAMENTE UMA única variante de conteúdo. Não gere listas ou múltiplos objetos.
  
  JSON SCHEMA:
  {
