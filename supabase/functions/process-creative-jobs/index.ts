@@ -443,6 +443,30 @@ async function generateWithLovable(job: any) {
   return await generateImageViaLovableAI(job, buildFinalPrompt(job));
 }
 
+function buildImagePromptFromContent(content: any, template: any): string {
+  const headline = content?.headline || "";
+  const quote = content?.quote || "";
+  const body = content?.body || "";
+  const handle = content?.handle || "@founder";
+  const isTweet = template?.format === "Tweet Style";
+
+  return [
+    isTweet
+      ? `Crie a imagem de um print autêntico de um post no Twitter/X, formato quadrado 1:1, fundo escuro elegante.`
+      : `Crie a imagem de um post nativo de Instagram estilo "founder native", formato quadrado 1:1, fundo escuro premium minimalista, tipografia editorial.`,
+    ``,
+    `TEXTOS OBRIGATÓRIOS NA IMAGEM (renderizar literalmente, em Português do Brasil, sem placeholders):`,
+    `• Handle do autor: "${handle}"`,
+    headline ? `• Título em CAIXA ALTA: "${headline}"` : "",
+    quote ? `• Citação entre aspas: "${quote}"` : "",
+    body ? `• Parágrafo curto: "${body}"` : "",
+    ``,
+    `Estilo: alto contraste, hierarquia tipográfica clara, espaçamento generoso, autoridade. Sem watermarks. Texto NÍTIDO e LEGÍVEL.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /**
  * Gera uma imagem via Lovable AI (Nano Banana) e faz upload no bucket
  * `acelera-creatives`, retornando a URL pública persistida.
