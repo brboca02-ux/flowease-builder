@@ -49,11 +49,12 @@ import {
    type LayoutSpec,
  } from "@/lib/acelera-api";
  import { useContentProfile } from "@/lib/agenda-api";
- import {
-   buildFinalPromptPreview,
-   validateInputs,
-   type AceleraSetup,
- } from "@/lib/prompt-sanitizer";
+  import {
+    buildFinalPromptPreview,
+    validateInputs,
+    type AceleraSetup,
+  } from "@/lib/prompt-sanitizer";
+  import { logVisitorActivity } from "@/lib/visitor-audit";
   import { OBJECTIVES } from "@/lib/objective-engine";
 import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
 import { type AppliedTemplate } from "./QuickTemplateShortcuts";
