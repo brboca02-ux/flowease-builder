@@ -133,7 +133,7 @@ export function AceleraIAPanel({
    const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
    const [productInfo, setProductInfo] = useState("");
    const [basePrompt, setBasePrompt] = useState(DEFAULT_BASE_PROMPT);
-   const [variations, setVariations] = useState<string[]>(["Minimalista", "Futurista", "Colorido"]);
+   const [variations, setVariations] = useState<string[]>(["Post real publicado", "Conteúdo humano/bastidor", "Autoridade operacional"]);
    const [count, setCount] = useState(6);
 
    useEffect(() => {
