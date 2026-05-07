@@ -110,8 +110,45 @@ export const Route = createFileRoute("/api/public/hooks/trend-capture")({
         let inserted = 0;
         let skipped = 0;
 
-        for (const it of items) {
-          const hash = urlHash(it.source_url);
+         // Group items by user_id to optimize profile fetching
+         const userIds = Array.from(new Set(items.map(it => it.user_id)));
+         const { data: profiles } = await admin
+           .from("user_content_profile")
+           .select("*")
+           .in("user_id", userIds);
+         
+         const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p]));
+ 
+         for (const it of items) {
+           const hash = urlHash(it.source_url);
+           const profile = profileMap.get(it.user_id);
+           const ctx = buildGenerationContext(profile);
+           
+           const validation = ValidationPipeline.validate({
+             termo: it.title,
+             origem: "trends",
+             contexto: it.summary,
+             url: it.source_url
+           }, ctx);
+ 
+           const analysis_payload = {
+             problem: validation.reasons[0] || "Oportunidade de mercado detectada.",
+             impact: "Relevância estratégica para o seu nicho.",
+             solution: "Produzir conteúdo contextualizado com este sinal.",
+             reason: validation.reasons.join(" | "),
+             relevance_score: validation.relevance_score,
+             compatibility_score: validation.compatibility_score,
+             saturation_score: validation.saturation_score,
+             dna_filter_status: validation.dna_filter_status,
+             matchScore: validation.semanticScore
+           };
+ 
+           // If rejected by DNA filter, we might want to skip or mark it
+           if (validation.dna_filter_status === 'rejected') {
+             skipped += 1;
+             continue;
+           }
+ 
           const { error } = await admin
             .from("trend_items")
             .upsert(
