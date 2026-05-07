@@ -164,8 +164,9 @@ export const Route = createFileRoute("/api/public/hooks/trend-capture")({
                 hook_idea: it.hook_idea.trim(),
                 keywords: it.keywords,
                 channel_focus: it.channel_focus,
-                expires_at: expiresAt,
-              },
+                 expires_at: expiresAt,
+                 analysis_payload,
+               },
               { onConflict: "user_id,url_hash", ignoreDuplicates: true },
             )
             .select("id");
