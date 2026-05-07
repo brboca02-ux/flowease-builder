@@ -873,10 +873,16 @@ export function AceleraIAPanel({
       <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
        <div className="mx-auto max-w-7xl space-y-6">
          <div className="flex items-center justify-between pb-6 border-b border-white/5">
-           <div className="flex items-center gap-3">
-             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20"><Sparkles className="size-6" /></div>
-             <div><h1 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">Acelera <span className="text-amber-500">IA</span></h1><p className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Premium Experience</p></div>
-           </div>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-3">
+                <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20"><Sparkles className="size-6" /></div>
+                <div><h1 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">Acelera <span className="text-amber-500">IA</span></h1><p className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Premium Experience</p></div>
+              </div>
+              
+              <div className="hidden md:flex items-center gap-4 pl-6 border-l border-white/10">
+                <AIUsageCounter />
+              </div>
+            </div>
            <button onClick={() => setIsAdvancedMode(!isAdvancedMode)} className={cn("flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all", isAdvancedMode ? "bg-amber-500 text-slate-950" : "bg-white/5 text-white/60 hover:bg-white/10")}><Settings2 className="size-3.5" /> {isAdvancedMode ? "Modo Avançado Ativo" : "Modo Avançado"}</button>
          </div>
 
