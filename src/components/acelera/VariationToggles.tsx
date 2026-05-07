@@ -27,9 +27,32 @@ const PRESETS: string[] = [
   "Paleta monocromática",
 ];
 
- export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode, variationLevel, onVariationLevelChange }: Props) {
+  export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode, variationLevel, onVariationLevelChange }: Props) {
+   const [custom, setCustom] = useState("");
+
+  const toggle = (preset: string) => {
+    if (variations.includes(preset)) {
+      onChange(variations.filter((v) => v !== preset));
+    } else {
+      onChange([...variations, preset]);
+    }
+  };
+
+  const addCustom = () => {
+    const v = custom.trim();
+    if (!v || variations.includes(v)) return;
+    onChange([...variations, v]);
+    setCustom("");
+  };
+
+  const remove = (v: string) => onChange(variations.filter((x) => x !== v));
+
+  const estimatedCredits = Math.ceil(count * 1); // 1 imagem = ~1 crédito
+
+   return (
+     <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 shadow-[0_0_40px_-15px_rgba(16,185,129,0.35)] backdrop-blur space-y-6">
        {/* Variation Level */}
-       <div className="mb-6">
+       <div>
          <div className="mb-2 flex items-center justify-between">
            <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">
              Intensidade de Variação
@@ -66,30 +89,7 @@ const PRESETS: string[] = [
             "Explora novas composições e cores fora do padrão."}
          </p>
        </div>
- 
-  const [custom, setCustom] = useState("");
 
-  const toggle = (preset: string) => {
-    if (variations.includes(preset)) {
-      onChange(variations.filter((v) => v !== preset));
-    } else {
-      onChange([...variations, preset]);
-    }
-  };
-
-  const addCustom = () => {
-    const v = custom.trim();
-    if (!v || variations.includes(v)) return;
-    onChange([...variations, v]);
-    setCustom("");
-  };
-
-  const remove = (v: string) => onChange(variations.filter((x) => x !== v));
-
-  const estimatedCredits = Math.ceil(count * 1); // 1 imagem = ~1 crédito
-
-  return (
-    <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 shadow-[0_0_40px_-15px_rgba(16,185,129,0.35)] backdrop-blur">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300/90">
           ◆ Bloco 4 — Variações & Quantidade
