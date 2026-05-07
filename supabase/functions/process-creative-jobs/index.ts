@@ -104,11 +104,10 @@ serve(async (req) => {
     // 3. OBSERVABILIDADE: Log de performance e saúde
     await supabase.from("system_health_logs").insert({
       module: 'worker',
-      stage: 'job_processing',
-      event_type: 'success',
-      execution_time_ms: executionTime,
+      check_type: 'job_processing',
+      status: 'success',
       message: `Processados ${results.length} jobs com Circuit Breaker ativo.`,
-      metadata: { results, activeProviders }
+      metadata: { results, activeProviders, execution_time_ms: executionTime }
     });
 
     // 5. RE-TRIGGER: Se processamos o limite, provavelmente há mais na fila
@@ -187,7 +186,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         // Tracking uso de IA (explicitamente passando user_id do job)
         await supabase.rpc('track_ai_usage', {
           p_provider: 'lovable',
-          p_model: 'google/gemini-2.5-flash',
+          p_model: 'google/gemini-2.0-flash',
           p_success: true,
           p_user_id: job.user_id
         });
@@ -237,7 +236,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       // Tracking falha de IA (explicitamente passando user_id do job)
       await supabase.rpc('track_ai_usage', {
         p_provider: 'lovable',
-        p_model: 'google/gemini-2.5-flash',
+        p_model: 'google/gemini-2.0-flash',
         p_success: false,
         p_error_msg: error.message,
         p_user_id: job.user_id
@@ -367,8 +366,8 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    try {
      if (lovableKey) {
        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
-        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
-        data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
+        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.0-flash`);
+        data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
      } else {
        throw new Error("No Lovable Key");
      }
