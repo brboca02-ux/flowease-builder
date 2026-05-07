@@ -334,8 +334,23 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
                           DNA: {signal.dna_filter_status}
                         </Badge>
                       )}
-                     {signal.reason && (
-                       <TooltipProvider>
+                <div className="mt-2 grid grid-cols-3 gap-1 border-t border-indigo-100/50 pt-2">
+                   <div className="text-center">
+                     <p className="text-[7px] text-muted-foreground uppercase font-black">Relevância</p>
+                     <p className="text-[9px] font-bold text-indigo-600">{Math.round(signal.relevance_score || 0)}%</p>
+                   </div>
+                   <div className="text-center">
+                     <p className="text-[7px] text-muted-foreground uppercase font-black">Compatib.</p>
+                     <p className="text-[9px] font-bold text-indigo-600">{Math.round(signal.compatibility_score || 0)}%</p>
+                   </div>
+                   <div className="text-center">
+                     <p className="text-[7px] text-muted-foreground uppercase font-black">Saturação</p>
+                     <p className="text-[9px] font-bold text-rose-600">{Math.round(signal.saturation_score || 0)}%</p>
+                   </div>
+                </div>
+ 
+                      {signal.reason && (
+                        <TooltipProvider>
                          <Tooltip>
                            <TooltipTrigger>
                               <Info className="size-3 text-indigo-400 cursor-help" />
