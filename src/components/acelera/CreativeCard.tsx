@@ -107,12 +107,17 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
                 <p className="text-[10px] font-bold text-amber-200 leading-tight uppercase tracking-tight">
                   IA Nativa Indisponível
                 </p>
-                <p className="text-[9px] text-amber-100/70 leading-tight italic line-clamp-2">
-                  "{slot.error || "Geração bloqueada por política de qualidade."}"
-                </p>
-                <p className="text-[8px] text-white/40 leading-tight mt-0.5">
-                  Como resolver: Clique em "Gerar nova versão" para tentar novamente. Se persistir, simplifique sua ideia.
-                </p>
+                <div className="bg-slate-950/60 rounded p-1.5 border border-amber-500/10">
+                  <p className="text-[9px] text-amber-100/90 leading-tight italic line-clamp-3">
+                    {slot.error || "Geração bloqueada por política de qualidade da IA Nativa."}
+                  </p>
+                </div>
+                <div className="mt-1 flex flex-col gap-0.5">
+                  <p className="text-[8px] font-bold text-white/50 uppercase tracking-wider">Como resolver:</p>
+                  <p className="text-[8px] text-white/40 leading-tight">
+                    Clique no botão abaixo para tentar gerar novamente. Se o erro persistir, tente simplificar o prompt ou aguarde alguns segundos.
+                  </p>
+                </div>
               </div>
               {onRetry && (
                 <button
