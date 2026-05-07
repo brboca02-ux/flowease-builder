@@ -1,5 +1,6 @@
  import { supabase } from "@/integrations/supabase/client";
-import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry, OBJECTIVES } from "./objective-engine";
+ import { EditorialDNA, DEFAULT_DNA, Objective, Intensity, LibraryEntry, OBJECTIVES, checkSemanticSimilarity } from "./objective-engine";
+ import type { TrendItem, ViralNewsItem } from "./agenda-api";
 
 const DNA_FILE_FORMAT = "acelera-dna";
 const DNA_FILE_VERSION = 1;
@@ -53,6 +54,58 @@ export interface DNAFile {
        });
  
      if (error) console.error("Erro ao logar evolução do DNA:", error);
+   },
+ 
+   /**
+    * Injeta contexto de tendência no DNA.
+    * Analisa temas emergentes e adiciona ao DNA sem substituir a identidade fixa.
+    */
+   async syncTrends(userId: string, trends: TrendItem[], news: ViralNewsItem[]): Promise<EditorialDNA> {
+     const currentDNA = await this.getDNA(userId);
+     const themes = new Set<string>(currentDNA.style_keywords);
+     const patterns = new Set<string>(currentDNA.top_hooks_patterns);
+     const reinforced: string[] = [];
+ 
+     // Analisa top 3 tendências
+     trends.slice(0, 3).forEach(t => {
+       t.keywords.slice(0, 2).forEach(kw => {
+         if (!themes.has(kw)) {
+           themes.add(kw);
+           reinforced.push(`Tema emergente: ${kw}`);
+         }
+       });
+     });
+ 
+     // Analisa virais explosivos
+     news.filter(n => n.viralLevel === 'explosivo').slice(0, 2).forEach(n => {
+       n.hookSuggestions.slice(0, 1).forEach(hook => {
+         const pattern = hook.split(' ').slice(0, 3).join(' ') + '...';
+         if (!patterns.has(pattern)) {
+           patterns.add(pattern);
+           reinforced.push(`Padrão viral detectado: ${pattern}`);
+         }
+       });
+     });
+ 
+     const updatedDNA: EditorialDNA = {
+       ...currentDNA,
+       style_keywords: Array.from(themes).slice(0, 20),
+       top_hooks_patterns: Array.from(patterns).slice(0, 15),
+       last_learned_at: new Date().toISOString(),
+     };
+ 
+     await this.saveDNA(userId, updatedDNA);
+ 
+     // Log de sincronização (silencioso se não houver mudanças relevantes)
+     if (reinforced.length > 0) {
+       await this.logEvolution(userId, currentDNA, updatedDNA, {
+         reinforced,
+         penalized: [],
+         delta: "DNA sincronizado com Trend + Viral Engine."
+       });
+     }
+ 
+     return updatedDNA;
    },
  
    /** Busca o DNA Editorial do banco de dados */
