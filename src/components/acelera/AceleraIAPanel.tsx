@@ -753,8 +753,41 @@ export function AceleraIAPanel({
      }
    };
 
-   return (
-     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
+    const handleCopyPrompt = () => {
+      if (!fallbackTool) return;
+      const p = buildExternalPrompt(fallbackTool, {
+        objective: selectedObjectiveId || 'authority',
+        format: selectedFormatId || 'card',
+        headline: renderConfig.headline,
+        cta: renderConfig.cta,
+        aesthetic: 'Professional documentary style',
+        model: selectedModel?.id || 'tpl-founder-native',
+        pain: pain,
+        isSimplified: isSimplifiedPrompt,
+        customToolName: fallbackTool === 'other' ? customToolName : undefined
+      });
+      navigator.clipboard.writeText(p);
+      setHasCopied(true);
+      toast.success("Prompt copiado!");
+      
+      // Analytics
+      void logVisitorActivity({
+        action: "external_generation_requested",
+        resource_type: "IA",
+        metadata: {
+          tool: fallbackTool === 'other' ? (customToolName || 'other') : fallbackTool,
+          is_simplified: isSimplifiedPrompt,
+          objective: selectedObjectiveId,
+          format: selectedFormatId,
+          template_id: selectedTemplate?.id
+        }
+      });
+
+      setTimeout(() => setHasCopied(false), 2000);
+    };
+
+    return (
+      <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
        <div className="mx-auto max-w-7xl space-y-6">
          <div className="flex items-center justify-between pb-6 border-b border-white/5">
            <div className="flex items-center gap-3">
