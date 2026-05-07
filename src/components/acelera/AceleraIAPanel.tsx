@@ -231,7 +231,7 @@ export function AceleraIAPanel({
       return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
     }, [isSimpleMode, selectedTemplate]);
 
-    const effectiveCount = isSimpleMode ? 1 : count;
+     const effectiveCount = isSimpleMode ? 1 : Math.min(count, 12);
 
     const setup: AceleraSetup = useMemo(() => ({
       referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
@@ -732,7 +732,7 @@ export function AceleraIAPanel({
                    disabled={!validation.ok}
                    onClick={() => {
                      const isDeterministic = selectedModel?.type === "deterministic";
-                       const requestedCount = isDeterministic ? 1 : Math.min(count, 12);
+                        const requestedCount = 1;
                        setCount(requestedCount);
                      handleConfirmGenerate({ count: requestedCount });
                      setCurrentStep(5);
