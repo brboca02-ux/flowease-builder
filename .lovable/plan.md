@@ -1,58 +1,80 @@
-# Reforço do Modo Simples + Auditoria Lovable-only
+## Causa raiz
 
-A maior parte da spec já está em produção (count=1 forçado, botão "Gerar nova versão", IA `gemini-2.0-flash`, contador por user, DeterministicRenderer, prompt_hash). Este plano fecha apenas as lacunas reais.
+O usuário vê **6 criativos / 3 variações** porque `count=6` é enviado ao backend mesmo em modo Founder Native. Investigação:
 
-## 1. Bloquear `completed` em qualquer fallback
+- Os templates dinâmicos `tpl-*` (`src/lib/dynamic-templates.ts`) **não possuem campo `format**`.
+- Em `AceleraIAPanel.tsx` (linhas 204–207 e 221–222), `isSimpleMode` e `visualMode` são derivados de `selectedTemplate.format`. Como esse campo está vazio para `tpl-*`, `isSimpleMode = false` e `visualMode = "default"`.
+- Resultado: o frontend envia `count=6` e o backend (`create-creative-batch`) não entra no caminho `isSimpleMode` (que forçaria `count=1`).
+- O backend `process-creative-jobs` já trata corretamente todos os `tpl-*` como `Founder Native Style` (linhas 84–95), por isso os 6 jobs concluem como deterministic — mas são 6 em vez de 1.
 
-`supabase/functions/process-creative-jobs/index.ts` (linhas 214-256): quando a IA Lovable falha, hoje o job é marcado como `status: "completed", provider: "deterministic-fallback"`. Mudar para:
+Confirmado nos jobs do banco: `template_slug = "tpl-reel_curto-..."` e o batch criou 6 jobs simultâneos.
 
-- `status: "failed"`
-- `error_code: "ai_fallback_blocked"`
-- `error_message: "Geração bloqueada: IA Lovable indisponível. Tente novamente em instantes."`
-- Remover a inserção de `result_content` mock ("CONTEÚDO EM PROCESSAMENTO").
-- Manter o `track_ai_usage` com `p_success: false`.
+## Correção
 
-Resultado: o card no painel exibe estado de falha real, sem PNG enganoso.
+Tratar todo template `tpl-*` como modo simples no frontend, espelhando exatamente a lógica que o backend já aplica.
 
-## 2. Remover provedores de imagem não-Lovable
+### 1. `src/components/acelera/AceleraIAPanel.tsx`
 
-`process-creative-jobs/index.ts:10` — reduzir `PROVIDERS = ["lovable"]` (remover openai/stability/replicate). As funções `generateWithOpenAI/Stability/Replicate` ficam mortas; podem ser removidas no mesmo passe para não confundir auditoria.
+a) Atualizar `isSimpleMode` (linha 204):
 
-`generateWithLovable` hoje devolve uma URL Unsplash mock (linha 438). Substituir por chamada real ao endpoint de imagem da Lovable AI Gateway (`google/gemini-2.5-flash-image`) ou, se o fluxo Founder Native nunca cai no path de imagem (sempre deterministic), remover o branch e lançar erro explícito caso algum job de imagem chegue a este worker.
-
-## 3. Adicionar `render_hash` à auditoria
-
-Concatenar os campos finais (`headline|quote|highlight|body|template_slug`), gerar SHA-256 truncado em 12 chars, gravar em:
-
-- `creative_jobs.layout_spec.render_hash`
-- payload do `creative_system_events` (`job_completed`)
-- conteúdo retornado ao Renderer (`resultContent.render_hash`) para exibir como ID secundário no rodapé do print.
-
-## 4. Badge visual "Modo simples"
-
-`src/components/acelera/AceleraIAPanel.tsx`: substituir o subtítulo condicional (linha 640) por um chip dedicado renderizado sempre que `isSimpleMode === true`:
-
-```text
-[● Modo simples · 1 imagem por geração]
+```ts
+const isSimpleMode = useMemo(() => {
+  const fmt = selectedTemplate?.format?.toLowerCase() || "";
+  const id = selectedTemplate?.id || "";
+  // Templates dinâmicos tpl-* sempre são Founder Native (deterministic renderer)
+  return fmt.includes("native") || fmt.includes("tweet") || id.startsWith("tpl-");
+}, [selectedTemplate]);
 ```
 
-Estilo: pill âmbar com ícone `Sparkles`, alinhado ao topo do painel de setup, próximo ao seletor de objetivo.
+b) Atualizar a derivação de `visualMode` no `setup` (linhas 221–222) e no payload de `start()` (linhas 431–432) para também respeitar `tpl-*`:
 
-## 5. Log exato "[simple-mode] count forced to 1"
-
-`create-creative-batch/index.ts:88` — trocar a string de log atual por exatamente:
-
+```ts
+visualMode: isSimpleMode
+  ? (selectedTemplate?.id?.includes("tweet") || selectedTemplate?.format?.toLowerCase()?.includes("tweet")
+      ? "tweet_style"
+      : "founder_native")
+  : "default"
 ```
-[simple-mode] count forced to 1 (received N) — visualMode=X
+
+c) Forçar `count = 1` no payload enviado ao `start()` quando `isSimpleMode`:
+
+```ts
+count: isSimpleMode ? 1 : count,
 ```
 
-Mantém compatibilidade com filtros de monitoramento que a spec pede.
+(linha 422). Isso garante que mesmo se o estado local `count` estiver em 6, o backend recebe 1.
 
-## 6. Critério de aceite (validação manual)
+### 2. Defesa adicional no backend `supabase/functions/create-creative-batch/index.ts`
 
-Após o deploy:
-1. Abrir Acelera IA → selecionar template Founder Native → clicar gerar.
-2. Verificar em `creative_jobs` (último registro): `provider="deterministic-renderer"`, `result_content` com 4 campos, `layout_spec.render_hash` presente.
-3. Verificar `ai_usage_counters` (hoje, user atual): `model="google/gemini-2.0-flash"`, `success_count` incrementado, `failed_count=0`.
-4. UI mostra o badge âmbar "Modo simples · 1 imagem por geração" e botão "Gerar nova versão".
-5. Forçar falha (revogar `LOVABLE_API_KEY` em ambiente de teste) → job vai para `failed` (não `completed`), painel mostra estado de erro com mensagem PT-BR.
+Reforçar `isSimpleMode` para também detectar pelo `template_id` recebido, como rede de segurança caso futuros caminhos esqueçam de mandar `visualMode`:
+
+```ts
+const tplId = template_id || setup?.template_id || "";
+const isSimpleMode =
+  body.simple_mode === true ||
+  visualMode === "founder_native" ||
+  visualMode === "tweet_style" ||
+  tplId.startsWith("tpl-");
+```
+
+### 3. UI: ajustar contador exibido
+
+Em `AceleraIAPanel.tsx`, onde o cabeçalho mostra "6 CRIATIVOS / 3 VARIAÇÕES" (componente `BatchSummary` chamado nas linhas 814/823/849/862), passar `count={isSimpleMode ? 1 : count}` e `total={isSimpleMode ? 1 : (state.total || count)}` para que o usuário não veja "6 criativos" antes do batch existir.
+
+## Não muda
+
+- Estética / DeterministicRenderer / prompt da IA / Storage.
+- Jobs antigos `failed` permanecem como estão (usuário pode reprocessá-los pelo botão "Gerar nova versão").
+- `count > 1` continua válido para templates fora do `tpl-*` que não sejam Founder Native/Tweet.
+
+## Critério de aceite
+
+- Selecionar qualquer template `tpl-*` no painel → painel exibe "1 CRIATIVO".
+- Clicar em Gerar → `creative_jobs` recebe **1 linha** para o batch.
+- Botão "Gerar nova versão" continua sendo a única forma de criar variações adicionais.  
+  
+
+
+Evoluir o deterministic-renderer para pipeline completo: após validar o JSON e renderizar o componente React, gerar automaticamente o PNG via `html-to-image`, fazer upload no Storage e preencher `image_url`. O job só pode receber `status='completed'` após upload concluído com sucesso. Se export falhar, marcar `failed` com erro detalhado.”  
+  
+Aplicar correção do modo simples para templates dinâmicos `tpl-*`: tratar qualquer `selectedTemplate.id` iniciado por `tpl-` como Founder Native/Tweet Style, forçar `count=1` no frontend e backend, derivar `visualMode` corretamente, ajustar o BatchSummary para exibir 1 criativo e manter ‘Gerar nova versão’ como único caminho para variações adicionais.”
