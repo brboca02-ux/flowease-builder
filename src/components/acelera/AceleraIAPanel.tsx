@@ -1050,7 +1050,7 @@ export function AceleraIAPanel({
           )}
         </Suspense>
 
-      <AnimatePresence>
+        <AnimatePresence>
         {showFallbackModal && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
