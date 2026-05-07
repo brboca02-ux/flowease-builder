@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Wand2, Zap, Search, Filter, X } from "lucide-react";
 import { useContentProfile, CATEGORY_META, type ContentCategory } from "@/lib/agenda-api";
@@ -107,12 +107,12 @@ export function QuickTemplateShortcuts({
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [objectiveFilter, setObjectiveFilter] = useState<string>(externalObjectiveFilter || "all");
+
   useEffect(() => {
     if (externalObjectiveFilter) {
       setObjectiveFilter(externalObjectiveFilter);
     }
   }, [externalObjectiveFilter]);
-
 
   const ctx = useMemo(() => buildGenerationContext(profile ?? null), [profile]);
   const allTemplates = useMemo(() => generateDynamicTemplates(ctx), [ctx.fingerprint]);
@@ -147,61 +147,62 @@ export function QuickTemplateShortcuts({
       {/* Toolbar: Busca e Filtros - Condicional */}
       {!hideToolbar && (
         <div className="flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-white/30" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por título ou gancho..."
-            className="pl-9 bg-white/5 border-white/10 text-xs h-9 focus:border-amber-500/50"
-          />
-          {search && (
-            <button 
-              onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white"
-            >
-              <X className="size-3" />
-            </button>
-          )}
-        </div>
-        
-        <div className="flex gap-2">
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[140px] bg-white/5 border-white/10 text-[10px] h-9 font-bold uppercase tracking-wider">
-              <div className="flex items-center gap-2">
-                <Filter className="size-3 text-amber-500" />
-                <SelectValue placeholder="Categoria" />
-              </div>
-            </SelectTrigger>
-            <SelectContent className="bg-slate-950 border-white/10 text-white">
-              <SelectItem value="all" className="text-[10px] font-bold uppercase">Todas Categorias</SelectItem>
-              {categories.map(cat => {
-                const categoryKey = cat as ContentCategory;
-                return (
-                  <SelectItem key={cat} value={cat} className="text-[10px] font-bold uppercase">
-                    {CATEGORY_META[categoryKey]?.label || cat}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-white/30" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por título ou gancho..."
+              className="pl-9 bg-white/5 border-white/10 text-xs h-9 focus:border-amber-500/50"
+            />
+            {search && (
+              <button 
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white"
+              >
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
+          
+          <div className="flex gap-2">
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-[140px] bg-white/5 border-white/10 text-[10px] h-9 font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2">
+                  <Filter className="size-3 text-amber-500" />
+                  <SelectValue placeholder="Categoria" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="bg-slate-950 border-white/10 text-white">
+                <SelectItem value="all" className="text-[10px] font-bold uppercase">Todas Categorias</SelectItem>
+                {categories.map(cat => {
+                  const categoryKey = cat as ContentCategory;
+                  return (
+                    <SelectItem key={cat} value={cat} className="text-[10px] font-bold uppercase">
+                      {CATEGORY_META[categoryKey]?.label || cat}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
 
-          <Select value={objectiveFilter} onValueChange={setObjectiveFilter}>
-            <SelectTrigger className="w-[140px] bg-white/5 border-white/10 text-[10px] h-9 font-bold uppercase tracking-wider">
-              <div className="flex items-center gap-2">
-                <Zap className="size-3 text-amber-500" />
-                <SelectValue placeholder="Objetivo" />
-              </div>
-            </SelectTrigger>
-            <SelectContent className="bg-slate-950 border-white/10 text-white">
-              <SelectItem value="all" className="text-[10px] font-bold uppercase">Todos Objetivos</SelectItem>
-              {objectives.map(obj => (
-                <SelectItem key={obj} value={obj} className="text-[10px] font-bold uppercase">
-                  {OBJECTIVE_LABELS[obj] || obj}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select value={objectiveFilter} onValueChange={setObjectiveFilter}>
+              <SelectTrigger className="w-[140px] bg-white/5 border-white/10 text-[10px] h-9 font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2">
+                  <Zap className="size-3 text-amber-500" />
+                  <SelectValue placeholder="Objetivo" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="bg-slate-950 border-white/10 text-white">
+                <SelectItem value="all" className="text-[10px] font-bold uppercase">Todos Objetivos</SelectItem>
+                {objectives.map(obj => (
+                  <SelectItem key={obj} value={obj} className="text-[10px] font-bold uppercase">
+                    {OBJECTIVE_LABELS[obj] || obj}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       )}
 
