@@ -461,17 +461,38 @@ export function AceleraIAPanel({
     setActiveTab("setup");
   }
 
-  const handleRetrySlot = useCallback(
-    async (slot: BatchSlotEvent) => {
-      try {
+  const handleRetrySlot = useCallback(async (slot: BatchSlotEvent) => {
+    try {
+      const targetJobId = slot.jobId;
+      if (!targetJobId) {
         await regenerateSlot(slot.index);
-        toast.success(`Slot #${String(slot.index + 1).padStart(2, "0")} regerado`);
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Falha ao regerar slot");
+        return;
       }
-    },
-    [regenerateSlot],
-  );
+
+      const isFallbackBlocked = slot.errorCode === "ai_fallback_blocked";
+      const toastMsg = isFallbackBlocked 
+        ? `Reiniciando geração nativa para o slot #${String(slot.index + 1).padStart(2, "0")}...`
+        : `Slot #${String(slot.index + 1).padStart(2, "0")} regerado`;
+
+      const { error } = await supabase
+        .from('creative_jobs')
+        .update({ 
+          status: 'queued', 
+          attempts: 0, 
+          error_message: null,
+          error_code: null
+        })
+        .eq('id', targetJobId);
+
+      if (error) throw error;
+
+      await supabase.functions.invoke('process-creative-jobs');
+      toast.success(toastMsg);
+    } catch (e) {
+      console.error("[handleRetrySlot] Erro:", e);
+      toast.error(e instanceof Error ? e.message : "Falha ao regerar slot");
+    }
+  }, [regenerateSlot]);
 
   const handleRetryJobs = useCallback(async (mode: 'failed' | 'stuck') => {
     const targetSlots = mode === 'failed' 
