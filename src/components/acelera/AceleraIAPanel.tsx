@@ -755,6 +755,131 @@ export function AceleraIAPanel({
              </div>
            </div>
          );
+       case 5:
+         return (
+           <div className="space-y-8 animate-in fade-in duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">Resultado Final</h2>
+               <p className="text-white/40 text-sm">Seu conteúdo nativo está pronto para publicação</p>
+             </div>
+ 
+             <div className="flex flex-col lg:flex-row gap-8 items-start max-w-6xl mx-auto">
+               <div className="w-full lg:w-2/3 space-y-6">
+                 <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
+                   {slots.map((slot, idx) => (
+                     <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
+                        <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
+                          <div className={cn(
+                            "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-lg",
+                            slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : 
+                            slot.status === "error" || slot.status === "failed" ? "bg-rose-500 text-white" :
+                            "bg-amber-500 text-slate-950"
+                          )}>
+                            {slot.status === "completed" || slot.status === "done" ? (
+                              <><Check className="size-2.5" /> Pronto</>
+                            ) : slot.status === "error" || slot.status === "failed" ? (
+                              <><AlertTriangle className="size-2.5" /> Falhou</>
+                            ) : (
+                              <><Loader2 className="size-2.5 animate-spin" /> Processando</>
+                            )}
+                          </div>
+                        </div>
+                       <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
+                         {slot.status === "completed" || slot.status === "done" ? (
+                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
+                         ) : (
+                           <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
+                         )}
+                       </div>
+                        <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
+                          <Button 
+                            size="sm" 
+                            onClick={() => {
+                              setApprovedSlotIndex(idx);
+                              toast.success("Versão selecionada para publicação!");
+                            }}
+                            className={cn(
+                              "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
+                              approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                            )}
+                          >
+                            {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
+                          </Button>
+                          
+                          <Button size="sm" variant="ghost" onClick={() => handleRetrySlot(slot, true)} className="text-[10px] uppercase font-bold text-white/40 hover:text-white">
+                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                          </Button>
+                        </div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+ 
+               <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
+                 <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
+                   <div className="space-y-4">
+                     <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
+                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
+                   </div>
+ 
+                   <div className="grid gap-3">
+                     <Button 
+                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
+                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
+                     >
+                       Agendar Publicação
+                     </Button>
+                     <Button 
+                       variant="outline" 
+                       onClick={() => setCurrentStep(2)}
+                       className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider"
+                     >
+                       Editar Conteúdo
+                     </Button>
+ 
+                     <Sheet>
+                       <SheetTrigger asChild>
+                         <Button variant="ghost" className="text-white/20 text-[10px] font-black uppercase tracking-widest hover:text-white/40 flex items-center gap-2">
+                           <Terminal className="size-3" /> Opções Avançadas
+                         </Button>
+                       </SheetTrigger>
+                       <SheetContent side="right" className="w-[400px] bg-slate-950 border-white/10 text-white overflow-y-auto">
+                         <SheetHeader>
+                           <SheetTitle className="text-white uppercase font-black">Painel Técnico</SheetTitle>
+                         </SheetHeader>
+                         <div className="py-6 space-y-8">
+                           <div className="space-y-4">
+                             <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-500">Histórico de Eventos</h4>
+                             <BatchEventLog logs={state.logs} />
+                           </div>
+                           
+                           <div className="space-y-4">
+                             <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-500">Controles de Resgate</h4>
+                             <div className="grid grid-cols-2 gap-2">
+                               <Button variant="outline" size="sm" onClick={() => void handleRetryJobs('failed')} className="text-[10px] uppercase font-bold border-white/10">Reprocessar Erros</Button>
+                               <Button variant="outline" size="sm" onClick={() => void handleRetryJobs('stuck')} className="text-[10px] uppercase font-bold border-white/10">Reprocessar Travados</Button>
+                             </div>
+                           </div>
+ 
+                           <div className="space-y-4">
+                             <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-500">Logs de Geração IA</h4>
+                             <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-[10px] font-mono whitespace-pre-wrap opacity-60">
+                               {finalPrompt}
+                             </div>
+                           </div>
+                         </div>
+                       </SheetContent>
+                     </Sheet>
+ 
+                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest hover:text-white">
+                       Criar Novo Post do Zero
+                     </Button>
+                   </div>
+                 </div>
+               </div>
+             </div>
+           </div>
+         );
        default: return null;
      }
    };
