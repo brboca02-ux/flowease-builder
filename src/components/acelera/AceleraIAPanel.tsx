@@ -919,6 +919,42 @@ export function AceleraIAPanel({
                   )}
 
                   <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s, true)} />
+
+                  {/* Comparação Lado a Lado (Batch Summary com Histórico) */}
+                  {slots.filter(s => s.status === "completed" || s.status === "done").length > 1 && (
+                    <div className="mt-8 rounded-3xl border border-white/5 bg-black/40 p-8 space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                            <Sparkles className="size-5 text-amber-500" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-black text-white uppercase tracking-tight">Comparação Estratégica</h3>
+                            <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">Lado a lado</p>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                        {slots.filter(s => s.status === "completed" || s.status === "done").slice(0, 3).map((slot, i) => (
+                          <div key={i} className="space-y-3">
+                            <div className="aspect-[4/5] rounded-2xl border border-white/10 bg-white/5 overflow-hidden group relative">
+                              <img src={slot.imageUrl || '#'} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                              <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm text-[9px] font-bold text-white/70">
+                                Versão {i + 1}
+                              </div>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <p className="text-[10px] font-bold text-amber-500/80 uppercase tracking-widest line-clamp-1">{slot.variation || "Versão Principal"}</p>
+                              <div className="flex items-center gap-1 text-[9px] text-white/30 uppercase font-black">
+                                <Zap className="size-2.5" /> IA Native Optimized
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                  <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                </motion.div>
              )}
