@@ -288,7 +288,8 @@ export function useAceleraBatch() {
     start, 
     abort, 
     reset, 
-    regenerateSlot 
+   regenerateSlot,
+   pushLog
   };
 }
 
