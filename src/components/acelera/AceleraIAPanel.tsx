@@ -48,11 +48,12 @@ import {
    type LayoutSpec,
  } from "@/lib/acelera-api";
  import { useContentProfile } from "@/lib/agenda-api";
-import {
-  buildFinalPromptPreview,
-  validateInputs,
-  type AceleraSetup,
-} from "@/lib/prompt-sanitizer";
+ import {
+   buildFinalPromptPreview,
+   validateInputs,
+   type AceleraSetup,
+ } from "@/lib/prompt-sanitizer";
+ import { OBJECTIVES } from "@/lib/objective-engine";
 
 const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
 
