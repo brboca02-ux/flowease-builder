@@ -12,14 +12,20 @@ import { toPng } from "html-to-image";
 import CryptoJS from "crypto-js";
 
 interface Props {
-  slot: BatchSlotEvent | null;
-  prompt: string;
-  onClose: () => void;
+   slot: BatchSlotEvent | null;
+   prompt: string;
+   onClose: () => void;
+   initialTab?: "visual" | "audit" | "history";
 }
 
-export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
+ export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual" }: Props) {
    const previewRef = useRef<HTMLDivElement>(null);
-   const [activeTab, setActiveTab] = useState<"visual" | "audit">("visual");
+    const [activeTab, setActiveTab] = useState<"visual" | "audit" | "history">(initialTab || "visual");
+   // Sincronizar activeTab quando o initialTab muda (ao abrir modal de slots diferentes)
+   useMemo(() => {
+     if (initialTab) setActiveTab(initialTab);
+   }, [initialTab, slot?.index]);
+ 
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
  
@@ -148,14 +154,22 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                      <Camera className="size-3" /> Visual
                    </div>
                  </button>
-                 <button 
-                   onClick={() => setActiveTab("audit")}
-                   className={`flex-1 rounded-md py-2 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'audit' ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-white/40 hover:text-white/60'}`}
-                 >
-                   <div className="flex items-center justify-center gap-2">
-                     <Fingerprint className="size-3" /> Auditoria & Diff
-                   </div>
-                 </button>
+                  <button 
+                    onClick={() => setActiveTab("audit")}
+                    className={`flex-1 rounded-md py-2 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'audit' ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-white/40 hover:text-white/60'}`}
+                  >
+                    <div className="flex items-center justify-center gap-2">
+                      <Fingerprint className="size-3" /> Audit
+                    </div>
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab("history")}
+                    className={`flex-1 rounded-md py-2 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'history' ? 'bg-amber-500 text-slate-950 shadow-lg' : 'text-white/40 hover:text-white/60'}`}
+                  >
+                    <div className="flex items-center justify-center gap-2">
+                      <History className="size-3" /> Histórico
+                    </div>
+                  </button>
                </div>
  
                <div ref={previewRef} className="flex-1 grid place-items-center p-0 overflow-hidden">
@@ -208,8 +222,8 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                 </div>
                )}
                </>
-                 ) : (
-                   <div className="w-full h-full overflow-y-auto p-6 space-y-6">
+                  ) : activeTab === "audit" ? (
+                    <div className="w-full h-full overflow-y-auto p-6 space-y-6 bg-slate-950/50">
                      <div className="grid grid-cols-2 gap-4">
                        <div className={`rounded-xl border p-4 ${structuralCheck === 'passed' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-red-500/30 bg-red-500/5'}`}>
                          <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Check Estrutural</p>
@@ -323,6 +337,35 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
                       <span className="text-[8px] text-white/30 uppercase">Local:</span>
                       <Fingerprint className="size-2.5 text-amber-500/40" />
                       <span className="font-mono text-[9px] text-amber-500/60 font-bold">{promptHash}</span>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full overflow-y-auto p-6 space-y-6 bg-slate-950/50">
+                       <div className="flex items-center gap-3 mb-2">
+                          <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
+                             <History className="size-5 text-amber-500" />
+                          </div>
+                          <div>
+                             <h3 className="text-sm font-bold text-white uppercase tracking-widest">Histórico de Versões</h3>
+                             <p className="text-[10px] text-white/40 uppercase tracking-tighter">Compare e restaure gerações anteriores</p>
+                          </div>
+                       </div>
+                       
+                       {slot?.batchId && (
+                         <PromptHistoryPanel 
+                           batchId={slot.batchId} 
+                           currentPromptHash={slot.promptHash || promptHash || undefined} 
+                         />
+                       )}
+                       
+                       <div className="rounded-xl border border-white/5 bg-slate-900/40 p-4">
+                          <p className="text-[10px] font-bold text-white/40 uppercase mb-3 tracking-widest flex items-center gap-2">
+                             <Info className="size-3" /> Sobre o Histórico
+                          </p>
+                          <p className="text-xs text-white/60 leading-relaxed">
+                             Cada vez que você clica em <strong>"Gerar nova versão"</strong>, uma nova entrada é criada no histórico do lote. 
+                             Você pode visualizar as variações de prompt que levaram a este resultado específico e auditar a evolução da estratégia.
+                          </p>
+                       </div>
                     </div>
                   )}
                   {slot.promptHash && (
