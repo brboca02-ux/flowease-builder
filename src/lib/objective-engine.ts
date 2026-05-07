@@ -397,6 +397,17 @@ function writeHistory(entries: HistoryEntry[]) {
     }
  }
 
+ /**
+  * Calcula o alinhamento com tendências atuais injetadas no DNA.
+  */
+ export function checkTrendAlignment(text: string, trendKeywords: string[]): { score: number; matched: string[] } {
+   if (!trendKeywords.length) return { score: 0, matched: [] };
+   const lower = text.toLowerCase();
+   const matched = trendKeywords.filter(kw => lower.includes(kw.toLowerCase()));
+   const score = Math.min(100, (matched.length / Math.min(5, trendKeywords.length)) * 100);
+   return { score, matched };
+ }
+ 
  /** 
   * Proteção Anti-Repetição Semântica 
   * Analisa sobreposição de termos e temas recentes.
