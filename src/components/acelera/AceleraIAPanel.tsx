@@ -48,11 +48,12 @@ import {
    type LayoutSpec,
  } from "@/lib/acelera-api";
  import { useContentProfile } from "@/lib/agenda-api";
-import {
-  buildFinalPromptPreview,
-  validateInputs,
-  type AceleraSetup,
-} from "@/lib/prompt-sanitizer";
+ import {
+   buildFinalPromptPreview,
+   validateInputs,
+   type AceleraSetup,
+ } from "@/lib/prompt-sanitizer";
+ import { OBJECTIVES } from "@/lib/objective-engine";
 
 const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
 
@@ -120,7 +121,8 @@ export function AceleraIAPanel({
    const [previewOpen, setPreviewOpen] = useState(false);
    const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
    const [useAI, setUseAI] = useState(true);
-   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string>("authority");
+    const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(null);
+    const [showTemplates, setShowTemplates] = useState(false);
    const [pain, setPain] = useState("");
    const [offer, setOffer] = useState("");
    const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
@@ -403,30 +405,84 @@ export function AceleraIAPanel({
                <p className="text-white/40 text-sm">Selecione a intenção estratégica do seu post</p>
              </div>
              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
-               {objectives.map((obj) => {
-                 const active = selectedObjectiveId === obj.id;
-                 return (
-                   <button 
-                     key={obj.id} 
-                     onClick={() => {
-                       setSelectedObjectiveId(obj.id);
-                       setCurrentStep(2);
-                     }} 
-                     className={cn(
-                       "group relative p-6 rounded-3xl border transition-all text-left space-y-4",
-                       active ? "bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5" : "border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30"
-                     )}
-                   >
-                     <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}>
-                       <obj.icon className="size-6" />
+               {!showTemplates ? (
+                 objectives.map((obj) => {
+                   const active = selectedObjectiveId === obj.id;
+                   return (
+                     <button 
+                       key={obj.id} 
+                       onClick={() => {
+                         setSelectedObjectiveId(obj.id);
+                         setShowTemplates(true);
+                       }} 
+                       className={cn(
+                         "group relative p-6 rounded-3xl border transition-all text-left space-y-4",
+                         active ? "bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5" : "border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30"
+                       )}
+                     >
+                       <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}>
+                         <obj.icon className="size-6" />
+                       </div>
+                       <div className="space-y-1">
+                         <h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3>
+                         <p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p>
+                       </div>
+                     </button>
+                   );
+                 })
+               ) : (
+                 <div className="col-span-2 md:col-span-3 space-y-6">
+                   <div className="flex items-center justify-between">
+                     <button onClick={() => setShowTemplates(false)} className="flex items-center gap-2 text-white/40 hover:text-white transition-colors">
+                       <ArrowLeft className="size-4" /> Voltar aos objetivos
+                     </button>
+                     <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
+                       <span className="text-[10px] font-black uppercase text-amber-500 tracking-widest">
+                         Templates: {objectives.find(o => o.id === selectedObjectiveId)?.label}
+                       </span>
                      </div>
-                     <div className="space-y-1">
-                       <h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3>
-                       <p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p>
-                     </div>
-                   </button>
-                 );
-               })}
+                   </div>
+                   
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <button 
+                       onClick={() => {
+                         setPain("");
+                         setRenderConfig(prev => ({ ...prev, headline: "" }));
+                         setCurrentStep(2);
+                       }}
+                       className="p-6 rounded-3xl border border-dashed border-white/10 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left"
+                     >
+                       <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center mb-4">
+                         <FileEdit className="size-5 text-white/40" />
+                       </div>
+                       <h4 className="font-bold text-white mb-1">Começar do zero</h4>
+                       <p className="text-xs text-white/30">Escreva seu próprio título e conteúdo sem rascunho.</p>
+                     </button>
+
+                     {(Object.values(OBJECTIVES).find((o: any) => o.id === selectedObjectiveId)?.examples || []).map((ex: any, i: number) => (
+                       <button 
+                         key={i}
+                         onClick={() => {
+                           setRenderConfig(prev => ({ ...prev, headline: ex.title }));
+                           setPain(ex.body);
+                           setRenderConfig(prev => ({ ...prev, cta: ex.cta }));
+                           setCurrentStep(2);
+                         }}
+                         className="p-6 rounded-3xl border border-white/5 bg-white/5 hover:border-amber-500/30 hover:bg-amber-500/5 transition-all text-left group"
+                       >
+                         <div className="flex items-center justify-between mb-4">
+                           <div className="size-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                             <CheckCircle className="size-5 text-amber-500" />
+                           </div>
+                           <span className="text-[8px] font-black uppercase text-white/20 tracking-tighter">Template Sugerido</span>
+                         </div>
+                         <h4 className="font-bold text-white group-hover:text-amber-500 transition-colors mb-2 line-clamp-1">{ex.title}</h4>
+                         <p className="text-xs text-white/40 line-clamp-2 leading-relaxed">"{ex.hook}"</p>
+                       </button>
+                     ))}
+                   </div>
+                 </div>
+               )}
              </div>
            </div>
          );
