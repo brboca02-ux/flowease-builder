@@ -120,6 +120,7 @@ export function AceleraIAPanel({
    const [previewOpen, setPreviewOpen] = useState(false);
    const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
    const [useAI, setUseAI] = useState(true);
+   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string>("authority");
    const [pain, setPain] = useState("");
    const [offer, setOffer] = useState("");
    const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(null);
@@ -185,13 +186,23 @@ export function AceleraIAPanel({
      visualMode: resolvedVisualMode
    }), [referenceImageUrl, basePrompt, productInfo, variations, effectiveCount, pain, offer, contentProfile, resolvedVisualMode]);
 
-   const validation = useMemo(() => {
-     const res = validateInputs(setup);
-     if (!selectedTemplate) { res.errors.push("Selecione um template."); res.ok = false; }
-     if (!renderConfig.headline) { res.errors.push("Defina a Headline."); res.ok = false; }
-     res.ok = res.errors.length === 0;
-     return res;
-   }, [setup, selectedTemplate, renderConfig]);
+    const validation = useMemo(() => {
+      const res = validateInputs(setup);
+      if (!selectedTemplate) {
+        res.errors.push("Selecione um modelo visual no Passo 3.");
+        res.ok = false;
+      }
+      if (!renderConfig.headline || renderConfig.headline.length < 5) {
+        res.errors.push("O Título/Hook deve ter pelo menos 5 caracteres.");
+        res.ok = false;
+      }
+      if (!pain || pain.length < 10) {
+        res.errors.push("O Texto do Post deve ter pelo menos 10 caracteres.");
+        res.ok = false;
+      }
+      res.ok = res.errors.length === 0;
+      return res;
+    }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
    const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
@@ -201,27 +212,56 @@ export function AceleraIAPanel({
      return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
    }, [finalPrompt]);
 
-   const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string }) => {
-     const finalPain = overrides?.pain ?? pain;
-     const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
-     const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
-     if (isGenerating || state.isRunning) return;
-     setIsGenerating(true);
-     setGenerationStartTime(Date.now());
-     setPreviewOpen(false);
-     setActiveTab("active");
-     try {
-       await start({
-         referenceImageUrl: referenceImageUrl || "", basePrompt: currentFinalPrompt, productInfo, variations,
-         count: effectiveCount, layoutSpec, useAI,
-         setup: { pain: finalPain, offer, template_id: selectedTemplate?.id, render_config: finalRenderConfig, is_assisted_mode: assistedMode, visualMode: resolvedVisualMode }
-       });
-     } catch (e) {
-       toast.error("Erro ao iniciar lote");
-       setIsGenerating(false);
-       setActiveTab("setup");
-     }
-   }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, count, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, effectiveCount, finalPrompt]);
+    const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
+      const finalPain = overrides?.pain ?? pain;
+      const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+      const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
+      const finalCount = overrides?.count ?? effectiveCount;
+
+      if (isGenerating || state.isRunning) return;
+      
+      if (!selectedTemplate && !isAdvancedMode) {
+        toast.error("Selecione um modelo visual primeiro.");
+        setCurrentStep(3);
+        return;
+      }
+
+      if (!finalRenderConfig.headline || !finalPain) {
+        toast.error("Preencha o Título e o Texto do post.");
+        setCurrentStep(2);
+        return;
+      }
+
+      setIsGenerating(true);
+      setGenerationStartTime(Date.now());
+      setPreviewOpen(false);
+      setActiveTab("active");
+      
+      try {
+        await start({
+          referenceImageUrl: referenceImageUrl || "", 
+          basePrompt: currentFinalPrompt, 
+          productInfo, 
+          variations,
+          count: finalCount, 
+          layoutSpec, 
+          useAI,
+          setup: { 
+            pain: finalPain, 
+            offer, 
+            template_id: selectedTemplate?.id, 
+            render_config: finalRenderConfig, 
+            is_assisted_mode: assistedMode, 
+            visualMode: resolvedVisualMode 
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao iniciar lote:", e);
+        toast.error("Erro ao iniciar lote. Tente novamente.");
+        setIsGenerating(false);
+        setActiveTab("setup");
+      }
+    }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, effectiveCount, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, finalPrompt, isAdvancedMode]);
 
    const handleRetryJobs = useCallback(async (mode: 'failed' | 'stuck') => {
      const targetSlots = mode === 'failed' ? slots.filter(s => s.status === "error" || s.status === "failed") : slots.filter(s => ["queued", "pending", "processing"].includes(s.status));
@@ -351,6 +391,7 @@ export function AceleraIAPanel({
 
     const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
     const [selectedModel, setSelectedModel] = useState<{ id: string, label: string, type: string } | null>(null);
+    const [approvedSlotIndex, setApprovedSlotIndex] = useState<number | null>(null);
 
    const renderSimplifiedFlow = () => {
      switch (currentStep) {
@@ -362,12 +403,30 @@ export function AceleraIAPanel({
                <p className="text-white/40 text-sm">Selecione a intenção estratégica do seu post</p>
              </div>
              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
-               {objectives.map((obj) => (
-                 <button key={obj.id} onClick={() => setCurrentStep(2)} className="group p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all text-left space-y-4">
-                   <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}><obj.icon className="size-6" /></div>
-                   <div className="space-y-1"><h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3><p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p></div>
-                 </button>
-               ))}
+               {objectives.map((obj) => {
+                 const active = selectedObjectiveId === obj.id;
+                 return (
+                   <button 
+                     key={obj.id} 
+                     onClick={() => {
+                       setSelectedObjectiveId(obj.id);
+                       setCurrentStep(2);
+                     }} 
+                     className={cn(
+                       "group relative p-6 rounded-3xl border transition-all text-left space-y-4",
+                       active ? "bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5" : "border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30"
+                     )}
+                   >
+                     <div className={cn("size-12 rounded-2xl bg-white/5 flex items-center justify-center transition-colors group-hover:bg-amber-500/20", obj.color)}>
+                       <obj.icon className="size-6" />
+                     </div>
+                     <div className="space-y-1">
+                       <h3 className="font-bold text-white group-hover:text-amber-500 transition-colors">{obj.label}</h3>
+                       <p className="text-[10px] text-white/40 leading-relaxed uppercase font-bold tracking-widest">Estratégico</p>
+                     </div>
+                   </button>
+                 );
+               })}
              </div>
            </div>
          );
@@ -479,14 +538,18 @@ export function AceleraIAPanel({
  
                <div className="space-y-3">
                  <Button 
+                   disabled={!validation.ok}
                    onClick={() => {
-                     setCount(3);
-                     handleConfirmGenerate();
+                     const isDeterministic = selectedModel?.type === "deterministic";
+                     const requestedCount = isDeterministic ? 1 : 3;
+                     setCount(requestedCount);
+                     handleConfirmGenerate({ count: requestedCount });
                      setCurrentStep(5);
                    }}
-                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all"
+                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all disabled:opacity-30"
                  >
-                   <Sparkles className="mr-2 size-5" /> Gerar 3 Opções
+                   <Sparkles className="mr-2 size-5" /> 
+                   {selectedModel?.type === "deterministic" ? "Gerar Post Nativo" : "Gerar 3 Opções"}
                  </Button>
                  <p className="text-[10px] text-center text-white/30 uppercase font-bold tracking-widest">
                    {selectedModel?.type === "deterministic" ? "Renderização instantânea via Motor Nativo" : "Processamento criativo por IA (Lovable Native)"}
@@ -533,8 +596,18 @@ export function AceleraIAPanel({
                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
                            <RefreshCw className="mr-2 size-3" /> Regenerar
                          </Button>
-                         <Button size="sm" className="rounded-full h-10 px-4 bg-amber-500 text-slate-950 text-[10px] uppercase font-bold">
-                           Selecionar esta
+                         <Button 
+                           size="sm" 
+                           onClick={() => {
+                             setApprovedSlotIndex(idx);
+                             toast.success("Versão selecionada para publicação!");
+                           }}
+                           className={cn(
+                             "rounded-full h-10 px-4 text-[10px] uppercase font-bold transition-all",
+                             approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
+                           )}
+                         >
+                           {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
                          </Button>
                        </div>
                      </div>
@@ -544,19 +617,36 @@ export function AceleraIAPanel({
  
                <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24">
                  <div className="p-8 rounded-[2.5rem] border border-white/10 bg-black/40 space-y-8">
+                   {state.errorMessage && (
+                     <div className="flex flex-col gap-2 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-200">
+                       <div className="flex items-center gap-2">
+                         <AlertTriangle className="size-4" />
+                         <span className="text-xs font-black uppercase tracking-widest">Erro Detectado</span>
+                       </div>
+                       <p className="text-xs leading-relaxed opacity-80">{state.errorMessage}</p>
+                     </div>
+                   )}
+
                    <div className="space-y-4">
                      <h3 className="text-xl font-black text-white uppercase">Próximos Passos</h3>
-                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi concluída com sucesso. Agora você pode agendar ou publicar imediatamente.</p>
+                     <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
                    </div>
  
                    <div className="grid gap-3">
-                     <Button className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all">
+                     <Button 
+                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
+                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30 disabled:hover:scale-100"
+                     >
                        Agendar Publicação
                      </Button>
-                     <Button variant="outline" className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider">
+                     <Button 
+                       variant="outline" 
+                       onClick={() => setCurrentStep(2)}
+                       className="h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider hover:bg-white/10"
+                     >
                        Editar Conteúdo
                      </Button>
-                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest">
+                     <Button variant="ghost" onClick={handleNewBatch} className="text-white/40 text-[10px] font-black uppercase tracking-widest hover:text-white">
                        Criar Novo Post do Zero
                      </Button>
                    </div>
@@ -609,8 +699,16 @@ export function AceleraIAPanel({
              {activeTab === "active" && (
                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                  <ActiveSetupSummary referenceImageUrl={referenceImageUrl || ""} count={effectiveCount} variationsCount={variations.length} promptSummary={basePrompt.slice(0, 50)} fullPrompt={finalPrompt} onBack={() => setActiveTab("setup")} batchId={state.batchId} />
-                 <MassGenerationProgress total={state.total || effectiveCount} done={state.done} processing={state.processing} queued={state.queued} failed={state.failed} isRunning={state.isRunning} startedAt={state.startedAt} onRetryStuck={() => void handleRetryJobs('stuck')} />
-                 <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s)} />
+                  <MassGenerationProgress total={state.total || effectiveCount} done={state.done} processing={state.processing} queued={state.queued} failed={state.failed} isRunning={state.isRunning} startedAt={state.startedAt} onRetryStuck={() => void handleRetryJobs('stuck')} />
+                  
+                  {state.errorMessage && (
+                    <div className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                      <span className="flex-1">{state.errorMessage}</span>
+                    </div>
+                  )}
+
+                  <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s)} />
                  <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                </motion.div>
              )}
