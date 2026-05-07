@@ -939,7 +939,12 @@ export function AceleraIAPanel({
                     </div>
                   )}
 
-                  <CreativeGrid total={state.total || effectiveCount} slots={slots} onPreviewSlot={s => setZoomSlot(s)} onRetrySlot={s => void handleRetrySlot(s, true)} />
+                   <CreativeGrid 
+                     total={state.total || effectiveCount} 
+                     slots={slots} 
+                     onPreviewSlot={s => setZoomSlot(s)} 
+                     onRetrySlot={s => void handleRetrySlot(s, true)} 
+                   />
 
                   {/* Comparação Lado a Lado (Batch Summary com Histórico) */}
                   {slots.filter(s => s.status === "completed" || s.status === "done").length > 1 && (
