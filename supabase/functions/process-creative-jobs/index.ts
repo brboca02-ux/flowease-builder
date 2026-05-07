@@ -217,7 +217,24 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          }
        }).eq("id", job.id);
 
-      if (updateError) throw updateError;
+       if (updateError) throw updateError;
+
+       // 2. GERAÇÃO DE IMAGEM REAL via Lovable AI (Nano Banana) → upload Storage
+       try {
+         const imagePrompt = buildImagePromptFromContent(resultContent, template);
+         const imageUrl = await generateImageViaLovableAI(job, imagePrompt);
+         await supabase.from("creative_jobs").update({
+           image_url: imageUrl,
+           provider: "lovable-image",
+         }).eq("id", job.id);
+         console.log(`[deterministic] Imagem gerada e persistida: ${imageUrl}`);
+       } catch (imgErr) {
+         console.error(`[deterministic-image-fail] ${imgErr.message}`);
+         // Não bloqueia o job — texto já foi salvo. Apenas registra.
+         await supabase.from("creative_jobs").update({
+           error_message: `Texto OK, mas imagem falhou: ${imgErr.message}`,
+         }).eq("id", job.id);
+       }
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
