@@ -66,10 +66,12 @@ serve(async (req) => {
     // forçamos APENAS 1 imagem por ação. Variações adicionais devem ser solicitadas
     // explicitamente pelo botão "Gerar nova versão".
     const visualMode = setup?.visualMode || body.visualMode || "default";
+    const tplId = template_id || setup?.template_id || "";
     const isSimpleMode =
       body.simple_mode === true ||
       visualMode === "founder_native" ||
-      visualMode === "tweet_style";
+      visualMode === "tweet_style" ||
+      (typeof tplId === "string" && tplId.startsWith("tpl-"));
 
     const requestedCount = Number(body.count || setup?.count || 1);
     const count = isSimpleMode ? 1 : Math.min(requestedCount, 48); // Hard cap de 48 slots
