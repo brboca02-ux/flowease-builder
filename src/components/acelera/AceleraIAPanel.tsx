@@ -385,16 +385,74 @@ export function AceleraIAPanel({
          );
        case 3:
          return (
-           <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
-             <div className="text-center space-y-2"><h2 className="text-2xl font-black text-white uppercase tracking-tight">Formato visual</h2><p className="text-white/40 text-sm">Como esse post deve parecer?</p></div>
-             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 max-w-5xl mx-auto">
-               {visualFormats.map((fmt) => (
-                 <button key={fmt.id} onClick={() => { if (!selectedTemplate) setSelectedTemplate({ id: 'tpl-1', slug: fmt.id, name: fmt.label, description: '', format: 'Native' } as any); setCurrentStep(4); }} className="group flex flex-col items-center gap-4 p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all">
-                   <div className="size-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors"><fmt.icon className="size-8 text-white/60 group-hover:text-amber-500 transition-colors" /></div>
-                   <span className="font-bold text-sm text-white/80 group-hover:text-white">{fmt.label}</span>
-                 </button>
-               ))}
+           <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-500">
+             <div className="text-center space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                 {!selectedFormatId ? "Escolha a rede social" : "Escolha o modelo visual"}
+               </h2>
+               <p className="text-white/40 text-sm">
+                 {!selectedFormatId ? "Onde esse post será publicado?" : "Como esse post deve parecer?"}
+               </p>
              </div>
+ 
+             {!selectedFormatId ? (
+               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 max-w-6xl mx-auto">
+                 {visualFormats.map((fmt) => (
+                   <button 
+                     key={fmt.id} 
+                     onClick={() => setSelectedFormatId(fmt.id)} 
+                     className="group flex flex-col items-center gap-4 p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all"
+                   >
+                     <div className="size-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
+                       <fmt.icon className="size-8 text-white/60 group-hover:text-amber-500 transition-colors" />
+                     </div>
+                     <span className="font-bold text-sm text-white/80 group-hover:text-white">{fmt.label}</span>
+                   </button>
+                 ))}
+               </div>
+             ) : (
+               <div className="space-y-8 max-w-2xl mx-auto">
+                 <div className="grid gap-4">
+                   {visualFormats.find(f => f.id === selectedFormatId)?.models.map((model) => (
+                     <button
+                       key={model.id}
+                       onClick={() => {
+                         setSelectedModel(model);
+                         setSelectedTemplate({
+                           id: model.id,
+                           slug: model.id,
+                           name: model.label,
+                           description: model.label,
+                           format: model.type === "deterministic" ? "Founder Native Style" : "IA Image Style"
+                         } as any);
+                         setUseAI(model.type !== "deterministic");
+                         setCurrentStep(4);
+                       }}
+                       className="flex items-center justify-between p-6 rounded-3xl border border-white/5 bg-white/5 hover:bg-amber-500/10 hover:border-amber-500/30 transition-all text-left"
+                     >
+                       <div className="flex items-center gap-4">
+                         <div className="size-10 rounded-xl bg-white/5 flex items-center justify-center">
+                           {model.type === "deterministic" ? <Layout className="size-5 text-sky-400" /> : <Sparkles className="size-5 text-amber-500" />}
+                         </div>
+                         <div>
+                           <h3 className="font-bold text-white">{model.label}</h3>
+                           <p className="text-[10px] text-white/40 uppercase tracking-widest font-bold">
+                             {model.type === "deterministic" ? "Render Nativo (Alta Fidelidade)" : "Geração por IA (Visual/Cênico)"}
+                           </p>
+                         </div>
+                       </div>
+                       <ChevronRight className="size-5 text-white/20" />
+                     </button>
+                   ))}
+                 </div>
+                 <button 
+                   onClick={() => setSelectedFormatId(null)}
+                   className="w-full flex items-center justify-center gap-2 text-xs font-bold text-white/40 hover:text-white transition-colors"
+                 >
+                   <ArrowLeft className="size-3" /> Alterar rede social
+                 </button>
+               </div>
+             )}
            </div>
          );
        case 4:
