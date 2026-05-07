@@ -377,7 +377,7 @@ export function AceleraIAPanel({
         }
 
         const hook = pickFreshHook(objective, niche);
-        const config = OBJECTIVES[objective];
+        const config = OBJECTIVES[objective as Objective];
         const example = config.examples?.[0];
         
         setRenderConfig({
