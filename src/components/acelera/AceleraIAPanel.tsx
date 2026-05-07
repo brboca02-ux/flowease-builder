@@ -625,46 +625,36 @@ export function AceleraIAPanel({
 
   return (
     <div className="min-h-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-6 text-white">
-      <div className="mx-auto max-w-7xl">
-        {/* Navigation Tabs */}
-        {initialTab === "drafts" && (
-          <motion.div 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5 text-amber-200/90 shadow-lg shadow-amber-950/20"
-          >
-            <AlertCircle className="size-4 shrink-0 text-amber-400" />
-            <p className="text-xs font-semibold tracking-wide">
-              MIGRAÇÃO CONCLUÍDA: Seus rascunhos agora estão centralizados na esteira Acelera IA.
-            </p>
-          </motion.div>
-        )}
-        <div className="mb-8 flex border-b border-white/10 overflow-x-auto no-scrollbar">
-          {[
-            { id: "setup", label: "Gerar Criativo", icon: Sparkles },
-            { id: "drafts", label: "Rascunhos Validados", icon: FileEdit },
-            { id: "active", label: "Gerando...", icon: Loader2 },
-            { id: "review", label: "Publicar Post", icon: Eye },
-            { id: "history", label: "Conteúdo Publicado", icon: History },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-3 text-xs font-bold uppercase tracking-wider transition-all border-b-2 ${
-                  active 
-                    ? "border-amber-500 text-amber-500 bg-amber-500/5" 
-                    : "border-transparent text-white/40 hover:text-white/60 hover:bg-white/5"
-                }`}
-              >
-                <Icon className={`size-3.5 ${active && tab.id === 'active' ? 'animate-spin' : ''}`} />
-                {tab.label}
-              </button>
-            )
-          })}
-        </div>
+       <div className="mx-auto max-w-7xl space-y-6">
+         {/* Top Navigation & Mode Toggle */}
+         <div className="flex items-center justify-between pb-6 border-b border-white/5">
+           <div className="flex items-center gap-3">
+             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20">
+               <Sparkles className="size-6" />
+             </div>
+             <div>
+               <h1 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">
+                 Acelera <span className="text-amber-500">IA</span>
+               </h1>
+               <p className="text-[10px] uppercase tracking-widest text-white/40 font-bold">Premium Experience</p>
+             </div>
+           </div>
+ 
+           <div className="flex items-center gap-2">
+             <button
+               onClick={() => setIsAdvancedMode(!isAdvancedMode)}
+               className={cn(
+                 "flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all",
+                 isAdvancedMode 
+                   ? "bg-amber-500 text-slate-950" 
+                   : "bg-white/5 text-white/60 hover:bg-white/10"
+               )}
+             >
+               <Settings2 className="size-3.5" />
+               {isAdvancedMode ? "Modo Avançado Ativo" : "Modo Avançado"}
+             </button>
+           </div>
+         </div>
 
         {/* Hero header */}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
