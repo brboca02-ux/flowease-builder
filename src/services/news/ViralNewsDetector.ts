@@ -1,7 +1,8 @@
-  import { ContentProfile } from "@/lib/profile-utils";
+   import { ContentProfile } from "@/lib/agenda-api";
   import { buildGenerationContext, GenerationContext } from "@/lib/generation-context";
   import { SemanticGovernance, CoverageReport } from "../trends/SemanticGovernance";
   import { TrendDiagnosisService } from "../trends/TrendDiagnosisService";
+   import { EditorialDNA, DEFAULT_DNA } from "@/lib/objective-engine";
 
 export interface RawNews {
   id: string;
@@ -62,6 +63,10 @@ export interface ViralAnalysis {
     }
     
     return { score: Math.min(100, score), reasons };
+    relevance_score?: number;
+    compatibility_score?: number;
+    saturation_score?: number;
+    dna_filter_status?: "approved" | "rejected" | "warning";
   }
 
   public recommendFormat(news: RawNews, viralScore: number): "reels" | "carrossel" | "story" | "post_estatico" {
@@ -125,7 +130,28 @@ export interface ViralAnalysis {
        const viralLevel = finalScore >= 90 ? "explosivo" : finalScore >= 70 ? "alto" : "medio" as any;
        const urgency = finalScore >= 85 ? "instantanea" : finalScore >= 70 ? "imediata" : finalScore >= 50 ? "alta" : "media";
        
-        const matchedTerms = SemanticGovernance.getExplainability(fullText, ctx);
+         const matchedTerms = SemanticGovernance.getExplainability(fullText, ctx);
+         const dna = (profile?.editorial_dna as unknown as EditorialDNA) || DEFAULT_DNA;
+ 
+         // 1. Relevance Score (Niche + Terms)
+         const relevanceScore = Math.min(100, (matchScore * 1.2));
+ 
+         // 2. Compatibility Score (DNA alignment)
+         const compatibilityScore = this.calculateCompatibilityScore(fullText, dna, ctx);
+ 
+         // 3. Saturation Score (Simulated based on common terms)
+         const saturationScore = this.calculateSaturationScore(fullText);
+ 
+         // Strategic DNA Filter
+         let dnaFilterStatus: "approved" | "rejected" | "warning" = "approved";
+         if (compatibilityScore < 30 || relevanceScore < 20) {
+           dnaFilterStatus = "rejected";
+           finalScore = 0; // Filter out incompatible trends
+         } else if (compatibilityScore < 60) {
+           dnaFilterStatus = "warning";
+           finalScore *= 0.7; // Penalize
+         }
+ 
         const diagnosis = TrendDiagnosisService.generate(
           news.title,
           news.summary || "",
@@ -158,9 +184,44 @@ export interface ViralAnalysis {
          matchLevel: (matchScore > 80 ? "high" : matchScore > 40 ? "medium" : "low") as any,
          isGeneric: !profile || !profile.is_adapted || matchScore < 45,
          semanticCoverage: coverage,
-         matchedTerms,
-         contextReliability: coverage.status === "strong" ? "high" : "low"
+          matchedTerms,
+          contextReliability: coverage.status === "strong" ? "high" : "low",
+          relevance_score: relevanceScore,
+          compatibility_score: compatibilityScore,
+          saturation_score: saturationScore,
+          dna_filter_status: dnaFilterStatus
       };
+   private calculateCompatibilityScore(text: string, dna: EditorialDNA, ctx: GenerationContext): number {
+     let score = 50; // Base score
+     const lowerText = text.toLowerCase();
+ 
+     // Check style keywords
+     const matchedKeywords = dna.style_keywords.filter(kw => lowerText.includes(kw.toLowerCase()));
+     score += matchedKeywords.length * 10;
+ 
+     // Check vocabulary expansion
+     const matchedVocab = dna.vocabulary_expansion.filter(kw => lowerText.includes(kw.toLowerCase()));
+     score += matchedVocab.length * 15;
+ 
+     // Check objective alignment (simplified)
+     if (dna.dominant_objective === "authority" && (lowerText.includes("mercado") || lowerText.includes("decisao"))) score += 10;
+     if (dna.dominant_objective === "polemic" && (lowerText.includes("polemica") || lowerText.includes("verdade"))) score += 15;
+ 
+     return Math.max(0, Math.min(100, score));
+   }
+ 
+   private calculateSaturationScore(text: string): number {
+     const saturatedTerms = ["promoção", "oferta irresistível", "ganhe dinheiro", "clique aqui", "imperdível"];
+     const lowerText = text.toLowerCase();
+     let score = 10; // Low base saturation
+ 
+     saturatedTerms.forEach(term => {
+       if (lowerText.includes(term)) score += 20;
+     });
+ 
+     return Math.min(100, score);
+   }
+ 
       return item;
     });
 
