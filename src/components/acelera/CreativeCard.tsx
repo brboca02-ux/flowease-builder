@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText } from "lucide-react";
+ import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText, Wand2 } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { DeterministicRenderer } from "./DeterministicRenderer";
 
@@ -98,15 +98,45 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
       {/* Error */}
       {(status === "error" || (status as string) === "failed") && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
-          <AlertCircle className="size-7 text-red-400" />
-          <p className="line-clamp-3 text-[10px] text-red-200">{slot.error || "Erro"}</p>
-          {onRetry && (
-            <button
-              onClick={onRetry}
-              className="flex items-center gap-1 rounded-md border border-red-400/40 bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-200 hover:bg-red-500/20"
-            >
-              <RefreshCw className="size-3" /> Tentar
-            </button>
+          {slot.error?.includes("ai_fallback_blocked") || slot.errorCode === "ai_fallback_blocked" ? (
+            <>
+              <div className="rounded-full bg-amber-500/20 p-2 border border-amber-500/30">
+                <Sparkles className="size-6 text-amber-400" />
+              </div>
+              <p className="text-[10px] font-bold text-amber-200 leading-tight uppercase tracking-tight">
+                IA Nativa Indisponível
+              </p>
+              <p className="text-[9px] text-white/60 leading-tight">
+                O modo de autoridade exige IA Lovable. Tente novamente.
+              </p>
+              {onRetry && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRetry();
+                  }}
+                  className="mt-1 flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-amber-600 px-3 py-1.5 text-[10px] font-black text-slate-950 shadow-lg transition hover:brightness-110 active:scale-95"
+                >
+                  <Wand2 className="size-3" /> Gerar nova versão
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <AlertCircle className="size-7 text-red-400" />
+              <p className="line-clamp-3 text-[10px] text-red-200">{slot.error || "Erro na geração"}</p>
+              {onRetry && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRetry();
+                  }}
+                  className="flex items-center gap-1 rounded-md border border-red-400/40 bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-200 hover:bg-red-500/20"
+                >
+                  <RefreshCw className="size-3" /> Tentar novamente
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
