@@ -219,7 +219,7 @@ export function AceleraIAPanel({
     }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-    const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
+     const { state, slots, start, abort, reset, regenerateSlot, pushLog } = useAceleraBatch();
 
     useEffect(() => {
       let timer: any;
