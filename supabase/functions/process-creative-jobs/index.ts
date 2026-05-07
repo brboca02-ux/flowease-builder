@@ -194,7 +194,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
         // Tracking uso de IA (explicitamente passando user_id do job)
         await supabase.rpc('track_ai_usage', {
           p_provider: 'lovable',
-          p_model: 'google/gemini-2.0-flash',
+          p_model: 'google/gemini-2.5-flash',
           p_success: true,
           p_user_id: job.user_id
         });
@@ -226,7 +226,7 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
       // SEM FALLBACK: a spec exige que falhas da IA Lovable bloqueiem o completed.
       await supabase.rpc('track_ai_usage', {
         p_provider: 'lovable',
-        p_model: 'google/gemini-2.0-flash',
+        p_model: 'google/gemini-2.5-flash',
         p_success: false,
         p_error_msg: error.message,
         p_user_id: job.user_id
@@ -356,16 +356,16 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
    try {
      if (lovableKey) {
        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
-        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.0-flash`);
-          data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
+          data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
      } else {
        throw new Error("No Lovable Key");
      }
    } catch (err) {
       console.warn(`[deterministic] Lovable Gateway falhou: ${err.message}, tentando Gemini Direto...`);
      if (geminiKey) {
-        console.info(`[deterministic] Fallback para Modelo: gemini-1.5-flash`);
-        data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash");
+        console.info(`[deterministic] Fallback para Modelo: gemini-2.5-flash`);
+        data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash");
      } else {
        throw err;
      }
