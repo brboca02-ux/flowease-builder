@@ -8,8 +8,8 @@ import { motion, AnimatePresence } from "framer-motion";
  import {
     Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save,
     Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone,
-    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy,
-    Maximize2, Minimize2, Check, Zap, Plus
+    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy, 
+    Maximize2, Minimize2, Check, Zap, Plus, Rocket
  } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -29,7 +29,8 @@ import { MassGenerationProgress } from "./MassGenerationProgress";
 import { CreativeGrid } from "./CreativeGrid";
 import { BatchEventLog } from "./BatchEventLog";
 import { AIUsageCounter } from "./AIUsageCounter";
-import { BatchSummary } from "./BatchSummary";
+ import { OnboardingFlow } from "./OnboardingFlow";
+ import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
 import { QuickTemplateShortcuts } from "./QuickTemplateShortcuts";
@@ -55,7 +56,7 @@ import {
     type AceleraSetup,
   } from "@/lib/prompt-sanitizer";
   import { logVisitorActivity } from "@/lib/visitor-audit";
-  import { OBJECTIVES } from "@/lib/objective-engine";
+  import { OBJECTIVES, type Objective } from "@/lib/objective-engine";
 import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
 import { type AppliedTemplate } from "./QuickTemplateShortcuts";
 import { pickFreshHook, pickFreshScene } from "@/lib/objective-engine";
@@ -141,9 +142,10 @@ export function AceleraIAPanel({
      const [showExternalPromptModal, setShowExternalPromptModal] = useState(false);
      const [isSimplifiedPrompt, setIsSimplifiedPrompt] = useState(false);
      const [isPromptAdvancedMode, setIsPromptAdvancedMode] = useState(false);
-     const [hasCopied, setHasCopied] = useState(false);
-     const [customToolName, setCustomToolName] = useState("");
-     const [showCustomToolInput, setShowCustomToolInput] = useState(false);
+      const [hasCopied, setHasCopied] = useState(false);
+      const [customToolName, setCustomToolName] = useState("");
+      const [showCustomToolInput, setShowCustomToolInput] = useState(false);
+      const [showOnboarding, setShowOnboarding] = useState(false);
 
    const { localDrafts, saveLocalDraft, removeLocalDraft, isVisitor } = useLocalDrafts();
    const { data: contentProfile } = useContentProfile();
@@ -202,6 +204,13 @@ export function AceleraIAPanel({
         if (info) setProductInfo(info);
       }
     }, [contentProfile, searchParams, activeTab, navigate]);
+
+    useEffect(() => {
+      const hasCompleted = localStorage.getItem('has_completed_first_post_onboarding');
+      if (!hasCompleted && !searchParams?.draftId && activeTab === 'setup' && currentStep === 1) {
+        setShowOnboarding(true);
+      }
+    }, []);
 
     const layoutSpec: LayoutSpec = useMemo(() => ({
       logoPosition: "top-left", presenterPosition: "right", headlinePosition: "center", ctaPosition: "bottom-center", aspectRatio: "1:1",
@@ -351,6 +360,41 @@ export function AceleraIAPanel({
      saveLocalDraft({ referenceImageUrl, productInfo, basePrompt, variations, count, pain, offer, renderConfig, templateId: selectedTemplate?.id });
      toast.success("Rascunho salvo!");
    };
+
+    const handleOnboardingComplete = (data: any) => {
+      localStorage.setItem('has_completed_first_post_onboarding', 'true');
+      setShowOnboarding(false);
+      
+      if (data) {
+        const { niche, objective } = data;
+        setProductInfo(`${niche}`);
+        setSelectedObjectiveId(objective);
+        
+        const bestModel = objective === 'founder_native' ? 'tpl-founder-native' : 'tpl-tweet-print';
+        const template = [...visualFormats[0].models, ...visualFormats[1].models].find(m => m.id === bestModel);
+        if (template) {
+          setSelectedTemplate(template as any);
+        }
+
+        const hook = pickFreshHook(objective, niche);
+        const config = OBJECTIVES[objective as Objective];
+        const example = config.examples?.[0];
+        
+        setRenderConfig({
+          headline: example?.title || "Seu Post Estratégico",
+          cta: example?.cta || "Saiba Mais"
+        });
+        setPain(example?.body || `${hook}\n\nConteúdo estratégico gerado automaticamente para seu nicho.`);
+        
+        setCurrentStep(5);
+        toast.success("Perfil configurado! Revise seu primeiro post.");
+      }
+    };
+
+    const handleOnboardingSkip = () => {
+      localStorage.setItem('has_completed_first_post_onboarding', 'true');
+      setShowOnboarding(false);
+    };
 
     const handleNewBatch = () => { reset(); setActiveTab("setup"); setCurrentStep(1); };
  
@@ -991,23 +1035,22 @@ export function AceleraIAPanel({
              {activeTab === "drafts" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}><RevisaoHumanaBlock initialSelectedId={initialDraftId} /></motion.div>}
              {activeTab === "review" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}><RevisaoHumanaBlock /></motion.div>}
              {activeTab === "history" && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-h-[40vh] items-center justify-center italic text-white/20">Histórico em breve</motion.div>}
-           </AnimatePresence>
-         )}
-       </div>
+          </AnimatePresence>
+        )}
 
-       <Suspense fallback={null}>
-         {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-         {zoomSlot && (
-           <CreativePreviewModal 
-             slot={zoomSlot} 
-             prompt={slotPrompt(zoomSlot)} 
-             onClose={() => setZoomSlot(null)} 
-             initialTab={previewInitialTab}
-           />
-         )}
-      </Suspense>
+        <Suspense fallback={null}>
+          {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
+          {zoomSlot && (
+            <CreativePreviewModal 
+              slot={zoomSlot} 
+              prompt={slotPrompt(zoomSlot)} 
+              onClose={() => setZoomSlot(null)} 
+              initialTab={previewInitialTab}
+            />
+          )}
+        </Suspense>
 
-      <AnimatePresence>
+        <AnimatePresence>
         {showFallbackModal && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -1216,11 +1259,19 @@ export function AceleraIAPanel({
                 >
                   Já gerei, anexar
                 </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-     </div>
-   );
- }
+               </div>
+             </motion.div>
+           </motion.div>
+         )}
+       </AnimatePresence>
+
+       {showOnboarding && (
+         <OnboardingFlow 
+           onComplete={handleOnboardingComplete}
+           onSkip={handleOnboardingSkip}
+         />
+       )}
+        </div>
+      </div>
+    );
+  }
