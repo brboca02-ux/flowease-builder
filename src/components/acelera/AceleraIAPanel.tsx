@@ -537,6 +537,7 @@ export function AceleraIAPanel({
  
                <div className="space-y-3">
                  <Button 
+                   disabled={!validation.ok}
                    onClick={() => {
                      const isDeterministic = selectedModel?.type === "deterministic";
                      const requestedCount = isDeterministic ? 1 : 3;
@@ -544,7 +545,7 @@ export function AceleraIAPanel({
                      handleConfirmGenerate({ count: requestedCount });
                      setCurrentStep(5);
                    }}
-                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all"
+                   className="w-full h-16 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-base font-black uppercase tracking-widest shadow-2xl shadow-amber-500/20 hover:scale-[1.02] transition-all disabled:opacity-30"
                  >
                    <Sparkles className="mr-2 size-5" /> 
                    {selectedModel?.type === "deterministic" ? "Gerar Post Nativo" : "Gerar 3 Opções"}
