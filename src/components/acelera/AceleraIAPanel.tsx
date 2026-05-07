@@ -558,7 +558,19 @@ export function AceleraIAPanel({
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Título / Hook</label><Input value={renderConfig.headline} onChange={(e) => setRenderConfig(prev => ({ ...prev, headline: e.target.value }))} placeholder="Ex: 3 segredos..." className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50" /></div>
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">Texto do Post</label><Textarea value={pain} onChange={(e) => setPain(e.target.value)} placeholder="O que o leitor vai aprender?" className="min-h-[160px] rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50 resize-none p-6" /></div>
                <div className="space-y-2"><label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-2">CTA</label><Input value={renderConfig.cta} onChange={(e) => setRenderConfig(prev => ({ ...prev, cta: e.target.value }))} placeholder="Link na bio" className="h-14 rounded-2xl bg-white/5 border-white/10 text-lg focus:border-amber-500/50" /></div>
-               <div className="flex gap-4 pt-4"><Button variant="outline" onClick={() => setCurrentStep(1)} className="h-14 flex-1 rounded-2xl border-white/10 bg-white/5">Voltar</Button><Button onClick={() => setCurrentStep(3)} className="h-14 flex-[2] rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest">Próximo Passo <ChevronRight className="ml-2 size-5" /></Button></div>
+                <div className="flex gap-4 pt-4">
+                  <Button variant="outline" onClick={() => setCurrentStep(1)} className="h-14 flex-1 rounded-2xl border-white/10 bg-white/5">Voltar</Button>
+                  <Button 
+                    onClick={() => {
+                      // Preview do prompt otimizado
+                      toast.info("Prompt otimizado gerado com base no seu conteúdo.");
+                      setCurrentStep(3);
+                    }} 
+                    className="h-14 flex-[2] rounded-2xl bg-amber-500 text-slate-950 font-black uppercase tracking-widest"
+                  >
+                    Próximo Passo <ChevronRight className="ml-2 size-5" />
+                  </Button>
+                </div>
              </div>
            </div>
          );
