@@ -1981,6 +1981,7 @@ export type Database = {
           created_at: string
           default_buffer_profile_id: string | null
           display_name: string | null
+          has_completed_onboarding: boolean | null
           is_admin: boolean | null
           migrated_from_anon: boolean | null
           notes: string | null
@@ -1994,6 +1995,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          has_completed_onboarding?: boolean | null
           is_admin?: boolean | null
           migrated_from_anon?: boolean | null
           notes?: string | null
@@ -2007,6 +2009,7 @@ export type Database = {
           created_at?: string
           default_buffer_profile_id?: string | null
           display_name?: string | null
+          has_completed_onboarding?: boolean | null
           is_admin?: boolean | null
           migrated_from_anon?: boolean | null
           notes?: string | null
