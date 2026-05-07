@@ -658,66 +658,31 @@ export function AceleraIAPanel({
          </div>
 
         {/* Hero header */}
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-1 flex items-center gap-2">
-              <div
-                className={`grid size-9 place-items-center rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 text-slate-950 shadow-[0_0_24px_-6px_rgba(212,175,55,0.7)] ${
-                  state.isRunning ? "acelera-glow-pulse" : ""
-                }`}
-              >
-                <Sparkles className="size-5" />
-              </div>
-              <h1 className="font-mono text-xl font-black uppercase tracking-[0.18em] text-amber-200">
-                Motor Conteúdo
-              </h1>
-              <span className="rounded-full border border-amber-300/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                Infinda
-              </span>
-              {isSimpleMode && (
-                <span
-                  className="flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-100 shadow-[0_0_12px_-4px_rgba(212,175,55,0.5)]"
-                  title="Modo Founder Native: 1 imagem por geração via IA Lovable + DeterministicRenderer"
-                >
-                  <Sparkles className="size-3" />
-                  Modo simples · 1 imagem por geração
-                </span>
-              )}
-            </div>
-            <p className="text-sm text-white/60">
-              {activeTab === 'drafts' && "Rascunhos sobre presença digital — validação antes de criar."}
-              {activeTab === 'setup' && (isSimpleMode ? `Modo Simples: 1 imagem por ação (Founder Native). Use 'Gerar nova versão' para variações.` : `Configure a geração de ${count} criativos únicos de presença digital.`)}
-              {activeTab === 'active' && "Geração de criativo em tempo real."}
-              {activeTab === 'review' && "Revise, aprove e publique seu conteúdo."}
-              {activeTab === 'history' && "Histórico de conteúdos gerados com sucesso."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 self-start sm:self-end">
-            {activeTab === 'setup' && (
-              <ProfileProgressCard compact className="hidden md:flex min-w-[280px]" />
-            )}
-            {activeTab === 'active' && state.isRunning && (
-              <button
-                onClick={() => {
-                  if (window.confirm("Interromper a geração agora?")) abort();
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-red-200 transition hover:bg-red-500/20"
-              >
-                <Square className="size-3" /> Parar
-              </button>
-            )}
-            {activeTab === 'active' && !state.isRunning && state.total > 0 && (
-              <button
-                onClick={handleNewBatch}
-                className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 transition hover:bg-amber-500/20"
-                title={isSimpleMode ? "Gera uma nova versão (1 imagem) do mesmo prompt" : "Inicia novo lote completo"}
-              >
-                {isSimpleMode ? "+ Gerar nova versão" : "+ Novo lote"}
-              </button>
-            )}
-          </div>
-        </div>
+         {!isAdvancedMode ? (
+           <div className="space-y-8 pb-20">
+             {/* Step Indicator */}
+             <div className="flex items-center justify-between max-w-2xl mx-auto">
+               {[1, 2, 3, 4, 5].map((step) => (
+                 <div key={step} className="flex items-center">
+                   <div className={cn(
+                     "size-8 rounded-full flex items-center justify-center text-xs font-bold border transition-all",
+                     currentStep === step 
+                       ? "bg-amber-500 border-amber-500 text-slate-950 scale-110 shadow-lg shadow-amber-500/20" 
+                       : currentStep > step
+                         ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
+                         : "bg-white/5 border-white/10 text-white/40"
+                   )}>
+                     {currentStep > step ? <CheckCircle className="size-4" /> : step}
+                   </div>
+                   {step < 5 && (
+                     <div className={cn(
+                       "w-8 h-[2px] mx-2",
+                       currentStep > step ? "bg-emerald-500/20" : "bg-white/5"
+                     )} />
+                   )}
+                 </div>
+               ))}
+             </div>
 
         <AnimatePresence mode="wait">
           {activeTab === "setup" ? (
