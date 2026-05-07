@@ -107,9 +107,15 @@ export function useAceleraBatch() {
         throw new Error("Limite de geração atingido (max 5 batches/min). Aguarde um momento.");
       }
 
-       // 2. Criar idempotency_key baseada no conteúdo + user + timestamp (minuto)
-       // Usando TextEncoder + digest para evitar erro de btoa com caracteres Unicode
-       const enc = new TextEncoder().encode(payload.basePrompt);
+        // 2. Criar idempotency_key baseada no conteúdo completo (prompt + template + config) + user + timestamp (minuto)
+        const setupKey = JSON.stringify({
+          prompt: payload.basePrompt,
+          template: payload.setup?.template_id,
+          config: payload.setup?.render_config,
+          visualMode: payload.setup?.visualMode
+        });
+        
+        const enc = new TextEncoder().encode(setupKey);
        const hashBuffer = await crypto.subtle.digest("SHA-256", enc);
        const hashArray = Array.from(new Uint8Array(hashBuffer));
        const contentHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
