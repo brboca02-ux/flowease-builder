@@ -46,12 +46,7 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
       {/* Conteúdo Determinístico ou Imagem Real */}
       {(status === "done" || (status as string) === "completed") && (
         <motion.div className="h-full w-full">
-          {slot.resultContent?.type === "deterministic" ? (
-            <DeterministicRenderer 
-              data={slot.resultContent as any} 
-              className="h-full w-full"
-            />
-          ) : slot.imageUrl ? (
+          {slot.imageUrl ? (
             <motion.img
               key={slot.imageUrl}
               initial={{ opacity: 0, filter: "blur(10px)" }}
@@ -62,6 +57,11 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               loading={priority ? "eager" : "lazy"}
               decoding="async"
               className="h-full w-full object-cover"
+            />
+          ) : slot.resultContent?.type === "deterministic" ? (
+            <DeterministicRenderer 
+              data={slot.resultContent as any} 
+              className="h-full w-full"
             />
           ) : (
             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">

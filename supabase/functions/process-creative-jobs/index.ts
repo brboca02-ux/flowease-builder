@@ -217,7 +217,24 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          }
        }).eq("id", job.id);
 
-      if (updateError) throw updateError;
+       if (updateError) throw updateError;
+
+       // 2. GERAÇÃO DE IMAGEM REAL via Lovable AI (Nano Banana) → upload Storage
+       try {
+         const imagePrompt = buildImagePromptFromContent(resultContent, template);
+         const imageUrl = await generateImageViaLovableAI(job, imagePrompt);
+         await supabase.from("creative_jobs").update({
+           image_url: imageUrl,
+           provider: "lovable-image",
+         }).eq("id", job.id);
+         console.log(`[deterministic] Imagem gerada e persistida: ${imageUrl}`);
+       } catch (imgErr) {
+         console.error(`[deterministic-image-fail] ${imgErr.message}`);
+         // Não bloqueia o job — texto já foi salvo. Apenas registra.
+         await supabase.from("creative_jobs").update({
+           error_message: `Texto OK, mas imagem falhou: ${imgErr.message}`,
+         }).eq("id", job.id);
+       }
 
       return { jobId: job.id, success: true, provider: "deterministic-renderer" };
     } catch (error) {
@@ -423,9 +440,90 @@ async function generateImageWithProvider(provider: string, job: any) {
 }
 
 async function generateWithLovable(job: any) {
-  // Mock ultrarrápido para validar a pipeline e os novos componentes de auditoria
-  // enquanto o gateway oficial está em manutenção.
-  return "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop";
+  return await generateImageViaLovableAI(job, buildFinalPrompt(job));
+}
+
+function buildImagePromptFromContent(content: any, template: any): string {
+  const headline = content?.headline || "";
+  const quote = content?.quote || "";
+  const body = content?.body || "";
+  const handle = content?.handle || "@founder";
+  const isTweet = template?.format === "Tweet Style";
+
+  return [
+    isTweet
+      ? `Crie a imagem de um print autêntico de um post no Twitter/X, formato quadrado 1:1, fundo escuro elegante.`
+      : `Crie a imagem de um post nativo de Instagram estilo "founder native", formato quadrado 1:1, fundo escuro premium minimalista, tipografia editorial.`,
+    ``,
+    `TEXTOS OBRIGATÓRIOS NA IMAGEM (renderizar literalmente, em Português do Brasil, sem placeholders):`,
+    `• Handle do autor: "${handle}"`,
+    headline ? `• Título em CAIXA ALTA: "${headline}"` : "",
+    quote ? `• Citação entre aspas: "${quote}"` : "",
+    body ? `• Parágrafo curto: "${body}"` : "",
+    ``,
+    `Estilo: alto contraste, hierarquia tipográfica clara, espaçamento generoso, autoridade. Sem watermarks. Texto NÍTIDO e LEGÍVEL.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Gera uma imagem via Lovable AI (Nano Banana) e faz upload no bucket
+ * `acelera-creatives`, retornando a URL pública persistida.
+ */
+async function generateImageViaLovableAI(job: any, prompt: string): Promise<string> {
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  if (!lovableKey) throw new Error("LOVABLE_API_KEY ausente.");
+
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${lovableKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "google/gemini-2.5-flash-image",
+      messages: [{ role: "user", content: prompt }],
+      modalities: ["image", "text"],
+    }),
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    if (res.status === 429) throw new Error("Rate limit Lovable AI. Tente em instantes.");
+    if (res.status === 402) throw new Error("Créditos Lovable AI esgotados.");
+    throw new Error(`Lovable AI erro ${res.status}: ${txt.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  const dataUrl: string | undefined = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+    throw new Error("Lovable AI não retornou imagem válida.");
+  }
+
+  // data:image/png;base64,XXXX
+  const commaIdx = dataUrl.indexOf(",");
+  const meta = dataUrl.slice(5, commaIdx);
+  const base64 = dataUrl.slice(commaIdx + 1);
+  const mime = meta.split(";")[0] || "image/png";
+  const ext = mime.split("/")[1] || "png";
+
+  const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+
+  const path = `${job.user_id}/${job.batch_id}/${job.id}.${ext}`;
+  const { error: upErr } = await supabase.storage
+    .from("acelera-creatives")
+    .upload(path, bin, { contentType: mime, upsert: true });
+  if (upErr) throw new Error(`Upload falhou: ${upErr.message}`);
+
+  const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
+  if (!pub?.publicUrl) throw new Error("URL pública indisponível.");
+  return pub.publicUrl;
 }
 
 async function generateWithOpenAI(job: any) {
