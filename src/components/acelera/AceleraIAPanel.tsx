@@ -1257,7 +1257,18 @@ export function AceleraIAPanel({
                 >
                   Já gerei, anexar
                 </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
+               </div>
+             </motion.div>
+           </motion.div>
+         )}
+       </AnimatePresence>
+
+       {showOnboarding && (
+         <OnboardingFlow 
+           onComplete={handleOnboardingComplete}
+           onSkip={handleOnboardingSkip}
+         />
+       )}
+      </div>
+    );
+  }
