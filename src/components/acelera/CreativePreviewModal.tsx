@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-  import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2, Upload, Copy, Wand2 } from "lucide-react";
+   import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2, Upload, Copy, Wand2, History } from "lucide-react";
   import { cn } from "@/lib/utils";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
