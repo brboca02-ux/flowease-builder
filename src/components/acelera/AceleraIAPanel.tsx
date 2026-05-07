@@ -55,7 +55,7 @@ import {
  } from "@/lib/prompt-sanitizer";
   import { OBJECTIVES } from "@/lib/objective-engine";
 import { buildExternalPrompt, type ExternalTool } from "@/lib/external-prompt-engine";
-import { AppliedTemplate } from "./QuickTemplateShortcuts";
+import { type AppliedTemplate } from "./QuickTemplateShortcuts";
 import { pickFreshHook, pickFreshScene } from "@/lib/objective-engine";
 
 const DEFAULT_BASE_PROMPT = `Criar imagem em formato de post nativo de rede social, estilo Instagram/Twitter, com aparência de print real.
