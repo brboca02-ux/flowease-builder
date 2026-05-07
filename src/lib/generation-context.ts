@@ -15,6 +15,8 @@ export interface BrandPalette {
   text: string;
 }
 
+   import { EditorialDNA, DEFAULT_DNA } from "./objective-engine";
+ 
  export interface GenerationContext {
    /** Identificador para invalidação de cache derivado do perfil. */
    fingerprint: string;
@@ -82,6 +84,8 @@ export interface BrandPalette {
    template_version: string;
    /** Versão do motor de contexto. */
    context_version: string;
+    /** DNA Editorial do usuário. */
+    editorial_dna: EditorialDNA;
  }
 
 export const NEUTRAL_PALETTE: BrandPalette = {
@@ -129,7 +133,8 @@ export const NEUTRAL_PALETTE: BrandPalette = {
     service_groups: {},
     persona: "",
     visual_aesthetic: "",
-    editorial_pillars: [],
+   editorial_pillars: [],
+   editorial_dna: DEFAULT_DNA,
  };
 
 function val(v: unknown, fallback: string): string {
@@ -173,8 +178,11 @@ function mergePalette(p: ContentProfile["brand_palette"]): BrandPalette {
      };
    }
  
+   const editorial_dna = (profile.editorial_dna as unknown as EditorialDNA) || DEFAULT_DNA;
+ 
    return {
      ...baseContext,
+    editorial_dna,
      is_adapted: !!profile.is_adapted,
      company_name: val(profile.company_name, FALLBACK.company_name),
       niche: val(profile.niche, FALLBACK.niche),
