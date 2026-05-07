@@ -31,7 +31,7 @@ import { AIUsageCounter } from "./AIUsageCounter";
 import { BatchSummary } from "./BatchSummary";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
-import { QuickTemplateShortcuts, type AppliedTemplate } from "./QuickTemplateShortcuts";
+import { QuickTemplateShortcuts } from "./QuickTemplateShortcuts";
 import { TemplateConfigEditor } from "./TemplateConfigEditor";
 
 const PromptPreviewModal = lazy(() =>
