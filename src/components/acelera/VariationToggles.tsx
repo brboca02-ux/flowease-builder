@@ -6,6 +6,7 @@ interface Props {
   onChange: (v: string[]) => void;
   count: number;
   onCountChange: (n: number) => void;
+  isSimpleMode?: boolean;
 }
 
 const PRESETS: string[] = [
@@ -23,7 +24,7 @@ const PRESETS: string[] = [
   "Paleta monocromática",
 ];
 
-export function VariationToggles({ variations, onChange, count, onCountChange }: Props) {
+export function VariationToggles({ variations, onChange, count, onCountChange, isSimpleMode }: Props) {
   const [custom, setCustom] = useState("");
 
   const toggle = (preset: string) => {
@@ -121,28 +122,42 @@ export function VariationToggles({ variations, onChange, count, onCountChange }:
       )}
 
       {/* Count slider */}
-      <div className="mt-2 rounded-lg border border-white/10 bg-slate-950/40 p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">
-            Quantidade
-          </label>
-          <span className="font-mono text-lg font-black tabular-nums text-emerald-300">{count}</span>
+      {!isSimpleMode ? (
+        <div className="mt-2 rounded-lg border border-white/10 bg-slate-950/40 p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Quantidade
+            </label>
+            <span className="font-mono text-lg font-black tabular-nums text-emerald-300">{count}</span>
+          </div>
+          <input
+            type="range"
+            min={6}
+            max={48}
+            step={1}
+            value={count}
+            onChange={(e) => onCountChange(Number(e.target.value))}
+            className="w-full accent-emerald-400"
+          />
+          <div className="mt-1 flex justify-between text-[10px] text-white/40">
+            <span>6</span>
+            <span className="text-amber-300/80">~{estimatedCredits} créditos</span>
+            <span>48</span>
+          </div>
         </div>
-        <input
-          type="range"
-          min={6}
-          max={48}
-          step={1}
-          value={count}
-          onChange={(e) => onCountChange(Number(e.target.value))}
-          className="w-full accent-emerald-400"
-        />
-        <div className="mt-1 flex justify-between text-[10px] text-white/40">
-          <span>6</span>
-          <span className="text-amber-300/80">~{estimatedCredits} créditos</span>
-          <span>48</span>
+      ) : (
+        <div className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+          <div className="flex items-center justify-between">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200/60">
+              Quantidade (Modo Simples)
+            </label>
+            <span className="font-mono text-lg font-black tabular-nums text-amber-300">1</span>
+          </div>
+          <p className="mt-1 text-[10px] text-amber-200/50 italic">
+            Templates "Founder Native" geram 1 imagem por vez para garantir autoridade máxima.
+          </p>
         </div>
-      </div>
+      )}
     </div>
   );
 }
