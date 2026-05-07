@@ -189,11 +189,10 @@ serve(async (req) => {
     const executionTime = Date.now() - startTime;
     await supabase.from("system_health_logs").insert({
       module: 'acelera-ia',
-      stage: 'create_batch',
-      event_type: 'success',
-      execution_time_ms: executionTime,
+      check_type: 'create_batch',
+      status: 'success',
       message: `Batch ${batch.id} criado com ${count} jobs${isSimpleMode ? " (modo simples)" : ""}.`,
-      metadata: { draft_id, count, useAI, simple_mode: isSimpleMode, visual_mode: visualMode }
+      metadata: { draft_id, count, useAI, simple_mode: isSimpleMode, visual_mode: visualMode, execution_time_ms: executionTime }
     });
 
     return new Response(
