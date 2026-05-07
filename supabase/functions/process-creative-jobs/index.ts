@@ -7,7 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const PROVIDERS = ["lovable", "openai", "stability", "replicate"];
+// Lovable-only por design — geração de imagens nativa via DeterministicRenderer.
+const PROVIDERS = ["lovable"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
