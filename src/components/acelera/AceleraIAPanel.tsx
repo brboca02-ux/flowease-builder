@@ -208,7 +208,19 @@ export function AceleraIAPanel({
     }, [setup, selectedTemplate, renderConfig, pain]);
    
    const finalPrompt = useMemo(() => buildFinalPromptPreview(setup), [setup]);
-   const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
+    const { state, slots, start, abort, reset, regenerateSlot } = useAceleraBatch();
+
+    useEffect(() => {
+      let timer: any;
+      if (state.isRunning && currentStep === 5) {
+        timer = setTimeout(() => {
+          if (state.isRunning) {
+            setShowFallbackModal(true);
+          }
+        }, 30000);
+      }
+      return () => clearTimeout(timer);
+    }, [state.isRunning, currentStep]);
 
    const slotPrompt = useCallback((slot: BatchSlotEvent) => {
      const variation = slot.variation || "";
