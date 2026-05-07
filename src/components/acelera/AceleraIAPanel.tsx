@@ -124,7 +124,8 @@ export function AceleraIAPanel({
    const [isAdvancedMode, setIsAdvancedMode] = useState(false);
    const [currentStep, setCurrentStep] = useState(1);
    const [previewOpen, setPreviewOpen] = useState(false);
-   const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
+    const [zoomSlot, setZoomSlot] = useState<BatchSlotEvent | null>(null);
+    const [previewInitialTab, setPreviewInitialTab] = useState<"visual" | "audit" | "history">("visual");
    const [useAI, setUseAI] = useState(true);
     const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(null);
     const [showTemplates, setShowTemplates] = useState(false);
@@ -939,12 +940,15 @@ export function AceleraIAPanel({
                     </div>
                   )}
 
-                   <CreativeGrid 
-                     total={state.total || effectiveCount} 
-                     slots={slots} 
-                     onPreviewSlot={s => setZoomSlot(s)} 
-                     onRetrySlot={s => void handleRetrySlot(s, true)} 
-                   />
+                    <CreativeGrid 
+                      total={state.total || effectiveCount} 
+                      slots={slots} 
+                      onPreviewSlot={(s, tab) => {
+                        setPreviewInitialTab(tab || "visual");
+                        setZoomSlot(s);
+                      }} 
+                      onRetrySlot={s => void handleRetrySlot(s, true)} 
+                    />
 
                   {/* Comparação Lado a Lado (Batch Summary com Histórico) */}
                   {slots.filter(s => s.status === "completed" || s.status === "done").length > 1 && (
@@ -993,7 +997,14 @@ export function AceleraIAPanel({
 
        <Suspense fallback={null}>
          {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-        {zoomSlot && <CreativePreviewModal slot={zoomSlot} prompt={slotPrompt(zoomSlot)} onClose={() => setZoomSlot(null)} />}
+         {zoomSlot && (
+           <CreativePreviewModal 
+             slot={zoomSlot} 
+             prompt={slotPrompt(zoomSlot)} 
+             onClose={() => setZoomSlot(null)} 
+             initialTab={previewInitialTab}
+           />
+         )}
       </Suspense>
 
       <AnimatePresence>
