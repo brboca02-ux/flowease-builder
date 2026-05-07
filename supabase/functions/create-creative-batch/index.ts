@@ -75,7 +75,9 @@ serve(async (req) => {
     const count = isSimpleMode ? 1 : Math.min(requestedCount, 48); // Hard cap de 48 slots
 
     if (isSimpleMode && requestedCount > 1) {
-      console.log(`[simple-mode] Forçando count=1 (recebido ${requestedCount}) — visualMode=${visualMode}`);
+      console.log(`[simple-mode] count forced to 1 (received ${requestedCount}) — visualMode=${visualMode}`);
+    } else if (isSimpleMode) {
+      console.log(`[simple-mode] count forced to 1 — visualMode=${visualMode}`);
     }
     
     // 2. Criar Batch
