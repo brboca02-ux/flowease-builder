@@ -872,7 +872,7 @@ export function AceleraIAPanel({
                  {[
                    { id: 'nanobanana', label: 'Nano Banana', icon: Zap },
                    { id: 'chatgpt', label: 'ChatGPT', icon: MessageSquare },
-                   { id: 'midjourney', label: 'Midjourney', icon: Image },
+                   { id: 'midjourney', label: 'Midjourney', icon: Sparkles },
                    { id: 'flux', label: 'Flux/Flow', icon: Sparkles },
                    { id: 'other', label: 'Outro', icon: Plus }
                  ].map((tool) => (
