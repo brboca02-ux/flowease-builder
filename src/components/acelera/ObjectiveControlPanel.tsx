@@ -130,6 +130,11 @@ interface Props {
           </span>
         </div>
          <div className="flex items-center gap-2">
+           {trendAlignment > 70 && (
+             <div className="flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+               <TrendingUp className="size-3" /> Viral Aligned
+             </div>
+           )}
            <div className={cn(
              "flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold border transition-all",
              similarityScore < 0.3 
@@ -232,15 +237,10 @@ interface Props {
           </span>
           <span className="text-[9px] text-amber-300">{INTENSITY_LABELS[intensity]}</span>
         </div>
-        <div className="grid grid-cols-3 gap-1">
-          {([1, 2, 3] as Intensity[]).map((lvl) => (
-            {trendAlignment > 70 && (
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
-                <TrendingUp className="size-3" /> Viral Aligned
-              </div>
-            )}
-            <button
-              key={lvl}
+         <div className="grid grid-cols-3 gap-1">
+           {([1, 2, 3] as Intensity[]).map((lvl) => (
+             <button
+               key={lvl}
               onClick={() => onIntensityChange(lvl)}
               className={cn(
                 "rounded py-1.5 text-[9px] font-bold transition-all",
