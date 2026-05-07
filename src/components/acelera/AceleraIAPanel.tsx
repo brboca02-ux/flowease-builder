@@ -24,6 +24,7 @@
  import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
   import { Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone, Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight } from "lucide-react";
+ import { cn } from "@/lib/utils";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
