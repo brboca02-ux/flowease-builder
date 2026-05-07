@@ -1,12 +1,13 @@
 import { motion, AnimatePresence } from "framer-motion";
- import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2 } from "lucide-react";
+ import { X, Download, ExternalLink, Info, AlertTriangle, Cpu, FileText, Camera, Fingerprint, CheckCircle2, Upload, Copy, Wand2 } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
 import { toast } from "sonner";
  import { DeterministicRenderer } from "./DeterministicRenderer";
  import { PromptDiffViewer } from "./PromptDiffViewer";
  import { PromptHistoryPanel } from "./PromptHistoryPanel";
+ import { supabase } from "@/integrations/supabase/client";
 import { toPng } from "html-to-image";
- import { useRef, useMemo, useState } from "react";
+ import { useRef, useMemo, useState, ChangeEvent } from "react";
 import CryptoJS from "crypto-js";
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
 export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
    const previewRef = useRef<HTMLDivElement>(null);
    const [activeTab, setActiveTab] = useState<"visual" | "audit">("visual");
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
  
    const promptHash = useMemo(() => {
      if (!prompt) return null;
@@ -56,6 +59,63 @@ export function CreativePreviewModal({ slot, prompt, onClose }: Props) {
     } catch (err) {
       console.error(err);
       toast.error("Falha ao baixar imagem");
+    }
+  }
+
+  async function copyExternalPrompt() {
+    if (!prompt) return;
+    try {
+      const externalPrompt = `Create a professional social media creative: ${prompt}\n\nVariation: ${slot?.variation || 'Default'}\n\nTechnical specs: 4:5 aspect ratio, high resolution, photorealistic or high-quality graphic design.`;
+      await navigator.clipboard.writeText(externalPrompt);
+      toast.success("Prompt para ferramenta externa copiado!");
+    } catch (err) {
+      toast.error("Erro ao copiar prompt");
+    }
+  }
+
+  async function handleManualUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !slot?.jobId) return;
+
+    setIsUploading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) throw new Error("Usuário não autenticado");
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${slot.jobId}_manual_${Date.now()}.${fileExt}`;
+      const filePath = `${session.user.id}/manual_uploads/${fileName}`;
+
+      // 1. Upload to Storage
+      const { error: uploadError } = await supabase.storage
+        .from('acelera-creatives')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('acelera-creatives')
+        .getPublicUrl(filePath);
+
+      // 2. Update Job
+      const { error: updateError } = await supabase
+        .from('creative_jobs')
+        .update({ 
+          image_url: publicUrl,
+          status: 'completed',
+          error_message: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', slot.jobId);
+
+      if (updateError) throw updateError;
+
+      toast.success("Imagem enviada e vinculada com sucesso!");
+    } catch (err: any) {
+      console.error("Upload manual error:", err);
+      toast.error(err.message || "Erro ao fazer upload");
+    } finally {
+      setIsUploading(false);
     }
   }
 
