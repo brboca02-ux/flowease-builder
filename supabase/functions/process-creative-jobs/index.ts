@@ -68,7 +68,7 @@ serve(async (req) => {
 
     // 5. PROCESSAMENTO PARALELO (Max 5 concorrentes para não estourar rate limit de APIs)
     const results = [];
-    const concurrencyLimit = 2; // Reduzindo concorrência para evitar 429 excessivos
+     const concurrencyLimit = 5; // Aumentado para 5 para acelerar o processamento conforme feedback de lentidão
     const chunks = [];
     for (let i = 0; i < jobs.length; i += concurrencyLimit) {
       chunks.push(jobs.slice(i, i + concurrencyLimit));
@@ -357,12 +357,12 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
      if (lovableKey) {
        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
         console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.0-flash`);
-        data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.0-flash");
+         data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-3-flash-preview");
      } else {
        throw new Error("No Lovable Key");
      }
    } catch (err) {
-     console.warn(`[deterministic] Lovable Gateway falhou (${err.message.slice(0, 50)}), tentando Gemini Direto...`);
+      console.warn(`[deterministic] Lovable Gateway falhou: ${err.message}, tentando Gemini Direto...`);
      if (geminiKey) {
         console.info(`[deterministic] Fallback para Modelo: gemini-1.5-flash`);
         data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-1.5-flash");
