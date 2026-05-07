@@ -255,7 +255,35 @@ export function AceleraIAPanel({
      toast.success("Rascunho salvo!");
    };
 
-   const handleNewBatch = () => { reset(); setActiveTab("setup"); setCurrentStep(1); };
+    const handleNewBatch = () => { reset(); setActiveTab("setup"); setCurrentStep(1); };
+ 
+    const handleRegeneratePrompt = () => {
+      if (productInfo.trim().length < 20) {
+        toast.error("Descreva a oferta/nicho (mín. 20 caracteres) antes de regenerar.");
+        return;
+      }
+      setBasePrompt(regeneratePromptFromProduct(productInfo));
+      toast.success("Prompt regenerado com base na oferta.");
+    };
+ 
+    const handleOpenPreview = async (overrides?: { renderConfig?: any }) => {
+      const currentRenderConfig = overrides?.renderConfig ?? renderConfig;
+      if (!selectedTemplate) { toast.error("Selecione um template."); return; }
+      if (!currentRenderConfig.headline) { toast.error("Defina a Headline."); return; }
+      if (!validation.ok) { toast.error(validation.errors[0]); return; }
+      setPreviewOpen(true);
+    };
+ 
+    const handleRetrySlot = useCallback(async (slot: BatchSlotEvent) => {
+      try {
+        const targetJobId = slot.jobId;
+        if (!targetJobId) { await regenerateSlot(slot.index); return; }
+        const { error } = await supabase.from('creative_jobs').update({ status: 'queued', attempts: 0, error_message: null, error_code: null }).eq('id', targetJobId);
+        if (error) throw error;
+        await supabase.functions.invoke('process-creative-jobs');
+        toast.success(`Slot #${slot.index + 1} regerado`);
+      } catch (e) { toast.error("Falha ao regerar slot"); }
+    }, [regenerateSlot]);
 
    const objectives = [
      { id: "authority", label: "Autoridade", icon: ShieldCheck, color: "text-amber-400" },
