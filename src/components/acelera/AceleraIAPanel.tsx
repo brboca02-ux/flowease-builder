@@ -660,10 +660,10 @@ export function AceleraIAPanel({
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
                        </div>
-                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 z-10 rounded-[2.5rem]">
-                         <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold">
-                           <RefreshCw className="mr-2 size-3" /> Regenerar
-                         </Button>
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center flex-col gap-3 z-10 rounded-[2.5rem]">
+                          <Button size="sm" variant="outline" onClick={() => handleRetrySlot(slot, true)} className="rounded-full h-10 px-4 border-white/20 bg-white/5 text-[10px] uppercase font-bold w-[160px]">
+                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
+                          </Button>
                          <Button 
                            size="sm" 
                            onClick={() => {
