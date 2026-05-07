@@ -850,7 +850,7 @@ export function AceleraIAPanel({
                          <div className="py-6 space-y-8">
                            <div className="space-y-4">
                              <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-500">Histórico de Eventos</h4>
-                             <BatchEventLog logs={state.logs} />
+                             <BatchEventLog logs={state.logs} isRunning={state.isRunning} />
                            </div>
                            
                            <div className="space-y-4">
