@@ -477,20 +477,36 @@ export function AceleraIAPanel({
                      <button onClick={() => setShowTemplates(false)} className="flex items-center gap-2 text-white/40 hover:text-white transition-colors">
                        <ArrowLeft className="size-4" /> Voltar aos objetivos
                      </button>
-                     <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                       <span className="text-[10px] font-black uppercase text-amber-500 tracking-widest">
-                         Templates: {objectives.find(o => o.id === selectedObjectiveId)?.label}
-                       </span>
-                     </div>
+                      <div className="flex items-center gap-3">
+                        <button 
+                          onClick={() => {
+                            setPain("");
+                            setRenderConfig(prev => ({ ...prev, headline: "" }));
+                            setCurrentStep(2);
+                            setShowTemplates(false);
+                          }}
+                          className="px-4 py-2 rounded-full border border-white/10 bg-white/5 text-[10px] font-bold uppercase tracking-widest text-white/60 hover:bg-white/10 hover:text-white transition-all"
+                        >
+                          Começar do zero
+                        </button>
+                        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
+                          <span className="text-[10px] font-black uppercase text-amber-500 tracking-widest">
+                            Templates: {objectives.find(o => o.id === selectedObjectiveId)?.label}
+                          </span>
+                        </div>
+                      </div>
                    </div>
                    
                     <div className="max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
                       <QuickTemplateShortcuts 
                         selectedId={null}
+                        objectiveFilter={selectedObjectiveId}
+                        hideToolbar={true}
+                        layout="grid"
                         onUseTemplate={(applied: AppliedTemplate) => {
                           setRenderConfig({ headline: applied.headline, cta: applied.cta });
                           setPain(applied.body);
-                          setSelectedObjectiveId(applied.objective);
+                          // Preservamos o objetivo selecionado
                           setCurrentStep(2);
                           setShowTemplates(false);
                         }}
