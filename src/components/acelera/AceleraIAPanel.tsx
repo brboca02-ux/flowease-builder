@@ -232,7 +232,7 @@ export function AceleraIAPanel({
       return fmt.includes("tweet") || id.includes("tweet") ? "tweet_style" : "founder_native";
     }, [isSimpleMode, selectedTemplate]);
 
-     const effectiveCount = isSimpleMode ? 1 : Math.min(count, 12);
+     const effectiveCount = isSimpleMode ? 1 : Math.min(count || 6, 12);
 
     const setup: AceleraSetup = useMemo(() => ({
       referenceImageUrl: referenceImageUrl || "", basePrompt, productInfo, variations, count: effectiveCount,
@@ -291,13 +291,16 @@ export function AceleraIAPanel({
        return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
      }, [finalPrompt]);
 
-    const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
-      const finalPain = overrides?.pain ?? pain;
-      const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
-      const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
-      const finalCount = overrides?.count ?? effectiveCount;
-
-      if (isGenerating || state.isRunning) return;
+     const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
+       if (isGenerating || state.isRunning) {
+         console.warn("[generation-blocked] Geração já em curso.");
+         return;
+       }
+ 
+       const finalPain = overrides?.pain ?? pain;
+       const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
+       const currentFinalPrompt = overrides?.finalPrompt ?? finalPrompt;
+       const finalCount = overrides?.count ?? effectiveCount;
       
       if (!selectedTemplate && !isAdvancedMode) {
         toast.error("Selecione um modelo visual primeiro.");

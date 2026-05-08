@@ -57,8 +57,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Lovable-only por design — geração de imagens nativa via DeterministicRenderer.
-const PROVIDERS = ["lovable", "openai"];
+ // Lovable-only por design — Provedor Único Restaurado.
+ const PROVIDERS = ["lovable"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -366,11 +366,16 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
        return { jobId: job.id, success: true, provider };
      } catch (error) {
        console.error(`[provider-fail] ${provider}: ${error.message}`);
+       
+       let errorCode = "UNKNOWN";
+       if (error.message?.includes("Créditos")) errorCode = "NO_CREDITS";
+       else if (error.message?.includes("Rate limit")) errorCode = "RATE_LIMIT";
+ 
        await supabase.rpc('track_provider_error_v2', {
          p_provider: provider,
          p_error_msg: error.message
        });
-       // Tracking falha de imagem (explicitamente passando user_id do job)
+ 
        await supabase.rpc('track_ai_usage', {
          p_provider: provider,
          p_model: 'image-gen',
@@ -378,6 +383,12 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          p_error_msg: error.message,
          p_user_id: job.user_id
        });
+ 
+       await supabase.from("creative_jobs").update({
+         status: 'failed',
+         error_message: error.message,
+         error_code: errorCode
+       }).eq('id', job.id);
      }
    }
 async function generateDeterministicContent(supabase: any, job: any, template: any, finalPrompt?: string) {
@@ -420,25 +431,10 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
      return await res.json();
    };
  
-    let data;
-    // 1. Prioridade para Lovable Gateway conforme solicitado ("IA Nativa Lovable como principal")
-    try {
-      if (lovableKey) {
-        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
-         console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
-           data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
-      } else {
-        throw new Error("No Lovable Key");
-      }
-    } catch (err) {
-       console.warn(`[deterministic] Lovable Gateway falhou: ${err.message}, tentando Gemini Direto...`);
-      if (geminiKey) {
-         console.info(`[deterministic] Fallback para Modelo: gemini-2.5-flash`);
-         data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash");
-      } else {
-        throw err;
-      }
-    }
+     // Usar exclusivamente Lovable AI Gateway como provedor principal
+     console.log("[deterministic] Utilizando IA Nativa Lovable (google/gemini-2.5-flash)...");
+     if (!lovableKey) throw new Error("LOVABLE_API_KEY ausente.");
+     const data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
   let rawContent = data.choices[0].message.content;
   
   // Limpar possíveis markdown code blocks
@@ -483,17 +479,12 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
 }
 
 
-async function generateImageWithProvider(provider: string, job: any) {
-  if (provider === "lovable") return await generateWithLovable(job);
-  if (provider === "openai") return await generateWithOpenAI(job);
-  if (provider === "stability") return await generateWithStability(job);
-  if (provider === "replicate") return await generateWithReplicate(job);
-  throw new Error("Provider desconhecido.");
-}
-
-async function generateWithLovable(job: any) {
-  return await generateImageViaLovableAI(job, buildFinalPrompt(job));
-}
+ async function generateImageWithProvider(provider: string, job: any) {
+   if (provider === "lovable") {
+     return await generateImageViaLovableAI(job, buildFinalPrompt(job));
+   }
+   throw new Error(`Provider ${provider} desativado temporariamente.`);
+ }
 
 function buildImagePromptFromContent(content: any, template: any): string {
   const headline = content?.headline || "";
@@ -578,67 +569,8 @@ async function generateImageViaLovableAI(job: any, prompt: string): Promise<stri
   return pub.publicUrl;
 }
 
-async function generateWithOpenAI(job: any) {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("OPENAI_API_KEY ausente.");
-
-  const response = await fetch("https://api.openai.com/v1/images/generations", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "dall-e-3",
-      prompt: buildFinalPrompt(job),
-      size: "1024x1024",
-    }),
-  });
-
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || "Erro OpenAI.");
-  return data.data?.[0]?.url || `data:image/png;base64,${data.data?.[0]?.b64_json}`;
-}
-
-async function generateWithStability(job: any) {
-  const apiKey = Deno.env.get("STABILITY_API_KEY");
-  if (!apiKey) throw new Error("STABILITY_API_KEY ausente.");
-
-  const response = await fetch("https://api.stability.ai/v2beta/stable-image/generate/core", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}`, "Accept": "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: buildFinalPrompt(job), aspect_ratio: "1:1", output_format: "png" }),
-  });
-
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Erro Stability.");
-  return `data:image/png;base64,${data.image}`;
-}
-
-async function generateWithReplicate(job: any) {
-  const apiKey = Deno.env.get("REPLICATE_API_TOKEN");
-  if (!apiKey) throw new Error("REPLICATE_API_TOKEN ausente.");
-
-  const response = await fetch("https://api.replicate.com/v1/predictions", {
-    method: "POST",
-    headers: { "Authorization": `Token ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      version: "black-forest-labs/flux-schnell",
-      input: { prompt: buildFinalPrompt(job), aspect_ratio: "1:1", output_format: "png" },
-    }),
-  });
-
-  const prediction = await response.json();
-  if (!response.ok) throw new Error(prediction.detail || "Erro Replicate.");
-  const getUrl = prediction.urls?.get;
-  if (!getUrl) throw new Error("Replicate sem URL de consulta.");
-
-  for (let i = 0; i < 20; i++) {
-    await new Promise(r => setTimeout(r, 2000));
-    const poll = await fetch(getUrl, { headers: { "Authorization": `Token ${apiKey}` } });
-    const pollData = await poll.json();
-    if (pollData.status === "succeeded") return Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
-    if (pollData.status === "failed") throw new Error("Replicate falhou.");
-  }
-  throw new Error("Timeout Replicate.");
-}
+ // DESATIVADO TEMPORARIAMENTE — NÃO USAR NO FLUXO PRINCIPAL
+ // generateWithOpenAI, generateWithStability, generateWithReplicate removidos para estabilidade.
 
 /**
  * Gera um hash SHA-256 (substring) para conferência de integridade.

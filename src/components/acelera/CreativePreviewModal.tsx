@@ -39,7 +39,7 @@ interface Props {
    const structuralCheck = (slot?.resultContent as any)?.structural_check || "unknown";
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
-  const isError = slot?.status === "error" || (slot?.status as string) === "failed";
+   const isError = slot?.status === "error" || (slot?.status as string) === "failed" || slot?.errorCode === "NO_CREDITS" || slot?.errorCode === "RATE_LIMIT" || (!!slot?.error && slot.status !== "processing");
 
   async function download() {
     if (!slot) return;
@@ -206,7 +206,13 @@ interface Props {
                   <AlertTriangle className="size-16" />
                   <div className="text-center">
                     <h4 className="text-lg font-bold uppercase tracking-wider">Falha na Geração</h4>
-                    <p className="mt-2 text-sm text-red-200/60 max-w-xs">{slot.error || "Erro desconhecido durante o processamento."}</p>
+                    <p className="mt-2 text-sm text-red-200/60 max-w-xs">
+                      {slot?.errorCode === "NO_CREDITS" 
+                        ? "Créditos da IA esgotados. Adicione créditos no workspace da Lovable para continuar."
+                        : slot?.errorCode === "RATE_LIMIT"
+                          ? "Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente."
+                          : slot.error || "Erro desconhecido durante o processamento."}
+                    </p>
                   </div>
                 </div>
               ) : (
