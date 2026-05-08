@@ -13,8 +13,9 @@ interface Props {
   onPreviewPartial?: () => void;
 }
 
-export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
-  const status = slot.status;
+ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
+   const status = slot.status;
+ 
 
   return (
     <motion.div
@@ -50,8 +51,7 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
       )}
 
        {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-       {(status === "done" || (status as string) === "completed" || (status === "processing" && slot.imageUrl) || (status === "error" && slot.imageUrl) || ((status as string) === "failed" && slot.imageUrl)) && 
-        (slot.imageUrl || slot.resultContent?.type === "deterministic" || (status === "done" || (status as string) === "completed")) && (
+        {(status === "done" || (status as string) === "completed" || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
         <motion.div className="h-full w-full">
           {slot.imageUrl ? (
             <motion.img
@@ -65,19 +65,13 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               decoding="async"
               className="h-full w-full object-cover"
             />
-          ) : slot.resultContent?.type === "deterministic" ? (
-               <div className="h-full w-full bg-white scale-[0.6] origin-top overflow-hidden">
-                 {slot.resultContent ? (
-                   <DeterministicRenderer 
-                     data={slot.resultContent as any} 
-                     className="h-full w-full"
-                   />
-                 ) : (
-                   <div className="h-full w-full flex items-center justify-center text-slate-200">
-                     <FileText className="size-8" />
-                   </div>
-                 )}
-               </div>
+           ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content))) ? (
+                <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
+                  <DeterministicRenderer 
+                    data={slot.resultContent as any} 
+                    className="h-full w-full"
+                  />
+                </div>
           ) : (
             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
               <FileText className="size-8 mb-2" />
