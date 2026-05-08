@@ -366,11 +366,16 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
        return { jobId: job.id, success: true, provider };
      } catch (error) {
        console.error(`[provider-fail] ${provider}: ${error.message}`);
+       
+       let errorCode = "UNKNOWN";
+       if (error.message?.includes("Créditos")) errorCode = "NO_CREDITS";
+       else if (error.message?.includes("Rate limit")) errorCode = "RATE_LIMIT";
+ 
        await supabase.rpc('track_provider_error_v2', {
          p_provider: provider,
          p_error_msg: error.message
        });
-       // Tracking falha de imagem (explicitamente passando user_id do job)
+ 
        await supabase.rpc('track_ai_usage', {
          p_provider: provider,
          p_model: 'image-gen',
@@ -378,6 +383,12 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
          p_error_msg: error.message,
          p_user_id: job.user_id
        });
+ 
+       await supabase.from("creative_jobs").update({
+         status: 'failed',
+         error_message: error.message,
+         error_code: errorCode
+       }).eq('id', job.id);
      }
    }
 async function generateDeterministicContent(supabase: any, job: any, template: any, finalPrompt?: string) {
