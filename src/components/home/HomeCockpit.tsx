@@ -105,7 +105,7 @@ export function HomeCockpit() {
                   variant="ghost" 
                   size="sm" 
                   className="w-full justify-between h-7 text-xs px-2"
-                  onClick={() => navigate({ to: "/agenda", search: { mode: "create" } })}
+                   onClick={() => navigate({ to: "/agenda/acelera-ia" })}
                 >
                   Iniciar <ArrowRight className="h-3 w-3" />
                 </Button>
