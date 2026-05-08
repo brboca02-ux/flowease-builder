@@ -284,15 +284,20 @@ export function AceleraIAPanel({
      }, [setup, contentProfile]);
 
     useEffect(() => {
-      let timer: any;
+      let timeoutId: any;
       if (state.isRunning && currentStep === 5) {
-        timer = setTimeout(() => {
+        timeoutId = setTimeout(() => {
           if (state.isRunning) {
-            setShowFallbackModal(true);
+            const anyProcessing = slots.some(s => ["processing", "queued", "pending"].includes(s.status));
+            if (anyProcessing) {
+              console.warn("[ai-audit] Timeout de 60s atingido. Encerrando loading.");
+              toast.error("A geração está demorando mais que o esperado. Tente novamente.");
+              abort();
+            }
           }
-        }, 30000);
+        }, 60000);
       }
-      return () => clearTimeout(timer);
+      return () => clearTimeout(timeoutId);
     }, [state.isRunning, currentStep]);
 
      const slotPrompt = useCallback((slot: BatchSlotEvent) => {
