@@ -7,29 +7,29 @@ export function HomeNextActions() {
 
   const actions = [
     {
-      title: "Criar Conteúdo",
-      description: "Gerar novo post com IA ou manual",
-      icon: Plus,
-      onClick: () => navigate({ to: "/agenda", search: { mode: "create" } }),
-    },
-    {
-      title: "Ver Agenda",
-      description: "Gerenciar calendário de publicações",
-      icon: Calendar,
-      onClick: () => navigate({ to: "/agenda" }),
-    },
-    {
-      title: "Automações",
-      description: "Configurar integrações e fluxos",
-      icon: Settings,
-      onClick: () => navigate({ to: "/agenda/ops" }),
-    },
-    {
-      title: "Acelera IA",
-      description: "Estratégia completa de conteúdos",
-      icon: Sparkles,
-      onClick: () => navigate({ to: "/agenda/acelera-ia" }),
-    },
+       title: "Criar Conteúdo",
+       description: "Gere novos posts com inteligência artificial",
+       icon: Sparkles,
+       onClick: () => navigate({ to: "/agenda/acelera-ia" }),
+     },
+     {
+       title: "Ver Agenda",
+       description: "Gerencie seu calendário de publicações",
+       icon: Calendar,
+       onClick: () => navigate({ to: "/agenda" }),
+     },
+     {
+       title: "Aprovar Posts",
+       description: "Revise e aprove conteúdos agendados",
+       icon: CheckSquare,
+       onClick: () => navigate({ to: "/agenda/aprovacao" }),
+     },
+     {
+       title: "Automações",
+       description: "Configure integrações e o piloto automático",
+       icon: Zap,
+       onClick: () => navigate({ to: "/agenda/ops" }),
+     },
   ];
 
   return (
