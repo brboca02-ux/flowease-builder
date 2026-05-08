@@ -1985,6 +1985,7 @@ export type Database = {
           is_admin: boolean | null
           migrated_from_anon: boolean | null
           notes: string | null
+          onboarding_data: Json | null
           timezone: string
           updated_at: string
           user_id: string
@@ -1999,6 +2000,7 @@ export type Database = {
           is_admin?: boolean | null
           migrated_from_anon?: boolean | null
           notes?: string | null
+          onboarding_data?: Json | null
           timezone?: string
           updated_at?: string
           user_id: string
@@ -2013,6 +2015,7 @@ export type Database = {
           is_admin?: boolean | null
           migrated_from_anon?: boolean | null
           notes?: string | null
+          onboarding_data?: Json | null
           timezone?: string
           updated_at?: string
           user_id?: string
