@@ -35,7 +35,8 @@ import { AIUsageCounter } from "./AIUsageCounter";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
 import { QuickTemplateShortcuts } from "./QuickTemplateShortcuts";
-import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { DeterministicRenderer } from "./DeterministicRenderer";
 
 const PromptPreviewModal = lazy(() =>
   import("./PromptPreviewModal").then((m) => ({ default: m.PromptPreviewModal })),
