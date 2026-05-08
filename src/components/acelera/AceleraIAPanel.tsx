@@ -207,8 +207,20 @@ export function AceleraIAPanel({
         const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
         if (info) setProductInfo(info);
       }
-    }, [contentProfile, searchParams, activeTab, navigate]);
-
+     }, [contentProfile, searchParams, activeTab, navigate]);
+ 
+     // Hardening: Limpeza de estados antigos de provedores externos
+     useEffect(() => {
+       const keys = ['acelera_provider', 'last_image_provider'];
+       keys.forEach(key => {
+         const val = localStorage.getItem(key);
+         if (val && val !== 'lovable') {
+           console.info(`[hardening] Migrando provider de ${val} para lovable`);
+           localStorage.setItem(key, 'lovable');
+         }
+       });
+     }, []);
+ 
      useEffect(() => {
        if (profile && profile.has_completed_onboarding === false && !searchParams?.draftId && activeTab === 'setup' && currentStep === 1) {
          setShowOnboarding(true);
