@@ -1,5 +1,5 @@
- import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
- import { Link, useMatches, useLocation, Outlet } from "@tanstack/react-router";
+ import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from "react";
+ import { Link, useMatches, useLocation, Outlet, useNavigate } from "@tanstack/react-router";
  import { motion } from "framer-motion";
  import { 
    Home, 
@@ -10,12 +10,15 @@
    Activity, 
    LogOut, 
    AlertCircle,
-   Settings
+   Settings,
+   RefreshCw
  } from "lucide-react";
  import { Button } from "@/components/ui/button";
  import { useAuth } from "@/lib/auth";
- import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync } from "@/lib/agenda-api";
+ import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync, useContentProfile } from "@/lib/agenda-api";
  import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
+ import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
+ import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
  import { MakeStatusAlert } from "./MakeStatusAlert";
  
  interface TabDef {
@@ -35,14 +38,83 @@
  ];
  
  export function MainLayout({ children }: { children?: React.ReactNode }) {
-   const { user, signOut, isAnonymous } = useAuth();
+   const { user, authStatus, signOut, isAnonymous, bootstrapStage, bootstrapError, retryBootstrap, refreshIsAdapted } = useAuth();
    const { data: profile } = useProfile();
+   const { data: contentProfile } = useContentProfile();
+   const [successOpen, setSuccessOpen] = useState(false);
    
    // Sync and state
    useGlobalRealtimeSync();
  
+   useEffect(() => {
+     if (contentProfile) {
+       refreshIsAdapted(!!contentProfile.is_adapted, contentProfile);
+     }
+   }, [contentProfile, refreshIsAdapted]);
+ 
+   if (authStatus === "loading" || bootstrapStage === "authenticating" || bootstrapStage === "creating_profile") {
+     return (
+       <div className="grid min-h-screen place-items-center bg-background">
+         <div className="flex flex-col items-center gap-4 text-center">
+           <div className="relative">
+             <div className="size-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+             <div className="absolute inset-0 flex items-center justify-center">
+               <Sparkles className="size-5 text-primary animate-pulse" />
+             </div>
+           </div>
+           <div className="space-y-1">
+             <p className="text-sm font-bold uppercase tracking-widest text-foreground">
+               {bootstrapStage === "creating_profile" ? "Preparando seu ambiente" : "Autenticando"}
+             </p>
+             <p className="text-xs text-muted-foreground">
+               {bootstrapStage === "creating_profile" ? "Garantindo que tudo esteja pronto para você..." : "Validando acesso..."}
+             </p>
+           </div>
+         </div>
+       </div>
+     );
+   }
+ 
+   if (bootstrapStage === "failed") {
+     return (
+       <div className="grid min-h-screen place-items-center bg-background px-4">
+         <div className="max-w-md w-full space-y-6 text-center">
+           <div className="mx-auto size-16 rounded-full bg-destructive/10 flex items-center justify-center">
+             <AlertCircle className="size-8 text-destructive" />
+           </div>
+           <div className="space-y-2">
+             <h1 className="text-xl font-bold">Não conseguimos preparar seu perfil</h1>
+             <p className="text-sm text-muted-foreground leading-relaxed">
+               Ocorreu uma falha técnica ao configurar seu ambiente inicial. 
+               Isso pode ser um problema temporário de conexão.
+             </p>
+             {bootstrapError && (
+               <pre className="mt-4 p-3 bg-muted rounded-lg text-[10px] font-mono text-destructive text-left overflow-auto max-h-32">
+                 {bootstrapError}
+               </pre>
+             )}
+           </div>
+           <div className="flex flex-col gap-2">
+             <Button onClick={() => void retryBootstrap()} className="w-full gap-2">
+               <RefreshCw className="size-4" /> Tentar novamente
+             </Button>
+             <Button variant="ghost" onClick={() => void signOut()} className="w-full">
+               Sair e entrar de novo
+             </Button>
+           </div>
+         </div>
+       </div>
+     );
+   }
+ 
    return (
      <div className="flex h-screen flex-col bg-background">
+       <RegistrationSuccessDialog 
+         open={successOpen} 
+         onOpenChange={setSuccessOpen}
+       />
+       <ProfileCompletionCall />
+ 
        {/* Header */}
        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4">
          <div className="flex items-center gap-4">
