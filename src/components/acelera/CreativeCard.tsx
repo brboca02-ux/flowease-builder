@@ -114,55 +114,55 @@ interface Props {
         </div>
       )}
 
-       {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-        {(isCompleted || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
-          <motion.div className="h-full w-full relative">
-            {slot.imageUrl && !imageError ? (
-              <>
-                <motion.img
-                  key={slot.imageUrl}
-                  initial={{ opacity: 0, filter: "blur(10px)" }}
-                  animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
-                  transition={{ duration: 0.6 }}
-                  src={slot.imageUrl}
-                  alt={`Criativo ${slot.index + 1}`}
-                  loading={priority ? "eager" : "lazy"}
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                  onLoad={() => setImageLoaded(true)}
-                  onError={() => {
-                    console.error("[creative-card-error] Erro ao carregar imagem:", slot.imageUrl);
-                    setImageError(true);
-                  }}
-                />
-                {(!imageLoaded && slot.imageUrl) && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
-                    <Loader2 className="size-6 animate-spin mb-2" />
-                    <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
-                  </div>
-                )}
-              </>
-            ) : (imageError && slot.imageUrl) ? (
-              <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
-                <AlertCircle className="size-6 mb-2" />
-                <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
-                <p className="text-[8px] text-white/40 mt-1">A imagem foi gerada, mas não foi possível carregar o preview. Tente novamente.</p>
-              </div>
-            ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
-              <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
-                <DeterministicRenderer 
-                  data={slot.resultContent || (slot as any).result_content} 
-                  className="h-full w-full"
-                />
-              </div>
-            ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
-                <FileText className="size-8 mb-2" />
-                <p className="text-[10px] text-center font-bold uppercase">Conteúdo Gerado</p>
-              </div>
-            )}
-          </motion.div>
-        )}
+       {/* Conteúdo: Imagem Real (Prioridade) ou Determinístico */}
+       {(isCompleted || (isProcessing && (hasImage || slot.resultContent)) || (status === "error" && (hasImage || slot.resultContent)) || ((status as string) === "failed" && (hasImage || slot.resultContent))) && (
+         <motion.div className="h-full w-full relative">
+           {hasImage && !imageError ? (
+             <>
+               <motion.img
+                 key={imageUrl}
+                 initial={{ opacity: 0, filter: "blur(10px)" }}
+                 animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
+                 transition={{ duration: 0.6 }}
+                 src={imageUrl}
+                 alt={`Criativo ${slot.index + 1}`}
+                 loading={priority ? "eager" : "lazy"}
+                 decoding="async"
+                 className="h-full w-full object-cover"
+                 onLoad={() => setImageLoaded(true)}
+                 onError={() => {
+                   console.error("[creative-card-error] Erro ao carregar imagem:", imageUrl);
+                   setImageError(true);
+                 }}
+               />
+               {!imageLoaded && (
+                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
+                   <Loader2 className="size-6 animate-spin mb-2" />
+                   <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
+                 </div>
+               )}
+             </>
+           ) : (imageError && hasImage) ? (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
+               <AlertCircle className="size-6 mb-2" />
+               <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
+               <p className="text-[8px] text-white/40 mt-1">Imagem gerada, mas não foi possível carregar o preview. Tente novamente.</p>
+             </div>
+           ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
+             <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
+               <DeterministicRenderer 
+                 data={slot.resultContent || (slot as any).result_content} 
+                 className="h-full w-full"
+               />
+             </div>
+           ) : (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
+               <FileText className="size-8 mb-2" />
+               <p className="text-[10px] text-center font-bold uppercase">Conteúdo Gerado</p>
+             </div>
+           )}
+         </motion.div>
+       )}
 
       {/* Status Overlays */}
       {status === "processing" && (
