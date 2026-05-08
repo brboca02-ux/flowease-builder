@@ -118,7 +118,65 @@ export function isImageUrl(url?: string | null): boolean {
       )}
 
        {/* Conteúdo: Imagem Real (Prioridade) ou Determinístico */}
-
+       {(isCompleted || isProcessing || status === "error" || (status as string) === "failed") && (
+         <motion.div className="h-full w-full relative">
+           {hasImage ? (
+             imageError ? (
+               <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
+                 <AlertCircle className="size-6 mb-2" />
+                 <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
+                 <p className="text-[8px] text-white/40 mt-1">Imagem gerada, mas não foi possível carregar o preview. Tente novamente.</p>
+               </div>
+             ) : (
+               <>
+                 <motion.img
+                   key={imageUrl}
+                   initial={{ opacity: 0, filter: "blur(10px)" }}
+                   animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
+                   transition={{ duration: 0.6 }}
+                   src={imageUrl}
+                   alt={`Criativo ${slot.index + 1}`}
+                   loading={priority ? "eager" : "lazy"}
+                   decoding="async"
+                   className="h-full w-full object-cover"
+                   onLoad={() => {
+                     console.log("[creative-card] Imagem carregada com sucesso:", imageUrl);
+                     setImageLoaded(true);
+                   }}
+                   onError={() => {
+                     console.error("[creative-card-error] Erro ao carregar imagem:", imageUrl);
+                     setImageError(true);
+                   }}
+                 />
+                 {!imageLoaded && (
+                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
+                     <Loader2 className="size-6 animate-spin mb-2" />
+                     <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
+                   </div>
+                 )}
+               </>
+             )
+           ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
+             <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
+               <DeterministicRenderer 
+                 data={slot.resultContent || (slot as any).result_content} 
+                 className="h-full w-full"
+               />
+             </div>
+           ) : isCompleted ? (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-amber-400 p-4 text-center">
+               <AlertCircle className="size-6 mb-2" />
+               <p className="text-[10px] font-bold uppercase tracking-tight">Formato não suportado</p>
+               <p className="text-[8px] text-white/40 mt-1">O conteúdo gerado não pôde ser renderizado automaticamente.</p>
+             </div>
+           ) : (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
+               <FileText className="size-8 mb-2" />
+               <p className="text-[10px] text-center font-bold uppercase">Conteúdo Gerado</p>
+             </div>
+           )}
+         </motion.div>
+       )}
       {/* Status Overlays */}
       {status === "processing" && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
