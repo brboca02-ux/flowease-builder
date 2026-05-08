@@ -165,8 +165,21 @@ export function useAceleraBatch() {
   // Real-time Subscription & Watchdog
   const lastWorkerCallRef = useRef<number>(0);
 
+  const timeoutRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!state.batchId || !state.isRunning) return;
+
+    // 0. Timeout de segurança (60-90s)
+    if (!timeoutRef.current) {
+      timeoutRef.current = window.setTimeout(() => {
+        setState(s => {
+          if (!s.isRunning) return s;
+          pushLog({ level: "warn", message: "A geração está demorando mais que o esperado. Tente novamente." });
+          return { ...s, isRunning: false, errorMessage: "Tempo limite atingido. Tente regerar os slots que falharam." };
+        });
+      }, 90000);
+    }
 
     // 1. Initial Load
     const syncAll = async () => {
@@ -196,19 +209,22 @@ export function useAceleraBatch() {
           if (status === "failed" || (status as string) === "error") status = "error" as any;
           if (status === "pending" || (status as string) === "queued") status = "queued" as any;
 
+          const existingSlot = s.slots.get(job.slot_index);
+          
           newSlots.set(job.slot_index, {
             index: job.slot_index,
             status,
-            imageUrl: job.image_url,
+            // Preserva imagem anterior se a nova estiver vazia e estivermos em processamento ou erro
+            imageUrl: job.image_url || ((status === "processing" || status === "error" || (status as string) === "failed") ? existingSlot?.imageUrl : undefined),
             variation: job.variation,
             error: job.error_message,
-             resultContent: job.result_content,
-             jobId: job.id,
-             batchId: job.batch_id,
-             attempts: job.attempts,
-             provider: job.provider,
-             promptHash: job.layout_spec?.prompt_hash,
-             errorCode: job.error_code
+            resultContent: job.result_content || ((status === "processing" || status === "error" || (status as string) === "failed") ? existingSlot?.resultContent : undefined),
+            jobId: job.id,
+            batchId: job.batch_id,
+            attempts: job.attempts,
+            provider: job.provider,
+            promptHash: job.layout_spec?.prompt_hash,
+            errorCode: job.error_code
           } as any);
         });
 
@@ -268,6 +284,10 @@ export function useAceleraBatch() {
 
     return () => {
       supabase.removeChannel(channel);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
     };
   }, [state.batchId, state.isRunning]);
 
