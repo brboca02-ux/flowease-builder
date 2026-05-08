@@ -342,44 +342,44 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
   });
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
-  
-  const tryIA = async (key: string, url: string, model: string) => {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: `Gere o post: ${promptToUse}` }
-        ],
-        response_format: { type: "json_object" }
-      }),
-    });
-    if (!res.ok) throw new Error(await res.text());
-    return await res.json();
-  };
-
-   let data;
-   // 1. Prioridade para Lovable Gateway conforme solicitado ("IA Nativa Lovable como principal")
-   try {
-     if (lovableKey) {
-       console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
-        console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
-          data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
-     } else {
-       throw new Error("No Lovable Key");
-     }
-   } catch (err) {
-      console.warn(`[deterministic] Lovable Gateway falhou: ${err.message}, tentando Gemini Direto...`);
-     if (geminiKey) {
-        console.info(`[deterministic] Fallback para Modelo: gemini-2.5-flash`);
-        data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash");
-     } else {
-       throw err;
-     }
-   }
+   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+   
+   const tryIA = async (key: string, url: string, model: string) => {
+     const res = await fetch(url, {
+       method: "POST",
+       headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+       body: JSON.stringify({
+         model: model,
+         messages: [
+           { role: "system", content: system },
+           { role: "user", content: `Gere o post: ${promptToUse}` }
+         ],
+         response_format: { type: "json_object" }
+       }),
+     });
+     if (!res.ok) throw new Error(await res.text());
+     return await res.json();
+   };
+ 
+    let data;
+    // 1. Prioridade para Lovable Gateway conforme solicitado ("IA Nativa Lovable como principal")
+    try {
+      if (lovableKey) {
+        console.log("[deterministic] Tentando Lovable Gateway (Nativa)...");
+         console.info(`[deterministic] Utilizando Modelo Primário: google/gemini-2.5-flash`);
+           data = await tryIA(lovableKey, "https://ai.gateway.lovable.dev/v1/chat/completions", "google/gemini-2.5-flash");
+      } else {
+        throw new Error("No Lovable Key");
+      }
+    } catch (err) {
+       console.warn(`[deterministic] Lovable Gateway falhou: ${err.message}, tentando Gemini Direto...`);
+      if (geminiKey) {
+         console.info(`[deterministic] Fallback para Modelo: gemini-2.5-flash`);
+         data = await tryIA(geminiKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash");
+      } else {
+        throw err;
+      }
+    }
   let rawContent = data.choices[0].message.content;
   
   // Limpar possíveis markdown code blocks
