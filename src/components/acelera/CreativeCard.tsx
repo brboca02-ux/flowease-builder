@@ -39,8 +39,8 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
              : undefined
        }
     >
-      {/* Imagem Placeholder Progressiva (usada enquanto processing) */}
-      {status === "processing" && (
+       {/* Imagem Placeholder Progressiva (usada enquanto processing se não houver anterior) */}
+       {status === "processing" && !slot.imageUrl && (
         <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-4">
            <Sparkles className="size-8 text-amber-500/20 mb-2 animate-pulse" />
            <p className="text-[8px] font-bold text-white/30 text-center uppercase tracking-widest leading-tight">
@@ -49,8 +49,8 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
         </div>
       )}
 
-      {/* Conteúdo Determinístico ou Imagem Real */}
-      {(status === "done" || (status as string) === "completed") && (
+       {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
+       {(status === "done" || (status as string) === "completed" || (status === "processing" && slot.imageUrl) || (status === "error" && slot.imageUrl) || ((status as string) === "failed" && slot.imageUrl)) && (
         <motion.div className="h-full w-full">
           {slot.imageUrl ? (
             <motion.img
