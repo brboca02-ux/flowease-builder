@@ -178,33 +178,38 @@ interface Props {
                   {activeTab === "visual" ? (
                     <div className="w-full h-full flex flex-col items-center justify-center p-4">
                       {/* Prioridade: Mostrar Imagem ou Deterministic */}
-                       {slot.imageUrl ? (
-                        <img
-                          src={slot.imageUrl}
-                          alt={`Criativo ${slot.index + 1}`}
-                          className={cn(
-                            "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
-                            (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
-                          )}
-                          onError={(e) => {
-                            console.error("[creative-preview-error] Erro ao carregar imagem:", slot.imageUrl);
-                            const img = e.currentTarget;
-                            img.style.display = 'none';
-                            const parent = img.parentElement;
-                            if (parent) {
-                              const errorDiv = document.createElement('div');
-                              errorDiv.className = "flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-8 text-center rounded-xl border border-red-500/20";
-                              errorDiv.innerHTML = `
-                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-4 text-red-500"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                <h4 class="text-sm font-black uppercase tracking-widest mb-2">Imagem não carregada</h4>
-                                <p class="text-xs text-white/40 max-w-xs">A imagem foi gerada com sucesso e salva no storage, mas o navegador não conseguiu renderizá-la agora. Isso pode ocorrer se a URL expirou ou houve falha na rede.</p>
-                                <button class="mt-4 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-[10px] font-bold uppercase transition-all" onclick="window.location.reload()">Recarregar Página</button>
-                              `;
-                              parent.appendChild(errorDiv);
-                            }
-                          }}
-                        />
-                         ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content || (slot as any).result_content)) || (slot as any).result_content) ? (
+                        {slot.imageUrl ? (
+                         <div className="relative group">
+                           <img
+                             src={slot.imageUrl}
+                             alt={`Criativo ${slot.index + 1}`}
+                             className={cn(
+                               "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
+                               (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
+                             )}
+                             onLoad={() => {
+                               if (import.meta.env.DEV) console.log("[preview-modal] Imagem carregada com sucesso.");
+                             }}
+                             onError={(e) => {
+                               console.error("[creative-preview-error] Erro ao carregar imagem:", slot.imageUrl);
+                               const img = e.currentTarget;
+                               img.style.display = 'none';
+                               const parent = img.parentElement;
+                               if (parent) {
+                                 const errorDiv = document.createElement('div');
+                                 errorDiv.className = "flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-8 text-center rounded-xl border border-red-500/20";
+                                 errorDiv.innerHTML = `
+                                   <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-4 text-red-500"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                   <h4 class="text-sm font-black uppercase tracking-widest mb-2">Imagem não carregada</h4>
+                                   <p class="text-xs text-white/40 max-w-xs">A imagem foi gerada, mas não foi possível carregar o preview no momento. Tente recarregar a página.</p>
+                                   <button class="mt-4 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-[10px] font-bold uppercase transition-all" onclick="window.location.reload()">Recarregar Página</button>
+                                 `;
+                                 parent.appendChild(errorDiv);
+                               }
+                             }}
+                           />
+                         </div>
+                          ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content || (slot as any).result_content)) || (slot as any).result_content) ? (
                          <div className={cn(
                            "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
                            (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""

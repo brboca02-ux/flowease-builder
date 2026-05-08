@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
- import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText, Wand2, History } from "lucide-react";
+ import { CheckCircle2, Loader2, AlertCircle, Clock, Search, RefreshCw, Cpu, Sparkles, FileText, Wand2, History, ImageIcon } from "lucide-react";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
-import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { DeterministicRenderer } from "./DeterministicRenderer";
+ import { useState, useEffect } from "react";
 
 interface Props {
   slot: BatchSlotEvent;
@@ -13,9 +14,35 @@ interface Props {
   onPreviewPartial?: () => void;
 }
 
- export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
-   const status = slot.status;
- 
+  export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
+    const status = slot.status;
+    const [imageLoaded, setImageLoaded] = useState(false);
+    const [imageError, setImageError] = useState(false);
+
+    // Reset image states when URL changes
+    useEffect(() => {
+      setImageLoaded(false);
+      setImageError(false);
+    }, [slot.imageUrl]);
+
+    const isProcessing = status === "processing" || (status as string) === "pending" || (status as string) === "queued";
+    const isCompleted = status === "done" || (status as string) === "completed";
+    const isActuallyReady = isCompleted && slot.imageUrl && imageLoaded;
+
+    // Debug log apenas em DEV
+    useEffect(() => {
+      if (import.meta.env.DEV && isCompleted) {
+        console.log("[final-image-render]", {
+          jobId: slot.jobId,
+          status,
+          provider: slot.provider,
+          imageUrl: slot.imageUrl,
+          imageLoaded,
+          imageError,
+          index: slot.index
+        });
+      }
+    }, [isCompleted, slot.jobId, status, slot.provider, slot.imageUrl, imageLoaded, imageError]);
 
   return (
     <motion.div
@@ -51,36 +78,39 @@ interface Props {
       )}
 
        {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-        {(status === "done" || (status as string) === "completed" || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
-          <motion.div className="h-full w-full">
-            {slot.imageUrl ? (
-              <motion.img
-                key={slot.imageUrl}
-                initial={{ opacity: 0, filter: "blur(10px)" }}
-                animate={{ opacity: 1, filter: "blur(0px)" }}
-                transition={{ duration: 0.6 }}
-                src={slot.imageUrl}
-                alt={`Criativo ${slot.index + 1}`}
-                loading={priority ? "eager" : "lazy"}
-                decoding="async"
-                className="h-full w-full object-cover"
-                onError={(e) => {
-                  console.error("[creative-card-error] Erro ao carregar imagem:", slot.imageUrl);
-                  const img = e.currentTarget;
-                  img.style.display = 'none';
-                  const parent = img.parentElement;
-                  if (parent) {
-                    const errorDiv = document.createElement('div');
-                    errorDiv.className = "h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center";
-                    errorDiv.innerHTML = `
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                      <p class="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
-                      <p class="text-[8px] text-white/40 mt-1">A imagem foi gerada, mas não pôde ser carregada. Tente recarregar a página.</p>
-                    `;
-                    parent.appendChild(errorDiv);
-                  }
-                }}
-              />
+        {(isCompleted || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
+          <motion.div className="h-full w-full relative">
+            {slot.imageUrl && !imageError ? (
+              <>
+                <motion.img
+                  key={slot.imageUrl}
+                  initial={{ opacity: 0, filter: "blur(10px)" }}
+                  animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
+                  transition={{ duration: 0.6 }}
+                  src={slot.imageUrl}
+                  alt={`Criativo ${slot.index + 1}`}
+                  loading={priority ? "eager" : "lazy"}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                  onLoad={() => setImageLoaded(true)}
+                  onError={() => {
+                    console.error("[creative-card-error] Erro ao carregar imagem:", slot.imageUrl);
+                    setImageError(true);
+                  }}
+                />
+                {(!imageLoaded && slot.imageUrl) && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
+                    <Loader2 className="size-6 animate-spin mb-2" />
+                    <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
+                  </div>
+                )}
+              </>
+            ) : (imageError && slot.imageUrl) ? (
+              <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
+                <AlertCircle className="size-6 mb-2" />
+                <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
+                <p className="text-[8px] text-white/40 mt-1">A imagem foi gerada, mas não foi possível carregar o preview. Tente novamente.</p>
+              </div>
             ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
               <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
                 <DeterministicRenderer 
@@ -209,12 +239,22 @@ interface Props {
         </span>
       )}
 
-      {/* Done overlay */}
-      {(status === "done" || (status as string) === "completed") && (
+      {/* Done overlay - Agora só mostra "Validado" se a imagem carregou com sucesso */}
+      {isCompleted && (
         <>
-          <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-emerald-950 shadow-lg">
-            <CheckCircle2 className="size-3" /> Validado
-          </span>
+          {isActuallyReady ? (
+            <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-emerald-950 shadow-lg">
+              <CheckCircle2 className="size-3" /> Pronto
+            </span>
+          ) : !imageError && slot.imageUrl ? (
+            <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-amber-500/90 px-1.5 py-0.5 text-[9px] font-bold text-amber-950 shadow-lg">
+              <Loader2 className="size-3 animate-spin" /> Validando...
+            </span>
+          ) : (
+            <span className="absolute right-1.5 top-1.5 flex items-center gap-1 rounded-md bg-red-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-lg">
+              <AlertCircle className="size-3" /> Erro Visual
+            </span>
+          )}
           <div className="absolute inset-0 bg-slate-950/0 opacity-0 transition group-hover:bg-slate-950/60 group-hover:opacity-100 flex items-center justify-center">
              <div className="flex flex-col gap-2 p-4 w-full max-w-[160px]">
                 <button
