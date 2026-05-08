@@ -14,9 +14,10 @@ import {
   CheckSquare,
   TrendingUp,
   ListOrdered,
-   Sparkles,
-   AlertCircle,
-   RefreshCw,
+  Sparkles,
+  AlertCircle,
+  RefreshCw,
+  Home,
 } from "lucide-react";
 import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
  import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
@@ -66,7 +67,8 @@ const TABS: TabDef[] = [
 ];
 
 const WORLDS = [
-  { to: "/agenda", label: "Agenda", icon: Calendar, matchPrefix: ["/", "/agenda"] },
+  { to: "/home", label: "Cockpit", icon: Home, matchPrefix: ["/home"] },
+  { to: "/agenda", label: "Agenda", icon: Calendar, matchPrefix: ["/agenda"] },
   { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
 ];
 
@@ -219,10 +221,10 @@ function WorldSwitcher() {
 
   const activeIdx = WORLDS.findIndex((w) =>
     w.matchPrefix.some((p) =>
-      p === "/"
-        ? currentPath === "/" || currentPath.startsWith("/agenda")
-        : currentPath.startsWith(p),
-    ),
+      currentPath === "/" 
+        ? w.to === "/home" 
+        : currentPath.startsWith(p)
+    )
   );
 
   return (
