@@ -51,6 +51,7 @@ import {
    type BatchSlotEvent,
    type LayoutSpec,
  } from "@/lib/acelera-api";
+import { resolveImageUrl, isImageUrl } from "@/lib/creative-image-url";
  import { useContentProfile, useProfile } from "@/lib/agenda-api";
   import {
     buildFinalPromptPreview,
