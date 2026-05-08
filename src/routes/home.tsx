@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+ import { createFileRoute } from "@tanstack/react-router";
 import { HomeCockpit } from "@/components/home/HomeCockpit";
+ import { MainLayout } from "@/components/layout/MainLayout";
 
 export const Route = createFileRoute("/home")({
   component: HomeRoot,
@@ -15,5 +16,9 @@ export const Route = createFileRoute("/home")({
 });
 
 function HomeRoot() {
-  return <HomeCockpit />;
+   return (
+     <MainLayout>
+       <HomeCockpit />
+     </MainLayout>
+   );
 }
