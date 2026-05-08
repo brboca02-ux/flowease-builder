@@ -118,8 +118,7 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
                 {data.name || "Infinda Digital"}
               </span>
               <div className="relative flex items-center justify-center">
-                <CheckCircle2 className="size-[16px] text-[#0095F6] fill-[#0095F6]" strokeWidth={0} />
-                <span className="absolute text-white text-[9px] font-bold mb-[1px]">✓</span>
+               <CheckCircle2 className="size-[16px] text-[#0095F6] fill-[#0095F6]" strokeWidth={1} />
               </div>
             </div>
             <span className="text-slate-500 text-[15px] leading-tight mt-0">
