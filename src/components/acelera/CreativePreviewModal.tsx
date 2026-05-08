@@ -178,20 +178,29 @@ interface Props {
                   {activeTab === "visual" ? (
                     <div className="w-full h-full flex flex-col items-center justify-center p-4">
                       {/* Prioridade: Mostrar Imagem ou Deterministic */}
-                      {slot.resultContent?.type === "deterministic" ? (
-                        <div className={cn(
-                          "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
-                          (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
-                        )}>
-                          <DeterministicRenderer 
-                            data={slot.resultContent} 
-                            className={cn(
-                              "w-full h-auto object-contain",
-                              (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"
-                            )}
-                          />
-                        </div>
-                      ) : slot.imageUrl ? (
+                       {slot.imageUrl ? (
+                         <img
+                           src={slot.imageUrl}
+                           alt={`Criativo ${slot.index + 1}`}
+                           className={cn(
+                             "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
+                             (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
+                           )}
+                         />
+                       ) : slot.resultContent?.type === "deterministic" ? (
+                         <div className={cn(
+                           "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
+                           (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
+                         )}>
+                           <DeterministicRenderer 
+                             data={slot.resultContent} 
+                             className={cn(
+                               "w-full h-auto object-contain",
+                               (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"
+                             )}
+                           />
+                         </div>
+                       ) : slot.imageUrl ? (
                         <img
                           src={slot.imageUrl}
                           alt={`Criativo ${slot.index + 1}`}
