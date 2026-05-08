@@ -1,16 +1,34 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, ArrowRight } from "lucide-react";
+import { CalendarDays, ArrowRight, Loader2 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { useUpcomingQueue } from "@/lib/agenda-api";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 export function HomeAgendaSummary() {
   const navigate = useNavigate();
+  const { data: upcomingPosts = [], isLoading, error } = useUpcomingQueue(5);
 
-  // Mock data for upcoming posts
-  const upcomingPosts = [
-    { id: 1, title: "Dicas de Produtividade", type: "Reel", time: "Hoje, 18:00", status: "scheduled" },
-    { id: 2, title: "Bastidores do App", type: "Post", time: "Amanhã, 10:00", status: "draft" },
-  ];
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="flex h-[180px] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex h-[180px] items-center justify-center p-6 text-center">
+          <p className="text-xs text-destructive">Não foi possível carregar os próximos posts.</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -29,19 +47,31 @@ export function HomeAgendaSummary() {
           {upcomingPosts.length > 0 ? (
             upcomingPosts.map((post) => (
               <div key={post.id} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
-                <div>
-                  <p className="text-sm font-medium">{post.title}</p>
-                  <p className="text-xs text-muted-foreground">{post.type} • {post.time}</p>
+                <div className="max-w-[70%]">
+                  <p className="text-sm font-medium truncate">{post.title || "Sem título"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {post.post_type} • {post.scheduled_at ? format(new Date(post.scheduled_at), "dd/MM, HH:mm", { locale: ptBR }) : "Não agendado"}
+                  </p>
                 </div>
                 <div className={`text-[10px] px-2 py-0.5 rounded-full font-medium uppercase ${
                   post.status === 'scheduled' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
                 }`}>
-                  {post.status === 'scheduled' ? 'Agendado' : 'Rascunho'}
+                  {post.status === 'scheduled' ? 'Agendado' : 'Fila'}
                 </div>
               </div>
             ))
           ) : (
-            <p className="text-xs text-muted-foreground py-4 text-center">Nenhum post agendado para os próximos dias.</p>
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <p className="text-xs text-muted-foreground">Nenhum post agendado na fila.</p>
+              <Button 
+                variant="link" 
+                size="sm" 
+                className="h-auto p-0 mt-1 text-[11px]"
+                onClick={() => navigate({ to: "/agenda", search: { mode: "create" } })}
+              >
+                Criar primeiro post
+              </Button>
+            </div>
           )}
         </div>
       </CardContent>
