@@ -16,17 +16,6 @@ interface Props {
  export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
    const status = slot.status;
  
-   // Log de depuração para o ambiente de desenvolvimento
-   if (process.env.NODE_ENV === 'development') {
-     console.log('[final-render-debug]', {
-       id: (slot as any).jobId,
-       status: slot.status,
-       provider: slot.provider,
-       imageUrl: slot.imageUrl,
-       resultContentType: slot.resultContent?.type,
-       index: slot.index
-     });
-   }
 
   return (
     <motion.div
