@@ -26,6 +26,7 @@
    label: string;
    icon: React.ComponentType<{ className?: string }>;
    exact: boolean;
+   search?: Record<string, any>;
  }
  
  const MAIN_TABS: TabDef[] = [
@@ -34,7 +35,7 @@
    { to: "/agenda", label: "Agenda", icon: Calendar, exact: true },
    { to: "/agenda/aprovacao", label: "Aprovar", icon: CheckSquare, exact: true },
    { to: "/agenda/trends", label: "Ideias", icon: TrendingUp, exact: true },
-   { to: "/agenda/ops", label: "Automações", icon: Activity, exact: false },
+   { to: "/agenda/ops", label: "Automações", icon: Activity, exact: false, search: { tab: 'overview' } },
  ];
  
  export function MainLayout({ children }: { children?: React.ReactNode }) {
@@ -193,7 +194,8 @@
          return (
            <Link
              key={tab.to}
-             to={tab.to}
+             to={tab.to as any}
+             search={tab.search as any}
              ref={(el) => {
                if (el) tabRefs.current.set(tab.to, el);
                else tabRefs.current.delete(tab.to);
