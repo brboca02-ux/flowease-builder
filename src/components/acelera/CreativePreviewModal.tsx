@@ -200,15 +200,6 @@ interface Props {
                              )}
                            />
                          </div>
-                       ) : slot.imageUrl ? (
-                        <img
-                          src={slot.imageUrl}
-                          alt={`Criativo ${slot.index + 1}`}
-                          className={cn(
-                            "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
-                            (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
-                          )}
-                        />
                       ) : !isError && slot.status !== "processing" ? (
                         <div className="flex flex-col items-center gap-4 text-white/20">
                           <FileText className="size-16" />
