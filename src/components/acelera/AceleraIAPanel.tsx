@@ -786,7 +786,17 @@ export function AceleraIAPanel({
                         </div>
                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
                          {slot.status === "completed" || slot.status === "done" ? (
-                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
+                            slot.imageUrl ? (
+                              <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" />
+                            ) : slot.resultContent?.type === "deterministic" ? (
+                              <div className="w-full h-full bg-white flex items-center justify-center p-4">
+                                <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
+                                  <DeterministicRenderer data={slot.resultContent as any} />
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-white/10 italic">Formato não suportado</div>
+                            )
                          ) : (
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
