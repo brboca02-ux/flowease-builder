@@ -59,7 +59,7 @@ const TABS: TabDef[] = [
   { to: "/agenda", label: "Calendário", icon: Calendar, exact: true },
   { to: "/agenda/hoje", label: "Hoje", icon: LayoutDashboard, exact: true },
   { to: "/agenda/fila", label: "Fila", icon: ListOrdered, exact: true },
-  { to: "/agenda/acelera-ia", label: "Acelera IA", icon: Sparkles, exact: true },
+   { to: "/agenda/acelera-ia", label: "Acelera IA", icon: Sparkles, exact: false },
   { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
   { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },
   { to: "/agenda/ops", label: "Operações", icon: Activity, exact: false },
