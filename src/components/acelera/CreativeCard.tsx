@@ -62,8 +62,7 @@ interface Props {
       )}
 
        {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-       {(status === "done" || (status as string) === "completed" || (status === "processing" && slot.imageUrl) || (status === "error" && slot.imageUrl) || ((status as string) === "failed" && slot.imageUrl)) && 
-        (slot.imageUrl || slot.resultContent?.type === "deterministic" || (status === "done" || (status as string) === "completed")) && (
+        {(status === "done" || (status as string) === "completed" || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
         <motion.div className="h-full w-full">
           {slot.imageUrl ? (
             <motion.img
