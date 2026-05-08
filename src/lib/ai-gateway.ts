@@ -60,7 +60,7 @@ export const aiGateway = {
         [{ role: "user", content: prompt }],
         {
           ...options,
-          model: options.model || "google/gemini-2.5-flash-image",
+          model: options.model || "google/gemini-2.0-flash",
           modalities: ["image", "text"]
         }
       );
