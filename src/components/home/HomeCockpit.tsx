@@ -1,11 +1,14 @@
 import { HomeNextActions } from "./HomeNextActions";
 import { HomeAgendaSummary } from "./HomeAgendaSummary";
 import { HomeAutomationSummary } from "./HomeAutomationSummary";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Calendar, FileText, Zap, LayoutList } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Sparkles, Calendar, FileText, Zap, LayoutList, ArrowRight, Plus } from "lucide-react";
 import { useUpcomingQueue, useAllPostsCount, useProfile } from "@/lib/agenda-api";
+import { useNavigate } from "@tanstack/react-router";
 
 export function HomeCockpit() {
+  const navigate = useNavigate();
   const { data: upcomingPosts = [] } = useUpcomingQueue(100);
   const { data: totalPostsCount = 0 } = useAllPostsCount();
   const { data: profile } = useProfile();
@@ -40,7 +43,7 @@ export function HomeCockpit() {
             <LayoutList className="h-5 w-5 text-primary" />
             Resumo do FlowEase
           </h2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -84,6 +87,29 @@ export function HomeCockpit() {
                   {automationsCount === 0 ? "Nenhuma automação configurada" : `${automationsCount} integrações ativas`}
                 </p>
               </CardContent>
+            </Card>
+
+            <Card className="bg-primary/5 border-primary/20">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Plus className="h-4 w-4 text-primary" />
+                  Próxima ação
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pb-2">
+                <div className="text-sm font-semibold">Criar conteúdo</div>
+                <p className="text-xs text-muted-foreground">Comece agora</p>
+              </CardContent>
+              <CardFooter className="pt-0">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="w-full justify-between h-7 text-xs px-2"
+                  onClick={() => navigate({ to: "/agenda", search: { mode: "create" } })}
+                >
+                  Iniciar <ArrowRight className="h-3 w-3" />
+                </Button>
+              </CardFooter>
             </Card>
           </div>
         </div>
