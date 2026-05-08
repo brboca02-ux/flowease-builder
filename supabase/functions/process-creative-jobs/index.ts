@@ -411,7 +411,6 @@ async function generateDeterministicContent(supabase: any, job: any, template: a
     templateSlug: template?.slug
   });
 
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
    const lovableKey = Deno.env.get("LOVABLE_API_KEY");
    
    const tryIA = async (key: string, url: string, model: string) => {

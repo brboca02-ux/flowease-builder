@@ -11,7 +11,6 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -42,46 +41,6 @@ function base64ToBytes(b64: string): Uint8Array {
 }
 
 /**
- * Gera imagem usando Gemini API direta (preferencial - usa GEMINI_API_KEY do Google Cloud)
- */
-async function generateWithGeminiDirect(prompt: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
-  if (!GEMINI_API_KEY) return null;
-
-  const model = "gemini-2.5-flash-image";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseModalities: ["IMAGE", "TEXT"],
-      },
-    }),
-  });
-
-  if (!res.ok) {
-    const t = await res.text();
-    console.error("Gemini direct error:", res.status, t);
-    return null;
-  }
-
-  const data = await res.json();
-  const parts = data?.candidates?.[0]?.content?.parts ?? [];
-  for (const p of parts) {
-    if (p.inlineData?.data) {
-      return {
-        bytes: base64ToBytes(p.inlineData.data),
-        mime: p.inlineData.mimeType ?? "image/png",
-      };
-    }
-  }
-  console.error("Gemini direct: no image in response", JSON.stringify(data).slice(0, 500));
-  return null;
-}
-
-/**
  * Fallback: Lovable AI Gateway (pode dar 402 se sem créditos)
  */
 async function generateWithLovableGateway(prompt: string): Promise<{ bytes: Uint8Array; mime: string } | null> {
@@ -100,11 +59,12 @@ async function generateWithLovableGateway(prompt: string): Promise<{ bytes: Uint
     }),
   });
 
-  if (!aiRes.ok) {
-    const t = await aiRes.text();
-    console.error("Lovable gateway error:", aiRes.status, t);
-    return null;
-  }
+     if (!aiRes.ok) {
+       const txt = await aiRes.text();
+       if (aiRes.status === 429) throw new Error("RATE_LIMIT: Muitas tentativas.");
+       if (aiRes.status === 402) throw new Error("NO_CREDITS: Créditos esgotados.");
+       throw new Error(`PROVIDER_ERROR: ${aiRes.status}`);
+     }
 
   const aiData = await aiRes.json();
   const imageUrl: string | undefined = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
@@ -258,9 +218,9 @@ Deno.serve(async (req) => {
  let result = await generateWithLovableGateway(prompt);
  let source = "lovable";
 
-    if (!result) {
-      return json({ ok: false, error: "image_generation_failed" }, 500);
-    }
+     if (!result) {
+       throw new Error("A IA não retornou um resultado válido.");
+     }
 
     const { bytes, mime } = result;
     const ext = mime.includes("png") ? "png" : mime.includes("jpeg") ? "jpg" : "png";
@@ -308,8 +268,14 @@ Deno.serve(async (req) => {
       mime,
       source,
     });
-  } catch (e) {
-    console.error("generate-post-image error:", e);
-    return json({ ok: false, error: (e as Error).message }, 500);
-  }
+   } catch (e: any) {
+     console.error("generate-post-image error:", e);
+     const msg = e.message || "error";
+     let errorCode = "UNKNOWN";
+     if (msg.includes("NO_CREDITS")) errorCode = "NO_CREDITS";
+     else if (msg.includes("RATE_LIMIT")) errorCode = "RATE_LIMIT";
+     else if (msg.includes("PROVIDER_ERROR")) errorCode = "PROVIDER_ERROR";
+ 
+     return json({ ok: false, error: msg, error_code: errorCode }, 500);
+   }
 });

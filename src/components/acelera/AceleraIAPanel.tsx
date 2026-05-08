@@ -207,8 +207,20 @@ export function AceleraIAPanel({
         const info = [contentProfile.company_name, contentProfile.niche, contentProfile.target_audience, contentProfile.communication_tone].filter(Boolean).join(" - ");
         if (info) setProductInfo(info);
       }
-    }, [contentProfile, searchParams, activeTab, navigate]);
-
+     }, [contentProfile, searchParams, activeTab, navigate]);
+ 
+     // Hardening: Limpeza de estados antigos de provedores externos
+     useEffect(() => {
+       const keys = ['acelera_provider', 'last_image_provider'];
+       keys.forEach(key => {
+         const val = localStorage.getItem(key);
+         if (val && val !== 'lovable') {
+           console.info(`[hardening] Migrando provider de ${val} para lovable`);
+           localStorage.setItem(key, 'lovable');
+         }
+       });
+     }, []);
+ 
      useEffect(() => {
        if (profile && profile.has_completed_onboarding === false && !searchParams?.draftId && activeTab === 'setup' && currentStep === 1) {
          setShowOnboarding(true);
@@ -732,9 +744,9 @@ export function AceleraIAPanel({
                </div>
  
                <div className="space-y-3">
-                 <Button 
-                   disabled={!validation.ok}
-                   onClick={() => {
+                  <Button 
+                    disabled={!validation.ok || isGenerating}
+                    onClick={() => {
                      const isDeterministic = selectedModel?.type === "deterministic";
                         const requestedCount = 1;
                        setCount(requestedCount);
@@ -1063,14 +1075,16 @@ export function AceleraIAPanel({
 
         <Suspense fallback={null}>
           {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-          {zoomSlot && (
-            <CreativePreviewModal 
-              slot={zoomSlot} 
-              prompt={slotPrompt(zoomSlot)} 
-              onClose={() => setZoomSlot(null)} 
-              initialTab={previewInitialTab}
-            />
-          )}
+           {zoomSlot && (
+             <CreativePreviewModal 
+               slot={zoomSlot} 
+               prompt={slotPrompt(zoomSlot)} 
+               onClose={() => setZoomSlot(null)} 
+               initialTab={previewInitialTab}
+               onRetry={() => handleRetrySlot(zoomSlot, true)}
+               isGenerating={isGenerating}
+             />
+           )}
         </Suspense>
 
         <AnimatePresence>
