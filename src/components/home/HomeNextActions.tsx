@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Plus, Calendar, Settings, Sparkles, Layout } from "lucide-react";
+import { Plus, Calendar, Settings, Sparkles } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 
 export function HomeNextActions() {
@@ -12,28 +11,24 @@ export function HomeNextActions() {
       description: "Gerar novo post com IA ou manual",
       icon: Plus,
       onClick: () => navigate({ to: "/agenda", search: { mode: "create" } }),
-      variant: "default" as const,
     },
     {
       title: "Ver Agenda",
       description: "Gerenciar calendário de publicações",
       icon: Calendar,
       onClick: () => navigate({ to: "/agenda" }),
-      variant: "outline" as const,
     },
     {
       title: "Automações",
       description: "Configurar integrações e fluxos",
       icon: Settings,
-      onClick: () => navigate({ to: "/agenda/fila" }), // Assuming this is where automations are
-      variant: "outline" as const,
+      onClick: () => navigate({ to: "/agenda/ops" }),
     },
     {
-      title: "Gerar Semana",
-      description: "Estratégia completa de 7 dias",
+      title: "Acelera IA",
+      description: "Estratégia completa de conteúdos",
       icon: Sparkles,
-      onClick: () => navigate({ to: "/agenda", search: { mode: "generate_week" } }),
-      variant: "secondary" as const,
+      onClick: () => navigate({ to: "/agenda/acelera-ia" }),
     },
   ];
 
