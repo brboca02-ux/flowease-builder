@@ -27,6 +27,7 @@ import { Route as AgendaAceleraIaRouteImport } from './routes/agenda.acelera-ia'
 import { Route as ApiAceleraRegenerateSlotRouteImport } from './routes/api/acelera/regenerate-slot'
 import { Route as ApiAceleraGenerateBatchRouteImport } from './routes/api/acelera/generate-batch'
 import { Route as AgendaAceleraIaHistoricoRouteImport } from './routes/agenda.acelera-ia.historico'
+import { Route as AgendaAceleraIaGaleriaRouteImport } from './routes/agenda.acelera-ia.galeria'
 import { Route as ApiPublicHooksTrendCaptureRouteImport } from './routes/api/public/hooks/trend-capture'
 import { Route as ApiPublicHooksTestMakeWebhookRouteImport } from './routes/api/public/hooks/test-make-webhook'
 import { Route as ApiPublicHooksTestAutopilotRouteImport } from './routes/api/public/hooks/test-autopilot'
@@ -130,6 +131,11 @@ const AgendaAceleraIaHistoricoRoute =
     path: '/historico',
     getParentRoute: () => AgendaAceleraIaRoute,
   } as any)
+const AgendaAceleraIaGaleriaRoute = AgendaAceleraIaGaleriaRouteImport.update({
+  id: '/galeria',
+  path: '/galeria',
+  getParentRoute: () => AgendaAceleraIaRoute,
+} as any)
 const ApiPublicHooksTrendCaptureRoute =
   ApiPublicHooksTrendCaptureRouteImport.update({
     id: '/api/public/hooks/trend-capture',
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/agenda/': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/galeria': typeof AgendaAceleraIaGaleriaRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/agenda': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/galeria': typeof AgendaAceleraIaGaleriaRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
@@ -267,6 +275,7 @@ export interface FileRoutesById {
   '/agenda/trends': typeof AgendaTrendsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/agenda/': typeof AgendaIndexRoute
+  '/agenda/acelera-ia/galeria': typeof AgendaAceleraIaGaleriaRoute
   '/agenda/acelera-ia/historico': typeof AgendaAceleraIaHistoricoRoute
   '/api/acelera/generate-batch': typeof ApiAceleraGenerateBatchRoute
   '/api/acelera/regenerate-slot': typeof ApiAceleraRegenerateSlotRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/auth/callback'
     | '/agenda/'
+    | '/agenda/acelera-ia/galeria'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/auth/callback'
     | '/agenda'
+    | '/agenda/acelera-ia/galeria'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/agenda/trends'
     | '/auth/callback'
     | '/agenda/'
+    | '/agenda/acelera-ia/galeria'
     | '/agenda/acelera-ia/historico'
     | '/api/acelera/generate-batch'
     | '/api/acelera/regenerate-slot'
@@ -522,6 +534,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgendaAceleraIaHistoricoRouteImport
       parentRoute: typeof AgendaAceleraIaRoute
     }
+    '/agenda/acelera-ia/galeria': {
+      id: '/agenda/acelera-ia/galeria'
+      path: '/galeria'
+      fullPath: '/agenda/acelera-ia/galeria'
+      preLoaderRoute: typeof AgendaAceleraIaGaleriaRouteImport
+      parentRoute: typeof AgendaAceleraIaRoute
+    }
     '/api/public/hooks/trend-capture': {
       id: '/api/public/hooks/trend-capture'
       path: '/api/public/hooks/trend-capture'
@@ -596,10 +615,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AgendaAceleraIaRouteChildren {
+  AgendaAceleraIaGaleriaRoute: typeof AgendaAceleraIaGaleriaRoute
   AgendaAceleraIaHistoricoRoute: typeof AgendaAceleraIaHistoricoRoute
 }
 
 const AgendaAceleraIaRouteChildren: AgendaAceleraIaRouteChildren = {
+  AgendaAceleraIaGaleriaRoute: AgendaAceleraIaGaleriaRoute,
   AgendaAceleraIaHistoricoRoute: AgendaAceleraIaHistoricoRoute,
 }
 

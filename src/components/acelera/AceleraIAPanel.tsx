@@ -6,7 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
  import {
-    Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save,
+     Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Image as ImageIcon,
     Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone,
    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy, Terminal,
     Maximize2, Minimize2, Check, Zap, Plus, Rocket
@@ -35,7 +35,8 @@ import { AIUsageCounter } from "./AIUsageCounter";
 import { RevisaoHumanaBlock } from "./RevisaoHumanaBlock";
 import { CreativeTemplateLibrary, type CreativeTemplate } from "./CreativeTemplateLibrary";
 import { QuickTemplateShortcuts } from "./QuickTemplateShortcuts";
-import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { TemplateConfigEditor } from "./TemplateConfigEditor";
+ import { DeterministicRenderer } from "./DeterministicRenderer";
 
 const PromptPreviewModal = lazy(() =>
   import("./PromptPreviewModal").then((m) => ({ default: m.PromptPreviewModal })),
@@ -786,7 +787,17 @@ export function AceleraIAPanel({
                         </div>
                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
                          {slot.status === "completed" || slot.status === "done" ? (
-                           <img src={slot.imageUrl || (slot.resultContent ? '#' : '')} className="w-full h-full object-cover rounded-[2.2rem]" />
+                            slot.imageUrl ? (
+                              <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" />
+                            ) : slot.resultContent?.type === "deterministic" ? (
+                              <div className="w-full h-full bg-white flex items-center justify-center p-4">
+                                <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
+                                  <DeterministicRenderer data={slot.resultContent as any} />
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-white/10 italic">Formato não suportado</div>
+                            )
                          ) : (
                            <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
                          )}
@@ -795,9 +806,11 @@ export function AceleraIAPanel({
                           <Button 
                             size="sm" 
                             onClick={() => {
-                              setApprovedSlotIndex(idx);
-                              toast.success("Versão selecionada para publicação!");
-                            }}
+                           setApprovedSlotIndex(idx);
+                           toast.success("Versão selecionada!", {
+                             description: "Esta variante será usada para o agendamento.",
+                           });
+                         }}
                             className={cn(
                               "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
                               approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
@@ -822,13 +835,32 @@ export function AceleraIAPanel({
                      <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
                    </div>
  
-                   <div className="grid gap-3">
-                     <Button 
-                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
-                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
-                     >
-                       Agendar Publicação
-                     </Button>
+                    <div className="grid gap-3">
+                      <Link to="/agenda/acelera-ia/galeria">
+                        <Button variant="outline" className="w-full h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2">
+                          <ImageIcon className="size-4 text-amber-500" /> Ver Galeria de Criativos
+                        </Button>
+                      </Link>
+                      <Button 
+                        disabled={approvedSlotIndex === null}
+                        onClick={() => {
+                          const slot = slots[approvedSlotIndex!];
+                          toast.success("Redirecionando para agendamento...", {
+                            description: `Versão #${approvedSlotIndex! + 1} selecionada.`
+                          });
+                          // Aqui entraria a lógica de criar o post no DB e ir para aprovação
+                          navigate({ 
+                            to: "/agenda/aprovacao",
+                            search: { 
+                              status: 'draft',
+                              // Simulando passagem de ID se houvesse criação real
+                            } 
+                          });
+                        }}
+                        className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
+                      >
+                        {approvedSlotIndex !== null ? "Agendar Publicação" : "Selecione uma versão"}
+                      </Button>
                      <Button 
                        variant="outline" 
                        onClick={() => setCurrentStep(2)}
@@ -1143,13 +1175,17 @@ export function AceleraIAPanel({
                    >
                      <Settings2 className="size-5" />
                    </button>
-                   <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white transition-colors">
-                     <X className="size-6" />
-                   </button>
-                 </div>
-               </div>
-
-               <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
+                    <button onClick={() => {
+                      setShowExternalPromptModal(false);
+                      // Forçar atualização do estado visual se necessário
+                      toast.info("Prompt revisado.");
+                    }} className="text-white/20 hover:text-white transition-colors">
+                      <X className="size-6" />
+                    </button>
+                  </div>
+                </div>
+ 
+                <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
                  <button 
                    onClick={() => setIsSimplifiedPrompt(false)}
                    className={cn(
@@ -1181,14 +1217,14 @@ export function AceleraIAPanel({
                       )}
                     >
                       {hasCopied ? <Check className="size-4 mr-2" /> : <Copy className="size-4 mr-2" />}
-                      {hasCopied ? "Copiado!" : "Copiar Prompt"}
-                    </Button>
-                 </div>
-                 
-                 <div className={cn(
-                   "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all",
-                   isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
-                 )}>
+                       {hasCopied ? "Copiado!" : "Copiar Prompt"}
+                     </Button>
+                  </div>
+                  
+                  <div className={cn(
+                    "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all select-all",
+                    isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
+                  )}>
                    {buildExternalPrompt(fallbackTool, {
                      objective: selectedObjectiveId || 'authority',
                      format: selectedFormatId || 'card',
