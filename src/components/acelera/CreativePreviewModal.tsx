@@ -20,15 +20,49 @@ interface Props {
     isGenerating?: boolean;
 }
 
- export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual", onRetry, isGenerating }: Props) {
-   const previewRef = useRef<HTMLDivElement>(null);
-    const [activeTab, setActiveTab] = useState<"visual" | "audit" | "history">(initialTab || "visual");
-   // Sincronizar activeTab quando o initialTab muda (ao abrir modal de slots diferentes)
-   useMemo(() => {
-     if (initialTab) setActiveTab(initialTab);
-   }, [initialTab, slot?.index]);
+   /**
+    * Normaliza URLs de imagem de diversos campos possíveis.
+    */
+   function resolveImageUrl(slot: BatchSlotEvent): string | undefined {
+     const val = slot.imageUrl || 
+                 (slot as any).image_url || 
+                 (slot as any).media_url || 
+                 (slot as any).mediaUrl || 
+                 slot.resultContent?.imageUrl || 
+                 slot.resultContent?.image_url || 
+                 slot.resultContent?.media_url;
+     
+     if (!val) return undefined;
+     return val;
+   }
  
-  const [isUploading, setIsUploading] = useState(false);
+   /**
+    * Infere se o conteúdo é uma imagem pela URL.
+    */
+   function isImageUrl(url: string | undefined): boolean {
+     if (!url) return false;
+     const cleanUrl = url.split('?')[0].toLowerCase();
+     return cleanUrl.endsWith('.png') || 
+            cleanUrl.endsWith('.jpg') || 
+            cleanUrl.endsWith('.jpeg') || 
+            cleanUrl.endsWith('.webp') || 
+            cleanUrl.endsWith('.gif') || 
+            url.includes('acelera-creatives');
+   }
+ 
+   export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual", onRetry, isGenerating }: Props) {
+     const previewRef = useRef<HTMLDivElement>(null);
+      const [activeTab, setActiveTab] = useState<"visual" | "audit" | "history">(initialTab || "visual");
+     
+     const imageUrl = slot ? resolveImageUrl(slot) : undefined;
+     const hasImage = isImageUrl(imageUrl);
+ 
+     // Sincronizar activeTab quando o initialTab muda (ao abrir modal de slots diferentes)
+     useMemo(() => {
+       if (initialTab) setActiveTab(initialTab);
+     }, [initialTab, slot?.index]);
+   
+    const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
  
    const promptHash = useMemo(() => {
