@@ -49,9 +49,18 @@
    const handleGenerateFirstPost = async () => {
      if (user) {
        try {
+         // Persistência do onboarding no Supabase conforme regra crítica
          await supabase
            .from('profiles')
-           .update({ has_completed_onboarding: true })
+           .update({ 
+             has_completed_onboarding: true,
+             onboarding_data: {
+               niche,
+               audience,
+               objective,
+               completed_at: new Date().toISOString()
+             }
+           })
            .eq('user_id', user.id);
        } catch (err) {
          console.error("Erro ao salvar status de onboarding:", err);
@@ -61,7 +70,8 @@
        niche,
        audience,
        objective,
-       isFirstPost: true
+       isFirstPost: true,
+       forceSimpleMode: true // Onboarding sempre gera em modo simples
      };
      onComplete(data);
    };
