@@ -10,15 +10,31 @@ export function HomeAgendaSummary() {
   const navigate = useNavigate();
   const { data: upcomingPosts = [], isLoading, error } = useUpcomingQueue(5);
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="flex h-[180px] items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
-  }
+   if (isLoading) {
+     return (
+       <Card>
+         <CardHeader className="flex flex-row items-center justify-between pb-2">
+           <CardTitle className="text-sm font-semibold flex items-center gap-2">
+             <CalendarDays className="w-4 h-4 text-primary" />
+             Agenda
+           </CardTitle>
+         </CardHeader>
+         <CardContent className="space-y-4">
+           {[1, 2, 3].map((i) => (
+             <div key={i} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0 animate-pulse">
+               <div className="space-y-2 w-full">
+                 <div className="h-4 bg-muted rounded w-3/4" />
+                 <div className="h-3 bg-muted rounded w-1/2" />
+               </div>
+             </div>
+           ))}
+           <div className="flex items-center justify-center py-2">
+             <p className="text-[10px] text-muted-foreground italic">Carregando seus próximos posts...</p>
+           </div>
+         </CardContent>
+       </Card>
+     );
+   }
 
   if (error) {
     return (

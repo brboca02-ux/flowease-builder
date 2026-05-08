@@ -59,10 +59,18 @@ export const Route = createFileRoute("/agenda/acelera-ia")({
 function AceleraRoute() {
   const { tab, draftId } = Route.useSearch();
   return (
-    <>
-      <FlowEasePlusPanel />
-      <AceleraIAPanel initialTab={tab} initialDraftId={draftId} />
-    </>
+     <div className="flex flex-col gap-8 pb-12">
+       <AceleraIAPanel initialTab={tab} initialDraftId={draftId} />
+       <div className="border-t pt-8 px-4">
+         <div className="mx-auto max-w-6xl">
+           <div className="mb-4">
+             <h2 className="text-lg font-bold">Recursos Avançados</h2>
+             <p className="text-sm text-muted-foreground">Potencialize sua estratégia com o FlowEase Plus</p>
+           </div>
+           <FlowEasePlusPanel />
+         </div>
+       </div>
+     </div>
   );
 }
 
