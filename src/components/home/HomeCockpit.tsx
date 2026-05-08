@@ -1,11 +1,24 @@
-import { RoiSummaryCard } from "./RoiSummaryCard";
 import { HomeNextActions } from "./HomeNextActions";
 import { HomeAgendaSummary } from "./HomeAgendaSummary";
 import { HomeAutomationSummary } from "./HomeAutomationSummary";
-import { MOCK_METRICS } from "@/lib/cockpit-metrics";
-import { Sparkles } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Sparkles, Calendar, FileText, Zap, LayoutList } from "lucide-react";
+import { useUpcomingQueue, useAllPostsCount, useProfile } from "@/lib/agenda-api";
 
 export function HomeCockpit() {
+  const { data: upcomingPosts = [] } = useUpcomingQueue(100);
+  const { data: totalPostsCount = 0 } = useAllPostsCount();
+  const { data: profile } = useProfile();
+
+  const postsScheduled = upcomingPosts.length;
+  const contentsCreated = totalPostsCount;
+  
+  // Calculando automações configuradas
+  let automationsCount = 0;
+  if (profile?.buffer_connected) automationsCount++;
+  if (profile?.auto_pilot_enabled) automationsCount++;
+  // Podemos adicionar mais se houver outros campos
+
   return (
     <div className="flex-1 overflow-auto bg-background p-4 md:p-8">
       <div className="mx-auto max-w-6xl space-y-8">
@@ -13,17 +26,67 @@ export function HomeCockpit() {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-primary">
             <Sparkles className="h-5 w-5" />
-            <span className="text-sm font-semibold uppercase tracking-wider">Cockpit Executivo</span>
+            <span className="text-sm font-semibold uppercase tracking-wider">Cockpit</span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Bem-vindo ao FlowEase</h1>
           <p className="text-muted-foreground max-w-2xl">
-            Sua central inteligente para criação, agendamento e automação de conteúdo. 
-            Gerencie sua estratégia digital com eficiência e dados reais de impacto.
+            Crie, organize e acompanhe seus conteúdos em um só lugar.
           </p>
         </div>
 
-        {/* Impact Row */}
-        <RoiSummaryCard metrics={MOCK_METRICS} />
+        {/* Resumo do FlowEase */}
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <LayoutList className="h-5 w-5 text-primary" />
+            Resumo do FlowEase
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-primary" />
+                  Posts agendados
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{postsScheduled}</div>
+                <p className="text-xs text-muted-foreground">
+                  {postsScheduled === 0 ? "Nenhum post agendado" : `${postsScheduled} na fila de publicação`}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
+                  Conteúdos criados
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{contentsCreated}</div>
+                <p className="text-xs text-muted-foreground">
+                  {contentsCreated === 0 ? "Comece criando seu primeiro conteúdo" : "Total de conteúdos no app"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-primary" />
+                  Automações configuradas
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{automationsCount}</div>
+                <p className="text-xs text-muted-foreground">
+                  {automationsCount === 0 ? "Nenhuma automação configurada" : `${automationsCount} integrações ativas`}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
 
         {/* Main Actions */}
         <div className="space-y-4">
