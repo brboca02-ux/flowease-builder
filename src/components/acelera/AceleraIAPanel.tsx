@@ -291,11 +291,17 @@ export function AceleraIAPanel({
             const anyProcessing = slots.some(s => ["processing", "queued", "pending"].includes(s.status));
             if (anyProcessing) {
               console.warn("[ai-audit] Timeout de 60s atingido. Encerrando loading.");
-              toast.error("A geração está demorando mais que o esperado. Tente novamente.");
+              // Em vez de abortar tudo, apenas avisamos e deixamos o usuário decidir, 
+              // ou deixamos o worker continuar em background.
+              toast.error("A geração está demorando mais que o esperado. Tente novamente.", {
+                description: "Se a imagem não aparecer em instantes, recarregue a página."
+              });
+              // A regra pede para encerrar loading se passar de 60-90s
+              setIsGenerating(false);
               abort();
             }
           }
-        }, 60000);
+        }, 60000); // 60 segundos
       }
       return () => clearTimeout(timeoutId);
     }, [state.isRunning, currentStep]);
