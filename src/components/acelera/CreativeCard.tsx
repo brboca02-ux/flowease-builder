@@ -50,7 +50,8 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
       )}
 
        {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-       {(status === "done" || (status as string) === "completed" || (status === "processing" && slot.imageUrl) || (status === "error" && slot.imageUrl) || ((status as string) === "failed" && slot.imageUrl)) && (
+       {(status === "done" || (status as string) === "completed" || (status === "processing" && slot.imageUrl) || (status === "error" && slot.imageUrl) || ((status as string) === "failed" && slot.imageUrl)) && 
+        (slot.imageUrl || slot.resultContent?.type === "deterministic" || (status === "done" || (status as string) === "completed")) && (
         <motion.div className="h-full w-full">
           {slot.imageUrl ? (
             <motion.img
@@ -65,11 +66,17 @@ export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPre
               className="h-full w-full object-cover"
             />
           ) : slot.resultContent?.type === "deterministic" ? (
-               <div className="h-full w-full bg-white scale-[0.6] origin-top">
-                 <DeterministicRenderer 
-                   data={slot.resultContent as any} 
-                   className="h-full w-full"
-                 />
+               <div className="h-full w-full bg-white scale-[0.6] origin-top overflow-hidden">
+                 {slot.resultContent ? (
+                   <DeterministicRenderer 
+                     data={slot.resultContent as any} 
+                     className="h-full w-full"
+                   />
+                 ) : (
+                   <div className="h-full w-full flex items-center justify-center text-slate-200">
+                     <FileText className="size-8" />
+                   </div>
+                 )}
                </div>
           ) : (
             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
