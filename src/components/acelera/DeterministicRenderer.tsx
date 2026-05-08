@@ -27,11 +27,12 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
    const isWhatsApp = data?.template_slug?.includes("whatsapp");
    const aspectRatioClass = isTweet ? "aspect-square" : isWhatsApp ? "aspect-[9/16]" : "aspect-[4/5]";
 
-   if (!data || Object.keys(data).length === 0) {
+   if (!data || Object.keys(data).length === 0 || (!data.headline && !data.quote && !data.body && !data.content)) {
      return (
        <div className={cn("flex flex-col items-center justify-center p-8 text-white/20", className)}>
          <AlertCircle className="size-12 mb-4" />
-         <p className="text-sm font-bold uppercase tracking-widest">Formato não suportado</p>
+         <p className="text-sm font-bold uppercase tracking-widest text-center">Imagem gerada, mas não foi possível carregar o preview.</p>
+         <p className="text-[10px] mt-2 opacity-50">Tente regerar ou verifique o log de auditoria.</p>
        </div>
      );
    }
