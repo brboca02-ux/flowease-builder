@@ -219,10 +219,21 @@ interface Props {
                               ? "Créditos da IA esgotados. Adicione créditos no workspace da Lovable para continuar."
                               : slot?.errorCode === "RATE_LIMIT"
                                 ? "Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente."
-                                : slot.error || "Erro inesperado."}
-                          </p>
-                        </div>
-                      )}
+                                 : slot.error || "Erro inesperado."}
+                           </p>
+                           {onRetry && (
+                             <button
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                                 onRetry();
+                               }}
+                               className="mt-4 flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-600"
+                             >
+                               <RefreshCw className="size-3.5" /> Tentar Novamente
+                             </button>
+                           )}
+                         </div>
+                       )}
  
                       {/* Overlay: Loading */}
                       {slot.status === "processing" && (
