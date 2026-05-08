@@ -821,11 +821,14 @@ export function AceleraIAPanel({
                               return <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" alt={`Criativo ${idx + 1}`} />;
                             }
                             
-                            if (slot.resultContent?.type === "deterministic") {
+                             const resultContent = slot.resultContent || (slot as any).result_content;
+                             const hasRendererData = !!(resultContent?.headline || resultContent?.quote || resultContent?.body || resultContent?.content);
+                             
+                             if (resultContent?.type === "deterministic" || hasRendererData) {
                               return (
                                 <div className="w-full h-full bg-white flex items-center justify-center p-4">
                                   <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
-                                    <DeterministicRenderer data={slot.resultContent as any} />
+                                    <DeterministicRenderer data={resultContent as any} />
                                   </div>
                                 </div>
                               );
