@@ -1063,14 +1063,16 @@ export function AceleraIAPanel({
 
         <Suspense fallback={null}>
           {previewOpen && <PromptPreviewModal open={previewOpen} setup={setup} fullPrompt={finalPrompt} onClose={() => setPreviewOpen(false)} onConfirm={o => void handleConfirmGenerate(o)} />}
-          {zoomSlot && (
-            <CreativePreviewModal 
-              slot={zoomSlot} 
-              prompt={slotPrompt(zoomSlot)} 
-              onClose={() => setZoomSlot(null)} 
-              initialTab={previewInitialTab}
-            />
-          )}
+           {zoomSlot && (
+             <CreativePreviewModal 
+               slot={zoomSlot} 
+               prompt={slotPrompt(zoomSlot)} 
+               onClose={() => setZoomSlot(null)} 
+               initialTab={previewInitialTab}
+               onRetry={() => handleRetrySlot(zoomSlot, true)}
+               isGenerating={isGenerating}
+             />
+           )}
         </Suspense>
 
         <AnimatePresence>
