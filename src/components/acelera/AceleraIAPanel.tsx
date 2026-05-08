@@ -1159,13 +1159,17 @@ export function AceleraIAPanel({
                    >
                      <Settings2 className="size-5" />
                    </button>
-                   <button onClick={() => setShowExternalPromptModal(false)} className="text-white/20 hover:text-white transition-colors">
-                     <X className="size-6" />
-                   </button>
-                 </div>
-               </div>
-
-               <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
+                    <button onClick={() => {
+                      setShowExternalPromptModal(false);
+                      // Forçar atualização do estado visual se necessário
+                      toast.info("Prompt revisado.");
+                    }} className="text-white/20 hover:text-white transition-colors">
+                      <X className="size-6" />
+                    </button>
+                  </div>
+                </div>
+ 
+                <div className="flex items-center gap-4 bg-white/5 p-1 rounded-2xl border border-white/5">
                  <button 
                    onClick={() => setIsSimplifiedPrompt(false)}
                    className={cn(
