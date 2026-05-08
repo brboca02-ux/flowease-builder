@@ -264,63 +264,72 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
     return { jobId: job.id, success: false, reason: 'circuit_breaker' };
   }
 
-  for (const provider of providersToTry) {
-    try {
-      const finalPrompt = buildFinalPrompt(job);
-      const imageUrl = await generateImageWithProvider(provider, job, finalPrompt);
-      
-      // Sanitizar URL da imagem para evitar placeholders genéricos
-      if (!imageUrl || imageUrl.includes('placeholder')) {
-         throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
-      }
-
-      // Tracking sucesso de imagem (explicitamente passando user_id do job)
-      await supabase.rpc('track_ai_usage', {
-        p_provider: provider,
-        p_model: 'image-gen',
-        p_success: true,
-        p_user_id: job.user_id
-      });
-
-      const { error: updateError } = await supabase.from("creative_jobs").update({
-        status: "completed",
-        provider,
-        image_url: imageUrl,
-        completed_at: new Date().toISOString(),
-        error_message: null, // Limpar erros anteriores em caso de sucesso no retry
-        layout_spec: {
-          ...(job.layout_spec || {}),
-          final_sent_prompt: finalPrompt
-        }
-      }).eq("id", job.id);
-
-      if (updateError) throw updateError;
-
-      // Event Sourcing
-      await supabase.from("creative_system_events").insert({
-        event_type: 'job_completed',
-        aggregate_id: job.batch_id,
-        user_id: job.user_id,
-        payload: { job_id: job.id, provider }
-      });
-
-      return { jobId: job.id, success: true, provider };
-    } catch (error) {
-      console.error(`[provider-fail] ${provider}: ${error.message}`);
-      await supabase.rpc('track_provider_error_v2', {
-        p_provider: provider,
-        p_error_msg: error.message
-      });
-      // Tracking falha de imagem (explicitamente passando user_id do job)
-      await supabase.rpc('track_ai_usage', {
-        p_provider: provider,
-        p_model: 'image-gen',
-        p_success: false,
-        p_error_msg: error.message,
-        p_user_id: job.user_id
-      });
-    }
-  }
+   for (const provider of providersToTry) {
+     try {
+       const finalPrompt = buildFinalPrompt(job);
+       let imageUrl = await generateImageWithProvider(provider, job, finalPrompt);
+       
+       // Sanitizar URL da imagem para evitar placeholders genéricos
+       if (!imageUrl || imageUrl.includes('placeholder')) {
+          throw new Error("O provedor retornou uma imagem inválida ou placeholder.");
+       }
+ 
+       // PERSISTÊNCIA: Se a imagem for externa ou base64, salvar no Supabase Storage
+       if (imageUrl.startsWith('http') && !imageUrl.includes('supabase.co')) {
+         console.log(`[storage] Persistindo imagem externa de ${provider}...`);
+         imageUrl = await persistExternalImage(supabase, job, imageUrl);
+       } else if (imageUrl.startsWith('data:image/')) {
+         console.log(`[storage] Persistindo imagem base64 de ${provider}...`);
+         imageUrl = await persistBase64Image(supabase, job, imageUrl);
+       }
+ 
+       // Tracking sucesso de imagem (explicitamente passando user_id do job)
+       await supabase.rpc('track_ai_usage', {
+         p_provider: provider,
+         p_model: 'image-gen',
+         p_success: true,
+         p_user_id: job.user_id
+       });
+ 
+       const { error: updateError } = await supabase.from("creative_jobs").update({
+         status: "completed",
+         provider,
+         image_url: imageUrl,
+         completed_at: new Date().toISOString(),
+         error_message: null, // Limpar erros anteriores em caso de sucesso no retry
+         layout_spec: {
+           ...(job.layout_spec || {}),
+           final_sent_prompt: finalPrompt
+         }
+       }).eq("id", job.id);
+ 
+       if (updateError) throw updateError;
+ 
+       // Event Sourcing
+       await supabase.from("creative_system_events").insert({
+         event_type: 'job_completed',
+         aggregate_id: job.batch_id,
+         user_id: job.user_id,
+         payload: { job_id: job.id, provider }
+       });
+ 
+       return { jobId: job.id, success: true, provider };
+     } catch (error) {
+       console.error(`[provider-fail] ${provider}: ${error.message}`);
+       await supabase.rpc('track_provider_error_v2', {
+         p_provider: provider,
+         p_error_msg: error.message
+       });
+       // Tracking falha de imagem (explicitamente passando user_id do job)
+       await supabase.rpc('track_ai_usage', {
+         p_provider: provider,
+         p_model: 'image-gen',
+         p_success: false,
+         p_error_msg: error.message,
+         p_user_id: job.user_id
+       });
+     }
+   }
 async function generateDeterministicContent(supabase: any, job: any, template: any, finalPrompt?: string) {
   const { data: profile } = await supabase
     .from("user_content_profile")
