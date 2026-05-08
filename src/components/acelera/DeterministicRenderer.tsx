@@ -27,8 +27,15 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
    const isWhatsApp = data?.template_slug?.includes("whatsapp");
    const aspectRatioClass = isTweet ? "aspect-square" : isWhatsApp ? "aspect-[9/16]" : "aspect-[4/5]";
 
-   if (!data) return null;
-  
+   if (!data) {
+     return (
+       <div className={cn("flex flex-col items-center justify-center p-8 text-white/20", className)}>
+         <AlertCircle className="size-12 mb-4" />
+         <p className="text-sm font-bold uppercase tracking-widest">Formato não suportado</p>
+       </div>
+     );
+   }
+
   // Detecção dinâmica: se temos headline/quote/body, usa layout estruturado.
   // Senão, faz parsing do `content` em [headline, quote, body].
   const hasStructured = !!(data.headline || data.quote || data.body);
