@@ -812,23 +812,56 @@ export function AceleraIAPanel({
                             )}
                           </div>
                         </div>
-                       <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5]">
-                         {slot.status === "completed" || slot.status === "done" ? (
-                            slot.imageUrl ? (
-                              <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" />
-                            ) : slot.resultContent?.type === "deterministic" ? (
-                              <div className="w-full h-full bg-white flex items-center justify-center p-4">
-                                <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
-                                  <DeterministicRenderer data={slot.resultContent as any} />
+                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5] relative">
+                          {(() => {
+                            const isDone = slot.status === "completed" || slot.status === "done";
+                            const isError = slot.status === "error" || (slot.status as string) === "failed";
+                            
+                            if (slot.imageUrl) {
+                              return <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" alt={`Criativo ${idx + 1}`} />;
+                            }
+                            
+                            if (slot.resultContent?.type === "deterministic") {
+                              return (
+                                <div className="w-full h-full bg-white flex items-center justify-center p-4">
+                                  <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
+                                    <DeterministicRenderer data={slot.resultContent as any} />
+                                  </div>
                                 </div>
+                              );
+                            }
+
+                            if (isDone) {
+                              return (
+                                <div className="w-full h-full flex flex-col items-center justify-center text-white/20 p-6 text-center gap-3">
+                                  <div className="size-12 rounded-full bg-white/5 flex items-center justify-center">
+                                    <FileText className="size-6" />
+                                  </div>
+                                  <div className="space-y-1">
+                                    <p className="text-[10px] font-black uppercase tracking-widest">Conteúdo Disponível</p>
+                                    <p className="text-[9px] opacity-60">Esta versão contém apenas texto estruturado.</p>
+                                  </div>
+                                </div>
+                              );
+                            }
+
+                            if (isError) {
+                              return (
+                                <div className="w-full h-full flex flex-col items-center justify-center text-rose-400/40 p-6 text-center gap-3">
+                                  <AlertTriangle className="size-8" />
+                                  <p className="text-[10px] font-black uppercase tracking-widest">Falha na Visualização</p>
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div className="w-full h-full flex flex-col items-center justify-center text-white/10 p-6 text-center gap-3">
+                                <Loader2 className="size-8 animate-spin" />
+                                <p className="text-[10px] font-black uppercase tracking-widest italic">Gerando opção {idx + 1}...</p>
                               </div>
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-white/10 italic">Formato não suportado</div>
-                            )
-                         ) : (
-                           <div className="w-full h-full flex items-center justify-center text-white/10 italic">Gerando opçāo {idx + 1}...</div>
-                         )}
-                       </div>
+                            );
+                          })()}
+                        </div>
                         <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
                           <Button 
                             size="sm" 
