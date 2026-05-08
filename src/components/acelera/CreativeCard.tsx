@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import type { BatchSlotEvent } from "@/lib/acelera-api";
  import { DeterministicRenderer } from "./DeterministicRenderer";
  import { useState, useEffect } from "react";
+import { resolveImageUrl as resolveImageUrlShared, isImageUrl as isImageUrlShared } from "@/lib/creative-image-url";
 
 interface Props {
   slot: BatchSlotEvent;
@@ -17,34 +18,12 @@ interface Props {
 /**
  * Normaliza URLs de imagem de diversos campos possíveis.
  */
-export function resolveImageUrl(item: any): string | null {
-  if (!item) return null;
-  return (
-    item.imageUrl || 
-    item.image_url || 
-    item.media_url || 
-    item.mediaUrl || 
-    item.resultContent?.imageUrl || 
-    item.resultContent?.image_url || 
-    item.resultContent?.media_url ||
-    item.result?.imageUrl ||
-    item.result?.image_url ||
-    item.result?.media_url ||
-    null
-  );
-}
+export const resolveImageUrl = resolveImageUrlShared;
 
 /**
  * Infere se o conteúdo é uma imagem pela URL.
  */
-export function isImageUrl(url?: string | null): boolean {
-  if (!url) return false;
-  const cleanUrl = url.split('?')[0].toLowerCase();
-  return (
-    /\.(png|jpg|jpeg|webp|gif)(\?|$)/i.test(cleanUrl) || 
-    url.includes('acelera-creatives')
-  );
-}
+export const isImageUrl = isImageUrlShared;
 
    export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
      const status = slot.status;
@@ -53,6 +32,18 @@ export function isImageUrl(url?: string | null): boolean {
  
       const imageUrl = resolveImageUrl(slot) || undefined;
       const hasImage = isImageUrl(imageUrl || undefined);
+
+     // Render-source marker — confirma qual componente está renderizando o slot.
+     useEffect(() => {
+       if (import.meta.env.DEV) {
+         console.log("[render-source]", {
+           component: "CreativeCard",
+           jobId: slot.jobId,
+           imageUrl,
+           route: typeof window !== "undefined" ? window.location.pathname : null,
+         });
+       }
+     }, [slot.jobId, imageUrl]);
  
      // Reset image states when URL changes
      useEffect(() => {
