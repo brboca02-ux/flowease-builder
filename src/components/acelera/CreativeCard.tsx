@@ -14,35 +14,72 @@ interface Props {
   onPreviewPartial?: () => void;
 }
 
-  export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
-    const status = slot.status;
-    const [imageLoaded, setImageLoaded] = useState(false);
-    const [imageError, setImageError] = useState(false);
-
-    // Reset image states when URL changes
-    useEffect(() => {
-      setImageLoaded(false);
-      setImageError(false);
-    }, [slot.imageUrl]);
-
-    const isProcessing = status === "processing" || (status as string) === "pending" || (status as string) === "queued";
-    const isCompleted = status === "done" || (status as string) === "completed";
-    const isActuallyReady = isCompleted && slot.imageUrl && imageLoaded;
-
-    // Debug log apenas em DEV
-    useEffect(() => {
-      if (import.meta.env.DEV && isCompleted) {
-        console.log("[final-image-render]", {
-          jobId: slot.jobId,
-          status,
-          provider: slot.provider,
-          imageUrl: slot.imageUrl,
-          imageLoaded,
-          imageError,
-          index: slot.index
-        });
-      }
-    }, [isCompleted, slot.jobId, status, slot.provider, slot.imageUrl, imageLoaded, imageError]);
+   /**
+    * Normaliza URLs de imagem de diversos campos possíveis.
+    */
+   function resolveImageUrl(slot: BatchSlotEvent): string | undefined {
+     const val = slot.imageUrl || 
+                 (slot as any).image_url || 
+                 (slot as any).media_url || 
+                 (slot as any).mediaUrl || 
+                 slot.resultContent?.imageUrl || 
+                 slot.resultContent?.image_url || 
+                 slot.resultContent?.media_url;
+     
+     if (!val) return undefined;
+     return val;
+   }
+ 
+   /**
+    * Infere se o conteúdo é uma imagem pela URL.
+    */
+   function isImageUrl(url: string | undefined): boolean {
+     if (!url) return false;
+     const cleanUrl = url.split('?')[0].toLowerCase();
+     return cleanUrl.endsWith('.png') || 
+            cleanUrl.endsWith('.jpg') || 
+            cleanUrl.endsWith('.jpeg') || 
+            cleanUrl.endsWith('.webp') || 
+            cleanUrl.endsWith('.gif') || 
+            url.includes('acelera-creatives');
+   }
+ 
+   export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
+     const status = slot.status;
+     const [imageLoaded, setImageLoaded] = useState(false);
+     const [imageError, setImageError] = useState(false);
+ 
+     const imageUrl = resolveImageUrl(slot);
+     const hasImage = isImageUrl(imageUrl);
+ 
+     // Reset image states when URL changes
+     useEffect(() => {
+       setImageLoaded(false);
+       setImageError(false);
+     }, [imageUrl]);
+ 
+     const isProcessing = status === "processing" || (status as string) === "pending" || (status as string) === "queued";
+     const isCompleted = status === "done" || (status as string) === "completed";
+     const isActuallyReady = isCompleted && hasImage && imageLoaded;
+ 
+     // Debug log detalhado para render final
+     useEffect(() => {
+       if (import.meta.env.DEV && (isCompleted || isProcessing)) {
+         console.log("[final-render-debug]", {
+           jobId: slot.jobId,
+           status,
+           provider: slot.provider,
+           imageUrl,
+           image_url: (slot as any).image_url,
+           media_url: (slot as any).media_url,
+           hasImage,
+           imageLoaded,
+           imageError,
+           type: slot.resultContent?.type,
+           format: slot.resultContent?.format || slot.resultContent?.template_slug
+         });
+       }
+     }, [isCompleted, isProcessing, slot.jobId, status, slot.provider, imageUrl, hasImage, imageLoaded, imageError, slot.resultContent]);
 
   return (
     <motion.div
