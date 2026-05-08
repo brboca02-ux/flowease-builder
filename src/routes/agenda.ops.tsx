@@ -102,7 +102,7 @@ export const Route = createFileRoute("/agenda/ops")({
  function OpsPage() {
    const search = useSearch({ from: "/agenda/ops" });
    const navigate = useNavigate();
-   const [activeTab, setActiveTab] = useState(search.tab);
+    const [activeTab, setActiveTab] = useState(search.tab || "overview");
    const [showSuccess, setShowSuccess] = useState(search.success || false);
    const { data: contentProfile } = useContentProfile();
    const { refreshIsAdapted } = useAuth();
@@ -229,16 +229,49 @@ export const Route = createFileRoute("/agenda/ops")({
 
       <div className="flex-1 overflow-hidden p-6">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full flex flex-col gap-6">
-           <TabsList className="grid w-full grid-cols-2 max-w-md h-12">
-             <TabsTrigger value="overview" className="gap-2 font-bold">
-               <Zap className="size-4" />
-               <span className="">Automações</span>
-             </TabsTrigger>
-             <TabsTrigger value="setup" className="gap-2 font-bold">
-               <Settings className="size-4" />
-               <span className="">Avançado</span>
-             </TabsTrigger>
-           </TabsList>
+           <div className="space-y-4">
+             <TabsList className="grid w-full grid-cols-2 max-w-md h-12">
+               <TabsTrigger 
+                 value="overview" 
+                 onClick={() => handleTabChange("overview")}
+                 className={cn("gap-2 font-bold", activeTab === "overview" && "bg-background shadow-sm")}
+               >
+                 <Zap className="size-4" />
+                 <span>Automações</span>
+               </TabsTrigger>
+               <TabsTrigger 
+                 value="setup" 
+                 onClick={() => handleTabChange("setup")}
+                 className={cn("gap-2 font-bold", activeTab !== "overview" && "bg-background shadow-sm")}
+               >
+                 <Settings className="size-4" />
+                 <span>Avançado</span>
+               </TabsTrigger>
+             </TabsList>
+ 
+             {activeTab !== "overview" && (
+               <div className="flex gap-1 overflow-x-auto pb-2 no-scrollbar">
+                 {[
+                   { id: "setup", label: "Setup", icon: Settings },
+                   { id: "make", label: "Make/N8N", icon: Webhook },
+                   { id: "debug", label: "Debug", icon: Bug },
+                   { id: "health", label: "Health", icon: Activity },
+                   { id: "ajustes", label: "RLS & Segurança", icon: ShieldCheck },
+                 ].map((t) => (
+                   <Button
+                     key={t.id}
+                     variant={activeTab === t.id ? "secondary" : "ghost"}
+                     size="sm"
+                     onClick={() => handleTabChange(t.id)}
+                     className="gap-2 whitespace-nowrap"
+                   >
+                     <t.icon className="size-3.5" />
+                     {t.label}
+                   </Button>
+                 ))}
+               </div>
+             )}
+           </div>
 
           <div className="flex-1 overflow-auto min-h-0 pr-2">
             <TabsContent value="overview" className="m-0 focus-visible:ring-0 space-y-6">
