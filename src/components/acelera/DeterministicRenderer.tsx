@@ -23,9 +23,11 @@ interface DeterministicRendererProps {
 }
 
 export function DeterministicRenderer({ data, className }: DeterministicRendererProps) {
-   const isTweet = data.template_slug?.includes("tweet");
-   const isWhatsApp = data.template_slug?.includes("whatsapp");
+   const isTweet = data?.template_slug?.includes("tweet");
+   const isWhatsApp = data?.template_slug?.includes("whatsapp");
    const aspectRatioClass = isTweet ? "aspect-square" : isWhatsApp ? "aspect-[9/16]" : "aspect-[4/5]";
+
+   if (!data) return null;
   
   // Detecção dinâmica: se temos headline/quote/body, usa layout estruturado.
   // Senão, faz parsing do `content` em [headline, quote, body].
