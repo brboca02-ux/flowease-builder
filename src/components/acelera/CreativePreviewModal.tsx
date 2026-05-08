@@ -39,7 +39,7 @@ interface Props {
    const structuralCheck = (slot?.resultContent as any)?.structural_check || "unknown";
   const open = slot !== null;
   const isDone = slot?.status === "done" || (slot?.status as string) === "completed";
-   const isError = slot?.status === "error" || (slot?.status as string) === "failed" || slot?.errorCode === "NO_CREDITS" || slot?.errorCode === "RATE_LIMIT";
+   const isError = slot?.status === "error" || (slot?.status as string) === "failed" || slot?.errorCode === "NO_CREDITS" || slot?.errorCode === "RATE_LIMIT" || (!!slot?.error && slot.status !== "processing");
 
   async function download() {
     if (!slot) return;
