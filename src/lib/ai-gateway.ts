@@ -5,7 +5,15 @@
    content: string;
  }
  
- export interface AIChatOptions {
+ export interface AIChatOptions extends Record<string, any> {
+ export interface GenerateImageResult {
+   ok: boolean;
+   imageUrl?: string;
+   error?: string;
+   errorCode?: "NO_CREDITS" | "RATE_LIMIT" | "INVALID_PROMPT" | "PROVIDER_ERROR" | "UNKNOWN";
+   provider: "lovable";
+ }
+ 
    model?: string;
    temperature?: number;
    max_tokens?: number;
@@ -44,16 +52,45 @@
    },
  
    /**
-    * Specialized image generation via Lovable AI (Nano Banana)
+    * Centralized image generation via Lovable AI Gateway.
+    * Normalizes response for consistent UI consumption.
     */
-   async generateImage(prompt: string, options: AIChatOptions = {}) {
-     return this.chat(
-       [{ role: "user", content: prompt }],
-       {
-         ...options,
-         model: options.model || "google/gemini-2.5-flash-image",
-         modalities: ["image", "text"]
+   async generateImage(prompt: string, options: AIChatOptions = {}): Promise<GenerateImageResult> {
+     try {
+       const data = await this.chat(
+         [{ role: "user", content: prompt }],
+         {
+           ...options,
+           model: options.model || "google/gemini-2.5-flash-image",
+           modalities: ["image", "text"]
+         }
+       );
+ 
+       const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+       
+       if (!imageUrl) {
+         return { ok: false, error: "A IA não retornou uma imagem.", errorCode: "PROVIDER_ERROR", provider: "lovable" };
        }
-     );
+ 
+       return { ok: true, imageUrl, provider: "lovable" };
+     } catch (err: any) {
+       console.error("[generate-image-fail]", err);
+       
+       let errorCode: GenerateImageResult["errorCode"] = "UNKNOWN";
+       let errorMessage = "Não foi possível gerar a imagem agora.";
+ 
+       if (err.message?.includes("402") || err.message?.includes("credits") || err.message?.includes("Créditos")) {
+         errorCode = "NO_CREDITS";
+         errorMessage = "Créditos da IA esgotados. Adicione créditos no workspace da Lovable para continuar.";
+       } else if (err.message?.includes("429") || err.message?.includes("rate limit") || err.message?.includes("Muitas tentativas")) {
+         errorCode = "RATE_LIMIT";
+         errorMessage = "Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente.";
+       } else if (err.message?.includes("timeout") || err.message?.includes("demorou")) {
+         errorCode = "PROVIDER_ERROR";
+         errorMessage = "A geração demorou mais que o esperado. Tente novamente.";
+       }
+ 
+       return { ok: false, error: errorMessage, errorCode, provider: "lovable" };
+     }
    }
  };
