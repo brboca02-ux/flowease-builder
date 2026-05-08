@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Calendar, Settings, Sparkles } from "lucide-react";
+ import { Plus, Calendar, Settings, Sparkles, CheckSquare, Zap } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 
 export function HomeNextActions() {
