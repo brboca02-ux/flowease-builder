@@ -732,9 +732,9 @@ export function AceleraIAPanel({
                </div>
  
                <div className="space-y-3">
-                 <Button 
-                   disabled={!validation.ok}
-                   onClick={() => {
+                  <Button 
+                    disabled={!validation.ok || isGenerating}
+                    onClick={() => {
                      const isDeterministic = selectedModel?.type === "deterministic";
                         const requestedCount = 1;
                        setCount(requestedCount);
