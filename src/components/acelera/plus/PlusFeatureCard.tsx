@@ -49,13 +49,7 @@ export function PlusFeatureCard({
           <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} />
           <CardTitle className="text-sm font-semibold leading-tight">{title}</CardTitle>
         </div>
-        <Badge
-          variant={active ? "default" : "secondary"}
-          className={cn(
-            "text-[10px] whitespace-nowrap",
-            active ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 border-amber-500/30" : ""
-          )}
-        >
+        <Badge variant={active ? "outline" : "secondary"} className="text-[10px] whitespace-nowrap">
           {status}
         </Badge>
       </CardHeader>
