@@ -4,9 +4,9 @@ import { OneClickTenPostsEntry } from "./OneClickTenPostsEntry";
 
 export function FlowEasePlusPanel() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-8">
-      <div className="rounded-xl border bg-gradient-to-br from-primary/5 to-transparent p-5 md:p-6">
-        <div className="mb-5 flex items-start gap-3">
+    <section className="mx-auto w-full max-w-6xl px-4 pt-4 md:px-8">
+      <div className="rounded-lg border bg-gradient-to-br from-primary/5 to-transparent p-4 md:p-5">
+        <div className="mb-4 flex items-start gap-3">
           <div className="rounded-lg bg-primary/10 p-2">
             <Sparkles className="h-5 w-5 text-primary" />
           </div>
