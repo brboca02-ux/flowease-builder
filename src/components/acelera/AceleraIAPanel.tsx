@@ -1050,98 +1050,23 @@ export function AceleraIAPanel({
                <div className="w-full lg:w-2/3 space-y-6">
                  <div className="flex gap-4 overflow-x-auto pb-4 snap-x no-scrollbar">
                    {slots.map((slot, idx) => (
-                     <div key={idx} className="min-w-[320px] md:min-w-[400px] snap-center group relative">
-                        <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
-                          <div className={cn(
-                            "px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 shadow-lg",
-                            slot.status === "completed" || slot.status === "done" ? "bg-emerald-500 text-white" : 
-                            slot.status === "error" || slot.status === "failed" ? "bg-rose-500 text-white" :
-                            "bg-amber-500 text-slate-950"
-                          )}>
-                            {slot.status === "completed" || slot.status === "done" ? (
-                              <><Check className="size-2.5" /> Pronto</>
-                            ) : slot.status === "error" || slot.status === "failed" ? (
-                              <><AlertTriangle className="size-2.5" /> Falhou</>
-                            ) : (
-                              <><Loader2 className="size-2.5 animate-spin" /> Processando</>
-                            )}
-                          </div>
-                        </div>
-                        <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-2 transition-all hover:border-amber-500/30 overflow-hidden aspect-[4/5] relative">
-                          {(() => {
-                            const isDone = slot.status === "completed" || slot.status === "done";
-                            const isError = slot.status === "error" || (slot.status as string) === "failed";
-                            
-                            if (slot.imageUrl) {
-                              return <img src={slot.imageUrl} className="w-full h-full object-cover rounded-[2.2rem]" alt={`Criativo ${idx + 1}`} />;
-                            }
-                            
-                             const resultContent = slot.resultContent || (slot as any).result_content;
-                             const hasRendererData = !!(resultContent?.headline || resultContent?.quote || resultContent?.body || resultContent?.content);
-                             
-                             if (resultContent?.type === "deterministic" || hasRendererData) {
-                              return (
-                                <div className="w-full h-full bg-white flex items-center justify-center p-4">
-                                  <div className="scale-[0.5] md:scale-[0.6] origin-center w-[600px]">
-                                    <DeterministicRenderer data={resultContent as any} />
-                                  </div>
-                                </div>
-                              );
-                            }
-
-                            if (isDone) {
-                              return (
-                                <div className="w-full h-full flex flex-col items-center justify-center text-white/20 p-6 text-center gap-3">
-                                  <div className="size-12 rounded-full bg-white/5 flex items-center justify-center">
-                                    <FileText className="size-6" />
-                                  </div>
-                                  <div className="space-y-1">
-                                    <p className="text-[10px] font-black uppercase tracking-widest">Conteúdo Disponível</p>
-                                    <p className="text-[9px] opacity-60">Esta versão contém apenas texto estruturado.</p>
-                                  </div>
-                                </div>
-                              );
-                            }
-
-                            if (isError) {
-                              return (
-                                <div className="w-full h-full flex flex-col items-center justify-center text-rose-400/40 p-6 text-center gap-3">
-                                  <AlertTriangle className="size-8" />
-                                  <p className="text-[10px] font-black uppercase tracking-widest">Falha na Visualização</p>
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <div className="w-full h-full flex flex-col items-center justify-center text-white/10 p-6 text-center gap-3">
-                                <Loader2 className="size-8 animate-spin" />
-                                <p className="text-[10px] font-black uppercase tracking-widest italic">Gerando opção {idx + 1}...</p>
-                              </div>
-                            );
-                          })()}
-                        </div>
-                        <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3 z-10 rounded-[2.5rem] p-4">
-                          <Button 
-                            size="sm" 
-                            onClick={() => {
-                           setApprovedSlotIndex(idx);
-                           toast.success("Versão selecionada!", {
-                             description: "Esta variante será usada para o agendamento.",
-                           });
-                         }}
-                            className={cn(
-                              "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
-                              approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
-                            )}
-                          >
-                            {approvedSlotIndex === idx ? "Selecionada" : "Selecionar esta"}
-                          </Button>
-                          
-                          <Button size="sm" variant="ghost" onClick={() => handleRetrySlot(slot, true)} className="text-[10px] uppercase font-bold text-white/40 hover:text-white">
-                            <RefreshCw className="mr-2 size-3" /> Gerar nova versão
-                          </Button>
-                        </div>
-                     </div>
+                      <Step5FinalCard
+                        key={idx}
+                        slot={slot}
+                        idx={idx}
+                        approved={approvedSlotIndex === idx}
+                        onSelect={() => {
+                          setApprovedSlotIndex(idx);
+                          toast.success("Versão selecionada!", {
+                            description: "Esta variante será usada para o agendamento.",
+                          });
+                        }}
+                        onRetry={() => handleRetrySlot(slot, true)}
+                        onOpenPreview={() => {
+                          setPreviewInitialTab("visual");
+                          setZoomSlot(slot);
+                        }}
+                      />
                    ))}
                  </div>
                </div>
