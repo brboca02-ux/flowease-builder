@@ -64,6 +64,22 @@ interface Props {
               loading={priority ? "eager" : "lazy"}
               decoding="async"
               className="h-full w-full object-cover"
+              onError={(e) => {
+                console.error("[creative-card-error] Erro ao carregar imagem:", slot.imageUrl);
+                const img = e.currentTarget;
+                img.style.display = 'none';
+                const parent = img.parentElement;
+                if (parent) {
+                  const errorDiv = document.createElement('div');
+                  errorDiv.className = "h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center";
+                  errorDiv.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <p class="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
+                    <p class="text-[8px] text-white/40 mt-1">A imagem foi gerada, mas não pôde ser carregada. Tente recarregar a página.</p>
+                  `;
+                  parent.appendChild(errorDiv);
+                }
+              }}
             />
              ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content || (slot as any).result_content)) || (slot as any).result_content) ? (
                 <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
