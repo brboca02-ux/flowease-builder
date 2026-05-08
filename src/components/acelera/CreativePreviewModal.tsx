@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { toPng } from "html-to-image";
  import { useRef, useMemo, useState, ChangeEvent } from "react";
 import CryptoJS from "crypto-js";
+import { resolveImageUrl as resolveImageUrlShared, isImageUrl as isImageUrlShared } from "@/lib/creative-image-url";
 
 interface Props {
    slot: BatchSlotEvent | null;
@@ -20,35 +21,9 @@ interface Props {
     isGenerating?: boolean;
 }
 
-   /**
-    * Normaliza URLs de imagem de diversos campos possíveis.
-    */
-   function resolveImageUrl(slot: BatchSlotEvent): string | undefined {
-     const val = slot.imageUrl || 
-                 (slot as any).image_url || 
-                 (slot as any).media_url || 
-                 (slot as any).mediaUrl || 
-                 slot.resultContent?.imageUrl || 
-                 slot.resultContent?.image_url || 
-                 slot.resultContent?.media_url;
-     
-     if (!val) return undefined;
-     return val;
-   }
- 
-   /**
-    * Infere se o conteúdo é uma imagem pela URL.
-    */
-   function isImageUrl(url: string | undefined): boolean {
-     if (!url) return false;
-     const cleanUrl = url.split('?')[0].toLowerCase();
-     return cleanUrl.endsWith('.png') || 
-            cleanUrl.endsWith('.jpg') || 
-            cleanUrl.endsWith('.jpeg') || 
-            cleanUrl.endsWith('.webp') || 
-            cleanUrl.endsWith('.gif') || 
-            url.includes('acelera-creatives');
-   }
+   const resolveImageUrl = (slot: BatchSlotEvent): string | undefined =>
+     resolveImageUrlShared(slot) ?? undefined;
+   const isImageUrl = (url: string | undefined): boolean => isImageUrlShared(url);
  
    export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual", onRetry, isGenerating }: Props) {
      const previewRef = useRef<HTMLDivElement>(null);
@@ -211,11 +186,11 @@ interface Props {
                 <div ref={previewRef} className="relative flex-1 grid place-items-center p-0 overflow-hidden min-h-[400px]">
                   {activeTab === "visual" ? (
                     <div className="w-full h-full flex flex-col items-center justify-center p-4">
-                      {/* Prioridade: Mostrar Imagem ou Deterministic */}
-                        {slot.imageUrl ? (
+                       {/* Prioridade: Mostrar Imagem ou Deterministic */}
+                         {hasImage && imageUrl ? (
                          <div className="relative group">
                            <img
-                             src={slot.imageUrl}
+                             src={imageUrl}
                              alt={`Criativo ${slot.index + 1}`}
                              className={cn(
                                "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
@@ -225,7 +200,7 @@ interface Props {
                                if (import.meta.env.DEV) console.log("[preview-modal] Imagem carregada com sucesso.");
                              }}
                              onError={(e) => {
-                               console.error("[creative-preview-error] Erro ao carregar imagem:", slot.imageUrl);
+                               console.error("[creative-preview-error] Erro ao carregar imagem:", imageUrl);
                                const img = e.currentTarget;
                                img.style.display = 'none';
                                const parent = img.parentElement;
