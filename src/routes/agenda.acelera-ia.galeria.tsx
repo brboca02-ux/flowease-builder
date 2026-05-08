@@ -143,8 +143,8 @@
                  className="group relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-slate-900 transition-all hover:border-amber-500/50"
                >
                  <img 
-                   src={img.image_url} 
-                   alt={img.prompt} 
+                   src={img.image_url || undefined} 
+                   alt={img.prompt || undefined} 
                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                  />
                  
