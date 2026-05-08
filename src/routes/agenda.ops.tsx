@@ -93,7 +93,7 @@ const opsSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/agenda/ops")({
-  head: () => ({ meta: [{ title: "Centro Operacional — Agenda Instagram" }] }),
+   head: () => ({ meta: [{ title: "Automações — FlowEase" }] }),
   validateSearch: zodValidator(opsSearchSchema),
   component: OpsPage,
 });
@@ -190,8 +190,8 @@ export const Route = createFileRoute("/agenda/ops")({
             <ShieldCheck className="size-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Centro Operacional</h1>
-            <p className="text-xs text-muted-foreground">Monitoramento, Setup e Diagnóstico em tempo real</p>
+             <h1 className="text-xl font-bold tracking-tight">Automações</h1>
+             <p className="text-xs text-muted-foreground">Gerencie suas integrações e processos inteligentes</p>
           </div>
         </div>
         
@@ -228,32 +228,16 @@ export const Route = createFileRoute("/agenda/ops")({
 
       <div className="flex-1 overflow-hidden p-6">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full flex flex-col gap-6">
-          <TabsList className="grid w-full grid-cols-6 max-w-4xl h-12">
-            <TabsTrigger value="overview" className="gap-2">
-              <LayoutDashboard className="size-4" />
-              <span className="hidden md:inline">Visão Geral</span>
-            </TabsTrigger>
-            <TabsTrigger value="setup" className="gap-2">
-              <Settings className="size-4" />
-              <span className="hidden md:inline">Setup</span>
-            </TabsTrigger>
-            <TabsTrigger value="make" className="gap-2">
-              <Webhook className="size-4" />
-              <span className="hidden md:inline">Make/N8N</span>
-            </TabsTrigger>
-            <TabsTrigger value="debug" className="gap-2">
-              <Bug className="size-4" />
-              <span className="hidden md:inline">Debug</span>
-            </TabsTrigger>
-            <TabsTrigger value="health" className="gap-2">
-              <Activity className="size-4" />
-              <span className="hidden md:inline">Health</span>
-            </TabsTrigger>
-            <TabsTrigger value="ajustes" className="gap-2">
-              <ShieldCheck className="size-4" />
-              <span className="hidden md:inline">Ajustes</span>
-            </TabsTrigger>
-          </TabsList>
+           <TabsList className="grid w-full grid-cols-2 max-w-md h-12">
+             <TabsTrigger value="overview" className="gap-2 font-bold">
+               <Zap className="size-4" />
+               <span className="">Automações</span>
+             </TabsTrigger>
+             <TabsTrigger value="setup" className="gap-2 font-bold">
+               <Settings className="size-4" />
+               <span className="">Avançado</span>
+             </TabsTrigger>
+           </TabsList>
 
           <div className="flex-1 overflow-auto min-h-0 pr-2">
             <TabsContent value="overview" className="m-0 focus-visible:ring-0 space-y-6">
