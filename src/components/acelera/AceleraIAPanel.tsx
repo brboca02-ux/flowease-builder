@@ -6,7 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useSearch, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
  import {
-    Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save,
+     Sparkles, Eye, AlertTriangle, Square, History, FileEdit, Loader2, AlertCircle, Save, Image as ImageIcon,
     Trash2, Clock, Wand2, Globe, Lock, ShieldCheck, ChevronRight, CheckCircle, Smartphone,
    Layout, Twitter, MessageSquare, Layers, Settings2, ArrowLeft, ArrowRight, RefreshCw, X, Copy, Terminal,
     Maximize2, Minimize2, Check, Zap, Plus, Rocket
