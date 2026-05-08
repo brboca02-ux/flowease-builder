@@ -253,16 +253,10 @@ Deno.serve(async (req) => {
 
     const prompt = basePrompt;
 
-    // 1) Tentar Gemini direto (GEMINI_API_KEY)
-    let result = await generateWithGeminiDirect(prompt);
-    let source = "gemini_direct";
-
-    // 2) Fallback Lovable Gateway
-    if (!result) {
-      console.log("Gemini direct falhou, tentando Lovable Gateway...");
-      result = await generateWithLovableGateway(prompt);
-      source = "lovable_gateway";
-    }
+ // Usar exclusivamente Lovable AI Gateway como provedor principal
+ console.log("Gerando imagem via Lovable AI Gateway...");
+ let result = await generateWithLovableGateway(prompt);
+ let source = "lovable";
 
     if (!result) {
       return json({ ok: false, error: "image_generation_failed" }, 500);
