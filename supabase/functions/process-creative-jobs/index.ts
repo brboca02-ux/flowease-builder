@@ -262,11 +262,6 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
           p_user_id: job.user_id
         });
 
-        // VALIDAÇÃO CRÍTICA FINAL: Não permitir sucesso sem imagem real se não for deterministic
-        if (!imageUrl || (!imageUrl.startsWith('http') && !imageUrl.startsWith('data:image/'))) {
-          throw new Error("Falha crítica: Provedor reportou sucesso mas não entregou imagem válida.");
-        }
-
        const { error: updateError } = await supabase.from("creative_jobs").update({
          status: "completed",
          provider: "deterministic-renderer",

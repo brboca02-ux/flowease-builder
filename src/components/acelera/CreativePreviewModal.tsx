@@ -187,13 +187,13 @@ interface Props {
                              (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
                            )}
                          />
-                        ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content))) ? (
+                        ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content || (slot as any).result_content))) ? (
                          <div className={cn(
                            "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
                            (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
                          )}>
                            <DeterministicRenderer 
-                             data={slot.resultContent} 
+                              data={slot.resultContent || (slot as any).result_content} 
                              className={cn(
                                "w-full h-auto object-contain",
                                (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"

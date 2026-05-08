@@ -65,10 +65,10 @@ interface Props {
               decoding="async"
               className="h-full w-full object-cover"
             />
-           ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content))) ? (
+            ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.content || (slot as any).result_content))) ? (
                 <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
                   <DeterministicRenderer 
-                    data={slot.resultContent as any} 
+                    data={slot.resultContent || (slot as any).result_content} 
                     className="h-full w-full"
                   />
                 </div>
