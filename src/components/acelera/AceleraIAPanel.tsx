@@ -806,9 +806,11 @@ export function AceleraIAPanel({
                           <Button 
                             size="sm" 
                             onClick={() => {
-                              setApprovedSlotIndex(idx);
-                              toast.success("Versão selecionada para publicação!");
-                            }}
+                           setApprovedSlotIndex(idx);
+                           toast.success("Versão selecionada!", {
+                             description: "Esta variante será usada para o agendamento.",
+                           });
+                         }}
                             className={cn(
                               "rounded-full h-10 px-6 text-[10px] uppercase font-bold transition-all w-full",
                               approvedSlotIndex === idx ? "bg-emerald-500 text-white" : "bg-amber-500 text-slate-950"
