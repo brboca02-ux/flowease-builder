@@ -841,12 +841,26 @@ export function AceleraIAPanel({
                           <ImageIcon className="size-4 text-amber-500" /> Ver Galeria de Criativos
                         </Button>
                       </Link>
-                     <Button 
-                       disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
-                       className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
-                     >
-                       Agendar Publicação
-                     </Button>
+                      <Button 
+                        disabled={approvedSlotIndex === null}
+                        onClick={() => {
+                          const slot = slots[approvedSlotIndex!];
+                          toast.success("Redirecionando para agendamento...", {
+                            description: `Versão #${approvedSlotIndex! + 1} selecionada.`
+                          });
+                          // Aqui entraria a lógica de criar o post no DB e ir para aprovação
+                          navigate({ 
+                            to: "/agenda/aprovacao",
+                            search: { 
+                              status: 'draft',
+                              // Simulando passagem de ID se houvesse criação real
+                            } 
+                          });
+                        }}
+                        className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
+                      >
+                        {approvedSlotIndex !== null ? "Agendar Publicação" : "Selecione uma versão"}
+                      </Button>
                      <Button 
                        variant="outline" 
                        onClick={() => setCurrentStep(2)}
