@@ -15,10 +15,12 @@ interface Props {
    slot: BatchSlotEvent | null;
    prompt: string;
    onClose: () => void;
-   initialTab?: "visual" | "audit" | "history";
+    initialTab?: "visual" | "audit" | "history";
+    onRetry?: () => void;
+    isGenerating?: boolean;
 }
 
- export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual" }: Props) {
+ export function CreativePreviewModal({ slot, prompt, onClose, initialTab = "visual", onRetry, isGenerating }: Props) {
    const previewRef = useRef<HTMLDivElement>(null);
     const [activeTab, setActiveTab] = useState<"visual" | "audit" | "history">(initialTab || "visual");
    // Sincronizar activeTab quando o initialTab muda (ao abrir modal de slots diferentes)
@@ -346,8 +348,26 @@ interface Props {
                  </div>
               </div>
 
-              {isDone && (
-                <div className="mb-4 flex gap-2">
+               {(isDone || isError) && (
+                 <div className="mb-4 flex flex-col gap-2">
+                   {onRetry && (
+                     <button
+                       disabled={isGenerating || slot?.status === "processing"}
+                       onClick={(e) => {
+                         e.stopPropagation();
+                         onRetry();
+                       }}
+                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-600 py-2.5 text-xs font-black uppercase tracking-widest text-slate-950 shadow-lg transition-all hover:brightness-110 active:scale-95 disabled:opacity-50"
+                     >
+                       {slot?.status === "processing" ? (
+                         <><Loader2 className="size-3.5 animate-spin" /> Gerando...</>
+                       ) : (
+                         <><RefreshCw className="size-3.5" /> Gerar nova versão</>
+                       )}
+                     </button>
+                   )}
+                   
+                   <div className="flex gap-2">
                   <button
                     onClick={download}
                     className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400"
@@ -363,8 +383,9 @@ interface Props {
                     >
                       <ExternalLink className="size-3.5" />
                     </a>
-                  )}
-                </div>
+                   )}
+                   </div>
+                 </div>
               )}
 
                <div className="mt-auto flex flex-col gap-3 pt-4 border-t border-white/5">
