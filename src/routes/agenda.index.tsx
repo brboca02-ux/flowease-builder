@@ -1,22 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
-import { z } from "zod";
+import { sanitizeAgendaParams } from "@/lib/agenda-search";
 import { AgendaPlanner } from "@/components/agenda/AgendaPlanner";
 
-const now = new Date();
-
-const agendaSearchSchema = z.object({
-  view: fallback(z.enum(["month", "week"]), "month").default("month"),
-  month: fallback(z.number().int().min(0).max(11), now.getMonth()).default(now.getMonth()),
-  year: fallback(z.number().int().min(2024).max(2030), now.getFullYear()).default(
-    now.getFullYear(),
-  ),
-   status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error"]), "all").default("all"),
-   mode: z.enum(['create', 'generate_week']).optional(),
-});
-
 export const Route = createFileRoute("/agenda/")({
-  validateSearch: zodValidator(agendaSearchSchema),
+  validateSearch: (raw) => sanitizeAgendaParams(raw, { source: "url" }).search,
   head: () => ({
     meta: [
       { title: "Calendário — Agenda Instagram" },

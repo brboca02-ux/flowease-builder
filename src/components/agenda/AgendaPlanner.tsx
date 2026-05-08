@@ -1,5 +1,11 @@
- import { useMemo, useState, useEffect } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useMemo, useState, useEffect, useRef } from "react";
+import { useNavigate, useSearch, useLocation } from "@tanstack/react-router";
+import { 
+  sanitizeAgendaParams, 
+  getAgendaSearchKey, 
+  getRawAgendaSearchKey, 
+  type AgendaSearch 
+} from "@/lib/agenda-search";
 import { useProfile, usePostsRange, useRealtimePosts, type Post } from "@/lib/agenda-api";
 import { ymdInTz, buildScheduledAt } from "@/lib/timezone";
 import { Button } from "@/components/ui/button";
@@ -41,12 +47,48 @@ export function AgendaPlanner() {
   const { data: profile } = useProfile();
   const tz = profile?.timezone ?? "America/Sao_Paulo";
 
-  // URL state — survives F5, shareable, back/forward
-   const { month, year, mode } = useSearch({ from: "/agenda/" });
+  // TanStack Search (already validated by validateSearch in the route)
+  // But we use location to detect and clean the URL in the browser bar
+  const location = useLocation();
   const navigate = useNavigate({ from: "/agenda/" });
   const isNavigating = useIsNavigating();
 
-  const cursor = useMemo(() => new Date(Date.UTC(year, month, 1, 12)), [year, month]);
+  // 1. Detect if the REAL URL needs cleaning
+  const rawSearch = location.search as Record<string, unknown>;
+  const rawKey = getRawAgendaSearchKey(rawSearch);
+
+  const sanitized = useMemo(
+    () => sanitizeAgendaParams(rawSearch, { source: "url" }),
+    [rawKey]
+  );
+
+  const { month, year, mode } = sanitized.search;
+  const safeKey = getAgendaSearchKey(sanitized.search);
+  const lastReplacedKey = useRef<string | null>(null);
+
+  // 2. Auto-correct the browser URL if it was sanitized
+  useEffect(() => {
+    if (!sanitized.wasSanitized) return;
+    if (lastReplacedKey.current === safeKey) return;
+
+    lastReplacedKey.current = safeKey;
+    console.log("[agenda-fix] URL needs cleaning, reasons:", sanitized.reasons);
+    
+    void navigate({
+      to: "/agenda",
+      search: sanitized.search,
+      replace: true,
+    });
+  }, [sanitized.wasSanitized, safeKey, navigate, sanitized.reasons]);
+
+  // 3. Harden the cursor (never 1970)
+  const cursor = useMemo(() => {
+    if (!Number.isFinite(year) || !Number.isFinite(month)) {
+      const today = new Date();
+      return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 12));
+    }
+    return new Date(Date.UTC(year, month, 1, 12));
+  }, [year, month]);
 
   const goMonth = (delta: number) => {
     const next = new Date(Date.UTC(year, month + delta, 1, 12));
