@@ -27,7 +27,7 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
    const isWhatsApp = data?.template_slug?.includes("whatsapp");
    const aspectRatioClass = isTweet ? "aspect-square" : isWhatsApp ? "aspect-[9/16]" : "aspect-[4/5]";
 
-   if (!data) {
+   if (!data || Object.keys(data).length === 0) {
      return (
        <div className={cn("flex flex-col items-center justify-center p-8 text-white/20", className)}>
          <AlertCircle className="size-12 mb-4" />
