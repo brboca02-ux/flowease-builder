@@ -165,8 +165,21 @@ export function useAceleraBatch() {
   // Real-time Subscription & Watchdog
   const lastWorkerCallRef = useRef<number>(0);
 
+  const timeoutRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!state.batchId || !state.isRunning) return;
+
+    // 0. Timeout de segurança (60-90s)
+    if (!timeoutRef.current) {
+      timeoutRef.current = window.setTimeout(() => {
+        setState(s => {
+          if (!s.isRunning) return s;
+          pushLog({ level: "warn", message: "A geração está demorando mais que o esperado. Tente novamente." });
+          return { ...s, isRunning: false, errorMessage: "Tempo limite atingido. Tente regerar os slots que falharam." };
+        });
+      }, 90000);
+    }
 
     // 1. Initial Load
     const syncAll = async () => {
@@ -271,6 +284,10 @@ export function useAceleraBatch() {
 
     return () => {
       supabase.removeChannel(channel);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
     };
   }, [state.batchId, state.isRunning]);
 
