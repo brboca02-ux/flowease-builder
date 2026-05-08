@@ -172,63 +172,68 @@ interface Props {
                   </button>
                </div>
  
-               <div ref={previewRef} className="flex-1 grid place-items-center p-0 overflow-hidden">
-                 {activeTab === "visual" ? (
-                   <>
-                     {isDone ? (
-                        slot.resultContent?.type === "deterministic" ? (
-                          <div className={cn(
-                            "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
-                            (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
-                          )}>
-                            <DeterministicRenderer 
-                              data={slot.resultContent} 
-                              className={cn(
-                                "w-full h-auto object-contain",
-                                (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"
-                              )}
-                            />
+                <div ref={previewRef} className="relative flex-1 grid place-items-center p-0 overflow-hidden min-h-[400px]">
+                  {activeTab === "visual" ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-4">
+                      {/* Prioridade: Mostrar Imagem ou Deterministic */}
+                      {slot.resultContent?.type === "deterministic" ? (
+                        <div className={cn(
+                          "w-full h-full max-h-[80vh] overflow-hidden flex items-center justify-center",
+                          (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "p-8" : ""
+                        )}>
+                          <DeterministicRenderer 
+                            data={slot.resultContent} 
+                            className={cn(
+                              "w-full h-auto object-contain",
+                              (slot.resultContent as any)?.template_slug?.includes("whatsapp") ? "max-w-[400px]" : "max-w-[600px] aspect-square"
+                            )}
+                          />
+                        </div>
+                      ) : slot.imageUrl ? (
+                        <img
+                          src={slot.imageUrl}
+                          alt={`Criativo ${slot.index + 1}`}
+                          className={cn(
+                            "max-h-[80vh] w-auto rounded-lg object-contain transition-all duration-500",
+                            (slot.status === "processing" || isError) ? "opacity-40 blur-[2px]" : "opacity-100 blur-0"
+                          )}
+                        />
+                      ) : !isError && slot.status !== "processing" ? (
+                        <div className="flex flex-col items-center gap-4 text-white/20">
+                          <FileText className="size-16" />
+                          <p className="font-bold uppercase tracking-wider">Conteúdo Gerado (Texto)</p>
+                        </div>
+                      ) : null}
+ 
+                      {/* Overlay: Erro */}
+                      {isError && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[1px] p-6 text-center animate-in fade-in duration-300">
+                          <div className="rounded-full bg-red-500/10 p-4 border border-red-500/20 mb-4">
+                            <AlertTriangle className="size-12 text-red-400" />
                           </div>
-                       ) : slot.imageUrl ? (
-                         <img
-                           src={slot.imageUrl}
-                           alt={`Criativo ${slot.index + 1}`}
-                           className="max-h-[80vh] w-auto rounded-lg object-contain"
-                         />
-                       ) : (
-                         <div className="flex flex-col items-center gap-4 text-white/20">
-                           <FileText className="size-16" />
-                           <p className="font-bold uppercase tracking-wider">Conteúdo Gerado (Texto)</p>
-                         </div>
-                       )
-                     ) : isError ? (
-                <div className="flex flex-col items-center gap-4 text-red-400">
-                  <AlertTriangle className="size-16" />
-                  <div className="text-center">
-                    <h4 className="text-lg font-bold uppercase tracking-wider">Falha na Geração</h4>
-                    <p className="mt-2 text-sm text-red-200/60 max-w-xs">
-                      {slot?.errorCode === "NO_CREDITS" 
-                        ? "Créditos da IA esgotados. Adicione créditos no workspace da Lovable para continuar."
-                        : slot?.errorCode === "RATE_LIMIT"
-                          ? "Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente."
-                          : slot.error || "Erro desconhecido durante o processamento."}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-6">
-                  <div className="relative">
-                    <div className="size-32 rounded-full border-2 border-amber-500/20 border-t-amber-500 animate-spin" />
-                    <Cpu className="absolute inset-0 m-auto size-12 text-amber-500/40 animate-pulse" />
-                  </div>
-                  <div className="text-center">
-                    <h4 className="text-lg font-bold uppercase tracking-wider text-amber-200">Processando Arte</h4>
-                    <p className="mt-2 text-sm text-white/40">O motor de IA está compondo os elementos visuais e textuais.</p>
-                  </div>
-                </div>
-               )}
-               </>
-                   ) : activeTab === "audit" ? (
+                          <h4 className="text-lg font-bold uppercase tracking-wider text-red-200">Falha na Geração</h4>
+                          <p className="mt-2 text-sm text-red-100/70 max-w-xs mx-auto">
+                            {slot?.errorCode === "NO_CREDITS" 
+                              ? "Créditos da IA esgotados. Adicione créditos no workspace da Lovable para continuar."
+                              : slot?.errorCode === "RATE_LIMIT"
+                                ? "Muitas tentativas em sequência. Aguarde alguns segundos e tente novamente."
+                                : slot.error || "Erro inesperado."}
+                          </p>
+                        </div>
+                      )}
+ 
+                      {/* Overlay: Loading */}
+                      {slot.status === "processing" && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20 backdrop-blur-[1px] animate-in fade-in duration-300">
+                          <div className="relative mb-6">
+                            <div className="size-24 rounded-full border-2 border-amber-500/20 border-t-amber-500 animate-spin" />
+                            <Cpu className="absolute inset-0 m-auto size-10 text-amber-500/40 animate-pulse" />
+                          </div>
+                          <h4 className="text-sm font-black uppercase tracking-widest text-amber-200">Processando Versão</h4>
+                        </div>
+                      )}
+                    </div>
+                  ) : activeTab === "audit" ? (
                      <div className="w-full h-full overflow-y-auto p-6 space-y-6 bg-slate-950/50">
                       <div className="grid grid-cols-2 gap-4">
                         <div className={`rounded-xl border p-4 ${structuralCheck === 'passed' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-red-500/30 bg-red-500/5'}`}>
