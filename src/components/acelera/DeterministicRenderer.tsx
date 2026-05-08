@@ -35,8 +35,8 @@ export function DeterministicRenderer({ data, className }: DeterministicRenderer
      return (
        <div className={cn("flex flex-col items-center justify-center p-8 text-white/20", className)}>
          <AlertCircle className="size-12 mb-4" />
-         <p className="text-sm font-bold uppercase tracking-widest text-center">Imagem gerada, mas não foi possível carregar o preview.</p>
-         <p className="text-[10px] mt-2 opacity-50">Tente regerar ou verifique o log de auditoria.</p>
+         <p className="text-sm font-bold uppercase tracking-widest text-center">Imagem gerada, mas não foi possível carregar o preview. Tente novamente.</p>
+         <p className="text-[10px] mt-2 opacity-50">Se o problema persistir, verifique sua conexão ou limpe o cache do navegador.</p>
        </div>
      );
    }

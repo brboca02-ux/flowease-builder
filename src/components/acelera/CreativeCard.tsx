@@ -14,35 +14,72 @@ interface Props {
   onPreviewPartial?: () => void;
 }
 
-  export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
-    const status = slot.status;
-    const [imageLoaded, setImageLoaded] = useState(false);
-    const [imageError, setImageError] = useState(false);
-
-    // Reset image states when URL changes
-    useEffect(() => {
-      setImageLoaded(false);
-      setImageError(false);
-    }, [slot.imageUrl]);
-
-    const isProcessing = status === "processing" || (status as string) === "pending" || (status as string) === "queued";
-    const isCompleted = status === "done" || (status as string) === "completed";
-    const isActuallyReady = isCompleted && slot.imageUrl && imageLoaded;
-
-    // Debug log apenas em DEV
-    useEffect(() => {
-      if (import.meta.env.DEV && isCompleted) {
-        console.log("[final-image-render]", {
-          jobId: slot.jobId,
-          status,
-          provider: slot.provider,
-          imageUrl: slot.imageUrl,
-          imageLoaded,
-          imageError,
-          index: slot.index
-        });
-      }
-    }, [isCompleted, slot.jobId, status, slot.provider, slot.imageUrl, imageLoaded, imageError]);
+   /**
+    * Normaliza URLs de imagem de diversos campos possíveis.
+    */
+   function resolveImageUrl(slot: BatchSlotEvent): string | undefined {
+     const val = slot.imageUrl || 
+                 (slot as any).image_url || 
+                 (slot as any).media_url || 
+                 (slot as any).mediaUrl || 
+                 slot.resultContent?.imageUrl || 
+                 slot.resultContent?.image_url || 
+                 slot.resultContent?.media_url;
+     
+     if (!val) return undefined;
+     return val;
+   }
+ 
+   /**
+    * Infere se o conteúdo é uma imagem pela URL.
+    */
+   function isImageUrl(url: string | undefined): boolean {
+     if (!url) return false;
+     const cleanUrl = url.split('?')[0].toLowerCase();
+     return cleanUrl.endsWith('.png') || 
+            cleanUrl.endsWith('.jpg') || 
+            cleanUrl.endsWith('.jpeg') || 
+            cleanUrl.endsWith('.webp') || 
+            cleanUrl.endsWith('.gif') || 
+            url.includes('acelera-creatives');
+   }
+ 
+   export function CreativeCard({ slot, onPreview, onRetry, priority = false, onPreviewPartial }: Props) {
+     const status = slot.status;
+     const [imageLoaded, setImageLoaded] = useState(false);
+     const [imageError, setImageError] = useState(false);
+ 
+     const imageUrl = resolveImageUrl(slot);
+     const hasImage = isImageUrl(imageUrl);
+ 
+     // Reset image states when URL changes
+     useEffect(() => {
+       setImageLoaded(false);
+       setImageError(false);
+     }, [imageUrl]);
+ 
+     const isProcessing = status === "processing" || (status as string) === "pending" || (status as string) === "queued";
+     const isCompleted = status === "done" || (status as string) === "completed";
+     const isActuallyReady = isCompleted && hasImage && imageLoaded;
+ 
+     // Debug log detalhado para render final
+     useEffect(() => {
+       if (import.meta.env.DEV && (isCompleted || isProcessing)) {
+         console.log("[final-render-debug]", {
+           jobId: slot.jobId,
+           status,
+           provider: slot.provider,
+           imageUrl,
+           image_url: (slot as any).image_url,
+           media_url: (slot as any).media_url,
+           hasImage,
+           imageLoaded,
+           imageError,
+           type: slot.resultContent?.type,
+           format: slot.resultContent?.format || slot.resultContent?.template_slug
+         });
+       }
+     }, [isCompleted, isProcessing, slot.jobId, status, slot.provider, imageUrl, hasImage, imageLoaded, imageError, slot.resultContent]);
 
   return (
     <motion.div
@@ -77,55 +114,55 @@ interface Props {
         </div>
       )}
 
-       {/* Conteúdo Determinístico ou Imagem Real (Preservada se existir) */}
-        {(isCompleted || (status === "processing" && (slot.imageUrl || slot.resultContent)) || (status === "error" && (slot.imageUrl || slot.resultContent)) || ((status as string) === "failed" && (slot.imageUrl || slot.resultContent))) && (
-          <motion.div className="h-full w-full relative">
-            {slot.imageUrl && !imageError ? (
-              <>
-                <motion.img
-                  key={slot.imageUrl}
-                  initial={{ opacity: 0, filter: "blur(10px)" }}
-                  animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
-                  transition={{ duration: 0.6 }}
-                  src={slot.imageUrl}
-                  alt={`Criativo ${slot.index + 1}`}
-                  loading={priority ? "eager" : "lazy"}
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                  onLoad={() => setImageLoaded(true)}
-                  onError={() => {
-                    console.error("[creative-card-error] Erro ao carregar imagem:", slot.imageUrl);
-                    setImageError(true);
-                  }}
-                />
-                {(!imageLoaded && slot.imageUrl) && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
-                    <Loader2 className="size-6 animate-spin mb-2" />
-                    <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
-                  </div>
-                )}
-              </>
-            ) : (imageError && slot.imageUrl) ? (
-              <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
-                <AlertCircle className="size-6 mb-2" />
-                <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
-                <p className="text-[8px] text-white/40 mt-1">A imagem foi gerada, mas não foi possível carregar o preview. Tente novamente.</p>
-              </div>
-            ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
-              <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
-                <DeterministicRenderer 
-                  data={slot.resultContent || (slot as any).result_content} 
-                  className="h-full w-full"
-                />
-              </div>
-            ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
-                <FileText className="size-8 mb-2" />
-                <p className="text-[10px] text-center font-bold uppercase">Conteúdo Gerado</p>
-              </div>
-            )}
-          </motion.div>
-        )}
+       {/* Conteúdo: Imagem Real (Prioridade) ou Determinístico */}
+       {(isCompleted || (isProcessing && (hasImage || slot.resultContent)) || (status === "error" && (hasImage || slot.resultContent)) || ((status as string) === "failed" && (hasImage || slot.resultContent))) && (
+         <motion.div className="h-full w-full relative">
+           {hasImage && !imageError ? (
+             <>
+               <motion.img
+                 key={imageUrl}
+                 initial={{ opacity: 0, filter: "blur(10px)" }}
+                 animate={{ opacity: imageLoaded ? 1 : 0, filter: imageLoaded ? "blur(0px)" : "blur(10px)" }}
+                 transition={{ duration: 0.6 }}
+                 src={imageUrl}
+                 alt={`Criativo ${slot.index + 1}`}
+                 loading={priority ? "eager" : "lazy"}
+                 decoding="async"
+                 className="h-full w-full object-cover"
+                 onLoad={() => setImageLoaded(true)}
+                 onError={() => {
+                   console.error("[creative-card-error] Erro ao carregar imagem:", imageUrl);
+                   setImageError(true);
+                 }}
+               />
+               {!imageLoaded && (
+                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-amber-500/40">
+                   <Loader2 className="size-6 animate-spin mb-2" />
+                   <p className="text-[8px] font-bold uppercase tracking-widest">Carregando Preview...</p>
+                 </div>
+               )}
+             </>
+           ) : (imageError && hasImage) ? (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900/80 text-red-400 p-4 text-center">
+               <AlertCircle className="size-6 mb-2" />
+               <p className="text-[10px] font-bold uppercase tracking-tight">Falha no Preview</p>
+               <p className="text-[8px] text-white/40 mt-1">Imagem gerada, mas não foi possível carregar o preview. Tente novamente.</p>
+             </div>
+           ) : (slot.resultContent?.type === "deterministic" || (slot.resultContent && (slot.resultContent.headline || slot.resultContent.quote || slot.resultContent.body || slot.resultContent.content))) ? (
+             <div className="h-full w-full bg-white scale-[0.5] origin-top overflow-hidden">
+               <DeterministicRenderer 
+                 data={slot.resultContent || (slot as any).result_content} 
+                 className="h-full w-full"
+               />
+             </div>
+           ) : (
+             <div className="h-full w-full flex flex-col items-center justify-center bg-slate-900 text-white/20 p-4">
+               <FileText className="size-8 mb-2" />
+               <p className="text-[10px] text-center font-bold uppercase">Conteúdo Gerado</p>
+             </div>
+           )}
+         </motion.div>
+       )}
 
       {/* Status Overlays */}
       {status === "processing" && (
