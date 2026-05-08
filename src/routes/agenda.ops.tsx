@@ -31,6 +31,7 @@ import {
   Globe,
   Plus,
    Tag as LabelIcon,
+   Zap,
    Sparkles,
     Lock as LockIcon,
      Info,
