@@ -822,7 +822,12 @@ export function AceleraIAPanel({
                      <p className="text-white/40 text-sm leading-relaxed">Sua estratégia visual foi processada. Valide as opções ao lado antes de prosseguir.</p>
                    </div>
  
-                   <div className="grid gap-3">
+                    <div className="grid gap-3">
+                      <Link to="/agenda/acelera-ia/galeria">
+                        <Button variant="outline" className="w-full h-14 rounded-2xl border-white/10 bg-white/5 text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2">
+                          <ImageIcon className="size-4 text-amber-500" /> Ver Galeria de Criativos
+                        </Button>
+                      </Link>
                      <Button 
                        disabled={!slots.some(s => s.status === "completed" || s.status === "done")}
                        className="h-16 rounded-2xl bg-amber-500 text-slate-950 text-base font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-30"
