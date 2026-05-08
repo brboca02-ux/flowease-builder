@@ -50,7 +50,7 @@
      if (user) {
        try {
          // Persistência do onboarding no Supabase conforme regra crítica
-         await supabase
+         await (supabase as any)
            .from('profiles')
            .update({ 
              has_completed_onboarding: true,
