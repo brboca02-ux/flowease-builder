@@ -196,19 +196,22 @@ export function useAceleraBatch() {
           if (status === "failed" || (status as string) === "error") status = "error" as any;
           if (status === "pending" || (status as string) === "queued") status = "queued" as any;
 
+          const existingSlot = s.slots.get(job.slot_index);
+          
           newSlots.set(job.slot_index, {
             index: job.slot_index,
             status,
-            imageUrl: job.image_url,
+            // Preserva imagem anterior se a nova estiver vazia e estivermos em processamento ou erro
+            imageUrl: job.image_url || ((status === "processing" || status === "error" || (status as string) === "failed") ? existingSlot?.imageUrl : undefined),
             variation: job.variation,
             error: job.error_message,
-             resultContent: job.result_content,
-             jobId: job.id,
-             batchId: job.batch_id,
-             attempts: job.attempts,
-             provider: job.provider,
-             promptHash: job.layout_spec?.prompt_hash,
-             errorCode: job.error_code
+            resultContent: job.result_content || ((status === "processing" || status === "error" || (status as string) === "failed") ? existingSlot?.resultContent : undefined),
+            jobId: job.id,
+            batchId: job.batch_id,
+            attempts: job.attempts,
+            provider: job.provider,
+            promptHash: job.layout_spec?.prompt_hash,
+            errorCode: job.error_code
           } as any);
         });
 
