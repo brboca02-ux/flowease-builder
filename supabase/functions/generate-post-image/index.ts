@@ -53,7 +53,7 @@ async function generateWithLovableGateway(prompt: string): Promise<{ bytes: Uint
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash-image",
+      model: "google/gemini-2.0-flash",
       messages: [{ role: "user", content: prompt }],
       modalities: ["image", "text"],
     }),
@@ -223,6 +223,9 @@ Deno.serve(async (req) => {
      }
 
     const { bytes, mime } = result;
+    if (bytes.length < 1000) {
+      throw new Error("A IA retornou uma imagem inválida ou vazia.");
+    }
     const ext = mime.includes("png") ? "png" : mime.includes("jpeg") ? "jpg" : "png";
     const objectPath = `${userData.user.id}/${post_id}-${Date.now()}.${ext}`;
 
