@@ -15,8 +15,12 @@
      
      if (upErr) throw upErr;
  
-     const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
-     return pub.publicUrl;
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("acelera-creatives")
+        .createSignedUrl(path, 60 * 60 * 24); // 24h
+      
+      if (signedError) throw signedError;
+      return signed.signedUrl;
    } catch (err) {
      console.error("[persist-external-error]", err);
       throw new Error(`Falha ao persistir imagem externa: ${err.message}`);
@@ -40,8 +44,12 @@
      
      if (upErr) throw upErr;
  
-     const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
-     return pub.publicUrl;
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("acelera-creatives")
+        .createSignedUrl(path, 60 * 60 * 24); // 24h
+
+      if (signedError) throw signedError;
+      return signed.signedUrl;
    } catch (err) {
      console.error("[persist-base64-error]", err);
       throw new Error(`Falha ao persistir imagem base64: ${err.message}`);
@@ -575,9 +583,12 @@ async function generateImageViaLovableAI(job: any, prompt: string): Promise<stri
     .upload(path, bin, { contentType: mime, upsert: true });
   if (upErr) throw new Error(`Upload falhou: ${upErr.message}`);
 
-  const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
-  if (!pub?.publicUrl) throw new Error("URL pública indisponível.");
-  return pub.publicUrl;
+  const { data: signed, error: signedError } = await supabase.storage
+    .from("acelera-creatives")
+    .createSignedUrl(path, 60 * 60 * 24); // 24h
+  
+  if (signedError || !signed?.signedUrl) throw new Error("URL assinada indisponível.");
+  return signed.signedUrl;
 }
 
  // DESATIVADO TEMPORARIAMENTE — NÃO USAR NO FLUXO PRINCIPAL
