@@ -1197,14 +1197,14 @@ export function AceleraIAPanel({
                       )}
                     >
                       {hasCopied ? <Check className="size-4 mr-2" /> : <Copy className="size-4 mr-2" />}
-                      {hasCopied ? "Copiado!" : "Copiar Prompt"}
-                    </Button>
-                 </div>
-                 
-                 <div className={cn(
-                   "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all",
-                   isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
-                 )}>
+                       {hasCopied ? "Copiado!" : "Copiar Prompt"}
+                     </Button>
+                  </div>
+                  
+                  <div className={cn(
+                    "p-8 rounded-[2rem] bg-black/60 border border-white/10 font-mono text-base leading-relaxed overflow-y-auto flex-1 transition-all select-all",
+                    isSimplifiedPrompt ? "text-amber-200/60 italic" : "text-amber-200/90"
+                  )}>
                    {buildExternalPrompt(fallbackTool, {
                      objective: selectedObjectiveId || 'authority',
                      format: selectedFormatId || 'card',
