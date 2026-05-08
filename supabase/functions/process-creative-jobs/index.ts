@@ -19,7 +19,7 @@
      return pub.publicUrl;
    } catch (err) {
      console.error("[persist-external-error]", err);
-     return externalUrl; // Fallback para a URL original se falhar a persistência
+      throw new Error(`Falha ao persistir imagem externa: ${err.message}`);
    }
  }
  
@@ -44,7 +44,7 @@
      return pub.publicUrl;
    } catch (err) {
      console.error("[persist-base64-error]", err);
-     return base64Data;
+      throw new Error(`Falha ao persistir imagem base64: ${err.message}`);
    }
  }
  
@@ -526,7 +526,7 @@ async function generateImageViaLovableAI(job: any, prompt: string): Promise<stri
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash-image",
+      model: "google/gemini-2.0-flash",
       messages: [{ role: "user", content: prompt }],
       modalities: ["image", "text"],
     }),
@@ -553,6 +553,10 @@ async function generateImageViaLovableAI(job: any, prompt: string): Promise<stri
   const ext = mime.split("/")[1] || "png";
 
   const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  if (bin.length < 1000) {
+    console.error(`[lovable-error] Imagem muito pequena: ${bin.length} bytes`);
+    throw new Error("Lovable AI retornou uma imagem corrompida ou vazia.");
+  }
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
