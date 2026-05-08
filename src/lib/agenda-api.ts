@@ -317,6 +317,23 @@ export function useDuplicatePost() {
 
 // =================== Profile ===================
 
+export function useAllPostsCount() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["posts", "count", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return 0;
+      const { count, error } = await supabase
+        .from("instagram_posts")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!user?.id,
+  });
+}
+
 export function useProfile() {
   const { user, isAnonymous } = useAuth();
   return useQuery({
