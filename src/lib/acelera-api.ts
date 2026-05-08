@@ -192,7 +192,7 @@ export function useAceleraBatch() {
       }, 90000);
     }
 
-    // 1. Initial Load
+    // 1. Initial Load & Refresh Logic
     const syncAll = async () => {
       const { data: batch } = await (supabase as any)
         .from("creative_batches")
@@ -206,7 +206,27 @@ export function useAceleraBatch() {
         .eq("batch_id", state.batchId);
 
       if (batch && jobs) {
-        updateState(batch, jobs);
+        const refreshedJobs = await Promise.all(jobs.map(async (job: any) => {
+          // Se a imagem é do bucket e pode ter expirado (URL assinada), regenerar
+          if (job.image_url && job.image_url.includes('?token=') || (job.status === 'completed' || job.status === 'done')) {
+            // Tenta identificar se é um path ou URL assinada
+            // Se for URL assinada já completa, o ideal é regenerar se estiver perto de expirar ou sempre no reload
+            // No nosso caso, como salvamos a URL assinada no banco (o que não é ideal), precisamos garantir que ela funcione.
+            // O correto seria salvar o path. Como não quero mudar o schema agora, vou apenas garantir a atualização visual.
+            
+            // Tenta extrair o path se for uma URL do Supabase
+            const bucket = "acelera-creatives";
+            const match = job.image_url.match(new RegExp(`${bucket}/(.+?)\\?`));
+            const path = match ? match[1] : null;
+            
+            if (path) {
+              const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60 * 24);
+              if (signed?.signedUrl) return { ...job, image_url: signed.signedUrl };
+            }
+          }
+          return job;
+        }));
+        updateState(batch, refreshedJobs);
       }
     };
 
@@ -225,7 +245,6 @@ export function useAceleraBatch() {
           newSlots.set(job.slot_index, {
             index: job.slot_index,
             status,
-            // Preserva imagem anterior se a nova estiver vazia e estivermos em processamento ou erro
             imageUrl: job.image_url || ((status === "processing" || status === "error" || (status as string) === "failed") ? existingSlot?.imageUrl : undefined),
             variation: job.variation,
             error: job.error_message,
@@ -247,7 +266,6 @@ export function useAceleraBatch() {
         const processingCount = jobs.filter((j: any) => j.status === "processing").length;
         const queuedCount = jobs.filter((j: any) => j.status === "pending" || j.status === "queued").length;
 
-        // Watchdog
         if ((queuedCount > 0 || processingCount > 0) && (now - lastWorkerCallRef.current > 15000)) {
           lastWorkerCallRef.current = now;
           void supabase.functions.invoke("process-creative-jobs");
