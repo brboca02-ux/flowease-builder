@@ -264,13 +264,17 @@ Deno.serve(async (req) => {
       .from("post-media")
       .createSignedUrl(objectPath, 60 * 60 * 24);
 
-    return json({
+    const responsePayload = {
       ok: true,
-      media_url: storageRef,
+      media_url: storageRef, // Mantido para compatibilidade legado
+      imageUrl: signed?.signedUrl ?? null, // URL real exibível
       preview_url: signed?.signedUrl ?? null,
       mime,
-       provider: "lovable",
-    });
+      provider: "lovable",
+    };
+
+    console.log(`[success] Geração concluída. URL: ${responsePayload.imageUrl}`);
+    return json(responsePayload);
    } catch (e: any) {
      console.error("generate-post-image error:", e);
      const msg = e.message || "error";
