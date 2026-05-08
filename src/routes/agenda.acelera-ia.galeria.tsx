@@ -167,9 +167,9 @@
                          >
                            <Download className="size-3" /> Baixar
                          </button>
-                         <a 
-                           href={img.image_url} 
-                           target="_blank" 
+                          <a 
+                            href={img.image_url || undefined} 
+                            target="_blank" 
                            rel="noreferrer"
                            className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
                          >
