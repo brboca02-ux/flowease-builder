@@ -1,6 +1,7 @@
  import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
  import { useEffect, useState } from "react";
- import { Lightbulb, Link as LinkIcon, Radio, Zap, Search, Globe, Sparkles, ChevronDown } from "lucide-react";
+ import { Lightbulb, Link as LinkIcon, Radio, Zap, Search, Globe, Sparkles, ChevronDown, Activity } from "lucide-react";
+ import { Button } from "@/components/ui/button";
 import { TrendHub } from "@/components/agenda/TrendHub";
 import { TrendScraper } from "@/components/agenda/TrendScraper";
 import { ViralNewsPanel } from "@/components/agenda/ViralNewsPanel";
