@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
       media_url: storageRef,
       preview_url: signed?.signedUrl ?? null,
       mime,
-      source,
+       provider: "lovable",
     });
    } catch (e: any) {
      console.error("generate-post-image error:", e);
