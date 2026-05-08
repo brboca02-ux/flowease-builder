@@ -317,7 +317,9 @@ async function processJobWithCircuitBreaker(supabase: any, job: any, healthyProv
    for (const provider of providersToTry) {
      try {
        const finalPrompt = buildFinalPrompt(job);
-       let imageUrl = await generateImageWithProvider(provider, job, finalPrompt);
+        console.log(`[ai-audit] Iniciando geração real via ${provider} para o job ${job.id}...`);
+        let imageUrl = await generateImageWithProvider(provider, job, finalPrompt);
+        console.log(`[ai-audit] Geração concluída com sucesso via ${provider}.`);
        
        // Sanitizar URL da imagem para evitar placeholders genéricos
        if (!imageUrl || imageUrl.includes('placeholder')) {
