@@ -1,3 +1,53 @@
+ async function persistExternalImage(supabase: any, job: any, externalUrl: string): Promise<string> {
+   try {
+     const res = await fetch(externalUrl);
+     if (!res.ok) throw new Error(`Falha ao baixar imagem externa: ${res.status}`);
+     const blob = await res.blob();
+     const arrayBuffer = await blob.arrayBuffer();
+     const uint8Array = new Uint8Array(arrayBuffer);
+     const mime = blob.type || "image/png";
+     const ext = mime.split("/")[1] || "png";
+ 
+     const path = `${job.user_id}/${job.batch_id}/${job.id}.${ext}`;
+     const { error: upErr } = await supabase.storage
+       .from("acelera-creatives")
+       .upload(path, uint8Array, { contentType: mime, upsert: true });
+     
+     if (upErr) throw upErr;
+ 
+     const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
+     return pub.publicUrl;
+   } catch (err) {
+     console.error("[persist-external-error]", err);
+     return externalUrl; // Fallback para a URL original se falhar a persistência
+   }
+ }
+ 
+ async function persistBase64Image(supabase: any, job: any, base64Data: string): Promise<string> {
+   try {
+     const commaIdx = base64Data.indexOf(",");
+     const meta = base64Data.slice(5, commaIdx);
+     const base64 = base64Data.slice(commaIdx + 1);
+     const mime = meta.split(";")[0] || "image/png";
+     const ext = mime.split("/")[1] || "png";
+ 
+     const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+ 
+     const path = `${job.user_id}/${job.batch_id}/${job.id}.${ext}`;
+     const { error: upErr } = await supabase.storage
+       .from("acelera-creatives")
+       .upload(path, bin, { contentType: mime, upsert: true });
+     
+     if (upErr) throw upErr;
+ 
+     const { data: pub } = supabase.storage.from("acelera-creatives").getPublicUrl(path);
+     return pub.publicUrl;
+   } catch (err) {
+     console.error("[persist-base64-error]", err);
+     return base64Data;
+   }
+ }
+ 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { buildFounderNativePrompt } from "../_shared/founder-native-prompt.ts";
