@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { AceleraIAPanel } from "@/components/acelera/AceleraIAPanel";
+import { FlowEasePlusPanel } from "@/components/acelera/plus/FlowEasePlusPanel";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 import { z } from "zod";
@@ -57,6 +58,11 @@ export const Route = createFileRoute("/agenda/acelera-ia")({
 
 function AceleraRoute() {
   const { tab, draftId } = Route.useSearch();
-  return <AceleraIAPanel initialTab={tab} initialDraftId={draftId} />;
+  return (
+    <>
+      <FlowEasePlusPanel />
+      <AceleraIAPanel initialTab={tab} initialDraftId={draftId} />
+    </>
+  );
 }
 

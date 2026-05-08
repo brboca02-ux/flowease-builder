@@ -1,51 +1,52 @@
-## Objetivo
-Implementar a **Rodada 2** e **Rodada 3** da estratégia de evolução do FlowEase: criar a rota `/home` (Cockpit Executivo) como nova entrada do sistema, estabelecendo uma hierarquia visual clara entre tarefas, automações e resultados, além de exibir o ROI financeiro estimado no topo.
+## Rodada Plus 0 — Área "FlowEase Plus" (estrutura visual)
 
-**Escopo:**
-- Criação da rota `/home` e redirecionamento de `/` para `/home`.
-- Dashboard com cards de boas-vindas, ROI estimado, resumo de agenda e status de automações.
-- Toggle entre Visão Executiva (R$) e Visão Operacional.
-- Sem auth, sem login, sem backend novo.
+Objetivo: criar uma seção visual chamada **FlowEase Plus** dentro da rota `/agenda/acelera-ia`, agrupando recursos avançados em cards. Sem features novas, sem dados fake, sem login/auth, sem backend.
 
-## Diagnóstico e Estrutura
-- Atualmente `/` redireciona para `/agenda`. Vamos alterar para redirecionar para `/home`.
-- O cockpit deve ser "estático" em termos de dados (usando mocks ou lendo o que já existe nos stores locais) para garantir usabilidade imediata.
+### Onde aparece
 
-## Plano de Implementação
+A seção será renderizada no topo da página `/agenda/acelera-ia`, **antes** do `AceleraIAPanel` atual, para não interferir no fluxo existente.
 
-### 1. Criar `src/lib/cockpit-metrics.ts`
-Centralizar o cálculo de métricas e ROI estimado.
-- Horas economizadas (ex: 2h por post criado, 1h por agendamento).
-- Valor da hora (default: R$ 150/h - configurável futuramente).
-- ROI = (Posts Gerados * 2h + Automações * 0.5h) * ValorHora.
+### Arquivos a alterar/criar
 
-### 2. Criar nova rota `src/routes/home.tsx`
-- Definir a rota `/home`.
-- Renderizar o componente `HomeCockpit`.
+Criar:
+- `src/components/acelera/plus/FlowEasePlusPanel.tsx` — wrapper da seção (título, subtítulo, grid de cards).
+- `src/components/acelera/plus/PlusFeatureCard.tsx` — card reutilizável (ícone, título, descrição, status badge, estado disabled).
+- `src/components/acelera/plus/OneClickTenPostsEntry.tsx` — card especial "1 Clique = 10 Posts" (ativo, mas só abre um diálogo informativo nesta rodada — sem geração).
 
-### 3. Criar Componentes do Cockpit (`src/components/home/`)
-- `HomeCockpit.tsx`: Layout principal (Grid).
-- `RoiSummaryCard.tsx`: Card de impacto financeiro com toggle Executivo/Operacional.
-- `HomeAgendaSummary.tsx`: Mini calendário ou lista de próximos posts.
-- `HomeAutomationSummary.tsx`: Status simplificado das integrações (Make/Buffer).
-- `HomeNextActions.tsx`: CTAs principais (Criar Post, Ver Agenda, Configurar).
+Alterar:
+- `src/routes/agenda.acelera-ia.tsx` — montar `<FlowEasePlusPanel />` acima do `<AceleraIAPanel />` dentro de um container responsivo.
 
-### 4. Atualizar Redirecionamento em `src/routes/index.tsx`
-- Alterar `RedirectToAgenda` para `RedirectToHome`.
-- Apontar `<Navigate to="/home" />`.
+Não tocar: `/home`, `/agenda`, `agenda.acelera-ia.galeria.tsx`, `agenda.acelera-ia.historico.tsx`, banco, edge functions, integrações.
 
-### 5. Atualizar Navegação Lateral (Sidebar)
-- Garantir que o link de "Home" ou "Dashboard" aponte para `/home`.
-- Verificar se o componente de navegação global permite transição suave.
+### Cards (conteúdo)
 
-## Detalhes do ROI Financeiro
-- **Visão Executiva:** "Economia Estimada: R$ 4.500,00".
-- **Visão Operacional:** "30 horas economizadas este mês".
-- Tooltip explicativo: "Cálculo baseado em tempo médio de criação manual vs automação FlowEase".
+```text
+1. 1 Clique = 10 Posts        [Próxima implementação]   ATIVO (abre dialog)
+2. Templates Estratégicos     [Em breve]                disabled
+3. Studio de Marca            [Em breve]                disabled
+4. Calendário Inteligente     [Em breve]                disabled
+5. Trend Engine               [Em breve]                disabled
+```
 
-## Relatório Final Exigido
-1. Arquivos alterados.
-2. Comportamento da rota `/`.
-3. Demonstração da Hierarquia Visual (Cockpit -> Agenda -> Automação).
-4. Confirmação de que nenhum login/auth foi adicionado.
-5. Mobile test 390px (Responsividade do Grid).
+Subtítulo da seção: *"Recursos avançados para acelerar criação, marca e distribuição de conteúdo."*
+
+### UX / Design
+
+- Grid responsivo: 1 col mobile, 2 col tablet, 3 col desktop.
+- Cards "Em breve" com `opacity-60`, cursor `not-allowed`, badge cinza.
+- Card ativo com borda `primary/30` e badge âmbar "Próxima implementação".
+- Usar tokens semânticos do design system (sem cores hardcoded).
+- Ícones `lucide-react` (Zap, LayoutTemplate, Palette, CalendarRange, TrendingUp).
+- Sem números, sem ROI, sem métricas.
+
+### Comportamento do card ativo
+
+Clique em "1 Clique = 10 Posts" → abre `AlertDialog` shadcn explicando que o recurso será liberado na próxima rodada. Nenhuma chamada a backend, nenhum mock de geração.
+
+### Validação
+
+1. `/agenda/acelera-ia` mostra a seção Plus no topo + AceleraIAPanel preservado abaixo.
+2. `/home` e `/agenda` inalterados.
+3. Mobile 390px: cards empilhados, legíveis.
+4. Build OK.
+5. Sem novas tabelas/migrations/secrets.
