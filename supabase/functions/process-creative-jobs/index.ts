@@ -135,12 +135,18 @@ serve(async (req) => {
             const parts = rawId.split('-');
             const kind = parts[1];
             
-            // Todos os templates dinâmicos tpl-* agora seguem o estilo nativo de fundador
-            // conforme solicitado pelo usuário para autoridade e credibilidade.
+            const isDeterministicTpl = rawId.includes('tweet') || 
+                                      rawId.includes('whatsapp') || 
+                                      rawId.includes('linkedin') ||
+                                      rawId.includes('founder-native');
+
+            // Se for um template conhecido por ser visual (IA Image), não forçar deterministic.
             template = {
               id: rawId,
               slug: rawId,
-              format: rawId.includes('tweet') ? "Tweet Style" : "Founder Native Style"
+              format: isDeterministicTpl 
+                ? (rawId.includes('tweet') ? "Tweet Style" : "Founder Native Style")
+                : "AI Image Style"
             };
           }
 
