@@ -356,13 +356,13 @@ interface Props {
                 </div>
               )}
 
-               <div className="mt-auto flex flex-col gap-3">
+               <div className="mt-auto flex flex-col gap-3 pt-4 border-t border-white/5">
                   <div className="flex items-center justify-between mb-1">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/40">Prompt & Security</p>
-                    {slot.promptHash && (
+                    {(slot as any).promptHash && (
                        <div className="flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 border border-emerald-500/20">
                          <Fingerprint className="size-2.5 text-emerald-400" />
-                         <span className="font-mono text-[9px] text-emerald-400 font-bold uppercase">{slot.promptHash}</span>
+                         <span className="font-mono text-[9px] text-emerald-400 font-bold uppercase">{(slot as any).promptHash}</span>
                        </div>
                     )}
                   </div>
