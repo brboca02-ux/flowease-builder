@@ -308,11 +308,16 @@ export function AceleraIAPanel({
        return [finalPrompt, "", `▶ ESTE SLOT (#${String(slot.index + 1).padStart(2, "0")}):`, variation ? `Variação: "${variation}"` : "Sem variação."].join("\n");
      }, [finalPrompt]);
 
-     const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
-       if (isGenerating || state.isRunning) {
-         console.warn("[generation-blocked] Geração já em curso.");
-         return;
-       }
+      // Trava anti-duplicação: impede múltiplas chamadas rápidas
+      const isGeneratingRef = useRef(false);
+
+      const handleConfirmGenerate = useCallback(async (overrides?: { pain?: string; renderConfig?: any; finalPrompt?: string; count?: number }) => {
+        if (isGenerating || state.isRunning || isGeneratingRef.current) {
+          console.warn("[generation-blocked] Geração já em curso ou em inicialização.");
+          return;
+        }
+        
+        isGeneratingRef.current = true;
  
        const finalPain = overrides?.pain ?? pain;
        const finalRenderConfig = overrides?.renderConfig ?? renderConfig;
@@ -336,31 +341,33 @@ export function AceleraIAPanel({
       setPreviewOpen(false);
       setActiveTab("active");
       
-      try {
-        await start({
-          referenceImageUrl: referenceImageUrl || "", 
-          basePrompt: currentFinalPrompt, 
-          productInfo, 
-          variations,
-          count: finalCount, 
-          layoutSpec, 
-          useAI,
-          setup: { 
-            pain: finalPain, 
-            offer, 
-            template_id: selectedTemplate?.id, 
-            render_config: finalRenderConfig, 
-            is_assisted_mode: assistedMode, 
-            visualMode: resolvedVisualMode 
-          }
-        });
-      } catch (e) {
-        console.error("Erro ao iniciar lote:", e);
-        toast.error("Erro ao iniciar lote. Tente novamente.");
-        setIsGenerating(false);
-        setActiveTab("setup");
-      }
-    }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, effectiveCount, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, finalPrompt, isAdvancedMode]);
+       try {
+         await start({
+           referenceImageUrl: referenceImageUrl || "", 
+           basePrompt: currentFinalPrompt, 
+           productInfo, 
+           variations,
+           count: finalCount, 
+           layoutSpec, 
+           useAI,
+           setup: { 
+             pain: finalPain, 
+             offer, 
+             template_id: selectedTemplate?.id, 
+             render_config: finalRenderConfig, 
+             is_assisted_mode: assistedMode, 
+             visualMode: resolvedVisualMode 
+           }
+         });
+       } catch (e) {
+         console.error("Erro ao iniciar lote:", e);
+         toast.error("Erro ao iniciar lote. Tente novamente.");
+         setIsGenerating(false);
+         setActiveTab("setup");
+       } finally {
+         isGeneratingRef.current = false;
+       }
+     }, [referenceImageUrl, isGenerating, state.isRunning, start, basePrompt, productInfo, variations, effectiveCount, layoutSpec, useAI, pain, offer, selectedTemplate, renderConfig, assistedMode, resolvedVisualMode, finalPrompt, isAdvancedMode]);
 
    const handleRetryJobs = useCallback(async (mode: 'failed' | 'stuck') => {
      const targetSlots = mode === 'failed' ? slots.filter(s => s.status === "error" || s.status === "failed") : slots.filter(s => ["queued", "pending", "processing"].includes(s.status));

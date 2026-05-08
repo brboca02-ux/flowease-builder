@@ -82,8 +82,17 @@ export function useAceleraBatch() {
     }));
   }, []);
 
-  const start = useCallback(async (payload: BatchRequest & { draftId?: string }) => {
-    setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
+   // Trava anti-duplicação no nível do Hook
+   const isCallInProgress = useRef(false);
+
+   const start = useCallback(async (payload: BatchRequest & { draftId?: string }) => {
+     if (isCallInProgress.current) {
+       console.warn("[acelera-api] Chamada 'start' já em progresso.");
+       return;
+     }
+
+     isCallInProgress.current = true;
+     setState({ ...emptyState(), isRunning: true, total: payload.count, startedAt: Date.now() });
     pushLog({ level: "info", message: `Iniciando lote de ${payload.count} criativos (${payload.useAI ? 'com IA' : 'motor determinístico'})...` });
 
     try {
@@ -153,13 +162,15 @@ export function useAceleraBatch() {
         pushLog({ level: "success", message: "Geração instantânea concluída." });
       }
 
-    } catch (err: any) {
-      const msg = err.message || "Erro ao criar lote";
-      setState(s => ({ ...s, isRunning: false, errorMessage: msg, errorCode: "CREATE_ERROR" }));
-      pushLog({ level: "error", message: msg });
-      toast.error("Erro na Esteira", { description: msg });
-    }
-  }, [pushLog]);
+     } catch (err: any) {
+       const msg = err.message || "Erro ao criar lote";
+       setState(s => ({ ...s, isRunning: false, errorMessage: msg, errorCode: "CREATE_ERROR" }));
+       pushLog({ level: "error", message: msg });
+       toast.error("Erro na Esteira", { description: msg });
+     } finally {
+       isCallInProgress.current = false;
+     }
+   }, [pushLog]);
 
 
   // Real-time Subscription & Watchdog
