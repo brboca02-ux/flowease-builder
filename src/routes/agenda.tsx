@@ -1,32 +1,6 @@
-import { createFileRoute, Outlet, Link, useNavigate, useMatches, useLocation } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { useAuth } from "@/lib/auth";
- import { useProfile, usePendingApprovalCount, useGlobalRealtimeSync, useContentProfile } from "@/lib/agenda-api";
-import { Button } from "@/components/ui/button";
-import {
-  Calendar,
-  LayoutDashboard,
-  Activity,
-  LogOut,
-  Workflow,
-  Inbox,
-  CheckSquare,
-  TrendingUp,
-  ListOrdered,
-  Sparkles,
-  AlertCircle,
-  RefreshCw,
-  Home,
-} from "lucide-react";
-import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
- import { ProfileCompletionCall } from "@/components/profile/ProfileCompletionCall";
- import { RegistrationSuccessDialog } from "@/components/profile/RegistrationSuccessDialog";
-
- import { redirect } from "@tanstack/react-router";
-   import { calculateCompleteness, isUserFullyValidated } from "@/lib/profile-utils";
-  import { isSafePath } from "@/lib/utils";
- import { supabase } from "@/integrations/supabase/client";
+ import { createFileRoute, Link } from "@tanstack/react-router";
+ import { Inbox } from "lucide-react";
+ import { MainLayout } from "@/components/layout/MainLayout";
  
   export const Route = createFileRoute("/agenda")({
     // All /agenda routes are now accessible for viewing by anyone (Anonymous/Visitors or Incomplete users)
@@ -49,28 +23,9 @@ import { SystemHealthBanner } from "@/components/agenda/SystemHealthBanner";
   notFoundComponent: AgendaNotFound,
 });
 
-interface TabDef {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  exact: boolean;
-}
-
-const TABS: TabDef[] = [
-  { to: "/agenda", label: "Calendário", icon: Calendar, exact: true },
-  { to: "/agenda/hoje", label: "Hoje", icon: LayoutDashboard, exact: true },
-  { to: "/agenda/fila", label: "Fila", icon: ListOrdered, exact: true },
-   { to: "/agenda/acelera-ia", label: "Acelera IA", icon: Sparkles, exact: false },
-  { to: "/agenda/aprovacao", label: "Aprovação", icon: CheckSquare, exact: true },
-  { to: "/agenda/trends", label: "Tendências", icon: TrendingUp, exact: true },
-  { to: "/agenda/ops", label: "Operações", icon: Activity, exact: false },
-];
-
-const WORLDS = [
-  { to: "/home", label: "Cockpit", icon: Home, matchPrefix: ["/home"] },
-  { to: "/agenda", label: "Agenda", icon: Calendar, matchPrefix: ["/agenda"] },
-  { to: "/fluxos", label: "Fluxos", icon: Workflow, matchPrefix: ["/fluxos"] },
-];
+ function AgendaLayout() {
+   return <MainLayout />;
+ }
 
    function AgendaLayout() {
      const { user, authStatus, signOut, isAnonymous, accessLevel, bootstrapStage, bootstrapError, retryBootstrap, refreshIsAdapted } = useAuth();
