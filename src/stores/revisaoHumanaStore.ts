@@ -7,7 +7,7 @@ import { create } from "zustand";
 import type {
   RevisaoStatus,
   RevisaoFormat,
-} from "@/components/acelera/revisao-humana-mock";
+} from "@/components/acelera/revisao-humana-types";
 import {
   analyzeCreative,
   buildAutoPrompt,

@@ -91,7 +91,14 @@ export type HashtagPerf = Database["public"]["Tables"]["hashtag_performance"]["R
 export type AutoPilotConfig = Database["public"]["Tables"]["auto_pilot_config"]["Row"];
 export type AutoPilotConfigInsert = Database["public"]["Tables"]["auto_pilot_config"]["Insert"];
 export type AutoPilotConfigUpdate = Database["public"]["Tables"]["auto_pilot_config"]["Update"];
-export type AutopilotRun = Database["public"]["Tables"]["autopilot_runs"]["Row"];
+/**
+ * Row tipada com status canônico. O banco aplica CHECK constraint
+ * para limitar aos valores de AutopilotRunStatus — ver /lib/autopilot-status.ts.
+ */
+export type AutopilotRun = Omit<
+  Database["public"]["Tables"]["autopilot_runs"]["Row"],
+  "status"
+> & { status: import("./autopilot-status").AutopilotRunStatus };
 export type TrendItem = Database["public"]["Tables"]["trend_items"]["Row"];
 export type PostSeries = Database["public"]["Tables"]["post_series"]["Row"];
 export type PostSeriesInsert = Database["public"]["Tables"]["post_series"]["Insert"];
@@ -99,10 +106,13 @@ export type PostSeriesUpdate = Database["public"]["Tables"]["post_series"]["Upda
 export type ContentCategory = "educational" | "engagement" | "inspirational" | "sales";
 
 export const CATEGORY_META: Record<ContentCategory, { label: string; color: string; emoji: string }> = {
-  educational: { label: "Educativo (Presença Digital)", color: "#3B82F6", emoji: "📘" },
-  engagement: { label: "Oportunidade de Melhoria", color: "#10B981", emoji: "🚀" },
-  inspirational: { label: "Case / Referência", color: "#8B5CF6", emoji: "⭐" },
-  sales: { label: "CTA Serviço Infinda", color: "#EF4444", emoji: "💼" },
+  // NOTE: `emoji` é mantido como string para não quebrar consumidores
+  // (category-chips, ModelosNavigation, QueueCard). Migrar para ícones
+  // lucide deve ser feito em PR separado tocando esses 4+ componentes.
+  educational: { label: "Educativo", color: "#3B82F6", emoji: "📘" },
+  engagement: { label: "Engajamento", color: "#10B981", emoji: "💬" },
+  inspirational: { label: "Inspiracional", color: "#8B5CF6", emoji: "✨" },
+  sales: { label: "Venda / CTA", color: "#EF4444", emoji: "🎯" },
 };
 
 // =================== Posts ===================

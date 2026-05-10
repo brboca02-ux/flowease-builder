@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Bot, Loader2, AlertTriangle, CheckCircle2, X, Plus } from "lucide-react";
+import { Bot, Loader2, AlertTriangle, CheckCircle2, X, Plus, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import {
   useAutoPilotConfig,
@@ -154,14 +157,14 @@ export function AutoPilotConfig() {
       {/* Generation schedule */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Quando gerar</Label>
-          <select value={genDay} onChange={(e) => setGenDay(parseInt(e.target.value))} className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
+          <Label htmlFor="autopilot-gen-day" className="text-xs">Quando gerar</Label>
+          <select id="autopilot-gen-day" aria-label="Dia da semana para gerar" value={genDay} onChange={(e) => setGenDay(parseInt(e.target.value))} className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
             {DAYS.map((d) => <option key={d.v} value={d.v}>{d.l}</option>)}
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Hora</Label>
-          <select value={genHour} onChange={(e) => setGenHour(parseInt(e.target.value))} className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
+          <Label htmlFor="autopilot-gen-hour" className="text-xs">Hora</Label>
+          <select id="autopilot-gen-hour" aria-label="Hora para gerar" value={genHour} onChange={(e) => setGenHour(parseInt(e.target.value))} className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm">
             {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
           </select>
         </div>
@@ -169,12 +172,17 @@ export function AutoPilotConfig() {
 
       {/* Active days */}
       <div className="space-y-1.5">
-        <Label className="text-xs">Dias para publicar</Label>
-        <div className="flex flex-wrap gap-1">
+        <Label className="text-xs" id="autopilot-days-label">Dias para publicar</Label>
+        <div className="flex flex-wrap gap-1" role="group" aria-labelledby="autopilot-days-label">
           {DAYS.map((d) => {
             const active = activeDays.includes(d.v);
             return (
-              <button key={d.v} type="button" onClick={() => toggleDay(d.v)}
+              <button
+                key={d.v}
+                type="button"
+                onClick={() => toggleDay(d.v)}
+                aria-pressed={active}
+                aria-label={`${active ? "Remover" : "Adicionar"} ${d.l} dos dias de publicação`}
                 className={cn("rounded-full px-3 py-1 text-xs font-medium transition-colors",
                   active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80")}>
                 {d.l}
@@ -197,17 +205,28 @@ export function AutoPilotConfig() {
       {/* Posting times */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Horários de publicação</Label>
+          <Label className="text-xs" id="autopilot-times-label">Horários de publicação</Label>
           <Button type="button" size="sm" variant="ghost" onClick={addTime} disabled={postingTimes.length >= 6}>
-            <Plus className="size-3" /> Adicionar
+            <Plus className="size-3" aria-hidden="true" /> Adicionar
           </Button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="autopilot-times-label">
           {postingTimes.map((t, i) => (
             <div key={i} className="flex items-center gap-1 rounded-md border border-border px-2 py-1">
-              <Input type="time" value={t} onChange={(e) => setTime(i, e.target.value)} className="h-7 w-24 border-0 p-0" />
-              <button type="button" onClick={() => removeTime(i)} className="text-muted-foreground hover:text-destructive">
-                <X className="size-3" />
+              <Input
+                type="time"
+                value={t}
+                onChange={(e) => setTime(i, e.target.value)}
+                aria-label={`Horário de publicação ${i + 1}`}
+                className="h-7 w-24 border-0 p-0"
+              />
+              <button
+                type="button"
+                onClick={() => removeTime(i)}
+                aria-label={`Remover horário ${t}`}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                <X className="size-3" aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -241,11 +260,50 @@ export function AutoPilotConfig() {
 
       {/* Conflicts */}
       {conflicts.length > 0 && (
-        <div className="flex items-start gap-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            {conflicts.length} post{conflicts.length > 1 ? "s" : ""} manual já agendado na próxima semana. O Piloto pulará esses slots.
-          </span>
+        <div
+          className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300"
+          role="region"
+          aria-labelledby="autopilot-conflicts-heading"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p id="autopilot-conflicts-heading" className="font-medium">
+                {conflicts.length} post{conflicts.length > 1 ? "s manuais já agendados" : " manual já agendado"} na próxima semana
+              </p>
+              <p className="text-amber-700/80 dark:text-amber-300/70">
+                O Piloto <strong>pulará estes slots</strong>. Reorganize ou remova antes de gerar para evitar lacunas.
+              </p>
+            </div>
+          </div>
+          <ul className="mt-1 space-y-1 border-t border-amber-500/20 pt-2">
+            {conflicts.slice(0, 6).map((c) => {
+              const when = c.scheduled_at
+                ? format(new Date(c.scheduled_at), "EEE dd/MM HH:mm", { locale: ptBR })
+                : "sem data";
+              return (
+                <li key={c.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">
+                    <span className="font-mono text-[10px] opacity-70 mr-2">{when}</span>
+                    {c.title?.trim() || "Post sem título"}
+                  </span>
+                  <Link
+                    to="/agenda"
+                    aria-label={`Abrir post "${c.title?.trim() || "sem título"}" em ${when}`}
+                    className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-900 underline-offset-2 hover:underline dark:text-amber-100"
+                  >
+                    Abrir
+                    <ExternalLink className="size-3" aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+            {conflicts.length > 6 && (
+              <li className="text-[11px] opacity-70">
+                + {conflicts.length - 6} outros posts em conflito.
+              </li>
+            )}
+          </ul>
         </div>
       )}
 

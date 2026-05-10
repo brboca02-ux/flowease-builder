@@ -106,16 +106,26 @@ export const Route = createFileRoute("/api/public/hooks/auto-pilot-tick")({
             continue;
           }
 
-          // Anti double-fire: se já gerou nas últimas 6h, pula
-          if (cfg.last_generated_at) {
-            const lastMs = new Date(cfg.last_generated_at).getTime();
-            if (Date.now() - lastMs < 6 * 60 * 60 * 1000) {
-              skipped.push({ user_id: cfg.user_id, reason: "recently_generated" });
-              continue;
-            }
+          // Anti double-fire transacional: um ÚNICO UPDATE condicional
+          // reserva o slot. Se outra instância do tick já reservou nas
+          // últimas 6h, claim retorna false e pulamos.
+          const { data: claimed, error: claimErr } = await admin.rpc(
+            "autopilot_try_claim",
+            { uid: cfg.user_id },
+          );
+
+          if (claimErr) {
+            skipped.push({ user_id: cfg.user_id, reason: `claim_error: ${claimErr.message}` });
+            continue;
+          }
+          if (!claimed) {
+            skipped.push({ user_id: cfg.user_id, reason: "recently_generated" });
+            continue;
           }
 
-          // Dispara edge function (fire-and-forget; não aguarda longo)
+          // Dispara edge function (o claim já está reservado; se a edge
+          // falhar, o run marcado como failed preserva o log. O cooldown
+          // de 6h é um teto para não martelar em erro).
           try {
             const res = await fetch(`${SUPABASE_URL}/functions/v1/auto-pilot-generate`, {
               method: "POST",
@@ -130,10 +140,6 @@ export const Route = createFileRoute("/api/public/hooks/auto-pilot-tick")({
             });
             if (res.ok) {
               triggered.push(cfg.user_id);
-              await admin
-                .from("auto_pilot_config")
-                .update({ last_generated_at: new Date().toISOString() })
-                .eq("user_id", cfg.user_id);
             } else {
               skipped.push({ user_id: cfg.user_id, reason: `http_${res.status}` });
             }

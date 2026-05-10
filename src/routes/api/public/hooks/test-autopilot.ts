@@ -6,6 +6,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { withInternalSecretHeaders } from "@/lib/internal-hook-auth.server";
+import type { AutopilotRunStatus } from "@/lib/autopilot-status";
 
 interface TickResponse {
   ok: boolean;
@@ -64,8 +65,8 @@ export const Route = createFileRoute("/api/public/hooks/test-autopilot")({
           .from("autopilot_runs")
           .insert({
             user_id: userId,
-            status: "running",
-            triggered_by: "manual_test",
+            status: "running" satisfies AutopilotRunStatus,
+            triggered_by: "manual",
             metadata: { source: "test_button" },
           })
           .select("id")
@@ -98,7 +99,7 @@ export const Route = createFileRoute("/api/public/hooks/test-autopilot")({
         }
 
         const durationMs = Date.now() - startedAt;
-        const finalStatus = tickError ? "error" : "completed";
+        const finalStatus: AutopilotRunStatus = tickError ? "failed" : "success";
 
         if (runRow) {
           await admin

@@ -1,8 +1,12 @@
  // Edge function: auto-pilot-generate
  // Gera um lote semanal de posts usando a GEMINI_API_KEY se disponível.
  // Gera posts contextualizados via GenerationContext.
- 
- import { createClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
+ //
+ // Hardening P0.4: catches silenciosos substituídos por logAutopilotRun,
+ // que grava em public.autopilot_run_logs via RPC log_autopilot_run.
+ // P1.10: timeout + AbortController (20s) na chamada à IA.
+
+ import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.47.1";
  import { buildGenerationContext } from "../_shared/generation-context.ts";
 
 const CORS = {
@@ -14,6 +18,9 @@ const CORS = {
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Hard cap para evitar que a edge exceda o timeout do worker.
+const AI_CALL_TIMEOUT_MS = 20_000;
 
 interface AutoConfig {
   user_id: string;
@@ -89,7 +96,7 @@ function startOfNextWeek(tz: string): Date {
   const day = tzNow.getUTCDay(); // 0=Sun..6=Sat
   const daysUntilMon = (8 - day) % 7 || 7;
   const monday = new Date(Date.UTC(tzNow.getUTCFullYear(), tzNow.getUTCMonth(), tzNow.getUTCDate() + daysUntilMon, 3, 0, 0));
-  // (3:00 UTC ≈ 00:00 BRT America/Sao_Paulo)
+  // (3:00 UTC ≈ 00:00 BRT America/Sao_Paulo) — aproximação; DST não se aplica a America/Sao_Paulo hoje.
   return monday;
 }
 
@@ -150,7 +157,41 @@ function distributeCategories(cfg: AutoConfig, totalPosts: number): ("educationa
    });
  }
 
-async function callBatchAI(prompt: { system: string; user: string }, useTools: boolean): Promise<GeneratedPost[]> {
+/**
+ * Grava um log estruturado da run. Nunca lança — se o log falhar,
+ * escreve no stderr do worker para não derrubar o fluxo principal.
+ */
+async function logAutopilotRun(
+  supabase: SupabaseClient,
+  runId: string | null,
+  userId: string | null,
+  level: "debug" | "info" | "warn" | "error",
+  scope: string,
+  message: string,
+  payload: Record<string, unknown> = {},
+): Promise<void> {
+  try {
+    const { error } = await supabase.rpc("log_autopilot_run", {
+      p_run_id: runId,
+      p_user_id: userId,
+      p_level: level,
+      p_scope: scope,
+      p_message: message.slice(0, 2000),
+      p_payload: payload,
+    });
+    if (error) {
+      console.error(`[autopilot-log-fail] scope=${scope} msg=${message} err=${error.message}`);
+    }
+  } catch (e) {
+    console.error(`[autopilot-log-throw] scope=${scope} msg=${message}`, e);
+  }
+}
+
+async function callBatchAI(
+  prompt: { system: string; user: string },
+  useTools: boolean,
+  signal?: AbortSignal,
+): Promise<GeneratedPost[]> {
   const body: Record<string, unknown> = {
     model: Deno.env.get("GEMINI_API_KEY") ? "google/gemini-2.5-flash" : "google/gemini-2.5-flash",
     messages: [
@@ -163,17 +204,18 @@ async function callBatchAI(prompt: { system: string; user: string }, useTools: b
     body.tool_choice = { type: "function", function: { name: "generate_weekly_batch" } };
   }
   const res = await fetch(
-    Deno.env.get("GEMINI_API_KEY") 
+    Deno.env.get("GEMINI_API_KEY")
       ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
       : "https://ai.gateway.lovable.dev/v1/chat/completions",
     {
       method: "POST",
-      headers: { 
-        Authorization: `Bearer ${Deno.env.get("GEMINI_API_KEY") || LOVABLE_API_KEY}`, 
-        "Content-Type": "application/json" 
+      headers: {
+        Authorization: `Bearer ${Deno.env.get("GEMINI_API_KEY") || LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
-    }
+      signal,
+    },
   );
   if (res.status === 429) throw new Error("RATE_LIMIT");
   if (res.status === 402) throw new Error("CREDITS_EXHAUSTED");
@@ -183,6 +225,25 @@ async function callBatchAI(prompt: { system: string; user: string }, useTools: b
   const raw = tc?.function?.arguments ?? data.choices?.[0]?.message?.content ?? "{}";
   const parsed = JSON.parse(raw);
   return (parsed.posts ?? parsed) as GeneratedPost[];
+}
+
+async function callBatchAIWithTimeout(
+  prompt: { system: string; user: string },
+  useTools: boolean,
+  timeoutMs: number,
+): Promise<GeneratedPost[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await callBatchAI(prompt, useTools, controller.signal);
+  } catch (err) {
+    if ((err as Error).name === "AbortError") {
+      throw new Error("AI_TIMEOUT");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 Deno.serve(async (req) => {
@@ -207,6 +268,10 @@ Deno.serve(async (req) => {
     if (runErr) throw runErr;
     runId = runRow.id;
 
+    await logAutopilotRun(supabase, runId, userId, "info", "run_start", "AutoPilot run iniciada", {
+      triggered_by,
+    });
+
     // 2. Load config + content profile + profile (timezone)
      const [cfgRes, { data: profile }, { data: prof }] = await Promise.all([
        supabase.from("auto_pilot_config").select("*").eq("user_id", user_id).maybeSingle(),
@@ -223,6 +288,7 @@ Deno.serve(async (req) => {
         .single();
       if (insErr) throw new Error(`Falha ao criar config padrão: ${insErr.message}`);
       cfg = newCfg;
+      await logAutopilotRun(supabase, runId, userId, "info", "config_bootstrap", "Config padrão criada");
     }
      const tz = prof?.timezone ?? "America/Sao_Paulo";
      const config = cfg as unknown as AutoConfig;
@@ -304,7 +370,11 @@ Cada post deve ter:
     let generationMode: "ai" | "local_fallback" = "ai";
     let generationWarning: string | null = null;
     try {
-      generated = await callBatchAI({ system, user }, true);
+      generated = await callBatchAIWithTimeout({ system, user }, true, AI_CALL_TIMEOUT_MS);
+      await logAutopilotRun(supabase, runId, userId, "info", "ai_call", "IA respondeu com sucesso", {
+        model: "google/gemini-2.5-flash",
+        posts_count: generated?.length ?? 0,
+      });
     } catch (e) {
       const msg = (e as Error).message;
       generationMode = "local_fallback";
@@ -312,8 +382,13 @@ Cada post deve ter:
         ? "Limite temporário da IA atingido. Posts básicos foram criados sem IA."
         : msg === "CREDITS_EXHAUSTED"
           ? "Créditos da IA esgotados. Posts básicos foram criados sem IA."
-          : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
+          : msg === "AI_TIMEOUT"
+            ? "A IA demorou mais de 20s. Posts básicos foram criados sem IA."
+            : "A IA avançada não respondeu. Posts básicos foram criados sem IA.";
       generated = buildLocalFallbackPosts({ slots, categories: cats, ctx, themeAnchor });
+      await logAutopilotRun(supabase, runId, userId, "warn", "ai_fallback", generationWarning, {
+        error_code: msg,
+      });
     }
 
     // 9. Insert posts
@@ -345,44 +420,74 @@ Cada post deve ter:
       })
       .filter((r): r is NonNullable<typeof r> => r !== null);
 
-    if (rows.length > 0) {
-      const { error: insErr } = await supabase.from("instagram_posts").insert(rows);
-      if (insErr) throw insErr;
-      const events = rows.map((r, i) => ({
-        post_id: null as unknown as string, // we don't have ids here; use generic event by user
-        user_id,
-        event_type: "created" as const,
-        payload: { source: "auto_pilot", batch_index: i, run_id: runId },
-      }));
-      // Skip events insert (no post_id); the run row is the event log
-      void events;
+    const conflictCount = generated.length - rows.length;
+    if (conflictCount > 0) {
+      await logAutopilotRun(supabase, runId, userId, "info", "slot_conflict", `${conflictCount} slots já ocupados por posts manuais, pulados`, {
+        skipped_due_to_conflict: conflictCount,
+      });
     }
 
-    // 10. Mark run success
-    await supabase.from("autopilot_runs").update({
-      status: rows.length > 0 ? "success" : "partial",
+    if (rows.length > 0) {
+      // Insere e captura IDs para gerar post_events (antes não havia rastreio
+      // por post nos criados pelo piloto).
+      const { data: inserted, error: insErr } = await supabase
+        .from("instagram_posts")
+        .insert(rows)
+        .select("id");
+      if (insErr) throw insErr;
+
+      const eventRows = (inserted ?? []).map((row, i) => ({
+        post_id: row.id,
+        user_id,
+        event_type: "created" as const,
+        payload: { source: "auto_pilot", batch_index: i, run_id: runId, generation_mode: generationMode },
+      }));
+      if (eventRows.length > 0) {
+        const { error: evErr } = await supabase.from("post_events").insert(eventRows);
+        if (evErr) {
+          await logAutopilotRun(supabase, runId, userId, "warn", "post_events_insert", `Falha ao gravar post_events: ${evErr.message}`);
+        }
+      }
+    }
+
+    // 10. Mark run success / partial
+    const finalStatus: "success" | "partial" = rows.length > 0 ? "success" : "partial";
+    const { error: updErr } = await supabase.from("autopilot_runs").update({
+      status: finalStatus,
       posts_generated: rows.length,
       duration_ms: Date.now() - startedAt,
       completed_at: new Date().toISOString(),
-      metadata: { skipped_due_to_conflict: generated.length - rows.length, generation_mode: generationMode, warning: generationWarning },
+      warning: generationWarning,
+      metadata: { skipped_due_to_conflict: conflictCount, generation_mode: generationMode, warning: generationWarning },
     }).eq("id", runId!);
+    if (updErr) {
+      await logAutopilotRun(supabase, runId, userId, "error", "run_update", `Falha ao atualizar run final: ${updErr.message}`);
+    }
 
     await supabase.from("auto_pilot_config").update({ last_generated_at: new Date().toISOString() }).eq("user_id", user_id);
 
-    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId, generation_mode: generationMode, warning: generationWarning }), {
+    return new Response(JSON.stringify({ ok: true, posts_generated: rows.length, run_id: runId, generation_mode: generationMode, warning: generationWarning, status: finalStatus }), {
       headers: { ...CORS, "Content-Type": "application/json" },
     });
   } catch (e) {
     const errMsg = (e as Error).message;
     if (runId && userId) {
-      try {
-        await supabase.from("autopilot_runs").update({
-          status: "failed",
-          error_message: errMsg.slice(0, 500),
-          duration_ms: Date.now() - startedAt,
-          completed_at: new Date().toISOString(),
-        }).eq("id", runId);
-      } catch { /* ignore */ }
+      const { error: updErr } = await supabase.from("autopilot_runs").update({
+        status: "failed",
+        error_message: errMsg.slice(0, 500),
+        duration_ms: Date.now() - startedAt,
+        completed_at: new Date().toISOString(),
+      }).eq("id", runId);
+      if (updErr) {
+        // Segundo nível de defesa: log via RPC (SECURITY DEFINER) não depende
+        // da policy de UPDATE da tabela.
+        await logAutopilotRun(supabase, runId, userId, "error", "run_update_fail", `Falha ao marcar run como failed: ${updErr.message}`, {
+          original_error: errMsg,
+        });
+      }
+      await logAutopilotRun(supabase, runId, userId, "error", "run_fatal", errMsg, {
+        stack: (e as Error).stack,
+      });
     }
     const status = errMsg === "CREDITS_EXHAUSTED" ? 402 : errMsg === "RATE_LIMIT" ? 429 : 500;
     return new Response(JSON.stringify({ error: errMsg }), { status, headers: { ...CORS, "Content-Type": "application/json" } });

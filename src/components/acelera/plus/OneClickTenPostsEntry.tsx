@@ -41,15 +41,22 @@ export function OneClickTenPostsEntry() {
     }
 
     setLoading(true);
-    // Simula tempo de processamento
-    await new Promise(r => setTimeout(r, 1500));
-    
     try {
-      const posts = generateOneClickPosts(topic, objective, format);
+      const { posts, source, warning } = await generateOneClickPosts({
+        topic,
+        objective,
+        format,
+      });
       setGeneratedPosts(posts);
-      toast.success("10 posts gerados com sucesso!");
+      if (source === "ai") {
+        toast.success(`${posts.length} posts gerados com IA.`);
+      } else if (warning) {
+        toast.warning(warning);
+      } else {
+        toast.message(`${posts.length} posts criados (modo local).`);
+      }
     } catch (error) {
-      toast.error("Erro ao gerar posts.");
+      toast.error("Erro ao gerar posts. Tente novamente.");
     } finally {
       setLoading(false);
     }

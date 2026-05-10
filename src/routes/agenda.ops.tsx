@@ -76,8 +76,15 @@ import {
   useUpdateProfile, 
    useContentProfile,
    useUpsertContentProfile as useUpdateContentProfile,
+   useAutopilotRuns,
  } from "@/lib/agenda-api";
 import { useAuth } from "@/lib/auth";
+import {
+  AUTOPILOT_RUN_STATUSES,
+  AUTOPILOT_STATUS_LABEL,
+  isErrorStatus,
+  type AutopilotRunStatus,
+} from "@/lib/autopilot-status";
 
 import { MakeIntegrationForm } from "@/components/agenda/MakeIntegrationForm";
 import { AutoPilotConfig } from "@/components/agenda/AutoPilotConfig";
@@ -89,7 +96,21 @@ const opsSearchSchema = z.object({
   tab: fallback(z.enum(["overview", "setup", "make", "debug", "health", "ajustes"]), "overview").default("overview"),
   success: z.preprocess((val) => val === "true" || val === true, z.boolean()).optional().catch(false),
   view: fallback(z.enum(["month", "week"]), "month").default("month"),
-  status: fallback(z.enum(["all", "draft", "scheduled", "posted", "error", "running", "success", "failed"]), "all").default("all"),
+  status: fallback(
+    z.enum([
+      "all",
+      "draft",
+      "scheduled",
+      "posted",
+      "error",
+      "running",
+      "success",
+      "failed",
+      "partial",
+      "errors_only",
+    ]),
+    "all",
+  ).default("all"),
   redirect: z.string().optional(),
 });
 
@@ -97,6 +118,40 @@ export const Route = createFileRoute("/agenda/ops")({
    head: () => ({ meta: [{ title: "Automações — FlowEase" }] }),
   validateSearch: zodValidator(opsSearchSchema),
   component: OpsPage,
+  errorComponent: ({ error, reset }) => {
+    const msg = error?.message ?? "Erro inesperado.";
+    const friendly =
+      msg.includes("429") || msg.toLowerCase().includes("rate")
+        ? "A IA está com limite temporário. Continue editando manualmente — seu progresso está salvo."
+        : msg.includes("402")
+          ? "Limite de processamento de IA atingido. Continue editando manualmente."
+          : msg.toLowerCase().includes("network") || msg.toLowerCase().includes("fetch")
+            ? "Falha de rede ao carregar a área de Automações. Verifique sua conexão e tente novamente."
+            : "Algo deu errado ao carregar as Automações, mas seus dados estão salvos. Tente novamente.";
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
+        <AlertTriangle className="size-10 text-amber-500" aria-hidden="true" />
+        <h2 className="text-lg font-semibold">Operações indisponíveis no momento</h2>
+        <p className="max-w-md text-sm text-muted-foreground">{friendly}</p>
+        <div className="flex gap-2">
+          <Button onClick={() => reset()}>Tentar novamente</Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (typeof window !== "undefined") window.location.href = "/agenda";
+            }}
+          >
+            Voltar à Agenda
+          </Button>
+        </div>
+        {process.env.NODE_ENV !== "production" && (
+          <pre className="mt-4 max-w-xl overflow-auto rounded-md bg-muted p-3 text-left text-xs text-muted-foreground">
+            {msg}
+          </pre>
+        )}
+      </div>
+    );
+  },
 });
 
  function OpsPage() {
@@ -1588,12 +1643,19 @@ function DebugSection() {
   const navigate = useNavigate();
   const statusFilter = search.status || "all";
 
-  const { data: runs = [], isLoading: runsLoading } = useQueryAutopilotRuns();
-  
-  const filteredRuns = useMemo(
-    () => (statusFilter === "all" ? runs : runs.filter((r) => r.status === statusFilter || (statusFilter === 'error' && r.status === 'failed'))),
-    [runs, statusFilter],
-  );
+  const { data: runs = [], isLoading: runsLoading } = useAutopilotRuns(20);
+
+  const filteredRuns = useMemo(() => {
+    if (statusFilter === "all") return runs;
+    if (statusFilter === "errors_only") {
+      return runs.filter((r) => isErrorStatus(r.status));
+    }
+    if ((AUTOPILOT_RUN_STATUSES as readonly string[]).includes(statusFilter)) {
+      return runs.filter((r) => r.status === statusFilter);
+    }
+    // Legados (error/draft/posted/scheduled...) — compat silencioso
+    return runs.filter((r) => r.status === statusFilter);
+  }, [runs, statusFilter]);
 
   const handleStatusChange = (value: string) => {
     void navigate({
@@ -1608,33 +1670,50 @@ function DebugSection() {
       <Card className="p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Auto-Pilot Runs</h3>
-          <select 
-            value={statusFilter} 
+          <select
+            value={statusFilter}
             onChange={(e) => handleStatusChange(e.target.value)}
+            aria-label="Filtrar runs por status"
             className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
           >
             <option value="all">Todos</option>
-            <option value="running">Executando</option>
-            <option value="success">Sucesso</option>
-            <option value="failed">Erro</option>
-            <option value="error">Apenas Erros (Mapeado)</option>
+            {AUTOPILOT_RUN_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {AUTOPILOT_STATUS_LABEL[s]}
+              </option>
+            ))}
+            <option value="errors_only">Apenas erros (failed + partial)</option>
           </select>
         </div>
         <div className="space-y-2 max-h-[400px] overflow-auto">
-          {runsLoading ? <div className="text-center py-4 text-xs text-muted-foreground">Coletando dados...</div> : 
-            filteredRuns.length === 0 ? <div className="text-center py-4 text-xs text-muted-foreground">Nenhum run encontrado.</div> :
-            filteredRuns.map((r: any) => (
-              <div key={r.id} className="rounded-md border p-2 text-xs flex items-center justify-between hover:bg-muted/30">
-                <div className="flex items-center gap-2">
-                  <Badge variant={r.status === "success" ? "default" : r.status === "failed" ? "destructive" : "outline"}>
-                    {r.status}
-                  </Badge>
-                  <span className="font-mono text-[10px] text-muted-foreground">{r.id.slice(0, 8)}</span>
+          {runsLoading ? (
+            <div className="text-center py-4 text-xs text-muted-foreground">Coletando dados...</div>
+          ) : filteredRuns.length === 0 ? (
+            <div className="text-center py-4 text-xs text-muted-foreground">Nenhum run encontrado.</div>
+          ) : (
+            filteredRuns.map((r) => {
+              const isError = isErrorStatus(r.status);
+              const variant = r.status === "success"
+                ? "default"
+                : isError
+                  ? "destructive"
+                  : "outline";
+              return (
+                <div
+                  key={r.id}
+                  className="rounded-md border p-2 text-xs flex items-center justify-between hover:bg-muted/30"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge variant={variant}>{r.status}</Badge>
+                    <span className="font-mono text-[10px] text-muted-foreground">{r.id.slice(0, 8)}</span>
+                  </div>
+                  <span className="text-muted-foreground">
+                    {formatDistanceToNow(new Date(r.created_at), { addSuffix: true, locale: ptBR })}
+                  </span>
                 </div>
-                <span className="text-muted-foreground">{formatDistanceToNow(new Date(r.created_at), { addSuffix: true, locale: ptBR })}</span>
-              </div>
-            ))
-          }
+              );
+            })
+          )}
         </div>
       </Card>
     </div>
@@ -1691,14 +1770,26 @@ function HealthDashboardSection() {
 }
 
 function AjustesSection() {
-  const { user } = useAuth();
-  const isAdmin = user?.email?.endsWith("@lovable.dev") || user?.id === "admin-uuid"; // Ajustar conforme política real
+  const { data: profile, isLoading: profileLoading } = useProfile();
+  const isAdmin = profile?.is_admin === true;
+
+  if (profileLoading) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <Loader2 className="size-6 mx-auto animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Verificando permissões...</p>
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return (
       <div className="p-8 text-center space-y-4">
         <Lock className="size-12 mx-auto text-muted-foreground opacity-20" />
         <p className="text-sm text-muted-foreground">Apenas administradores podem acessar esta seção.</p>
+        <p className="text-xs text-muted-foreground/70">
+          A flag <code className="rounded bg-muted px-1">profiles.is_admin</code> controla este acesso.
+        </p>
       </div>
     );
   }
@@ -1729,16 +1820,6 @@ function AjustesSection() {
       </Card>
     </div>
   );
-}
-
-function useQueryAutopilotRuns() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    supabase.from("autopilot_runs").select("*").order("created_at", { ascending: false }).limit(20)
-      .then(({ data }) => { setData(data || []); setLoading(false); });
-  }, []);
-  return { data, isLoading: loading };
 }
 
 function StatusCard({ title, status, icon }: { title: string; status: string; icon: React.ReactNode }) {
