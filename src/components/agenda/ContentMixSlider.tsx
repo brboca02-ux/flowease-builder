@@ -76,21 +76,27 @@ export function ContentMixSlider({ values, locked, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2.5">
+      <div className="space-y-2.5" role="group" aria-label="Mix de categorias de conteúdo">
         {order.map((cat) => {
           const meta = CATEGORY_META[cat];
           const isLocked = locked.includes(cat);
           const value = values[cat];
+          const sliderId = `mix-slider-${cat}`;
+          const labelText = `${meta.label}: ${value} por cento${isLocked ? ", travado" : ""}`;
           return (
             <div key={cat} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span style={{ color: meta.color }}>●</span>
-                  <span className="font-medium">{meta.label}</span>
+                  <span style={{ color: meta.color }} aria-hidden="true">●</span>
+                  <label htmlFor={sliderId} className="font-medium">
+                    {meta.label}
+                  </label>
                   <button
                     type="button"
                     onClick={() => toggleLock(cat)}
                     title={isLocked ? "Travado — clique para destravar" : "Travar"}
+                    aria-label={isLocked ? `Destravar ${meta.label}` : `Travar ${meta.label}`}
+                    aria-pressed={isLocked}
                     className={cn("rounded p-0.5 transition-colors", isLocked ? "text-foreground" : "text-muted-foreground/50 hover:text-foreground")}
                   >
                     {isLocked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
@@ -99,6 +105,7 @@ export function ContentMixSlider({ values, locked, onChange }: Props) {
                 <span className="font-mono tabular-nums" style={{ color: meta.color }}>{value}%</span>
               </div>
               <input
+                id={sliderId}
                 type="range"
                 min={0}
                 max={100}
@@ -108,6 +115,11 @@ export function ContentMixSlider({ values, locked, onChange }: Props) {
                 onChange={(e) => setSliderValue(cat, parseInt(e.target.value, 10))}
                 className="w-full"
                 style={{ accentColor: meta.color }}
+                aria-label={labelText}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={value}
+                aria-valuetext={`${value} por cento`}
               />
             </div>
           );
