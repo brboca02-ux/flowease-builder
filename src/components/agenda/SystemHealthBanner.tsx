@@ -17,6 +17,10 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, X, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  AUTOPILOT_RUN_ERROR_STATUSES,
+  normalizeRunStatus,
+} from "@/lib/autopilot-status";
 
 interface HealthAlert {
   key: string;
@@ -75,23 +79,28 @@ async function fetchSystemHealth(): Promise<HealthAlert[]> {
     });
   }
 
-  // 2) Autopilot com erro recente
+  // 2) Autopilot com erro recente (failed OU partial)
   const since24h = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: failedRuns } = await supabase
     .from("autopilot_runs")
-    .select("id, error_message, created_at")
+    .select("id, error_message, status, created_at")
     .eq("user_id", user.id)
-    .eq("status", "error")
+    .in("status", AUTOPILOT_RUN_ERROR_STATUSES as unknown as string[])
     .gte("created_at", since24h)
     .order("created_at", { ascending: false })
     .limit(1);
 
   if ((failedRuns?.length ?? 0) > 0) {
     const last = failedRuns![0];
+    const normalized = normalizeRunStatus(last.status);
+    const prefix =
+      normalized === "partial"
+        ? "Piloto automático com problemas"
+        : "Piloto automático falhou";
     alerts.push({
       key: `autopilot-error:${last.id}`,
       severity: "error",
-      message: `Piloto automático falhou: ${
+      message: `${prefix}: ${
         (last.error_message ?? "erro desconhecido").slice(0, 80)
       }`,
       to: "/agenda/ops",
