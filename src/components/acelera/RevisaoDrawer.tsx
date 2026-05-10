@@ -58,7 +58,7 @@ import {
 import { DraftAssetGenerator } from "./DraftAssetGenerator";
  import { AccessControl } from "../auth/AccessControl";
 import { toast } from "sonner";
-import { STATUS_META, formatRelativeTime } from "./revisao-humana-mock";
+import { STATUS_META, formatRelativeTime } from "./revisao-humana-types";
  import { useResolvedMediaUrl } from "@/lib/agenda-api";
 import {
   useRevisaoHumanaStore,

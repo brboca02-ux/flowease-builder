@@ -22,7 +22,7 @@ import {
   STATUS_META,
   formatRelativeTime,
   type RevisaoStatus,
-} from "./revisao-humana-mock";
+} from "./revisao-humana-types";
 import {
   useRevisaoHumanaStore,
   computeVisibleItems,
